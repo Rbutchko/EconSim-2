@@ -8,12 +8,10 @@ const PRICE = 0;
 const AVAILABLE = 1;
 const FIRM_NUM = 2;
 
-// average price paid per resource in the last round it was traded
-let marketPrices = {};
-let roundTrades = {}; // this round: resource -> {amount, cost}
-
-function doTrades(firms) {
-	roundTrades = {};
+// one trading round in one village
+function doTrades(village) {
+	let firms = village.firms();
+	village.roundTrades = {};
 	// create purchase costs object
 
 	let purchaseCosts = {};
@@ -56,11 +54,13 @@ function doTrades(firms) {
 	shuffle(buyerIdxs);
 	for(let i = 0; i < buyerIdxs.length; i++) {
 		let buyer = firms[buyerIdxs[i] ];
-		doBuy(buyer, purchaseCosts);
+		buyer.buy(purchaseCosts);
 	}
 
-	for(let resource in roundTrades)
-		marketPrices[resource] = roundTrades[resource].cost / roundTrades[resource].amount;
+	for(let resource in village.roundTrades) {
+		let traded = village.roundTrades[resource];
+		village.marketPrices[resource] = traded.cost / traded.amount;
+	}
 }
 
 function doTrade(seller, buyer, resource, amount) {
@@ -76,6 +76,7 @@ function doTrade(seller, buyer, resource, amount) {
 	seller.inventory.money = roundMoney(seller.inventory.money);
 	buyer.inventory.money = roundMoney(buyer.inventory.money);
 
+	let roundTrades = seller.village.roundTrades;
 	let traded = roundTrades[resource] = roundTrades[resource] || {amount: 0, cost: 0};
 	traded.amount += amount;
 	traded.cost += seller.sell[resource] * amount;

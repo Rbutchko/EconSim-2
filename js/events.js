@@ -37,7 +37,10 @@ const SEASONS = {
 		'clothes': 1,
 		'skins' : 1,
 		'leather': 1,
-		'shoes' : 1
+		'shoes' : 1,
+		'meat'  : 1.1,
+		'arrows': 1,
+		'armor' : 1
 	},
 	[SPRING]: {
 		'money' : 1,
@@ -53,7 +56,10 @@ const SEASONS = {
 		'clothes': 1,
 		'skins' : 0.9,
 		'leather': 1,
-		'shoes' : 1
+		'shoes' : 1,
+		'meat'  : .9,
+		'arrows': 1,
+		'armor' : 1
 	},
 	[SUMMER]: {
 		'money' : .9,
@@ -69,7 +75,10 @@ const SEASONS = {
 		'clothes': 1,
 		'skins' : 0.9,
 		'leather': 1,
-		'shoes' : 1
+		'shoes' : 1,
+		'meat'  : .9,
+		'arrows': 1,
+		'armor' : 1
 	},
 	[FALL]: {
 		'money' : 1,
@@ -85,7 +94,10 @@ const SEASONS = {
 		'clothes': 1,
 		'skins' : 1.2,
 		'leather': 1,
-		'shoes' : 1
+		'shoes' : 1,
+		'meat'  : 1.1,
+		'arrows': 1,
+		'armor' : 1
 	}
 };
 

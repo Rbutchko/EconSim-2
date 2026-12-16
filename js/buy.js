@@ -9,38 +9,51 @@ function spendableMoney(firm) {
 	return Math.max(firm.inventory['money'] - firm.moneyToSave, 0);
 }
 
-// Buy up to `amount` of `resource` from `sellers` (a purchaseCosts list, cheapest first),
-// limited by what the firm can spend. Updates the list for the next buyer. Returns amount bought.
-function buyFromSellers(firm, sellers, resource, amount) {
-	let bought = 0;
-	while(sellers.length > 0 && bought < amount) {
-		let resourceInfo = sellers[0];
-		let canAfford = Math.floor(spendableMoney(firm) / resourceInfo[PRICE]);
-		let toBuy = Math.min(amount - bought, resourceInfo[AVAILABLE], canAfford);
-		if(toBuy <= 0) break; // out of money
-
-		let seller = AIs[resourceInfo[FIRM_NUM] ];
-		if(!doTrade(seller, firm, resource, toBuy) ) {
-			sellers.splice(0,1); // seller can't deliver; stop offering it
-			continue;
-		}
-		bought += toBuy;
-		resourceInfo[AVAILABLE] -= toBuy;
-		if(resourceInfo[AVAILABLE] == 0) {
-			sellers.splice(0,1); // remove first elm
+// Where to buy `resource` most cheaply right now: {good, worth, seller}, or null if nobody sells any.
+// `skip` (good -> number of sellers to pass over) is for looking further down the lists.
+function bestOffer(purchaseCosts, resource, skip={}) {
+	let best = null, bestPrice = Infinity;
+	for(let [good, worth] of waysToGet(resource) ) {
+		let seller = (purchaseCosts[good] || [])[skip[good] || 0];
+		if(seller && seller[PRICE] / worth < bestPrice) {
+			bestPrice = seller[PRICE] / worth;
+			best = {good, worth, seller};
 		}
 	}
-	return bought;
+	return best;
+}
+
+// Buy up to `amount` of `resource` (a good or a need), cheapest first, limited by what the firm can spend.
+// Updates the sellers' lists for the next buyer.
+function buyFromSellers(firm, purchaseCosts, resource, amount) {
+	let offer;
+	while(amount > 0 && (offer = bestOffer(purchaseCosts, resource) ) ) {
+		let {good, worth, seller} = offer;
+		let canAfford = Math.floor(spendableMoney(firm) / seller[PRICE]);
+		let toBuy = Math.min(Math.ceil(amount / worth), seller[AVAILABLE], canAfford);
+		if(toBuy <= 0) break; // out of money
+
+		if(!doTrade(AIs[seller[FIRM_NUM] ], firm, good, toBuy) ) {
+			purchaseCosts[good].shift(); // seller can't deliver; stop offering it
+			continue;
+		}
+		amount -= toBuy * worth;
+		seller[AVAILABLE] -= toBuy;
+		if(seller[AVAILABLE] == 0)
+			purchaseCosts[good].shift();
+	}
 }
 
 // cost of buying `amount` from the cheapest sellers, or null if not enough is for sale
-function quote(sellers, amount) {
-	let cost = 0;
-	for(let resourceInfo of sellers) {
-		let take = Math.min(amount, resourceInfo[AVAILABLE]);
-		cost += take * resourceInfo[PRICE];
-		amount -= take;
-		if(amount == 0) return cost;
+function quote(purchaseCosts, resource, amount) {
+	let cost = 0, skip = {}, offer;
+	while( (offer = bestOffer(purchaseCosts, resource, skip) ) ) {
+		let {good, worth, seller} = offer;
+		let take = Math.min(Math.ceil(amount / worth), seller[AVAILABLE]);
+		cost += take * seller[PRICE];
+		amount -= take * worth;
+		if(amount <= 0) return cost;
+		skip[good] = (skip[good] || 0) + 1;
 	}
 	return null;
 }
@@ -50,12 +63,7 @@ function buyResources(firm, purchaseCosts, resources) {
 	for(let resource in resources) {
 		if(resource=='money')
 			continue;
-		if(!purchaseCosts[resource])
-			continue;
-
-		let amountToBuy = Math.max(resources[resource] - firm.inventory[resource], 0);
-		if(amountToBuy > 0)
-			buyFromSellers(firm, purchaseCosts[resource], resource, amountToBuy);
+		buyFromSellers(firm, purchaseCosts, resource, resources[resource] - firm.stock(resource) );
 	}
 }
 
@@ -89,7 +97,7 @@ function doBuy(firm, purchaseCosts) {
 function quoteLot(firm, purchaseCosts) {
 	let lotCost = 0;
 	for(let input in firm.produceCost) {
-		let cost = purchaseCosts[input] ? quote(purchaseCosts[input], firm.produceCost[input]) : null;
+		let cost = quote(purchaseCosts, input, firm.produceCost[input]);
 		if(cost === null) return null;
 		lotCost += cost;
 	}

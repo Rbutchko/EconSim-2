@@ -33,7 +33,10 @@ const RESOURCE_TYPES = [
 	'clothes',
 	'skins',
 	'leather',
-	'shoes'
+	'shoes',
+	'meat',
+	'arrows',
+	'armor'
 ];
 
 const RESOURCE_COLORS = [
@@ -49,7 +52,10 @@ const RESOURCE_COLORS = [
 	'#C2407A',
 	'#D98880',
 	'#8E3B1F',
-	'#1F3A93'
+	'#1F3A93',
+	'#D62828',
+	'#111111',
+	'#5DA5DA'
 ];
 // note: when a resource isn't drawn, its color isn't skipped. meaning the next resource uses that color, and so on
 

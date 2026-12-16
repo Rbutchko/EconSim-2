@@ -12,10 +12,13 @@ const EMPTY_INVENTORY = {
 	'clothes': 0,
 	'skins' : 0,
 	'leather': 0,
-	'shoes' : 0
+	'shoes' : 0,
+	'meat'  : 0,
+	'arrows': 0,
+	'armor' : 0
 };
 
-const FIRMS = 'mine smith forester farm mill baker refinery mint ranch tailor tanner cobbler'.split(' ');
+const FIRMS = 'mine smith forester farm mill baker refinery mint ranch tailor tanner cobbler hunter fletcher armorer'.split(' ');
 
 let player;
 

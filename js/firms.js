@@ -2,8 +2,8 @@
 // note: expandReady must be > expandCost
 // a new firm's starting cash comes from its parent, see startupMoney() in pricing.js.
 // the money below is only for the firms that exist at the start
-// A household. It eats bread and sells its work; every other firm hires it.
-// It decides like any firm: wages that buy plenty of bread make it grow, and without bread it dies out.
+// A household. It eats bread or meat, whichever is cheaper, and sells its work; every other firm hires it.
+// It decides like any firm: wages that buy plenty of food make it grow, and without food it dies out.
 class Pop extends Firm {
 	constructor(sellPrice) {
 		super({'money': 2000, 'bread': 100, 'clothes': 10, 'shoes': 4});
@@ -11,26 +11,59 @@ class Pop extends Firm {
 		this.sell = {'labor': sellPrice};
 
 		// eaten whether or not there is work
-		this.upkeepCost = {'bread': 10};
+		this.upkeepCost = {'food': 10};
 		this.upkeepInterval = random(0, UPKEEP_PERIOD-1);
 
-		this.produceCost = {'bread': 10};
+		this.produceCost = {'food': 10};
 		this.producedGoods = {'labor': 12};
 		this.variance = 2;
 
-		this.expandReady = {'bread': 300};
-		this.expandCost = {'bread': 200};
+		this.expandReady = {'food': 300};
+		this.expandCost = {'food': 200};
 
 		// worn out every upkeep period. Going without isn't deadly, but the household works less
-		this.comfortCost = {'clothes': 5, 'shoes': 2};
-		this.lacking = ['clothes', 'shoes']; // what it went without this period
+		this.comfortCost = {'clothes': 5, 'shoes': 2, 'meat': 4};
+		this.lacking = Object.keys(this.comfortCost); // what it went without this period
+
+		this.isSoldier = false; // a man at arms, see nobles.js: paid by the noble, so it does no other work
+		this.earned = 0;        // from work since the last upkeep, less the food that work took
+		this.upkeepsPaid = 0;
+		this.usualEarnings = null; // running average of that, null until the first upkeep
+	}
+	doProduction() {
+		if(this.isSoldier || !super.doProduction() ) return false;
+		for(let resource in this.produceCost)
+			this.earned -= this.produceCost[resource] * this.village.priceOf(resource);
+		return true;
+	}
+	adjust() {
+		this.earned += (this.sold.labor || 0) * this.sell.labor;
+		super.adjust();
+	}
+	buy(purchaseCosts) {
+		super.buy(purchaseCosts);
+		if(this.isSoldier || this.wantsToArm() )
+			buyResources(this, purchaseCosts, SOLDIER_KIT);
+	}
+	// well off enough to own arms? Only the richer households are, so the better a village does, the more it has
+	wantsToArm() {
+		return this.inventory.money >= ARMING_SAVINGS * this.village.costOf(SOLDIER_KIT);
 	}
 	productivity() {
-		return this.lacking.reduce( (total, resource)=> total - WORK_LOST_WITHOUT[resource], 1);
+		let bonus = this.lacking.includes('meat') ? 0 : MEAT_BONUS;
+		return this.lacking.reduce( (total, resource)=> total - (WORK_LOST_WITHOUT[resource] || 0), 1 + bonus);
 	}
 	payUpkeep() {
 		super.payUpkeep();
 		if(this.bankrupt) return;
+		if(!this.isSoldier)
+			this.usualEarnings = this.usualEarnings === null ? this.earned
+				: this.usualEarnings + EARNINGS_MEMORY * (this.earned - this.usualEarnings);
+		this.earned = 0;
+		// arms kept at home last for years; men at arms go through them much faster, see SOLDIER_UPKEEP
+		this.upkeepsPaid++;
+		if(!this.isSoldier && this.upkeepsPaid % ARMOR_LASTS == 0 && this.has('armor', 1) )
+			this.pay('armor', 1);
 		this.lacking = [];
 		for(let resource in this.comfortCost) {
 			if(this.has(resource, this.comfortCost[resource]) )
@@ -42,19 +75,22 @@ class Pop extends Firm {
 }
 // share of its work a household doesn't get done for lack of each comfort
 const WORK_LOST_WITHOUT = {'clothes': 0.2, 'shoes': 0.1};
+const ARMOR_LASTS = 14; // upkeep periods (about a year) before one piece of a household's armor needs replacing
+const EARNINGS_MEMORY = 0.1; // how fast a household's idea of its usual earnings changes, per upkeep period
+const MEAT_BONUS = 0.05; // extra work a household gets done when it eats meat
 
-// Sheep, fed on wheat: wool (shorn mostly in spring) and skins from the same flock
+// Sheep, fed on wheat: wool (shorn mostly in spring), skins and meat from the same flock
 class Ranch extends Firm {
 	constructor(sellPrice) {
 		super({'money': 3000, 'labor': 30, 'wheat': 100, 'tools': 10});
 
-		this.sell = {'wool': sellPrice, 'skins': sellPrice};
+		this.sell = {'wool': sellPrice, 'skins': sellPrice, 'meat': sellPrice};
 
 		this.upkeepCost = {'tools': 1};
 		this.upkeepInterval = random(0, UPKEEP_PERIOD-1);
 
 		this.produceCost = {'wheat': 20, 'labor': 5};
-		this.producedGoods = {'wool': 8, 'skins': 3};
+		this.producedGoods = {'wool': 8, 'skins': 2, 'meat': 3};
 		this.variance = 2;
 
 		this.expandReady = {'wheat': 200, 'labor': 80, 'tools': 25, 'lumber': 30};
@@ -115,6 +151,64 @@ class Cobbler extends Firm {
 
 		this.expandReady = {'leather': 24, 'labor': 80, 'tools': 25, 'lumber': 20};
 		this.expandCost = {'leather': 12, 'labor': 45, 'tools': 12, 'lumber': 20};
+	}
+}
+
+// Game: a lot of work, no feed. Limited by FIRM_CAPS, or it would push out the ranches
+class Hunter extends Firm {
+	constructor(sellPrice) {
+		super({'money': 2000, 'labor': 40, 'arrows': 30, 'tools': 10});
+
+		this.sell = {'meat': sellPrice, 'skins': sellPrice};
+
+		this.upkeepCost = {'tools': 1};
+		this.upkeepInterval = random(0, UPKEEP_PERIOD-1);
+
+		this.produceCost = {'labor': 3, 'arrows': 4};
+		this.producedGoods = {'meat': 4, 'skins': 1};
+		this.variance = 1;
+
+		this.expandReady = {'labor': 80, 'arrows': 60, 'tools': 25, 'lumber': 15};
+		this.expandCost = {'labor': 45, 'arrows': 30, 'tools': 12, 'lumber': 15};
+	}
+}
+
+class Fletcher extends Firm {
+	constructor(sellPrice) {
+		super({'money': 2000, 'labor': 20, 'lumber': 30, 'metal': 5});
+
+		this.sell = {'arrows': sellPrice};
+
+		this.upkeepCost = {'lumber': 1};
+		this.upkeepInterval = random(0, UPKEEP_PERIOD-1);
+
+		this.produceCost = {'lumber': 4, 'metal': 1, 'labor': 4};
+		this.producedGoods = {'arrows': 20};
+		this.variance = 4;
+
+		this.expandReady = {'lumber': 70, 'metal': 10, 'labor': 60};
+		this.expandCost = {'lumber': 40, 'metal': 5, 'labor': 35};
+	}
+}
+
+// Arms and armor, for men at arms and households rich enough to own a set. It takes a lot of metal, so it's dear,
+// and cheapest where the mines are good. Tools are only upkeep, so a big army doesn't take the ones farms need
+class Armorer extends Firm {
+	constructor(sellPrice) {
+		// plenty of tools: it has few customers, so it has to sit out long spells without any sales
+		super({'money': 3000, 'labor': 50, 'metal': 240, 'leather': 8, 'tools': 50});
+
+		this.sell = {'armor': sellPrice};
+
+		this.upkeepCost = {'tools': 1};
+		this.upkeepInterval = random(0, UPKEEP_PERIOD-1);
+
+		this.produceCost = {'metal': 60, 'leather': 2, 'labor': 12};
+		this.producedGoods = {'armor': 1};
+		this.variance = 1;
+
+		this.expandReady = {'metal': 480, 'leather': 16, 'labor': 160, 'tools': 60, 'lumber': 20};
+		this.expandCost = {'metal': 240, 'leather': 8, 'labor': 80, 'tools': 50, 'lumber': 20};
 	}
 }
 
@@ -196,11 +290,11 @@ class Farm extends Firm {
 
 class Mill extends Firm {
 	constructor(sellPrice) {
-		super({'money': 3000, 'labor': 120, 'wheat': 1200, 'tools': 10});
+		super({'money': 3000, 'labor': 120, 'wheat': 1200, 'tools': 15});
 		
 		this.sell = {'flour': sellPrice};
 
-		this.upkeepCost = {'tools': 1};
+		this.upkeepCost = {'tools': 4};
 		this.upkeepInterval = random(0, UPKEEP_PERIOD-1);
 
 		this.produceCost = {'wheat': 400, 'labor': 20};
@@ -208,7 +302,7 @@ class Mill extends Firm {
 		this.variance = 50;
 
 		this.expandReady = {'labor': 200, 'wheat': 2400, 'tools': 50, 'lumber': 30};
-		this.expandCost = {'wheat': 1200, 'labor': 120, 'tools': 15, 'lumber': 30};
+		this.expandCost = {'wheat': 1200, 'labor': 120, 'tools': 25, 'lumber': 30};
 	}
 }
 
@@ -271,5 +365,6 @@ class Mint extends Firm {
 
 const FIRM_CLASSES = {
 	'mine': Mine, 'smith': Smith, 'forester': Forester, 'farm': Farm, 'mill': Mill, 'baker': Baker,
-	'refinery': Refinery, 'mint': Mint, 'ranch': Ranch, 'tailor': Tailor, 'tanner': Tanner, 'cobbler': Cobbler, 'pop': Pop
+	'refinery': Refinery, 'mint': Mint, 'ranch': Ranch, 'tailor': Tailor, 'tanner': Tanner, 'cobbler': Cobbler,
+	'hunter': Hunter, 'fletcher': Fletcher, 'armorer': Armorer, 'pop': Pop
 };

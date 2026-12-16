@@ -9,10 +9,8 @@ const TARGET_STOCK_LOTS = 4;  // unsold output a firm is comfortable with; more 
 const MAX_STOCK_LOTS = 8;     // stop producing once this much output is unsold
 const MIN_MARGIN = 0.05;      // only buy inputs if output should sell for 5% more than they cost
 const EXPAND_MARGIN = 0.2;    // profit margin needed before investing in a new firm
-const EXPAND_UTILIZATION = 0.8; // and the firm must have been producing at least this much of the time
-const WEALTHY = 5;             // ...or rich enough to pay for this many new firms
+const EXPAND_SAVINGS = 2;      // and enough money to pay for this many new firms
 const STARTUP_LOTS = 20;       // a new firm starts with cash for this many lots of inputs
-const UTILIZATION_MEMORY = 0.05; // how fast the utilization average reacts, per tick
 const UPKEEP_PAYMENTS_HELD = 2;  // upkeep payments a firm keeps in stock
 
 // money is kept to 6 decimals, fine enough that rounding never matters however low prices go
@@ -21,7 +19,7 @@ const roundMoney = (amount)=> Math.round(amount * 1e6) / 1e6;
 // average amount of a product one lot makes this season
 function expectedOutput(firm, resource) {
 	return (firm.producedGoods[resource] + firm.variance/2)
-		* (0.95 + 0.1*firm.efficiency) * firm.productivity() * SEASONS[currentSeason][resource];
+		* (0.95 + 0.1*firm.efficiency) * firm.productivity() * firm.village.outputOf(firm.type() ) * SEASONS[currentSeason][resource];
 }
 
 // what one lot should earn at the firm's current prices, all its products together
@@ -52,6 +50,7 @@ function costPrice(firm, resource) {
 // Short of stock -> raise the price, too much stock -> lower it, in proportion to the gap.
 // Never below cost: a firm with a glut stops producing instead of selling at a loss,
 // so it can still afford to start again once the glut is gone.
+// The exception is a firm too broke for its upkeep, which sells what it has for whatever it can get.
 function adjustPrice(firm, resource) {
 	if(resource == 'money') return; // money always costs 1 money
 
@@ -65,7 +64,22 @@ function adjustPrice(firm, resource) {
 		// don't raise the price of something nobody bought
 		if(sold == 0) change = Math.min(change, 0);
 	}
-	firm.sell[resource] = Math.max(MIN_PRICE, costPrice(firm, resource), firm.sell[resource] * (1 + change) );
+	let lowest = costPrice(firm, resource);
+	if(offered > sold && isBroke(firm) ) {
+		change = -MAX_PRICE_CUT;
+		lowest = 0;
+	}
+	firm.sell[resource] = Math.max(MIN_PRICE, lowest, firm.sell[resource] * (1 + change) );
+}
+
+// short of upkeep goods, and without the money to buy them at today's prices?
+function isBroke(firm) {
+	let cost = 0;
+	for(let resource in firm.upkeepCost) {
+		let missing = firm.upkeepCost[resource] * UPKEEP_PAYMENTS_HELD - firm.stock(resource);
+		if(missing > 0) cost += missing * firm.village.priceOf(resource);
+	}
+	return cost > firm.inventory.money;
 }
 
 // too much unsold output to bother making more? Only if that goes for everything it makes
@@ -97,34 +111,18 @@ function startupMoney(firm) {
 function expansionCost(firm) {
 	let cost = startupMoney(firm);
 	for(let resource in firm.expandCost)
-		cost += firm.expandCost[resource] * (marketPrices[resource] || 0);
+		cost += firm.expandCost[resource] * firm.village.priceOf(resource);
 	return cost;
 }
 
 // Can and should this firm put its money into a new firm (if there is room for one)?
-// Yes when the product earns a good profit, and the firm either
-// is busy and can afford it, or is so wealthy that its money is better invested than idle.
+// Yes when the product earns a good profit and the firm has twice what it costs,
+// so it isn't left broke itself.
 function hasMoneyToInvest(firm) {
-	if(!isProfitable(firm, firm.lotCost, EXPAND_MARGIN) )
-		return false;
-	let cost = expansionCost(firm);
-	let money = firm.inventory.money;
-	return money >= WEALTHY * cost
-		|| (firm.utilization >= EXPAND_UTILIZATION && money >= cost + startupMoney(firm) );
+	return isProfitable(firm, firm.lotCost, EXPAND_MARGIN)
+		&& firm.inventory.money >= EXPAND_SAVINGS * expansionCost(firm);
 }
 
 function wantsToExpand(firm) {
-	return !isAtCap(firm.type()) && hasMoneyToInvest(firm);
-}
-
-// ---- rents ----
-// A capped firm (farms by land, mints by licence) can't invest its profits in more of its kind.
-// What it would have spent on a new firm goes into this purse instead. Nobody spends it yet.
-let rentPurse = {}; // firm type -> money collected so far
-
-function collectRent(firm) {
-	if(!isAtCap(firm.type()) || !hasMoneyToInvest(firm) ) return;
-	let rent = roundMoney(expansionCost(firm) );
-	firm.inventory.money = roundMoney(firm.inventory.money - rent);
-	rentPurse[firm.type()] = roundMoney((rentPurse[firm.type()] || 0) + rent);
+	return !firm.village.isAtCap(firm.type()) && hasMoneyToInvest(firm);
 }

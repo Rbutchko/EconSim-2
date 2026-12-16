@@ -17,6 +17,9 @@ const icons = {
 	'skins' : 'SGI_92',
 	'leather': 'SGI_32',
 	'shoes' : 'SGI_161',
+	'meat'  : 'SGI_166.PNG',
+	'arrows': 'SGI_14',
+	'armor' : 'SGI_12',
 
 	'mine'	  : 'SGI_89',
 	'smith'	  : 'SGI_70',
@@ -30,6 +33,11 @@ const icons = {
 	'tailor'  : 'SGI_40.PNG',
 	'tanner'  : 'SGI_34.PNG',
 	'cobbler' : 'SGI_71',
+	'hunter'  : 'SGI_09.PNG',
+	'fletcher': 'SGI_10',
+	'armorer' : 'SGI_174',
+	'noble'   : 'SGI_35',
+	'soldier' : 'SGI_63.PNG',
 	'pop'	  : 'SGI_157',
 
 	'winter':'SGI_170',

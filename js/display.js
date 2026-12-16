@@ -8,7 +8,8 @@ function display(firms) {
 		if(!firms[firm]) continue;
 
 		tmpHTML += '<div class="col-sm-6 col-md-4">'
-		tmpHTML += 'Firm #' + firms[firm].firmNum + ' &mdash; ' + getSprite(firms[firm].type(), 'md') + capitalize(firms[firm].type() ) + ':<br>';
+		tmpHTML += 'Firm #' + firms[firm].firmNum + ' &mdash; ' + getSprite(firms[firm].type(), 'md') + capitalize(firms[firm].type() ) +
+			(firms[firm].isSoldier ? ' ' + getSprite('soldier', 'md') + ' (man at arms)' : '') + ':<br>';
 		tmpHTML += 'Bankrupt: ' + formatBool(firms[firm].bankrupt) + '<hr><b>Inventory</b><br>';
 		for(let item in firms[firm].inventory) {
 			tmpHTML += getSprite(item, 'xs') + capitalize(item) + ': ' + Math.round(firms[firm].inventory[item]) + 
@@ -87,9 +88,13 @@ function display(firms) {
 		totalResources += totalInventory[item];
 	}
 	tmpHTML += 'Total: ' + Math.round(totalResources);
-	tmpHTML += '<br>Rents set aside: ';
-	for(let type in rentPurse)
-		tmpHTML += getSprite(type) + capitalize(type) + ': ' + Math.round(rentPurse[type]) + ' | ';
+	for(let village of villages) {
+		tmpHTML += '<br>Rents collected: ';
+		for(let type in village.rentsCollected)
+			tmpHTML += getSprite(type) + capitalize(type) + ': ' + Math.round(village.rentsCollected[type]) + ' | ';
+		tmpHTML += 'Paid to the king: ' + Math.round(village.paidToKing) + ' | Noble\'s purse: ' + Math.round(village.noble.inventory.money) +
+			' | ' + getSprite('soldier') + 'Men at arms: ' + village.noble.soldiers.length;
+	}
 	$('.total-resources').html(tmpHTML);
 	tmpHTML = '';
 	for(let type in firmTypes) {

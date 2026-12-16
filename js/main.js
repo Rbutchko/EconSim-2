@@ -21,10 +21,15 @@ class Firm {
 			'clothes': startInventory.clothes || 0,
 			'skins' :  startInventory.skins  || 0,
 			'leather': startInventory.leather || 0,
-			'shoes' :  startInventory.shoes  || 0
+			'shoes' :  startInventory.shoes  || 0,
+			'meat'  :  startInventory.meat   || 0,
+			'arrows':  startInventory.arrows || 0,
+			'armor' :  startInventory.armor  || 0
 		};
 		this.firmNum = currentFirmNum++;
+		this.village = null;     // set by newFirm()
 		this.efficiency = normal01();
+		this.typeName = this.constructor.name.toLowerCase(); // kept, because type() is asked for constantly
 
 		this.ticks = 0;
 		this.bankrupt = false;
@@ -33,7 +38,6 @@ class Firm {
 		this.offered = {};       // resource -> amount put up for sale in the last trading round
 		this.lotCost = null;     // last seen cost of the inputs for one lot, null if they weren't for sale
 		this.lastLotCost = null; // same, but remembers the last known cost
-		this.utilization = 0;    // running average of how often it produces, 0 to 1
 
 		this.moneyToSave = 0;
 		this.expanding = false;
@@ -47,8 +51,7 @@ class Firm {
 			this.payUpkeep();
 		}
 
-		let produced = this.doProduction();
-		this.utilization += UTILIZATION_MEMORY * ( (produced ? 1 : 0) - this.utilization);
+		this.doProduction();
 
 		if(this.expanding && this.hasAll(this.expandReady) )
 			this.expand();
@@ -58,10 +61,10 @@ class Firm {
 		this.expanding = false;
 		let money = startupMoney(this);
 		// check the cap before paying: another firm may have taken the last place
-		if(isAtCap(this.type()) || !this.has('money', money) ) return;
+		if(this.village.isAtCap(this.type()) || !this.has('money', money) ) return;
 
 		this.payAll(this.expandCost);
-		let child = newFirm(this.type() );
+		let child = newFirm(this.type(), this.village);
 		Object.assign(child.sell, this.sell); // start at the parent's prices
 		this.inventory.money = roundMoney(this.inventory.money - money);
 		child.inventory.money = money;
@@ -81,7 +84,7 @@ class Firm {
 			return false;
 		// keep the upkeep reserve: never use up what the next payment needs
 		for(let resource in this.produceCost) {
-			if(this.inventory[resource] < this.produceCost[resource] + (this.upkeepCost[resource] || 0) )
+			if(this.stock(resource) < this.produceCost[resource] + (this.upkeepCost[resource] || 0) )
 				return false;
 		}
 
@@ -93,7 +96,7 @@ class Firm {
 
 		for(let resource in this.producedGoods) {
 			let amountProduced = this.producedGoods[resource] + random(0, this.variance);
-			amountProduced *= (0.95 + 0.1*this.efficiency) * this.productivity();
+			amountProduced *= (0.95 + 0.1*this.efficiency) * this.productivity() * this.village.outputOf(this.type() );
 			amountProduced *= SEASONS[currentSeason][resource]; // season affect
 			this.get(resource, Math.round(amountProduced) );
 		}
@@ -111,6 +114,10 @@ class Firm {
 		this.expanding = wantsToExpand(this);
 		collectRent(this);
 	}
+	// a trading round: spend money on what it needs (see buy.js)
+	buy(purchaseCosts) {
+		doBuy(this, purchaseCosts);
+	}
 	// how much of a product the firm is willing to sell right now
 	forSale(resource) {
 		return Math.max(this.inventory[resource] - this.reserve(resource), 0);
@@ -126,12 +133,17 @@ class Firm {
 		firm.inventory[resource] += amount;
 		this.inventory[resource] -= amount;
 	}
+	// how much it holds of a good, or of a need (counting every good that will do, see needs.js)
+	stock(resource) {
+		if(!(resource in NEEDS) ) return this.inventory[resource];
+		return waysToGet(resource).reduce( (total, [good, worth])=> total + this.inventory[good] * worth, 0);
+	}
 	has(resource, amount) {
-		return this.inventory[resource] >= amount;
+		return this.stock(resource) >= amount;
 	}
 	hasAll(resources) {
 		for(let resource in resources) {
-			if(this.inventory[resource] < resources[resource]) {
+			if(!this.has(resource, resources[resource]) ) {
 				return false;
 			}
 		}
@@ -140,20 +152,26 @@ class Firm {
 	hasUpkeep() {
 		return this.hasAll(this.upkeepCost);
 	}
+	// assumes it has enough
 	pay(resource, amount) {
-		this.inventory[resource] -= amount;
+		for(let [good, worth] of waysToGet(resource) ) {
+			let used = Math.min(Math.ceil(amount / worth), this.inventory[good]);
+			this.inventory[good] -= used;
+			amount -= used * worth;
+			if(amount <= 0) return;
+		}
 	}
 	payAll(resources) {
 		// assumes they have enough. check with hasAll()
 		for(let resource in resources) {
-			this.inventory[resource] -= resources[resource];
+			this.pay(resource, resources[resource]);
 		}
 	}
 	get(resource, amount) {
 		this.inventory[resource] += amount;
 	}
 	type() {
-		return this.constructor.name.toLowerCase();
+		return this.typeName;
 	}
 	str() {
 		return this.type() + '#' + this.firmNum;
@@ -164,45 +182,40 @@ class Firm {
 let AIs = [];
 let currentFirmNum = 0;
 
-// firms of each type at the start, when start() is asked for 100 (it scales them all).
-// The clothing trades and the pops (households) come on top of those 100
+// firms of each type a village starts with, when start() is asked for 100 (it scales them all).
+// The clothing trades, the hunters and their fletchers, the armorers, and the pops (households) come on top of those 100
 const START_MIX = {
 	'farm': 30, 'mill': 6, 'baker': 12, 'forester': 10, 'mine': 9, 'refinery': 14, 'smith': 8, 'mint': 11,
-	'ranch': 6, 'tailor': 6, 'tanner': 6, 'cobbler': 6,
+	'ranch': 6, 'tailor': 6, 'tanner': 6, 'cobbler': 6, 'hunter': 4, 'fletcher': 3, 'armorer': 3,
 	'pop': 100
 };
 const startFirms = 100;
 const UPKEEP_PERIOD = 14; // ticks between upkeep payments; each firm pays at its own upkeepInterval (0 to UPKEEP_PERIOD-1)
 
-function start(numFirms=startFirms) {
-	for(let type in START_MIX) {
-		let count = Math.max(1, Math.round(START_MIX[type] * numFirms/100) );
-		for(let i=0; i<count; i++)
-			newFirm(type);
+// numFirms is per village
+function start(numFirms=startFirms, villageSetup=VILLAGE_SETUP) {
+	for(let setup of villageSetup) {
+		let village = new Village(setup);
+		villages.push(village);
+		for(let type in START_MIX) {
+			let count = Math.max(1, Math.round(START_MIX[type] * numFirms/100) );
+			for(let i=0; i<count; i++)
+				newFirm(type, village);
+		}
+		village.noble = newFirm('noble', village);
 	}
 }
 
-// most firms of a type there can be: farms are limited by land, mints by royal licence
-const FIRM_CAPS = {'farm': 40, 'mint': 60};
-
-function isAtCap(firmType) {
-	return firmType in FIRM_CAPS && getFirmCount(firmType) >= FIRM_CAPS[firmType];
-}
-
-// can be called with firm type, if not random firm type
-// returns the new firm, or undefined if there's no room for more of that type
-function newFirm(firmType, sellPrice=10) {
-	if(!firmType) {
-		let types = Object.keys(FIRM_CLASSES);
-		firmType = types[random(0, types.length-1)];
-	}
-
-	if(isAtCap(firmType) )
+// returns the new firm, or undefined if the village has no room for more of that type
+function newFirm(firmType, village, sellPrice=10) {
+	if(village.isAtCap(firmType) )
 		return undefined;
 
 	// read the index before the constructor bumps currentFirmNum, so AIs[i].firmNum == i
 	let idx = currentFirmNum;
 	AIs[idx] = new FIRM_CLASSES[firmType](sellPrice);
+	AIs[idx].village = village;
+	village.counts[firmType] = village.count(firmType) + 1;
 	return AIs[idx];
 }
 
@@ -222,6 +235,7 @@ function step() {
 	for(let i=0; i<AIs.length; i++) {
 		if(AIs[i] && AIs[i].bankrupt) {
 			print('removed bankrupt ' + AIs[i].str() + ', ' + numBankrupt + ' bankrupt firms so far');
+			AIs[i].village.counts[AIs[i].type()]--;
 			AIs[i] = undefined;
 		}
 	}
@@ -229,7 +243,8 @@ function step() {
 	if(ticks % TRADE_INTERVAL == 0) { //Can introduce sharding here by changing this to be a constant set in each firm, also change so firm inherits that as well as sell price
 		prevActivity = activity;
 		activity = 0;
-		doTrades(AIs.filter(AI => AI!=undefined) );
+		for(let village of villages)
+			doTrades(village);
 		for(let i=0; i<AIs.length; i++) {
 			if(AIs[i])
 				AIs[i].adjust();
@@ -295,15 +310,6 @@ let verbose = true; // tools/sim.js turns this off
 function print(str) {
 	if(verbose)
 		console.log('Tick:', ticks, '-', str);
-}
-
-function getFirmCount(type) {
-	let count = 0;
-	for(let firm of AIs) {
-		if(firm && firm.type()==type)
-			count++;
-	}
-	return count;
 }
 
 function subtractAllFrom(resourceName, resources) {

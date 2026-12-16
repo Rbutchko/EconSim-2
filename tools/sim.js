@@ -4,6 +4,7 @@
 //   node tools/sim.js                       2000 ticks, seed 1, report every 250 ticks
 //   node tools/sim.js --ticks 5000 --every 500
 //   node tools/sim.js --runs 5 --seed 10    seeds 10..14, one summary line per run
+//   node tools/sim.js --villages            three villages with different land, and a row for each at the end
 //   node tools/sim.js --check               exit 1 on a broken state, or if a firm type dies out
 //   node tools/sim.js --json                final stats as JSON (for scripts / spreadsheets)
 //
@@ -15,16 +16,16 @@ const fs = require('fs');
 const path = require('path');
 const vm = require('vm');
 
-const CORE_FILES = ['main.js', 'events.js', 'firms.js', 'pricing.js', 'trade.js', 'buy.js'];
-const RESOURCES = ['bread', 'ore', 'lumber', 'metal', 'wheat', 'flour', 'tools', 'labor', 'wool', 'clothes', 'skins', 'leather', 'shoes'];
-const FIRM_TYPES = ['mine', 'smith', 'forester', 'farm', 'mill', 'baker', 'refinery', 'mint', 'ranch', 'tailor', 'tanner', 'cobbler', 'pop'];
+const CORE_FILES = ['main.js', 'villages.js', 'needs.js', 'events.js', 'firms.js', 'nobles.js', 'pricing.js', 'trade.js', 'buy.js'];
+const RESOURCES = ['bread', 'ore', 'lumber', 'metal', 'wheat', 'flour', 'tools', 'labor', 'wool', 'clothes', 'skins', 'leather', 'shoes', 'meat', 'arrows', 'armor'];
+const FIRM_TYPES = ['mine', 'smith', 'forester', 'farm', 'mill', 'baker', 'refinery', 'mint', 'ranch', 'tailor', 'tanner', 'cobbler', 'hunter', 'fletcher', 'armorer', 'pop', 'noble'];
 
 function parseArgs(argv) {
-	const opts = { ticks: 2000, seed: 1, runs: 1, firms: 100, every: 250, check: false, json: false, verbose: false };
+	const opts = { ticks: 2000, seed: 1, runs: 1, firms: 100, every: 250, check: false, json: false, verbose: false, villages: false };
 	for(let i = 0; i < argv.length; i++) {
 		const name = argv[i].replace(/^--/, '');
 		if(name == 'help' || name == 'h') {
-			console.log(fs.readFileSync(__filename, 'utf8').split('\n').slice(1, 12).map(l => l.replace(/^\/\/ ?/, '')).join('\n'));
+			console.log(fs.readFileSync(__filename, 'utf8').split('\n').slice(1, 13).map(l => l.replace(/^\/\/ ?/, '')).join('\n'));
 			process.exit(0);
 		}
 		if(!(name in opts)) throw new Error('unknown option --' + name + ' (try --help)');
@@ -43,21 +44,19 @@ function loadSim(opts) {
 			error: (...a) => errors.push(a.join(' ')),
 		},
 	};
-	const ctx = vm.createContext(sandbox);
-	for(const file of CORE_FILES) {
-		const full = path.join(__dirname, '..', 'js', file);
-		vm.runInContext('"use strict";' + fs.readFileSync(full, 'utf8'), ctx, { filename: full });
-	}
-	// let/const live in the context's global scope, not on the sandbox object, so read them via code
-	const get = vm.runInContext('(() => ({ AIs, ticks, numBankrupt, activity, currentSeason }))', ctx);
-	const run = code => vm.runInContext(code, ctx);
+	// all the files go inside one function: that runs several times faster than loading them as globals.
+	// It returns run(code), which can see everything in them
+	const code = CORE_FILES.map(file => fs.readFileSync(path.join(__dirname, '..', 'js', file), 'utf8') ).join('\n');
+	const run = vm.runInNewContext('(function() { "use strict";' + code + '\nreturn code => eval(code); })()', sandbox, { filename: 'econsim-core' });
+	const get = run('(() => ({ AIs, ticks, numBankrupt, activity, currentSeason }))');
 	run('verbose = ' + opts.verbose);
-	return { ctx, get, run, errors };
+	return { get, run, errors };
 }
 
-function snapshot(sim) {
+// all villages together, or just the one given
+function snapshot(sim, village) {
 	const { AIs, ticks, numBankrupt, activity } = sim.get();
-	const live = AIs.filter(Boolean);
+	const live = village ? village.firms() : AIs.filter(Boolean);
 	const counts = {}, prices = {}, stock = {};
 	for(const t of FIRM_TYPES) counts[t] = 0;
 	for(const r of RESOURCES) stock[r] = 0;
@@ -75,8 +74,11 @@ function snapshot(sim) {
 	}
 	for(const r of RESOURCES) prices[r] = priceN[r] ? +(priceSum[r] / priceN[r]).toFixed(2) : null;
 	money = Math.round(money);
-	const rents = Object.assign({}, sim.run('rentPurse') );
-	return { rents, tick: ticks, live: live.length, bankrupt: numBankrupt, money, activity, counts, prices, stock };
+	const rents = {};
+	for(const v of village ? [village] : sim.run('villages') )
+		for(const t of Object.keys(v.rentsCollected) ) rents[t] = (rents[t] || 0) + v.rentsCollected[t];
+	const soldiers = live.filter(f => f.isSoldier).length;
+	return { rents, soldiers, tick: ticks, live: live.length, bankrupt: numBankrupt, money, activity, counts, prices, stock };
 }
 
 // things that should never happen; returns a list of messages
@@ -93,7 +95,7 @@ function problems(sim) {
 }
 
 const pad = (s, n) => String(s).padStart(n);
-const abbrev = { mine: 'mine', smith: 'smth', forester: 'frst', farm: 'farm', mill: 'mill', baker: 'bakr', refinery: 'refn', mint: 'mint', ranch: 'rnch', tailor: 'tail', tanner: 'tann', cobbler: 'cobb', pop: 'pop' };
+const abbrev = { mine: 'mine', smith: 'smth', forester: 'frst', farm: 'farm', mill: 'mill', baker: 'bakr', refinery: 'refn', mint: 'mint', ranch: 'rnch', tailor: 'tail', tanner: 'tann', cobbler: 'cobb', hunter: 'hunt', fletcher: 'flet', armorer: 'armr', pop: 'pop', noble: 'nobl' };
 
 function printHeader() {
 	console.log(
@@ -104,14 +106,15 @@ function printHeader() {
 }
 function printRow(s) {
 	console.log(
-		pad(s.tick, 6) + pad(s.live, 6) + pad(s.bankrupt, 6) + pad(s.money, 10) + pad(s.activity, 7) + ' |' +
+		pad(s.tick, 6) + pad(s.live, 6) + pad(s.bankrupt == null ? '-' : s.bankrupt, 6) + pad(s.money, 10) + pad(s.activity == null ? '-' : s.activity, 7) + ' |' +
 		RESOURCES.map(r => pad(s.prices[r] == null ? '-' : s.prices[r].toFixed(2), 8)).join('') + ' |' +
 		FIRM_TYPES.map(t => pad(s.counts[t], 5)).join(''));
 }
 
 function runOne(opts, seed, printRows) {
 	const sim = loadSim(opts);
-	sim.run('seedRandom(' + seed + '); start(' + opts.firms + ');');
+	sim.run('seedRandom(' + seed + '); start(' + opts.firms + (opts.villages ? ', THREE_VILLAGES' : '') + ');');
+	const villages = sim.run('villages');
 	const step = sim.run('step');
 	let peak = 0, extinctAt = null;
 	if(printRows) printRow(snapshot(sim));
@@ -123,10 +126,23 @@ function runOne(opts, seed, printRows) {
 		if(printRows && (t % opts.every == 0 || t == opts.ticks || live == 0)) printRow(snapshot(sim));
 		if(live == 0) break;
 	}
-	if(printRows) console.log('\nrents set aside: ' + (Object.entries(snapshot(sim).rents).map(([t, m]) => t + ' ' + Math.round(m)).join(', ') || 'none') );
+	if(printRows) console.log('\nrents collected: ' + (Object.entries(snapshot(sim).rents).map(([t, m]) => t + ' ' + Math.round(m)).join(', ') || 'none') +
+		'\nmen at arms: ' + snapshot(sim).soldiers);
 	if(printRows && extinctAt != null) console.log('\nevery firm is gone by tick ' + extinctAt);
 	const final = snapshot(sim);
-	const missing = FIRM_TYPES.filter(t => !final.counts[t]);
+	let missing = FIRM_TYPES.filter(t => !final.counts[t]);
+	if(villages.length > 1) {
+		// dead and trade aren't counted per village, so those columns stay empty
+		final.villages = {};
+		for(const v of villages) final.villages[v.name] = Object.assign(snapshot(sim, v), { bankrupt: null, activity: null });
+		missing = [].concat(...villages.map(v => FIRM_TYPES.filter(t => !v.count(t)).map(t => v.name + ':' + t)));
+		if(printRows) {
+			for(const v of villages) {
+				console.log('\n' + v.name);
+				printRow(final.villages[v.name]);
+			}
+		}
+	}
 	return { seed, peak, extinctAt, missing, final, problems: problems(sim) };
 }
 
