@@ -27,7 +27,13 @@ const RESOURCE_TYPES = [
 	'metal',
 	'wheat',
 	'flour',
-	'tools'
+	'tools',
+	'labor',
+	'wool',
+	'clothes',
+	'skins',
+	'leather',
+	'shoes'
 ];
 
 const RESOURCE_COLORS = [
@@ -37,7 +43,13 @@ const RESOURCE_COLORS = [
 	'#E4DFBF',
 	'#E08C1D',
 	'#DBAC86',
-	'#967752'
+	'#967752',
+	'#7A5AA6',
+	'#2F8F9D',
+	'#C2407A',
+	'#D98880',
+	'#8E3B1F',
+	'#1F3A93'
 ];
 // note: when a resource isn't drawn, its color isn't skipped. meaning the next resource uses that color, and so on
 
@@ -47,7 +59,7 @@ function drawChart(avgPrices) {
 	let data = new google.visualization.DataTable();
 
 	data.addColumn('number', 'Time');
-	for(resource of RESOURCE_TYPES) {
+	for(let resource of RESOURCE_TYPES) {
 		if(! $('#'+resource+'-check').is(':checked') ) continue;
 		data.addColumn('number', capitalize(resource) );
 	}
@@ -76,9 +88,9 @@ function drawChart(avgPrices) {
 	let rows = [];
 	for(let i=0; i<prevPrices.length; i++) {
 		let tmp = [i];
-		for(resource of RESOURCE_TYPES) {
+		for(let resource of RESOURCE_TYPES) {
 			if(! $('#'+resource+'-check').is(':checked') ) continue;
-			tmp.push(prevPrices[i][resource].price);
+			tmp.push(prevPrices[i][resource] ? prevPrices[i][resource].price : null); // null: nobody sells it
 		}
 		rows.push(tmp);
 	}

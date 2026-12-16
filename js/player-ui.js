@@ -6,10 +6,8 @@ $( ()=> {
 
 function drawPlayerUI() {
 	let tmpHTML = '<div class="row">';
-	for(firm of FIRMS) {
-		console.log(firm);
+	for(let firm of FIRMS) {
 		tmpHTML += '<div class="col-sm-4">' + capitalize(firm) + ': ' + getCountOfPlayerFirms(firm) + getSprite(firm, 'md') + '<br><br></div>';
-		console.log(firm);
 	}
 	$('#player-firms').html(tmpHTML+'</div>');
 	// $('#player-firms').append('TODO: click on firm and open it. display flavor, buy/sell buttons, graphs, on/off firm toggle');
@@ -18,7 +16,7 @@ function drawPlayerUI() {
 	// $('#player-firms').append('<br>TODO: list of all firms of that type, view their inventory and manage them, buy/sell, etc');
 
 	tmpHTML = '<div class="row">';
-	for(item in player.inventory)
+	for(let item in player.inventory)
 		tmpHTML += '<div class="col-sm-4">' + capitalize(item) + ': ' + player.inventory[item] + getSprite(item, 'md') + '<br><br></div>';
 	$('#player-inventory').html(tmpHTML+'</div>');
 	// $('#player-inventory').append('TODO: click on resource and open it. display flavor, price, graphs');
@@ -28,10 +26,10 @@ function drawPlayerUI() {
 
 function fillPlayerInputTable() {
 	let tmpHTML = '<tr><td>Resource</td><td></td><td>Buy/Sell</td><td>Amount</td><td>Price</td></tr>';
-	for(item in EMPTY_INVENTORY) {
+	for(let item in EMPTY_INVENTORY) {
 		tmpHTML += '<tr>' +
 			'<td>' + capitalize(item) + '</td>' +
-			'<td><img src="img/icons/' + icons[item] + '.png" class="icon-sm"></td>' +
+			'<td><img src="' + iconPath(item) + '" class="icon-sm"></td>' +
 			'<td>' +
 				'<div class="custom-control custom-switch">' +
 					'<input type="checkbox" class="custom-control-input" id="' + item + '-switch">' +

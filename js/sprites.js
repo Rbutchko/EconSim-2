@@ -1,24 +1,36 @@
 // SGI_46
 // SGI_177
 
+// .png unless an extension is given. Upper or lower case matters on GitHub Pages
 const icons = {
 	'money' : 'SGI_59',
-	'bread' : 'SGI_164',
+	'bread' : 'SGI_164.PNG',
 	'ore'   : 'SGI_65',
 	'lumber': 'SGI_122',
 	'metal' : 'SGI_84',
 	'wheat' : 'SGI_62',
 	'flour' : 'SGI_158',
 	'tools' : 'SGI_24',
+	'labor' : 'SGI_126',
+	'wool'  : 'SGI_06.PNG',
+	'clothes': 'SGI_33',
+	'skins' : 'SGI_92',
+	'leather': 'SGI_32',
+	'shoes' : 'SGI_161',
 
 	'mine'	  : 'SGI_89',
 	'smith'	  : 'SGI_70',
 	'forester': 'SGI_110',
-	'farm'	  : 'SGI_159',
+	'farm'	  : 'SGI_159.PNG',
 	'mill'	  : 'SGI_49',
 	'baker'	  : 'SGI_75',
 	'refinery': 'SGI_121',
 	'mint'	  : 'SGI_144',
+	'ranch'	  : 'SGI_67',
+	'tailor'  : 'SGI_40.PNG',
+	'tanner'  : 'SGI_34.PNG',
+	'cobbler' : 'SGI_71',
+	'pop'	  : 'SGI_157',
 
 	'winter':'SGI_170',
 	'spring':'SGI_64',
@@ -26,4 +38,6 @@ const icons = {
 	'fall':'SGI_51'
 };
 
-const getSprite =(name, size='sm') => '<img class="icon-' + size + '" src="img/icons/' + icons[name] + '.png">';
+const iconPath = (name) => 'img/icons/' + icons[name] + (icons[name].includes('.') ? '' : '.png');
+
+const getSprite =(name, size='sm') => '<img class="icon-' + size + '" src="' + iconPath(name) + '">';

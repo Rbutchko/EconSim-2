@@ -4,50 +4,52 @@ function display(firms) {
 	let avgPrices = {};
 	let firmsTryingToExpand = 0;
 
-	for(firm in firms) {
+	for(let firm in firms) {
 		if(!firms[firm]) continue;
 
 		tmpHTML += '<div class="col-sm-6 col-md-4">'
 		tmpHTML += 'Firm #' + firms[firm].firmNum + ' &mdash; ' + getSprite(firms[firm].type(), 'md') + capitalize(firms[firm].type() ) + ':<br>';
 		tmpHTML += 'Bankrupt: ' + formatBool(firms[firm].bankrupt) + '<hr><b>Inventory</b><br>';
-		for(item in firms[firm].inventory) {
-			tmpHTML += getSprite(item, 'xs') + capitalize(item) + ': ' + firms[firm].inventory[item] + 
+		for(let item in firms[firm].inventory) {
+			tmpHTML += getSprite(item, 'xs') + capitalize(item) + ': ' + Math.round(firms[firm].inventory[item]) + 
 			'<div class="progressbar" style="width:' + Math.min(firms[firm].inventory[item]/10,200) + 'px;"></div>';
 		}
 		// tmpHTML += '<hr>Reserve:<br>';
-		// for(item in firms[firm].reserve) {
+		// for(let item in firms[firm].reserve) {
 		// 	tmpHTML += item + ': ' + firms[firm].reserve[item] + 
 		// 	'<div class="progressbar" style="width:' + Math.min(firms[firm].reserve[item]/10,200) + 'px;"></div>';
 		// }
 
-		let tryingToExpand = firms[firm].hasExpand();
+		let tryingToExpand = firms[firm].expanding;
 		if(tryingToExpand) {
 			firmsTryingToExpand++;
 		}
 		tmpHTML += '<hr>Efficiency: ' + round(firms[firm].efficiency);
 		tmpHTML += '<br>Trying to Expand: ' + formatBool(tryingToExpand);
 		tmpHTML += '<br>Times Expanded: ' + firms[firm].timesExpanded;
-		tmpHTML += '<hr>Sell Price: ' + firms[firm].sell[Object.keys(firms[firm].sell)[0] ];
-		tmpHTML += '<br>For Sale: ' + firms[firm].forSale;
-		tmpHTML += '<br>Money To Save: ' + firms[firm].moneyToSave;
+		tmpHTML += '<hr>';
+		for(let resource in firms[firm].sell)
+			tmpHTML += capitalize(resource) + ' for sale: ' + firms[firm].forSale(resource) + ' at ' + round(firms[firm].sell[resource], 2) + '<br>';
+		tmpHTML += 'Money To Save: ' + firms[firm].moneyToSave;
 		tmpHTML += '</div>';
 
 		// ----------------
 
-		let sellResource = Object.keys(firms[firm].sell)[0];
-		if(!avgPrices[sellResource]) {
-			avgPrices[sellResource] = {};
-			avgPrices[sellResource].count = 0;
-			avgPrices[sellResource].sum = 0;
+		for(let sellResource in firms[firm].sell) {
+			if(!avgPrices[sellResource]) {
+				avgPrices[sellResource] = {};
+				avgPrices[sellResource].count = 0;
+				avgPrices[sellResource].sum = 0;
+			}
+			avgPrices[sellResource].sum += firms[firm].sell[sellResource];
+			avgPrices[sellResource].count++;
 		}
-		avgPrices[sellResource].sum += firms[firm].sell[sellResource];
-		avgPrices[sellResource].count++;
 	}
 
 	$('#display').html(tmpHTML);
 
 	tmpHTML = 'Prices: ';
-	for(resource in avgPrices) {
+	for(let resource in avgPrices) {
 		if(resource == 'money') continue;
 		avgPrices[resource].price = round(avgPrices[resource].sum / avgPrices[resource].count);
 		tmpHTML += getSprite(resource) + capitalize(resource) + ' : ' + avgPrices[resource].price + ' | ';
@@ -56,21 +58,21 @@ function display(firms) {
 	drawChart(avgPrices);
 
 	$('.ticks').html(ticks);
-	$('.firms').html(AIs.length - numBankrupt);
+	$('.firms').html(liveFirms().length);
 	$('.activity').html(activity +
 		' <i class="fas fa-arrow-' + (activity > prevActivity ? 'up' : 'down') + '"></i>');
-	$('.expand').html(firmsTryingToExpand + ' / ' + (AIs.length - numBankrupt));
+	$('.expand').html(firmsTryingToExpand + ' / ' + liveFirms().length);
 	$('.season').html(capitalize(getSeasonName(currentSeason) ) + ' ' + getSprite(getSeasonName(currentSeason) ) );
 
 
 	let totalInventory = {};
 	let firmTypes = {};
 	tmpHTML = '';
-	for(firm in firms) {
+	for(let firm in firms) {
 		if(!firms[firm]) continue;
 		
 		let inv = firms[firm].inventory;
-		for(item in inv) {
+		for(let item in inv) {
 			if(!totalInventory[item])
 				totalInventory[item] = 0;
 			totalInventory[item] += inv[item];
@@ -80,14 +82,17 @@ function display(firms) {
 		firmTypes[firms[firm].type()]++;
 	}
 	let totalResources = 0;
-	for(item in totalInventory) {
-		tmpHTML += getSprite(item) + capitalize(item) + ': ' + totalInventory[item] + ' | ';
+	for(let item in totalInventory) {
+		tmpHTML += getSprite(item) + capitalize(item) + ': ' + Math.round(totalInventory[item]) + ' | ';
 		totalResources += totalInventory[item];
 	}
-	tmpHTML += 'Total: ' + totalResources;
+	tmpHTML += 'Total: ' + Math.round(totalResources);
+	tmpHTML += '<br>Rents set aside: ';
+	for(let type in rentPurse)
+		tmpHTML += getSprite(type) + capitalize(type) + ': ' + Math.round(rentPurse[type]) + ' | ';
 	$('.total-resources').html(tmpHTML);
 	tmpHTML = '';
-	for(type in firmTypes) {
+	for(let type in firmTypes) {
 		tmpHTML += getSprite(type) + capitalize(type) + ': ' + firmTypes[type] + ' | ';
 	}
 	$('.firm-types').html(tmpHTML);
@@ -99,7 +104,7 @@ function displayPlayer() {
 	if(!player) return;
 
 	let tmpHTML = '';
-	for(resource in player[0].inventory)
+	for(let resource in player[0].inventory)
 		tmpHTML += resource + ': ' + player[0].inventory[resource] + ' | ';
 
 	$('#player-display').html(tmpHTML);

@@ -8,14 +8,25 @@ const PRICE = 0;
 const AVAILABLE = 1;
 const FIRM_NUM = 2;
 
+// average price paid per resource in the last round it was traded
+let marketPrices = {};
+let roundTrades = {}; // this round: resource -> {amount, cost}
+
 function doTrades(firms) {
+	roundTrades = {};
 	// create purchase costs object
 
-	// might increase number of different goods a firm can sell from 1
 	let purchaseCosts = {};
-	for(firm in firms) {
-		let resource = Object.keys(firms[firm].sell)[0];
-		if(firms[firm].has(resource, 1) ) { // has resource it's selling
+	for(let firm of firms) {
+		firm.sold = {};
+		firm.offered = {};
+		for(let resource in firm.sell) {
+			if(resource == 'money') continue; // the mint "sells" money, nobody buys it
+
+			let available = firm.forSale(resource);
+			firm.offered[resource] = available;
+			if(available <= 0) continue;
+
 			if(purchaseCosts[resource]==undefined) {
 				// initiate empty array if doesn't exist
 				purchaseCosts[resource] = [];
@@ -23,25 +34,22 @@ function doTrades(firms) {
 			// each resource is a key and the value is a sorted (will sort later)
 			// list of the resource's cost, amount available, and firm number
 			let tmp = [];
-			tmp[PRICE] = firms[firm].sell[resource];
-			// tmp[AVAILABLE] = firms[firm].inventory[resource];
-			tmp[AVAILABLE] = firms[firm].forSale;
-			tmp[FIRM_NUM] = firms[firm].firmNum;
+			tmp[PRICE] = firm.sell[resource];
+			tmp[AVAILABLE] = available;
+			tmp[FIRM_NUM] = firm.firmNum;
 			purchaseCosts[resource].push(tmp);
 		}
 	}
 
-	for(resource in purchaseCosts) {
-		// first randomize so that if same prices, lower firm nums don't always get to sell first
-		purchaseCosts[resource].sort( (a,b)=> {
-			return Math.random() > 0.5 ? 1 : -1;
-		});
+	for(let resource in purchaseCosts) {
+		// first shuffle so that if same prices, lower firm nums don't always get to sell first
+		// (sort is stable, so the shuffled order is kept among equal prices)
+		shuffle(purchaseCosts[resource]);
 		// sort each resource in obj by its price low to high
 		purchaseCosts[resource].sort( (a,b)=> {
 			return a[PRICE]-b[PRICE];
 		});
 	}
-	// console.log(purchaseCosts);
 
 	// loop through buyers in random order
 	let buyerIdxs = [...Array(firms.length).keys()]; // list of nums 0 to n-1
@@ -50,21 +58,30 @@ function doTrades(firms) {
 		let buyer = firms[buyerIdxs[i] ];
 		doBuy(buyer, purchaseCosts);
 	}
+
+	for(let resource in roundTrades)
+		marketPrices[resource] = roundTrades[resource].cost / roundTrades[resource].amount;
 }
 
 function doTrade(seller, buyer, resource, amount) {
-	let price = seller.sell[resource];
-	if(!seller.has(resource, amount) || !buyer.has('money', price*amount) ) {
-		console.error('Not enough resource or money', seller.has(resource, amount), buyer.has('money', price*amount) );
+	let cost = roundMoney(seller.sell[resource] * amount);
+	if(!seller.has(resource, amount) || !buyer.has('money', cost) ) {
+		console.error('Not enough resource or money', seller.has(resource, amount), buyer.has('money', cost) );
 		return false;
 	}
 
 	seller.give(buyer, resource, amount);
-	buyer.give(seller, 'money', price*amount);
+	buyer.give(seller, 'money', cost);
+	// avoid floating point drift
+	seller.inventory.money = roundMoney(seller.inventory.money);
+	buyer.inventory.money = roundMoney(buyer.inventory.money);
 
-	seller.prevAmountSold += amount;
+	let traded = roundTrades[resource] = roundTrades[resource] || {amount: 0, cost: 0};
+	traded.amount += amount;
+	traded.cost += seller.sell[resource] * amount;
+
+	seller.sold[resource] = (seller.sold[resource] || 0) + amount;
 	activity += amount;
 
-	// console.log('traded', seller, buyer, resource, amount);
 	return true;
 }

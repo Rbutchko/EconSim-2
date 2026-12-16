@@ -6,17 +6,23 @@ const EMPTY_INVENTORY = {
 	'metal' : 0,
 	'wheat' : 0,
 	'flour' : 0,
-	'tools' : 0
+	'tools' : 0,
+	'labor' : 0,
+	'wool'  : 0,
+	'clothes': 0,
+	'skins' : 0,
+	'leather': 0,
+	'shoes' : 0
 };
 
-const FIRMS = 'mine smith forester farm mill baker refinery mint'.split(' ');
+const FIRMS = 'mine smith forester farm mill baker refinery mint ranch tailor tanner cobbler'.split(' ');
 
 let player;
 
 function setupPlayer() {
 	player = {};
 	player.firms = [];
-	player.firms[0] = new Smith();
+	player.firms[0] = new Smith(10);
 	player.inventory = Object.assign({}, EMPTY_INVENTORY); // shallow clone
 
 	// test that shallow clone works:
@@ -26,7 +32,7 @@ function setupPlayer() {
 
 function getCountOfPlayerFirms(firmType) {
 	let count = 0;
-	for(playerFirm of player.firms) {
+	for(let playerFirm of player.firms) {
 		if(playerFirm.type()==firmType) {
 			count++;
 		}

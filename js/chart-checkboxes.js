@@ -1,6 +1,6 @@
 $( ()=> {
 	let tmpHTML = '';
-	for(resource of RESOURCE_TYPES) {
+	for(let resource of RESOURCE_TYPES) {
 		tmpHTML +=
 			'<div class="custom-control custom-checkbox custom-control-inline">'
 		+		'<div class="custom-control custom-checkbox">'

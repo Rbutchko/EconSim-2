@@ -1,0 +1,164 @@
+#!/usr/bin/env node
+// Run the economy headless (no browser), fast and repeatable.
+//
+//   node tools/sim.js                       2000 ticks, seed 1, report every 250 ticks
+//   node tools/sim.js --ticks 5000 --every 500
+//   node tools/sim.js --runs 5 --seed 10    seeds 10..14, one summary line per run
+//   node tools/sim.js --check               exit 1 on a broken state, or if a firm type dies out
+//   node tools/sim.js --json                final stats as JSON (for scripts / spreadsheets)
+//
+// The same seed always gives the same run. The game files are loaded in strict mode,
+// so an undeclared variable throws instead of silently becoming a global.
+
+'use strict';
+const fs = require('fs');
+const path = require('path');
+const vm = require('vm');
+
+const CORE_FILES = ['main.js', 'events.js', 'firms.js', 'pricing.js', 'trade.js', 'buy.js'];
+const RESOURCES = ['bread', 'ore', 'lumber', 'metal', 'wheat', 'flour', 'tools', 'labor', 'wool', 'clothes', 'skins', 'leather', 'shoes'];
+const FIRM_TYPES = ['mine', 'smith', 'forester', 'farm', 'mill', 'baker', 'refinery', 'mint', 'ranch', 'tailor', 'tanner', 'cobbler', 'pop'];
+
+function parseArgs(argv) {
+	const opts = { ticks: 2000, seed: 1, runs: 1, firms: 100, every: 250, check: false, json: false, verbose: false };
+	for(let i = 0; i < argv.length; i++) {
+		const name = argv[i].replace(/^--/, '');
+		if(name == 'help' || name == 'h') {
+			console.log(fs.readFileSync(__filename, 'utf8').split('\n').slice(1, 12).map(l => l.replace(/^\/\/ ?/, '')).join('\n'));
+			process.exit(0);
+		}
+		if(!(name in opts)) throw new Error('unknown option --' + name + ' (try --help)');
+		if(typeof opts[name] == 'boolean') opts[name] = true;
+		else opts[name] = Number(argv[++i]);
+	}
+	return opts;
+}
+
+// a fresh, isolated copy of the simulation
+function loadSim(opts) {
+	const errors = [];
+	const sandbox = {
+		console: {
+			log: (...a) => { if(opts.verbose) console.log(...a); },
+			error: (...a) => errors.push(a.join(' ')),
+		},
+	};
+	const ctx = vm.createContext(sandbox);
+	for(const file of CORE_FILES) {
+		const full = path.join(__dirname, '..', 'js', file);
+		vm.runInContext('"use strict";' + fs.readFileSync(full, 'utf8'), ctx, { filename: full });
+	}
+	// let/const live in the context's global scope, not on the sandbox object, so read them via code
+	const get = vm.runInContext('(() => ({ AIs, ticks, numBankrupt, activity, currentSeason }))', ctx);
+	const run = code => vm.runInContext(code, ctx);
+	run('verbose = ' + opts.verbose);
+	return { ctx, get, run, errors };
+}
+
+function snapshot(sim) {
+	const { AIs, ticks, numBankrupt, activity } = sim.get();
+	const live = AIs.filter(Boolean);
+	const counts = {}, prices = {}, stock = {};
+	for(const t of FIRM_TYPES) counts[t] = 0;
+	for(const r of RESOURCES) stock[r] = 0;
+	const priceSum = {}, priceN = {};
+	let money = 0;
+	for(const f of live) {
+		counts[f.type()]++;
+		money += f.inventory.money;
+		for(const r of RESOURCES) stock[r] += f.inventory[r];
+		for(const r of Object.keys(f.sell)) {
+			if(r == 'money') continue;
+			priceSum[r] = (priceSum[r] || 0) + f.sell[r];
+			priceN[r] = (priceN[r] || 0) + 1;
+		}
+	}
+	for(const r of RESOURCES) prices[r] = priceN[r] ? +(priceSum[r] / priceN[r]).toFixed(2) : null;
+	money = Math.round(money);
+	const rents = Object.assign({}, sim.run('rentPurse') );
+	return { rents, tick: ticks, live: live.length, bankrupt: numBankrupt, money, activity, counts, prices, stock };
+}
+
+// things that should never happen; returns a list of messages
+function problems(sim) {
+	const out = sim.errors.slice(0, 5).map(e => 'console.error: ' + e);
+	if(sim.errors.length > 5) out.push('... ' + (sim.errors.length - 5) + ' more console.error calls');
+	for(const f of sim.get().AIs.filter(Boolean)) {
+		for(const r of Object.keys(f.sell)) if(!Number.isFinite(f.sell[r])) out.push(f.str() + ' has price ' + f.sell[r]);
+		for(const [res, amt] of Object.entries(f.inventory)) {
+			if(!Number.isFinite(amt) || amt < 0) out.push(f.str() + ' has ' + amt + ' ' + res);
+		}
+	}
+	return out;
+}
+
+const pad = (s, n) => String(s).padStart(n);
+const abbrev = { mine: 'mine', smith: 'smth', forester: 'frst', farm: 'farm', mill: 'mill', baker: 'bakr', refinery: 'refn', mint: 'mint', ranch: 'rnch', tailor: 'tail', tanner: 'tann', cobbler: 'cobb', pop: 'pop' };
+
+function printHeader() {
+	console.log(
+		pad('tick', 6) + pad('live', 6) + pad('dead', 6) + pad('money', 10) + pad('trade', 7) + ' |' +
+		RESOURCES.map(r => pad(r, 8)).join('') + ' |' +
+		FIRM_TYPES.map(t => pad(abbrev[t], 5)).join(''));
+	console.log(pad('', 35) + ' |' + ' average sell price'.padEnd(8 * RESOURCES.length) + ' |' + ' firms by type');
+}
+function printRow(s) {
+	console.log(
+		pad(s.tick, 6) + pad(s.live, 6) + pad(s.bankrupt, 6) + pad(s.money, 10) + pad(s.activity, 7) + ' |' +
+		RESOURCES.map(r => pad(s.prices[r] == null ? '-' : s.prices[r].toFixed(2), 8)).join('') + ' |' +
+		FIRM_TYPES.map(t => pad(s.counts[t], 5)).join(''));
+}
+
+function runOne(opts, seed, printRows) {
+	const sim = loadSim(opts);
+	sim.run('seedRandom(' + seed + '); start(' + opts.firms + ');');
+	const step = sim.run('step');
+	let peak = 0, extinctAt = null;
+	if(printRows) printRow(snapshot(sim));
+	for(let t = 1; t <= opts.ticks; t++) {
+		step();
+		const live = sim.get().AIs.filter(Boolean).length;
+		peak = Math.max(peak, live);
+		if(live == 0 && extinctAt == null) extinctAt = t;
+		if(printRows && (t % opts.every == 0 || t == opts.ticks || live == 0)) printRow(snapshot(sim));
+		if(live == 0) break;
+	}
+	if(printRows) console.log('\nrents set aside: ' + (Object.entries(snapshot(sim).rents).map(([t, m]) => t + ' ' + Math.round(m)).join(', ') || 'none') );
+	if(printRows && extinctAt != null) console.log('\nevery firm is gone by tick ' + extinctAt);
+	const final = snapshot(sim);
+	const missing = FIRM_TYPES.filter(t => !final.counts[t]);
+	return { seed, peak, extinctAt, missing, final, problems: problems(sim) };
+}
+
+function main() {
+	const opts = parseArgs(process.argv.slice(2));
+	const results = [];
+	const single = opts.runs == 1 && !opts.json;
+
+	if(single) {
+		console.log('seed ' + opts.seed + ', ' + opts.firms + ' starting firms, ' + opts.ticks + ' ticks\n');
+		printHeader();
+	}
+	for(let i = 0; i < opts.runs; i++) {
+		results.push(runOne(opts, opts.seed + i, single));
+	}
+
+	if(opts.json) {
+		console.log(JSON.stringify(results, null, 2));
+	} else if(!single) {
+		console.log(pad('seed', 6) + pad('peak', 6) + pad('final', 7) + pad('dead', 7) + pad('extinct', 9) + pad('money', 12) + pad('trade', 8) + '  problems  died out');
+		for(const r of results) {
+			console.log(pad(r.seed, 6) + pad(r.peak, 6) + pad(r.final.live, 7) + pad(r.final.bankrupt, 7) +
+				pad(r.extinctAt == null ? '-' : 't' + r.extinctAt, 9) + pad(r.final.money, 12) + pad(r.final.activity, 8) +
+				pad(r.problems.length, 10) + '  ' + (r.missing.join(' ') || '-') );
+		}
+	}
+
+	const bad = results.filter(r => r.problems.length);
+	for(const r of bad) {
+		console.error('\nseed ' + r.seed + ' problems:\n  ' + r.problems.join('\n  '));
+	}
+	if(opts.check && results.some(r => r.problems.length || r.missing.length) ) process.exit(1);
+}
+
+main();

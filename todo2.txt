@@ -7,3 +7,5 @@ player firms must be able to trade from other firms (but eventually according to
 player firms must share a pool of resources, player resources. extend firm class and add functionality for pooled resources... oh boy...
 
 every firm has a little round box that displays how much it's buying, for what cost, and how much it's selling, for what cost
+
+investigate why labor as an upkeep cost made the economy crash. what we know so far: upkeep is due even when a firm is idle, and one missed payment closes it. smiths waiting for a glut to sell went broke on wages, tools ran out, then every farm closed. question is whether the real problem is upkeep being all-or-nothing, or that a trade that dies out can never come back

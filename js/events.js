@@ -31,7 +31,13 @@ const SEASONS = {
 		'metal' : 1.2,
 		'wheat' : .5,
 		'flour' : 1,
-		'tools' : 1
+		'tools' : 1,
+		'labor' : 1,
+		'wool'  : .9,
+		'clothes': 1,
+		'skins' : 1,
+		'leather': 1,
+		'shoes' : 1
 	},
 	[SPRING]: {
 		'money' : 1,
@@ -41,7 +47,13 @@ const SEASONS = {
 		'metal' : 1,
 		'wheat' : 1,
 		'flour' : 1,
-		'tools' : 1
+		'tools' : 1,
+		'labor' : 1,
+		'wool'  : 1.3,
+		'clothes': 1,
+		'skins' : 0.9,
+		'leather': 1,
+		'shoes' : 1
 	},
 	[SUMMER]: {
 		'money' : .9,
@@ -51,7 +63,13 @@ const SEASONS = {
 		'metal' : 1,
 		'wheat' : 2,
 		'flour' : 1,
-		'tools' : 1
+		'tools' : 1,
+		'labor' : 1,
+		'wool'  : 1,
+		'clothes': 1,
+		'skins' : 0.9,
+		'leather': 1,
+		'shoes' : 1
 	},
 	[FALL]: {
 		'money' : 1,
@@ -61,13 +79,19 @@ const SEASONS = {
 		'metal' : 1.1,
 		'wheat' : 1,
 		'flour' : 1,
-		'tools' : 1.1
+		'tools' : 1.1,
+		'labor' : 1,
+		'wool'  : .9,
+		'clothes': 1,
+		'skins' : 1.2,
+		'leather': 1,
+		'shoes' : 1
 	}
 };
 
 // frequency is odds event occurs relative to other events
 const YEAR_EVENTS = {
-	'rename this': {
+	'rename this 1': {
 		'frequency': 0,
 
 		'money' : 0,
@@ -79,7 +103,7 @@ const YEAR_EVENTS = {
 		'flour' : 0,
 		'tools' : 0
 	},
-	'rename this': {
+	'rename this 2': {
 		'frequency': 0,
 
 		'money' : 0,
@@ -91,7 +115,7 @@ const YEAR_EVENTS = {
 		'flour' : 0,
 		'tools' : 0
 	},
-	'rename this': {
+	'rename this 3': {
 		'frequency': 0,
 
 		'money' : 0,
@@ -107,7 +131,7 @@ const YEAR_EVENTS = {
 
 // length is durration of event, percentage of max short event length
 const SHORT_EVENTS = {
-	'rename this': {
+	'rename this 1': {
 		'frequency': 0,
 		'length': 0,
 
@@ -120,7 +144,7 @@ const SHORT_EVENTS = {
 		'flour' : 0,
 		'tools' : 0
 	},
-	'rename this': {
+	'rename this 2': {
 		'frequency': 0,
 		'length': 0,
 
@@ -133,7 +157,7 @@ const SHORT_EVENTS = {
 		'flour' : 0,
 		'tools' : 0
 	},
-	'rename this': {
+	'rename this 3': {
 		'frequency': 0,
 		'length': 0,
 

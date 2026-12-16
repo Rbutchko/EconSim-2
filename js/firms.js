@@ -1,163 +1,275 @@
 // note: currently none of the upkeep costs are things that they sell
 // note: expandReady must be > expandCost
-// start money and expandCost money should be equal
+// a new firm's starting cash comes from its parent, see startupMoney() in pricing.js.
+// the money below is only for the firms that exist at the start
+// A household. It eats bread and sells its work; every other firm hires it.
+// It decides like any firm: wages that buy plenty of bread make it grow, and without bread it dies out.
+class Pop extends Firm {
+	constructor(sellPrice) {
+		super({'money': 2000, 'bread': 100, 'clothes': 10, 'shoes': 4});
+
+		this.sell = {'labor': sellPrice};
+
+		// eaten whether or not there is work
+		this.upkeepCost = {'bread': 10};
+		this.upkeepInterval = random(0, UPKEEP_PERIOD-1);
+
+		this.produceCost = {'bread': 10};
+		this.producedGoods = {'labor': 12};
+		this.variance = 2;
+
+		this.expandReady = {'bread': 300};
+		this.expandCost = {'bread': 200};
+
+		// worn out every upkeep period. Going without isn't deadly, but the household works less
+		this.comfortCost = {'clothes': 5, 'shoes': 2};
+		this.lacking = ['clothes', 'shoes']; // what it went without this period
+	}
+	productivity() {
+		return this.lacking.reduce( (total, resource)=> total - WORK_LOST_WITHOUT[resource], 1);
+	}
+	payUpkeep() {
+		super.payUpkeep();
+		if(this.bankrupt) return;
+		this.lacking = [];
+		for(let resource in this.comfortCost) {
+			if(this.has(resource, this.comfortCost[resource]) )
+				this.pay(resource, this.comfortCost[resource]);
+			else
+				this.lacking.push(resource);
+		}
+	}
+}
+// share of its work a household doesn't get done for lack of each comfort
+const WORK_LOST_WITHOUT = {'clothes': 0.2, 'shoes': 0.1};
+
+// Sheep, fed on wheat: wool (shorn mostly in spring) and skins from the same flock
+class Ranch extends Firm {
+	constructor(sellPrice) {
+		super({'money': 3000, 'labor': 30, 'wheat': 100, 'tools': 10});
+
+		this.sell = {'wool': sellPrice, 'skins': sellPrice};
+
+		this.upkeepCost = {'tools': 1};
+		this.upkeepInterval = random(0, UPKEEP_PERIOD-1);
+
+		this.produceCost = {'wheat': 20, 'labor': 5};
+		this.producedGoods = {'wool': 8, 'skins': 3};
+		this.variance = 2;
+
+		this.expandReady = {'wheat': 200, 'labor': 80, 'tools': 25, 'lumber': 30};
+		this.expandCost = {'wheat': 100, 'labor': 45, 'tools': 12, 'lumber': 30};
+	}
+}
+
+// Spins, weaves and sews: a lot of work for a little cloth
+class Tailor extends Firm {
+	constructor(sellPrice) {
+		super({'money': 3000, 'labor': 60, 'wool': 40, 'leather': 8, 'tools': 10});
+
+		this.sell = {'clothes': sellPrice};
+
+		this.upkeepCost = {'tools': 1};
+		this.upkeepInterval = random(0, UPKEEP_PERIOD-1);
+
+		this.produceCost = {'wool': 10, 'leather': 2, 'labor': 15};
+		this.producedGoods = {'clothes': 10};
+		this.variance = 4;
+
+		this.expandReady = {'wool': 80, 'leather': 16, 'labor': 150, 'tools': 25, 'lumber': 20};
+		this.expandCost = {'wool': 40, 'leather': 8, 'labor': 80, 'tools': 12, 'lumber': 20};
+	}
+}
+
+// Soaks skins with oak bark, hence the lumber
+class Tanner extends Firm {
+	constructor(sellPrice) {
+		super({'money': 2000, 'labor': 20, 'skins': 16, 'lumber': 10, 'tools': 10});
+
+		this.sell = {'leather': sellPrice};
+
+		this.upkeepCost = {'tools': 1};
+		this.upkeepInterval = random(0, UPKEEP_PERIOD-1);
+
+		this.produceCost = {'skins': 4, 'lumber': 1, 'labor': 4};
+		this.producedGoods = {'leather': 4};
+		this.variance = 2;
+
+		this.expandReady = {'skins': 32, 'labor': 60, 'tools': 25, 'lumber': 30};
+		this.expandCost = {'skins': 16, 'labor': 35, 'tools': 12, 'lumber': 25};
+	}
+}
+
+class Cobbler extends Firm {
+	constructor(sellPrice) {
+		super({'money': 2000, 'labor': 40, 'leather': 12, 'tools': 10});
+
+		this.sell = {'shoes': sellPrice};
+
+		this.upkeepCost = {'tools': 1};
+		this.upkeepInterval = random(0, UPKEEP_PERIOD-1);
+
+		this.produceCost = {'leather': 3, 'labor': 8};
+		this.producedGoods = {'shoes': 3};
+		this.variance = 1;
+
+		this.expandReady = {'leather': 24, 'labor': 80, 'tools': 25, 'lumber': 20};
+		this.expandCost = {'leather': 12, 'labor': 45, 'tools': 12, 'lumber': 20};
+	}
+}
+
 class Mine extends Firm {
 	constructor(sellPrice) {
-		super({'money':4000, 'bread':180, 'tools':80}); // starting inventory
+		super({'money':4000, 'labor':180, 'tools':80}); // starting inventory
 
 		this.sell = {'ore': sellPrice}; // resource sold and its price
 
 		this.upkeepCost = {'tools': 3};
-		this.upkeepInterval = random(1, 14);
+		this.upkeepInterval = random(0, UPKEEP_PERIOD-1);
 
-		this.produceCost = {'bread': 30, 'tools': 10}; // what it takes for this to produce
+		this.produceCost = {'labor': 30, 'tools': 5}; // what it takes for this to produce
 		this.producedGoods = {'ore': 100}; // what this is producing
 		this.variance = 15; // amount production will vary from the value set in producedGoods
 
-		// requirement before firm starting trying to accumulate resources necessary to expand
-		this.expandRequirement = {'bread': 360, 'tools': 120};
-
 		// resources necessary to expand
-		this.expandReady = {'money': 8000, 'bread': 400, 'tools': 220, 'lumber': 70};
+		this.expandReady = {'labor': 400, 'tools': 220, 'lumber': 70};
 
 		// resources deducted from inventory upon expansion
 		// note: this is less than expandReady so that firm doesn't go bankrupt upon expansion
-		this.expandCost = {'money': 4000, 'bread': 220, 'tools': 90, 'lumber': 70};
+		this.expandCost = {'labor': 220, 'tools': 90, 'lumber': 70};
 	}
 }
 
 class Smith extends Firm {
 	constructor(sellPrice) {
-		super({'money': 3000, 'metal': 90, 'lumber': 60, 'bread': 40});
+		super({'money': 3000, 'metal': 90, 'lumber': 60, 'labor': 40});
 
 		this.sell = {'tools': sellPrice};
 
-		this.upkeepCost = {'bread': 10};
-		this.upkeepInterval = random(1, 14);
+		this.upkeepCost = {'lumber': 1};
+		this.upkeepInterval = random(0, UPKEEP_PERIOD-1);
 
-		this.produceCost = {'metal': 15, 'lumber': 10};
+		this.produceCost = {'metal': 15, 'lumber': 10, 'labor': 5};
 		this.producedGoods = {'tools': 20};
 		this.variance = 10;
 		
-		this.expandRequirement = {'metal': 180, 'lumber': 120};
-		this.expandReady = {'money': 6000, 'metal': 200, 'lumber': 140, 'bread': 160};
-		this.expandCost = {'money': 3000, 'metal': 110, 'lumber': 80, 'bread': 60};
+		this.expandReady = {'metal': 200, 'lumber': 140, 'labor': 160};
+		this.expandCost = {'metal': 110, 'lumber': 80, 'labor': 60};
 	}
 }
 
 class Forester extends Firm {
 	constructor(sellPrice) {
-		super({'money': 3000, 'bread': 80, 'tools': 40});
+		super({'money': 3000, 'labor': 80, 'tools': 40});
 
 		this.sell = {'lumber': sellPrice};
 
-		this.upkeepCost = {'bread': 10, 'tools':1};
-		this.upkeepInterval = random(1, 14);
+		this.upkeepCost = {'tools': 1};
+		this.upkeepInterval = random(0, UPKEEP_PERIOD-1);
 
-		this.produceCost = {'bread': 10, 'tools': 5};
-		this.producedGoods = {'lumber': 10 };
+		this.produceCost = {'labor': 10, 'tools': 2};
+		this.producedGoods = {'lumber': 30};
 		this.variance = 5;
 
-		this.expandRequirement = {'bread': 160, 'tools': 80};
-		this.expandReady = {'money': 6000, 'bread': 300, 'tools': 110};
-		this.expandCost = {'money': 3000, 'bread': 100, 'tools': 50};
+		this.expandReady = {'labor': 300, 'tools': 110};
+		this.expandCost = {'labor': 100, 'tools': 50};
 	}
 }
 
 class Farm extends Firm {
 	constructor(sellPrice) {
-		super({'money': 2000, 'bread': 80, 'tools': 20});
+		super({'money': 2000, 'labor': 40, 'tools': 10});
 
 		this.sell = {'wheat': sellPrice};
 
-		this.upkeepCost = { 'bread': 5, 'tools':1};
-		this.upkeepInterval = random(1, 14);
+		this.upkeepCost = {'tools': 1};
+		this.upkeepInterval = random(0, UPKEEP_PERIOD-1);
 
-		this.produceCost = {'bread': 10, 'tools': 2};
-		this.producedGoods = {'wheat': 300};
-		this.variance = 100;
+		this.produceCost = {'labor': 10, 'tools': 1};
+		this.producedGoods = {'wheat': 30};
+		this.variance = 10;
 
-		this.expandRequirement = {'bread': 110, 'tools': 40};
-		this.expandReady = {'money': 4000, 'bread': 180, 'tools': 70, 'lumber': 30};
-		this.expandCost = {'money': 2000, 'bread': 80, 'tools': 30, 'lumber': 30};
+		this.expandReady = {'labor': 80, 'tools': 25, 'lumber': 15};
+		this.expandCost = {'labor': 45, 'tools': 12, 'lumber': 15};
 	}
 }
 
 class Mill extends Firm {
 	constructor(sellPrice) {
-		super({'money': 3000, 'bread': 80, 'wheat': 1200, 'tools': 10});
+		super({'money': 3000, 'labor': 120, 'wheat': 1200, 'tools': 10});
 		
 		this.sell = {'flour': sellPrice};
 
-		this.upkeepCost = {'bread': 5, 'tools':1};
-		this.upkeepInterval = random(1, 14);
+		this.upkeepCost = {'tools': 1};
+		this.upkeepInterval = random(0, UPKEEP_PERIOD-1);
 
-		this.produceCost = {'wheat': 200, 'bread':10};
-		this.producedGoods = {'flour': 150};
-		this.variance = 25;
+		this.produceCost = {'wheat': 400, 'labor': 20};
+		this.producedGoods = {'flour': 300};
+		this.variance = 50;
 
-		this.expandRequirement = {'wheat': 2400, 'bread': 100};
-		this.expandReady = {'money': 6000, 'bread': 200, 'wheat': 2400, 'tools': 50, 'lumber': 30};
-		this.expandCost = {'money': 3000, 'wheat': 1200, 'bread': 120, 'tools': 15, 'lumber': 30};
+		this.expandReady = {'labor': 200, 'wheat': 2400, 'tools': 50, 'lumber': 30};
+		this.expandCost = {'wheat': 1200, 'labor': 120, 'tools': 15, 'lumber': 30};
 	}
 }
 
 class Baker extends Firm {
 	constructor(sellPrice) {
-		super({'money': 4000, 'bread': 20,'flour': 240, 'tools': 10, 'lumber': 30});
+		super({'money': 4000, 'labor': 60, 'flour': 600, 'tools': 10, 'lumber': 30});
 
 		this.sell = {'bread': sellPrice};
 
 		this.upkeepCost = {'lumber': 1, 'tools':1};
-		this.upkeepInterval = random(1, 14);
+		this.upkeepInterval = random(0, UPKEEP_PERIOD-1);
 
-		this.produceCost = {'flour': 40, 'lumber': 2};
+		this.produceCost = {'flour': 100, 'lumber': 2, 'labor': 10};
 		this.producedGoods = {'bread': 100};
 		this.variance = 20;
 
-		this.expandRequirement = {'flour': 480, 'lumber': 50};
-		this.expandReady = {'money': 8000, 'flour':480, 'bread': 100, 'tools': 70, 'lumber': 100};
-		this.expandCost = {'money': 4000, 'bread': 80, 'tools': 30, 'lumber': 50};
+		this.expandReady = {'flour': 1200, 'labor': 100, 'tools': 70, 'lumber': 100};
+		this.expandCost = {'flour': 600, 'labor': 80, 'tools': 30, 'lumber': 50};
 	}
 }
 
 class Refinery extends Firm {
 	constructor(sellPrice) {
-		super({'money': 3000, 'bread': 60, 'tools': 5, 'ore': 240, 'tools': 10,'lumber': 10,});
+		super({'money': 3000, 'labor': 60, 'ore': 240, 'tools': 10, 'lumber': 40});
 
 		this.sell = {'metal': sellPrice};
 
 		this.upkeepCost = {'lumber': 2, 'tools':1};
-		this.upkeepInterval = random(1, 14);
+		this.upkeepInterval = random(0, UPKEEP_PERIOD-1);
 		
-		this.produceCost = {'bread':10, 'ore': 40};
+		this.produceCost = {'labor': 10, 'ore': 40, 'lumber': 5};
 		this.producedGoods = {'metal': 30};
 		this.variance = 5;
 
-		this.expandRequirement = {'bread': 120, 'ore': 480};
-		this.expandReady = {'money': 6000, 'bread': 140, 'ore': 480, 'tools': 50, 'lumber': 70};
-		this.expandCost = {'money': 3000, 'bread': 80, 'ore': 240, 'tools': 30, 'lumber': 50};
+		this.expandReady = {'labor': 140, 'ore': 480, 'tools': 50, 'lumber': 70};
+		this.expandCost = {'labor': 80, 'ore': 240, 'tools': 30, 'lumber': 50};
 	}
 }
 
 // The mint class actually isn't special. It will just not sell anything
 // I imagine this working as each coin being individually molded metal like a piece of art, with
-// very fine artwork making it valuable. Therefore, it will require metal and a large amount of food
+// very fine artwork making it valuable. Therefore, it will require metal and a lot of labor
 class Mint extends Firm {
 	constructor(sellPrice) {
-		super({'money': 4000, 'bread': 120, 'tools': 10, 'metal': 120, 'lumber': 10,});
+		super({'money': 4000, 'labor': 120, 'tools': 10, 'metal': 120, 'lumber': 10,});
 
 		this.sell = {'money': 1}; // sells 1 money for 1 money... might want to change later...
 
 		this.upkeepCost = {'lumber': 1, 'tools':1};
-		this.upkeepInterval = random(1, 14);
+		this.upkeepInterval = random(0, UPKEEP_PERIOD-1);
 
-		this.produceCost = {'bread':20, 'metal': 20};
+		this.produceCost = {'labor':20, 'metal': 20};
 		this.producedGoods = {'money': 500};
 		this.variance = 50;
 
-		this.expandRequirement = {'bread': 240, 'metal': 220};
-		this.expandReady = {'money': 8000, 'bread': 260, 'tools': 35, 'metal': 220, 'lumber': 50};
-		this.expandCost = {'money': 4000, 'bread': 140, 'tools': 20, 'metal': 120, 'lumber': 30};
+		this.expandReady = {'labor': 260, 'tools': 35, 'metal': 220, 'lumber': 50};
+		this.expandCost = {'labor': 140, 'tools': 20, 'metal': 120, 'lumber': 30};
 	}
 }
+
+const FIRM_CLASSES = {
+	'mine': Mine, 'smith': Smith, 'forester': Forester, 'farm': Farm, 'mill': Mill, 'baker': Baker,
+	'refinery': Refinery, 'mint': Mint, 'ranch': Ranch, 'tailor': Tailor, 'tanner': Tanner, 'cobbler': Cobbler, 'pop': Pop
+};

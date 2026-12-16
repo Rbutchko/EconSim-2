@@ -1,32 +1,8 @@
-// setting stuff up: ticks, buttons, key listeners
-window.onload = ()=> {
-	start();
-	// window.setInterval(tick, 100);
-	// window.setInterval(tick, 500);
-	window.setInterval(tick, 1000);
-	$('#pause-btn').click( ()=> {
-		paused = !paused;
-		if(paused)
-			$('#pause-btn').html('Resume <i class="fas fa-play"></i>');
-		else
-			$('#pause-btn').html('Pause <i class="fas fa-pause"></i>');
-	});
-	$('#tick-btn').click( ()=> {
-		tick(true);
-	});
-}
+// Simulation core: firms, ticking and utilities.
+// No DOM or jQuery in here, so it runs both in the browser and in Node (see tools/sim.js).
+// Browser wiring (timer, buttons, keys, display) lives in ui.js.
+
 let numBankrupt = 0;
-let paused = false;
-// let paused = true;
-document.onkeydown = (evt)=> {
-	evt = evt || window.event;
-	if(evt.keyCode == 27) { // esc
-		$('#pause-btn').click();
-	}
-	if(evt.keyCode == 84) { // t
-		tick(true);
-	}
-};
 
 // Firm class, all firms inherit from this
 class Firm {
@@ -39,7 +15,13 @@ class Firm {
 			'metal' :  startInventory.metal  || 0,
 			'wheat' :  startInventory.wheat  || 0,
 			'flour' :  startInventory.flour  || 0,
-			'tools' :  startInventory.tools  || 0
+			'tools' :  startInventory.tools  || 0,
+			'labor' :  startInventory.labor  || 0,
+			'wool'  :  startInventory.wool   || 0,
+			'clothes': startInventory.clothes || 0,
+			'skins' :  startInventory.skins  || 0,
+			'leather': startInventory.leather || 0,
+			'shoes' :  startInventory.shoes  || 0
 		};
 		this.firmNum = currentFirmNum++;
 		this.efficiency = normal01();
@@ -47,37 +29,43 @@ class Firm {
 		this.ticks = 0;
 		this.bankrupt = false;
 
-		this.prevAmountProduced = 0;
-		this.prevAmountSold = 0;
+		this.sold = {};          // resource -> amount sold in the last trading round
+		this.offered = {};       // resource -> amount put up for sale in the last trading round
+		this.lotCost = null;     // last seen cost of the inputs for one lot, null if they weren't for sale
+		this.lastLotCost = null; // same, but remembers the last known cost
+		this.utilization = 0;    // running average of how often it produces, 0 to 1
 
-		this.forSale = 0;
 		this.moneyToSave = 0;
+		this.expanding = false;
 		this.timesExpanded = 0;
 	}
 	tick() {
 		if(this.bankrupt) return;
-		this.prevAmountSold = 0;
 		this.ticks++;
 
-		if( this.ticks % 14 == this.upkeepInterval) {
+		if( this.ticks % UPKEEP_PERIOD == this.upkeepInterval) {
 			this.payUpkeep();
 		}
 
-		this.doProduction();
+		let produced = this.doProduction();
+		this.utilization += UTILIZATION_MEMORY * ( (produced ? 1 : 0) - this.utilization);
 
-		if(this.hasAll(this.expandReady) ) {
-			this.payAll(this.expandCost);
-			newFirm(this.type(), this.sell[Object.keys(this.sell)[0] ]); // type and sell price
-			this.timesExpanded++;
-		}
+		if(this.expanding && this.hasAll(this.expandReady) )
+			this.expand();
+	}
+	// start a new firm of the same type, paid for by this one
+	expand() {
+		this.expanding = false;
+		let money = startupMoney(this);
+		// check the cap before paying: another firm may have taken the last place
+		if(isAtCap(this.type()) || !this.has('money', money) ) return;
 
-		// it should already have all other resources in expandReady before saving money
-		// money is last step
-		if(this.hasAll(this.expandRequirement) && this.hasAll(this.expandReady) ) {
-			this.moneyToSave = this.expandReady['money'] || 0;
-		} else {
-			this.moneyToSave = 0;
-		}
+		this.payAll(this.expandCost);
+		let child = newFirm(this.type() );
+		Object.assign(child.sell, this.sell); // start at the parent's prices
+		this.inventory.money = roundMoney(this.inventory.money - money);
+		child.inventory.money = money;
+		this.timesExpanded++;
 	}
 	payUpkeep() {
 		if(this.hasUpkeep() ) {
@@ -85,28 +73,16 @@ class Firm {
 		}
 		else {
 			this.bankrupt = true;
-			numBankrupt++
+			numBankrupt++;
 		}
 	}
 	doProduction() {
-		if(!this.hasAll(this.produceCost) )
-			return;
-
-		if(this.hasAll(this.expandRequirement) ) {
-			// if it's trying to expand but
-			// can't produce and have enough leftover to get to expandReady, return
-
-			// for each resource in expandReady
-			// if produceCost has that resource
-			// make sure there is enough to produce and still have amount necessary for expandReady
-			// else return
-			for(resource in this.expandReady) {
-				if(this.produceCost[resource]) {
-					if(this.inventory[resource] < this.produceCost[resource] + this.expandReady[resource]) {
-						return;
-					}
-				}
-			}
+		if(isOverstocked(this) )
+			return false;
+		// keep the upkeep reserve: never use up what the next payment needs
+		for(let resource in this.produceCost) {
+			if(this.inventory[resource] < this.produceCost[resource] + (this.upkeepCost[resource] || 0) )
+				return false;
 		}
 
 		// -------- --------
@@ -115,49 +91,36 @@ class Firm {
 			this.pay(resource, this.produceCost[resource]);
 		}
 
-		let amountProduced = this.producedGoods[Object.keys(this.producedGoods)[0] ] + random(0, this.variance);
-		amountProduced *= 0.95 + 0.1*this.efficiency;
-			//adding season affect
-
-			amountProduced *= SEASONS[currentSeason][Object.keys(this.producedGoods)[0] ];
-
-		// amountProduced = Math.round(amountProduced);
-		amountProduced = Math.round(amountProduced);
-
-		this.get(Object.keys(this.producedGoods)[0], amountProduced);
-		this.prevAmountProduced = amountProduced;
-	}
-	adjust() {
-		// can edit function so seller prefers to not sell and save resources for later
-		let sellResource = Object.keys(this.sell)[0];
-		// console.log(this.prevAmountProduced, this.prevAmountSold);
-
-		
-		let factor = this.prevAmountSold / this.prevAmountProduced;
-		this.sell[sellResource] = Math.round(this.sell[sellResource] * (factor + 1)/2 );
-
-		/*
-		if(this.prevAmountProduced > this.prevAmountSold) { // produced more that 2 * sold
-		// if(this.prevAmountProduced/2 > this.prevAmountSold) { // produced more that 2 * sold
-			this.sell[sellResource] -= 1;
-			//console.log("I sold!");
-		} else {
-			// console.log('goin up');
-			let factor = this. prevAmountSold / this.prevAmountProduced;
-			this.sell[sellResource] += Math.round(factor + 1); //maybe instead of + 1, it should be factor * 10% of price, or if price is 1, factor + 1?
-		}*/
-
-
-		this.sell[sellResource] = Math.max(1, this.sell[sellResource]);
-
-		this.forSale = this.inventory[sellResource] - (this.upkeepCost[sellResource] || 0);
-		if(this.hasExpand() ) {
-			// save expand resource if preparing for expand
-			if(this.expandReady[sellResource]) {
-				this.forSale -= this.expandReady[sellResource];
-			}
+		for(let resource in this.producedGoods) {
+			let amountProduced = this.producedGoods[resource] + random(0, this.variance);
+			amountProduced *= (0.95 + 0.1*this.efficiency) * this.productivity();
+			amountProduced *= SEASONS[currentSeason][resource]; // season affect
+			this.get(resource, Math.round(amountProduced) );
 		}
-		this.forSale = Math.max(this.forSale, 0);
+		throwOutExcess(this);
+		return true;
+	}
+	// how much of its normal output the firm manages, 0 to 1
+	productivity() {
+		return 1;
+	}
+	// after each trading round: set the price and decide whether to invest
+	adjust() {
+		for(let resource in this.sell)
+			adjustPrice(this, resource);
+		this.expanding = wantsToExpand(this);
+		collectRent(this);
+	}
+	// how much of a product the firm is willing to sell right now
+	forSale(resource) {
+		return Math.max(this.inventory[resource] - this.reserve(resource), 0);
+	}
+	// stock kept aside for upkeep, and for the expansion it is saving up for
+	reserve(resource) {
+		let reserved = (this.upkeepCost[resource] || 0) * UPKEEP_PAYMENTS_HELD;
+		if(this.expanding)
+			reserved += this.expandReady[resource] || 0;
+		return reserved;
 	}
 	give(firm, resource, amount) {
 		firm.inventory[resource] += amount;
@@ -174,9 +137,6 @@ class Firm {
 		}
 		return true;
 	}
-	hasExpand() {
-		return this.hasAll(this.expandRequirement);
-	}
 	hasUpkeep() {
 		return this.hasAll(this.upkeepCost);
 	}
@@ -185,7 +145,7 @@ class Firm {
 	}
 	payAll(resources) {
 		// assumes they have enough. check with hasAll()
-		for(resource in resources) {
+		for(let resource in resources) {
 			this.inventory[resource] -= resources[resource];
 		}
 	}
@@ -203,53 +163,47 @@ class Firm {
 // make all the firms :)
 let AIs = [];
 let currentFirmNum = 0;
+
+// firms of each type at the start, when start() is asked for 100 (it scales them all).
+// The clothing trades and the pops (households) come on top of those 100
+const START_MIX = {
+	'farm': 30, 'mill': 6, 'baker': 12, 'forester': 10, 'mine': 9, 'refinery': 14, 'smith': 8, 'mint': 11,
+	'ranch': 6, 'tailor': 6, 'tanner': 6, 'cobbler': 6,
+	'pop': 100
+};
 const startFirms = 100;
-// const startFirms = 50;
-function start() {
-	for(let i=0; i<startFirms; i++) {
-		newFirm();
+const UPKEEP_PERIOD = 14; // ticks between upkeep payments; each firm pays at its own upkeepInterval (0 to UPKEEP_PERIOD-1)
+
+function start(numFirms=startFirms) {
+	for(let type in START_MIX) {
+		let count = Math.max(1, Math.round(START_MIX[type] * numFirms/100) );
+		for(let i=0; i<count; i++)
+			newFirm(type);
 	}
-	display(AIs);
-	
-	setupPlayer();
-	drawPlayerUI();
 }
 
-// const MAX_FIRMS = 300;
-//const MAX_FIRMS_PER_TYPE = 100;
-const MAX_LIMITER = 15;
-const LIMITER_TYPE = 'farm'
+// most firms of a type there can be: farms are limited by land, mints by royal licence
+const FIRM_CAPS = {'farm': 40, 'mint': 60};
+
+function isAtCap(firmType) {
+	return firmType in FIRM_CAPS && getFirmCount(firmType) >= FIRM_CAPS[firmType];
+}
 
 // can be called with firm type, if not random firm type
+// returns the new firm, or undefined if there's no room for more of that type
 function newFirm(firmType, sellPrice=10) {
-	// if(currentFirmNum>=MAX_FIRMS)
-	// 	return false;
+	if(!firmType) {
+		let types = Object.keys(FIRM_CLASSES);
+		firmType = types[random(0, types.length-1)];
+	}
 
-	if(!firmType)
-		firmType = 'mine smith forester farm mill baker refinery mint'.split(' ')[random(0,7)];
+	if(isAtCap(firmType) )
+		return undefined;
 
-	if(getFirmCount(LIMITER_TYPE)>=MAX_LIMITER && firmType == LIMITER_TYPE) //set whatever the limiter is here
-	// if(getFirmCount(firmType)>=MAX_FIRMS_PER_TYPE)
-		return false;
-
-	if(firmType == 'forester')
-		AIs[currentFirmNum] = new Forester(sellPrice);
-	else if(firmType == 'smith')
-		AIs[currentFirmNum] = new Smith(sellPrice);
-	else if(firmType == 'farm')
-		AIs[currentFirmNum] = new Farm(sellPrice);
-	else if(firmType == 'mine')
-		AIs[currentFirmNum] = new Mine(sellPrice);
-	else if(firmType == 'mint')
-		AIs[currentFirmNum] = new Mint(sellPrice);
-	else if(firmType == 'baker')
-		AIs[currentFirmNum] = new Baker(sellPrice);
-	else if(firmType == 'refinery')
-		AIs[currentFirmNum] = new Refinery(sellPrice);
-	else
-		AIs[currentFirmNum] = new Mill(sellPrice);
-
-	return true;
+	// read the index before the constructor bumps currentFirmNum, so AIs[i].firmNum == i
+	let idx = currentFirmNum;
+	AIs[idx] = new FIRM_CLASSES[firmType](sellPrice);
+	return AIs[idx];
 }
 
 //  tick stuff
@@ -257,9 +211,9 @@ let ticks = 0;
 let activity = 0;
 let prevActivity = 0;
 const TRADE_INTERVAL = 3;
-function tick(overridePause=false) {
-	if(paused && !overridePause) return;
 
+// advance the simulation by one tick (no display)
+function step() {
 	for(let i=0; i<AIs.length; i++) {
 		if(AIs[i])
 			AIs[i].tick();
@@ -267,7 +221,7 @@ function tick(overridePause=false) {
 
 	for(let i=0; i<AIs.length; i++) {
 		if(AIs[i] && AIs[i].bankrupt) {
-			console.log('removed bankrupt AI of type', AIs[i].type() + ' making ', numBankrupt + ' bankrupt firms.');
+			print('removed bankrupt ' + AIs[i].str() + ', ' + numBankrupt + ' bankrupt firms so far');
 			AIs[i] = undefined;
 		}
 	}
@@ -275,7 +229,6 @@ function tick(overridePause=false) {
 	if(ticks % TRADE_INTERVAL == 0) { //Can introduce sharding here by changing this to be a constant set in each firm, also change so firm inherits that as well as sell price
 		prevActivity = activity;
 		activity = 0;
-		// doTrades(AIs.filter(AI => AI && !AI.bankrupt) );
 		doTrades(AIs.filter(AI => AI!=undefined) );
 		for(let i=0; i<AIs.length; i++) {
 			if(AIs[i])
@@ -286,21 +239,39 @@ function tick(overridePause=false) {
 	//updates the current season
 	if(ticks % SEASON_LENGTH == 0) {
 		changeSeason();
-		// console.log(currentSeason);
 	}
-	display(AIs);
+}
+
+function liveFirms() {
+	return AIs.filter(AI => AI!=undefined);
+}
+
+// Random numbers
+// All randomness goes through rng() so a run can be repeated exactly with seedRandom(seed).
+let rng = Math.random;
+
+// mulberry32: small, fast, seedable PRNG
+function seedRandom(seed) {
+	let a = seed >>> 0;
+	rng = ()=> {
+		a = (a + 0x6D2B79F5) >>> 0;
+		let t = a;
+		t = Math.imul(t ^ (t >>> 15), t | 1);
+		t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
+		return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+	};
 }
 
 // Utility
 function random(min, max) {
-	return Math.floor(Math.random() * (max - min + 1) ) + min;
+	return Math.floor(rng() * (max - min + 1) ) + min;
 }
 
 // https://stackoverflow.com/questions/6274339/how-can-i-shuffle-an-array
 function shuffle(a) {
 	let j, x, i;
 	for(i = a.length - 1; i > 0; i--) {
-		j = Math.floor(Math.random() * (i + 1) );
+		j = Math.floor(rng() * (i + 1) );
 		x = a[i];
 		a[i] = a[j];
 		a[j] = x;
@@ -311,8 +282,8 @@ function shuffle(a) {
 // https://stackoverflow.com/questions/25582882/javascript-math-random-normal-distribution-gaussian-bell-curve
 function normal() {
 	let u = 0, v = 0;
-	while(u === 0) u = Math.random(); // converting [0,1) to (0,1)
-	while(v === 0) v = Math.random();
+	while(u === 0) u = rng(); // converting [0,1) to (0,1)
+	while(v === 0) v = rng();
 	return Math.sqrt(-2.0 * Math.log( u ) ) * Math.cos( 2.0 * Math.PI * v);
 }
 function normal01() {
@@ -320,47 +291,26 @@ function normal01() {
 	return tmp < 0 ? 0 : tmp > 1 ? 1 : tmp;
 }
 
+let verbose = true; // tools/sim.js turns this off
 function print(str) {
-	console.log('Tick:', ticks, '-', str);
+	if(verbose)
+		console.log('Tick:', ticks, '-', str);
 }
 
 function getFirmCount(type) {
 	let count = 0;
-	for(firm in AIs) {
-		if(AIs[firm] && AIs[firm].type()==type)
+	for(let firm of AIs) {
+		if(firm && firm.type()==type)
 			count++;
 	}
 	return count;
 }
 
-// note: currently unused. remove this comment when used
-function subtractResources(resources1, resources2) {
-	let rtn = {};
-
-	// input checking
-	for(resource in resources2) {
-		if(!(resource in resources1) ) {
-			console.error('Attempt to subtract resources that don\'t exist');
-			console.error(resources1);
-			console.error(resources2);
-		}
-	}
-
-	for(resource in resources1) {
-		if(resource in resources2) {
-			rtn[resource] = resources1[resource] - resources2[resource];
-		}
-		else {
-			rtn[resource] = resources1[resource];
-		}
-	}
-	return rtn;
-}
 function subtractAllFrom(resourceName, resources) {
 	// note: returns a copy
 	// note: if resourceName isn't in resources, no worries, just returns copy of resources
 	let rtn = {};
-	for(resource in resources) {
+	for(let resource in resources) {
 		if(resource==resourceName) {
 			rtn[resource] = 0;
 		}
