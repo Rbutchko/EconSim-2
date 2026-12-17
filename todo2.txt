@@ -43,15 +43,15 @@ getting by should be easy and relaxing, with an open sky above that for anyone w
 - decided: unlocks come as letters. the player buys the next letter with money, each one costing more than the last. a letter delivers more of the story (written by the author, not generated) and unlocks new options
     rule: it's not only goods and places that are unlocked. every new page, tab or kind of information needs an introduction in the story too, which doubles as a gentle tutorial
         advanced orders is hidden until a letter introduces it (add tabs: ['trading'] to that letter). it's also too complicated: think about how to simplify it, or help the player with it
-- village tab (trades, unsold stock, what's stopping them): letter 5 opens it for riverside only, through the howards' steward. red ridge and woodside need their own introduction (add records: ['Red Ridge'] to a letter). why does the steward want metal? the story hasn't said yet
+- village tab (trades, unsold stock, what's stopping them): watching the ants opens it for riverside only, through the howards' steward. red ridge and woodside need their own introduction (add records: ['Red Ridge'] to a letter). why does the steward want metal? the story hasn't said yet
 - before releasing: take out the 'unlock everything' button at the bottom of the page (or hide it)
 - before releasing: search js/ for (WIP). it marks story text claude wrote: letter titles, hints, what a letter opens, the vignettes. claude also lightly edited the letters themselves, so compare those with the originals
     letters 1 to 5 are in (js/letters.js, the story's own file)
-    letter 1, on merchants: the game opens with it. only wheat, only riverside
-    letter 2, dear mom and dad: opens the roads to woodside and red ridge (used to be called hillside)
-    letter 3, blue skies and green grass: first visit red ridge. opens flour and bread
-    letter 4, a different breed: first sell 100 bread in red ridge. opens ore, metal, tools. ends with a quest: buy 100 ore in red ridge, sell it in any other village (woodside usually pays best)
-    letter 5, watching the ants (claude's title): first sell 100 ore from red ridge elsewhere. opens the village tab for riverside. ends with a quest: bring 400 metal to riverside from anywhere else, four carts. riverside is usually the cheapest place for metal, so it tends to lose money. timing matters: the records give a hint
+    the opening, on merchants: not a letter. only wheat, only riverside. look at it later: is it too long, or should it go?
+    letter 1, dear mom and dad: the player signs it. money was already sent before the game starts. opens the roads to woodside and red ridge (used to be called hillside)
+    letter 2, blue skies and green grass: first visit red ridge. opens flour and bread
+    letter 3, a different breed: first sell 100 bread in red ridge. opens ore, metal, tools. ends with a quest: buy 100 ore in red ridge, sell it in any other village (woodside usually pays best)
+    letter 4, watching the ants (claude's title): first sell 100 ore from red ridge elsewhere. opens the village tab for riverside. ends with a quest: bring 400 metal to riverside from anywhere else, four carts. riverside is usually the cheapest place for metal, so it tends to lose money. timing matters: the records give a hint
     ideas for after that: woodside (lumber, wool) with a reply from mom and dad, a bigger cart or warehouse, then the miller and your first firm
     saving waits: the game will be always online
     still to open in later letters: lumber, meat, wool, skins, leather, clothes, shoes, arrows, armor, books. until then they're only in ?skipstory
@@ -140,7 +140,7 @@ technical
 design
 - pace, the biggest question: settle it before building firms and automatic trading. no more pausing, speeds or fast roads, and reading a letter can't stop the world. at 3 seconds a tick a year is 10 minutes, so a night's sleep is about 48 years. needs much slower ticks, and automatic trading that goes on while people sleep
 - story beats when nothing can pause: now the whole game waits while a message is open. idea: only the player stops, say on the road, until they've read it and answered, while the world keeps moving. so don't let waiting cost them much, and never let a message expire
-- new players arrive in any season. letter 1's hint counts on winter being close
+- new players arrive in any season. the opening's hint counts on winter being close
 - letters destroy money, and the mints only make a limited amount. with many players that could slowly push all prices down
 - more players make prices harder to predict, which is good. one cart is about 9% of a day's wheat sales in red ridge, so ten arriving together nearly double the supply
 - if that makes earning much harder, letters can cost far less. but a fixed price fits badly when the number of players changes, so maybe: ask for deeds more than coins, tie the price to something in the world (like cartloads of wheat), or add villages as players join

@@ -2,6 +2,7 @@
 // Most wait at the top of the page until the player clicks them. A scene marked now opens by itself when it happens.
 
 let reading = false;  // the game waits while a message is open
+let lastOpened = null;
 let cardHTML = '';    // what's at the top of the page now, so it's only redrawn when something changed
 let scenesListed = 0; // how many are in the list on the Letters tab
 
@@ -19,14 +20,14 @@ function setupMessages() {
 	$('#scene-list').on('click', '.read-scene', (evt)=> openMessage(player.scenesSeen[$(evt.target).data('scene')]) );
 	$('#message-reader').on('hidden.bs.modal', ()=> {
 		reading = false;
-		signFirstLetter();
+		closeLetter(lastOpened);
 		drawAll();
 	});
 }
 
 function drawMessages() {
 	if(!player.open || reading) return; // not without the story
-	if(player.lettersSent.length > 0) // the first letter comes before anything else
+	if(player.begun) // the opening comes before anything else
 		noticeScenes(player);
 
 	let urgent = player.unread.find(message => message.now);
@@ -54,23 +55,29 @@ function blurb(message, length=110) {
 	return text.length <= length ? text : text.slice(0, text.lastIndexOf(' ', length) ).replace(/[,.;:]$/, '') + '&hellip;';
 }
 
+function showText(message) {
+	let name = player.name || $('#player-name').val().trim() || UNSIGNED;
+	$('#message-text').html(paragraphs(message.text) );
+	$('#message-text p').each( (i, paragraph)=> $(paragraph).text($(paragraph).text().replace('{name}', name) ) ); // as text, so a name can't be HTML
+}
+
 // at full size. Also for reading one again
 function openMessage(message) {
 	if(!message) return;
 	reading = true;
+	lastOpened = message;
 	if(player.unread.includes(message) )
 		keepQuiet(player); // it may have waited a while
 	player.unread = player.unread.filter(other => other != message);
 	$('#message-title').html(sealOf(message) + message.title);
 	$('#message-art').html(!message.art ? '' : '<img src="img/places/' + message.art + '" alt="">' + (message.art.includes('WIP') ? '<small>Placeholder art (WIP)</small>' : '') );
-	$('#message-text').html(paragraphs(message.text) );
-	$('#message-text p').each( (i, paragraph)=> $(paragraph).text($(paragraph).text().replace('{name}', player.name || UNSIGNED) ) ); // as text, so a name can't be HTML
+	showText(message);
 	let more = isLetter(message) ? '' : descriptionsOf(message).map(paragraphs).join('');
 	$('#message-more').html(more ? '<details><summary>Read more</summary>' + more + '</details>' : '');
-	let signing = describeLetterEnd(isLetter(message) ? message : null);
+	let signing = describeLetterEnd(isLetter(message) || message == OPENING ? message : null);
 	let next = nextUnread();
 	$('#next-message').toggle(!!next && !signing).html(next ? 'Next: ' + next.title + ' <i class="fas fa-arrow-right"></i>' : '');
-	$('#close-message').html(signing ? 'Send it home with ' + message.price + ' coins' : 'Continue');
+	$('#close-message').html(signing ? 'Send it home with ' + message.price + ' coins' : message == OPENING && !player.begun ? 'Arrive in ' + player.village.name : 'Continue');
 	$('#message-reader .modal-body').scrollTop(0);
 	$('#message-reader').modal('show');
 }

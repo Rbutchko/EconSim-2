@@ -6,7 +6,7 @@
 // To add a letter, copy a whole { ... }, block below the last one. They go out in order.
 //
 // price: the coins sent home with it
-// atStart: the letter the game opens with. The player signs it, and it goes out right away
+// sign: the player reads this one before it goes out, and signs it with their name
 // keep: the coins the player must still have left to trade with, so that sending a letter can't ruin them
 //
 // opens: what the player can do after sending it. Leave out a line that doesn't change anything.
@@ -25,24 +25,19 @@ const EVERYTHING = 'everything';
 
 // what the player has before the first letter
 const STORY_START = {
-	money: 350,
+	money: 300,
 	villages: ['Riverside'],
 	goods: ['wheat'],
 	tabs: ['market', 'letters'],
 	records: []
 };
 
-const LETTERS = [
-	{
-		title: 'On Merchants (WIP)',
-		atStart: true,
-		price: 50,
-		keep: 0,
-		hint: 'Winter is coming, and farms grow less wheat in winter. What do you think that will do to the price? (WIP)',
-		opens: {
-			inWords: 'You have a cart, and a contact in the wheat trade. Buy when it\'s cheap, and sell when it\'s dear. (WIP)'
-		},
-		text: `
+// What the game opens with, before the player can do anything. Not a letter: nothing is sent or signed
+const OPENING = {
+	title: 'On Merchants (WIP)',
+	hint: 'Winter is coming, and farms grow less wheat in winter. What do you think that will do to the price? (WIP)',
+	inWords: 'You have a cart, and a contact in the wheat trade. Buy when it\'s cheap, and sell when it\'s dear. (WIP)',
+	text: `
 Merchants have often been looked down on by their communities. Honorable work was making things, or harvesting them from the ground. Not working at all was something the nobility was entitled to, since they owned the land and the fruits it produced. Merchants walked an uneasy, untrustworthy third path. They didn't make anything themselves, so it seemed they contributed nothing, and yet they accumulated money, which had a power of its own.
 
 Many cultures thought this a distasteful and wasteful way to live. In old Japan, merchants were ranked below farmers and craftsmen. In Sparta, citizens were forbidden to trade at all, and it is said that they used heavy iron rods for money, to discourage such an "easy" and "disgraceful" life.
@@ -53,9 +48,12 @@ In time, through sea travel and the stock exchange, this looked-down-upon class 
 
 Our world is, in large part, the result of their efforts.
 `
-	},
+};
+
+const LETTERS = [
 	{
 		title: 'Dear Mom and Dad',
+		sign: true,
 		price: 100,
 		keep: 400,
 		quests: [{visit: 'Red Ridge'}],
@@ -181,12 +179,19 @@ function questsOf(player, i) {
 // Without this a player can do everything from the start, like the test players in Node
 function beginStory(player) {
 	player.inventory.money = STORY_START.money;
+	player.begun = false;    // has the player read the opening?
 	player.lettersSent = []; // the tick each letter went out
 	player.scenesSeen = [];  // see scenes.js
 	player.quietUntil = 0;   // no new scenes before this tick, see scenes.js
 	player.newTabs = [];     // opened, but not looked at yet
 	player.unread = [];      // letters and scenes the player hasn't opened yet, oldest first
 	player.open = {villages: STORY_START.villages, goods: STORY_START.goods, tabs: STORY_START.tabs, records: STORY_START.records};
+}
+
+// after the opening
+function startTrading(player) {
+	player.begun = true;
+	keepQuiet(player, QUIET_AT_START);
 }
 
 // kind is 'villages', 'goods', 'tabs' or 'records'
@@ -208,9 +213,9 @@ function sendLetter(player) {
 	player.inventory.money -= letter.price;
 	player.sentHome += letter.price;
 	player.lettersSent.push(ticks);
-	if(!letter.atStart) // that one is read before it's sent
+	if(!letter.sign) // that one is read before it's sent
 		player.unread.push(letter);
-	keepQuiet(player, letter.atStart ? QUIET_AT_START : QUIET_TICKS);
+	keepQuiet(player);
 	for(let kind of ['villages', 'goods', 'tabs', 'records']) {
 		let opens = letter.opens[kind];
 		if(opens == EVERYTHING || player.open[kind] == EVERYTHING)

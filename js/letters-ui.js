@@ -9,32 +9,39 @@ const describeQuests = (quests)=> quests.map(quest =>
 
 function setupLetters() {
 	$('#send-letter').click( ()=> {
-		sendLetter(player);
+		if(nextLetter(player).sign)
+			openMessage(nextLetter(player) ); // it goes out when it's closed
+		else
+			sendLetter(player);
 		drawAll();
 	});
+	$('#player-name').on('input', ()=> showText(nextLetter(player) ) ); // the name appears in the letter as it's typed
 	$('#letter-list').on('click', '.read-again', (evt)=> openMessage(LETTERS[$(evt.target).data('letter')]) );
-	if(nextLetter(player) && nextLetter(player).atStart)
-		openMessage(nextLetter(player) );
+	$('#letter-list').on('click', '.read-opening', ()=> openMessage(OPENING) );
+	if(player.open)
+		openMessage(OPENING);
 }
 
-// the bottom of a letter: what to do next and what it opened. Nothing for a scene (null). Returns whether it still has to be signed
+// the bottom of a letter or the opening: what to do next and what's new. Nothing for a scene (null). Returns whether it still has to be signed
 function describeLetterEnd(letter) {
-	let quests = letter ? describeQuests(questsOf(player, LETTERS.indexOf(letter) ) ) : '';
+	let quests = letter ? describeQuests(questsOf(player, LETTERS.indexOf(letter) ) ) : ''; // the opening has none
 	$('#letter-next').toggle(quests != '' || !!(letter && letter.hint) );
 	$('#letter-next-quests').html(quests);
 	$('#letter-next-hint').html(letter && letter.hint || '');
-	$('#letter-opens').html(letter ? letter.opens.inWords : '').toggle(!!letter);
-	let signing = !!letter && letter == nextLetter(player); // only the first letter is read before it's sent
+	$('#letter-opens').html(!letter ? '' : letter == OPENING ? letter.inWords : letter.opens.inWords).toggle(!!letter);
+	let signing = !!letter && letter == nextLetter(player); // others are read after they're sent
 	$('#letter-sign').toggle(signing);
 	return signing;
 }
 
-// closing the first letter signs and sends it
-function signFirstLetter() {
-	let letter = nextLetter(player);
-	if(!letter || !letter.atStart) return;
-	player.name = $('#player-name').val().trim();
-	sendLetter(player);
+// closing the opening starts the game, and closing a letter that had to be signed sends it
+function closeLetter(message) {
+	if(message == OPENING && !player.begun)
+		startTrading(player);
+	else if(message && message == nextLetter(player) ) {
+		player.name = $('#player-name').val().trim();
+		sendLetter(player);
+	}
 }
 
 function drawLetters() {
@@ -51,7 +58,7 @@ function drawLetters() {
 	let letter = nextLetter(player), last = player.lettersSent.length - 1;
 	let quests = questsOf(player, last);
 	$('#letter-quests').html(describeQuests(quests) );
-	$('#letter-hint').html(last >= 0 && LETTERS[last].hint || '');
+	$('#letter-hint').html( (last < 0 ? OPENING : LETTERS[last]).hint || '');
 	$('#letter-money').toggle(!!letter);
 	$('#send-letter').toggle(!!letter);
 	if(letter) {
@@ -67,7 +74,7 @@ function drawLetters() {
 
 	let tmpHTML = LETTERS.slice(0, player.lettersSent.length).map( (sent, i)=>
 		'<div class="mb-3"><button class="btn btn-sm btn-dark read-again mr-2" data-letter="' + i + '">Read</button> <b>' + sent.title + '</b>' +
-		'<div class="small mt-1">' + describeQuests(questsOf(player, i) ) + '</div></div>').reverse().join('');
+		'<div class="small mt-1">' + describeQuests(questsOf(player, i) ) + '</div></div>').reverse().join('') + '<div><button class="btn btn-sm btn-dark read-opening mr-2">Read</button> <b>' + OPENING.title + '</b></div>';
 	if(tmpHTML == listHTML) return;
 	listHTML = tmpHTML;
 	$('#letter-list').html(tmpHTML);

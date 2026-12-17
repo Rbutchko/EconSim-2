@@ -10,7 +10,7 @@ Smaller notes and ideas are in `todo2.txt`.
 
 **Now: the story so far**
 - [ ] Write the introductions to the places, and the other vignettes, to replace the (WIP) ones in `js/scenes.js`
-- [x] Letter 5: the steward's records, which open the Village tab
+- [x] Watching the Ants: the steward's records, which open the Village tab
 - [ ] Write the next letter (`js/letters.js`)
 
 **Next: more to see and trade**
@@ -144,10 +144,10 @@ village with normal land (`VILLAGE_SETUP`), or all three with `--villages`.
 You're a trader with a cart (`js/player.js`; the page is in `player-ui.js`). The simulation runs for 285 ticks (most
 of a year) before you arrive, so there are usual prices to compare with.
 
-**The story** is told in letters you send home, each with some of the money you've earned. The game opens with the first, which
-you sign. That leaves 300 money, and only wheat in Riverside to trade, 15 ticks before winter makes it dearer. Every later letter
-opens up more: the second the roads to the other villages, the third flour and bread, the fourth ore, metal and tools, the fifth the steward's
-records of Riverside. A
+**The story** is told in letters you send home, each with some of the money you've earned. The game opens with a short text about
+merchants, which isn't a letter (`OPENING` in `js/letters.js`). You start with 300 money, and only wheat in Riverside to trade, 15 ticks
+before winter makes it dearer. You sign the first letter with your name before it goes out. Each letter opens up more: the first the roads
+to the other villages, the second flour and bread, the third ore, metal and tools, the fourth the steward's records of Riverside. A
 letter can end with quests, like visiting a village or selling goods in one, to be done before the next letter can go out. You can only send one if you keep enough money to go on trading, so it can't ruin
 you. The letters, what they need and what they open are in `js/letters.js`, and the descriptions of goods and firms in
 `js/descriptions.js`. Both are made to be edited. To play with everything open from the start (and 1000 money), add `?skipstory`
