@@ -66,6 +66,7 @@ function recordsOf(player) {
 		byGood[trade.good] = (byGood[trade.good] || 0) + tradeProfit(trade);
 	let bestGood = Object.keys(byGood).sort( (a, b)=> byGood[b] - byGood[a])[0];
 	return {
+		recent: player.trades.slice(-RECORDS_SHOWN).reverse(),
 		best: gains.slice(0, RECORDS_SHOWN),
 		worst: losses.slice(0, RECORDS_SHOWN),
 		trades: player.trades.length,

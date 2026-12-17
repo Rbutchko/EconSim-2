@@ -148,14 +148,15 @@ function drawRecords() {
 	if(player.open)
 		stats['Sent home'] = coins(player.sentHome);
 	$('#record-stats').html(Object.keys(stats).map(name => '<div><small>' + name + '</small><br><b>' + stats[name] + '</b></div>').join('') );
+	$('#recent-trades').html(describeTrades(records.recent, 'No trades yet.', false) );
 	$('#best-trades').html(describeTrades(records.best, 'No profits yet.') );
 	$('#worst-trades').html(describeTrades(records.worst, 'No losses yet.') );
 }
 
-function describeTrades(trades, none) {
+function describeTrades(trades, none, numbered=true) {
 	if(trades.length == 0) return '<tr><td>' + none + '</td></tr>';
 	return '<tr><th></th><th>Trade</th><th>Paid</th><th>Got</th><th>Profit</th><th>Tick</th></tr>' + trades.map( (trade, i)=>
-		'<tr><td>' + (i+1) + '</td>' +
+		'<tr><td>' + (numbered ? i+1 : '') + '</td>' +
 		'<td>' + getSprite(trade.good, 'xs') + ' ' + trade.amount + ' ' + trade.good + '<br><small>' +
 			(trade.from == trade.village ? 'in ' + trade.village.name : trade.from.name + ' to ' + trade.village.name) + '</small></td>' +
 		'<td>' + round(trade.cost / trade.amount, 2) + '</td><td>' + round(trade.revenue / trade.amount, 2) + '</td>' +

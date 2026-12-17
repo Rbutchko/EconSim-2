@@ -1,5 +1,5 @@
 // The Village tab: the trades of the village on screen, and for testing, where all its goods and money are.
-// The story doesn't open this tab yet. The tables are built once and then only updated, so clicks aren't lost when a tick passes.
+// In the story, a letter opens it for one village at a time. The tables are built once and then only updated, so clicks aren't lost when a tick passes.
 
 const NAMES = {'pop': 'Households', 'noble': 'The noble', 'soldier': 'Men at arms'};
 const tradeName = (type)=> NAMES[type] || capitalize(plural(type) );
@@ -23,9 +23,9 @@ function setupVillageTab() {
 
 function drawVillageTab() {
 	if(!$('#village').hasClass('active') ) return;
-	let canSee = viewed == player.village || seesEverything();
+	let canSee = seesEverything() || (viewed == player.village && isOpen(player, 'records', viewed.name) );
 	$('#village-title').html('The trades of ' + viewed.name);
-	$('#village-note').html(canSee ? 'Click a trade to see what it holds.' : 'You\'d have to be in ' + viewed.name + ' to see how its trades are doing.');
+	$('#village-note').html(canSee ? 'Click a trade to see what it holds.' : 'You can only look at the records in ' + villages.filter(village => isOpen(player, 'records', village.name) ).map(village => village.name).join(' or ') + ', while you\'re there.');
 	$('#trades-table').toggle(canSee);
 	$('#village-testing').toggle(canSee && seesEverything() );
 	if(!canSee) return;
@@ -78,7 +78,7 @@ function drawTestingTables() {
 function setupUnlockButton() {
 	$('#testing-bar').toggle(!!player.open);
 	$('#unlock-all').click( ()=> {
-		player.open = {villages: EVERYTHING, goods: EVERYTHING, tabs: EVERYTHING};
+		player.open = {villages: EVERYTHING, goods: EVERYTHING, tabs: EVERYTHING, records: EVERYTHING};
 		player.unlocked = true;
 		$('#testing-bar').hide();
 		drawAll();

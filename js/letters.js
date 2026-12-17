@@ -11,12 +11,14 @@
 //
 // opens: what the player can do after sending it. Leave out a line that doesn't change anything.
 //   villages, goods, tabs: lists of names, like ['Woodside', 'Red Ridge'], or EVERYTHING
+//   records: the villages whose trades the player may look into, on the Village tab, while they're there
 //   inWords: how the game tells the player about it
 //
 // What to do next. It's shown at the bottom of the letter, and above the market until the next letter goes out:
 // quests: what has to be done before the next letter can be sent. Leave it out for none. The kinds there are:
 //   {visit: 'Red Ridge'}
 //   {sell: 100, good: 'ore', from: 'Red Ridge', to: 'Woodside'}   counted from when this letter is sent. from can be left out
+//   {bring: 400, good: 'metal', to: 'Riverside'}   the same, but it may come from anywhere except the village itself
 // hint: some advice. Leave it out for none
 
 const EVERYTHING = 'everything';
@@ -26,7 +28,8 @@ const STORY_START = {
 	money: 350,
 	villages: ['Riverside'],
 	goods: ['wheat'],
-	tabs: ['market', 'letters', ]
+	tabs: ['market', 'letters'],
+	records: []
 };
 
 const LETTERS = [
@@ -124,6 +127,29 @@ Love,
 
 {name}
 `
+	},
+	{
+		title: 'Watching the Ants (WIP)',
+		price: 800,
+		keep: 1500,
+		quests: [{bring: 400, good: 'metal', to: 'Riverside'}],
+		hint: 'The steward didn\'t say when. Riverside has refineries of its own: see in his records how much metal they have left to sell, and bring yours when it\'s wanted. (WIP)',
+		opens: {
+			tabs: ['village'],
+			records: ['Riverside'],
+			inWords: 'The steward lets you look at his records: there is a new tab, Village, which works while you are in Riverside. It shows how many businesses there are, what they have left to sell, and what is holding them up. If the bakers can\'t afford flour, what will happen to the price of bread? (WIP)'
+		},
+		text: `
+Dear Mom and Dad,
+
+I am sure you remember when I was a kid how I would go and stare at the ants when people were talking to me. I found it so fascinating to watch them, and see them carrying things to and fro, although I know it must have been annoying as well.
+
+Well, it was good training for this. I managed to get an in with a steward for the noble family in Riverside - they are called the Howards - through Jones the farmer. He apparently, for rent and military purposes, keeps stock of all the businesses operating in town. It isn't that many, so it is simple enough to keep track of. I don't need to tell you how useful that might be - I can look beyond the prices to the underlying reasons the prices change. In any case, he said when I am in town I can examine his records - I just have to promise to bring some more metal into Riverside. I wonder why he wants it.
+
+Love,
+
+{name}
+`
 	}
 ];
 
@@ -133,13 +159,15 @@ function checkQuest(player, quest, since) {
 	if(quest.visit)
 		return {text: 'Visit ' + quest.visit, done: player.visited.has(quest.visit)};
 
+	let amount = quest.bring || quest.sell;
 	let sold = player.trades
-		.filter(trade => trade.good == quest.good && trade.village.name == quest.to && trade.tick >= since && (!quest.from || trade.from.name == quest.from) )
+		.filter(trade => trade.good == quest.good && trade.village.name == quest.to && trade.tick >= since
+			&& (quest.bring ? trade.from != trade.village : !quest.from || trade.from.name == quest.from) )
 		.reduce( (sum, trade)=> sum + trade.amount, 0);
 	return {
-		text: (quest.from ? 'Buy ' + quest.sell + ' ' + quest.good + ' in ' + quest.from + ' and sell it in ' : 'Sell ' + quest.sell + ' ' + quest.good + ' in ') + quest.to +
-			(sold > 0 && sold < quest.sell ? ' (' + sold + ' so far)' : ''),
-		done: sold >= quest.sell
+		text: (quest.bring ? 'Bring ' + amount + ' ' + quest.good + ' from elsewhere and sell it in ' : quest.from ? 'Buy ' + quest.sell + ' ' + quest.good + ' in ' + quest.from + ' and sell it in ' : 'Sell ' + quest.sell + ' ' + quest.good + ' in ') + quest.to +
+			(sold > 0 && sold < amount ? ' (' + sold + ' so far)' : ''),
+		done: sold >= amount
 	};
 }
 
@@ -154,10 +182,10 @@ function beginStory(player) {
 	player.inventory.money = STORY_START.money;
 	player.lettersSent = []; // the tick each letter went out
 	player.scenesSeen = [];  // see scenes.js
-	player.open = {villages: STORY_START.villages, goods: STORY_START.goods, tabs: STORY_START.tabs};
+	player.open = {villages: STORY_START.villages, goods: STORY_START.goods, tabs: STORY_START.tabs, records: STORY_START.records};
 }
 
-// kind is 'villages', 'goods' or 'tabs'
+// kind is 'villages', 'goods', 'tabs' or 'records'
 function isOpen(player, kind, name) {
 	return !player.open || player.open[kind] == EVERYTHING || player.open[kind].includes(name);
 }
@@ -176,7 +204,7 @@ function sendLetter(player) {
 	player.inventory.money -= letter.price;
 	player.sentHome += letter.price;
 	player.lettersSent.push(ticks);
-	for(let kind of ['villages', 'goods', 'tabs']) {
+	for(let kind of ['villages', 'goods', 'tabs', 'records']) {
 		let opens = letter.opens[kind];
 		if(opens == EVERYTHING || player.open[kind] == EVERYTHING)
 			player.open[kind] = EVERYTHING;

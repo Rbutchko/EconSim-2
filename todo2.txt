@@ -43,14 +43,15 @@ getting by should be easy and relaxing, with an open sky above that for anyone w
 - decided: unlocks come as letters. the player buys the next letter with money, each one costing more than the last. a letter delivers more of the story (written by the author, not generated) and unlocks new options
     rule: it's not only goods and places that are unlocked. every new page, tab or kind of information needs an introduction in the story too, which doubles as a gentle tutorial
         advanced orders is hidden until a letter introduces it (add tabs: ['trading'] to that letter). it's also too complicated: think about how to simplify it, or help the player with it
-- village tab (trades, unsold stock, what's stopping them): built, hidden until a letter introduces it (add tabs: ['village'] to it). maybe the noble's steward, who keeps the rent ledger. players only see it for the village they're in
+- village tab (trades, unsold stock, what's stopping them): letter 5 opens it for riverside only, through the howards' steward. red ridge and woodside need their own introduction (add records: ['Red Ridge'] to a letter). why does the steward want metal? the story hasn't said yet
 - before releasing: take out the 'unlock everything' button at the bottom of the page (or hide it)
 - before releasing: search js/ for (WIP). it marks story text claude wrote: letter titles, hints, what a letter opens, the vignettes. claude also lightly edited the letters themselves, so compare those with the originals
-    letters 1 to 4 are in (js/letters.js, the story's own file)
+    letters 1 to 5 are in (js/letters.js, the story's own file)
     letter 1, on merchants: the game opens with it. only wheat, only riverside
     letter 2, dear mom and dad: opens the roads to woodside and red ridge (used to be called hillside)
     letter 3, blue skies and green grass: first visit red ridge. opens flour and bread
     letter 4, a different breed: first sell 100 bread in red ridge. opens ore, metal, tools. ends with a quest: buy 100 ore in red ridge, sell it in woodside
+    letter 5, watching the ants (claude's title): first sell 100 ore from red ridge in woodside. opens the village tab for riverside. ends with a quest: bring 400 metal to riverside from anywhere else, four carts. riverside is usually the cheapest place for metal, so it tends to lose money, except for a while about 90 to 140 ticks after the letter. the records give a hint
     ideas for after that: woodside (lumber, wool) with a reply from mom and dad, a bigger cart or warehouse, then the miller and your first firm
     saving waits: the game will be always online
     still to open in later letters: lumber, meat, wool, skins, leather, clothes, shoes, arrows, armor, books. until then they're only in ?skipstory
@@ -59,6 +60,7 @@ getting by should be easy and relaxing, with an open sky above that for anyone w
     later letters should cost more than the early game can earn quickly, so balance trading profits first
 - scenes: short vignettes the first time you arrive somewhere or buy something (js/scenes.js). the texts there are placeholders to rewrite
 - wip idea: a page for each commodity, as the permanent home for the descriptions (they were under 'about' on the market page). could also hold its price graph, who makes it and who needs it
+- think about mobile friendly controls: the game hasn't been tried on a phone yet. things to look at: big enough buttons, the wide market table, the graph, and the keyboard shortcuts (t and esc)
 - balance later: trading pays a lot for now. the player's own attention should stay lucrative, and men at arms should be expensive
 
 

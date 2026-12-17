@@ -10,10 +10,11 @@ Smaller notes and ideas are in `todo2.txt`.
 
 **Now: the story so far**
 - [ ] Write the introductions to the places, and the other vignettes, to replace the (WIP) ones in `js/scenes.js`
+- [x] Letter 5: the steward's records, which open the Village tab
 - [ ] Write the next letter (`js/letters.js`)
 
 **Next: more to see and trade**
-- [ ] Let the story open more information, starting with the Village tab. Every new page gets an introduction that doubles as a gentle tutorial
+- [ ] Let the story open more information (the Village tab is open for Riverside, not yet for the other two). Every new page gets an introduction that doubles as a gentle tutorial
 - [ ] Let the story open the remaining goods, a few at a time
 
 **Then: your own firms**
@@ -137,7 +138,8 @@ of a year) before you arrive, so there are usual prices to compare with.
 
 **The story** is told in letters you send home, each with some of the money you've earned. The game opens with the first, which
 you sign. That leaves 300 money, and only wheat in Riverside to trade, 15 ticks before winter makes it dearer. Every later letter
-opens up more: the second the roads to the other villages, the third flour and bread, the fourth ore, metal and tools. A
+opens up more: the second the roads to the other villages, the third flour and bread, the fourth ore, metal and tools, the fifth the steward's
+records of Riverside. A
 letter can end with quests, like visiting a village or selling goods in one, to be done before the next letter can go out. You can only send one if you keep enough money to go on trading, so it can't ruin
 you. The letters, what they need and what they open are in `js/letters.js`, and the descriptions of goods and firms in
 `js/descriptions.js`. Both are made to be edited. To play with everything open from the start (and 1000 money), add `?skipstory`
@@ -156,11 +158,11 @@ to the page's address.
 - **Trip reports** (`js/trips.js`). On the road you see what you paid and the profit to expect from the last prices you heard. After
   selling, the report shows what you really got, the profit or loss, and why it differed from what you expected.
 - **The Village tab** (`js/village-report.js` works it out, `village-ui.js` draws it) shows each trade: how many firms, how much they have
-  unsold, and what's stopping them. The story doesn't open it yet. When testing it also shows where all goods and money are.
+  unsold, and what's stopping them. The story opens it for Riverside only, and only while you're there. When testing it also shows where all goods and money are.
 - **Testing.** The button at the bottom of the page unlocks everything and lets the story go on. `?skipstory` starts without the story.
 - **Scenes** (`js/scenes.js`, made to be edited). The first time you arrive somewhere or buy something, a short vignette shows what you
   see, with the longer texts in `js/descriptions.js` to read on. They're kept on the Letters tab.
-- **Records.** The Letters tab also lists your ten best and ten worst trades, and totals such as what you've earned and sent home. They last
+- **Records.** The Letters tab also lists your ten latest, ten best and ten worst trades, and totals such as what you've earned and sent home. They last
   as long as the game does: refreshing the page starts over.
 - **The cart** holds a weight of 200 (`CART_SIZE`). Most goods weigh 1; metal, tools and meat 2, wool 3, skins and leather 4,
   shoes and clothes 5, a book 10, and a piece of armor 40 (`WEIGHT`). Money weighs nothing.
