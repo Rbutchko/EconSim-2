@@ -98,6 +98,7 @@ decisions
     > start with the wagon wheel: harmless, and it tests the whole system. say, wait a few ticks, pay someone, or fix it at once if there are tools in the cart
     > risks should be fair: they follow from what the player did (meat draws wolves), can be seen coming, and cost a part, never everything
 - slow down new things a bit
+    > scenes are spread out now (QUIET_TICKS in js/scenes.js). spread out writing, so it stays a reward and not a chore, even if some of it comes later. new events and decisions should follow the same rule
 
 quests and gifts
 - a quest about moving weapons and armor for riverside

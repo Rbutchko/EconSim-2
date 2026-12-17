@@ -173,6 +173,8 @@ to the page's address.
 - **Messages** (`js/messages-ui.js`). Letters you've sent, and scenes (`js/scenes.js`, made to be edited) about what you see the first time you
   arrive somewhere or buy something. They wait at the top of the page until you open them, with an arrow to the next one. A scene
   marked `now: true`, like reaching a new village, opens right away. They're all kept on the Letters tab.
+  Reading should be a reward, not a chore: only one scene waits at a time, and it's quiet for `QUIET_TICKS` (in `js/scenes.js`) after each message. A scene that
+  misses its moment comes the next time it fits.
 - **Seasons.** The box at the top shows the season, when the next one starts, and how far along the year is. The graph marks where each began.
   A season lasts 75 ticks (`js/events.js`), about three round trips. It changes not only what grows, but also milling, baking and forging, so
   the gap between wheat and flour moves through the year. The first time each season comes near, a scene says what to expect.

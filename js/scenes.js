@@ -1,14 +1,22 @@
 // Scenes: short vignettes of what the player sees, the first time they arrive somewhere or buy something.
 // Under each one the player can read on: those are the longer texts in descriptions.js.
 // These are placeholders Claude wrote from the descriptions, marked (WIP) until the author has rewritten or approved them. To change one, edit the text between the backticks (`).
-// To add one, copy a whole { ... }, block. If several are due at once, they come in the order they have here.
+// To add one, copy a whole { ... }, block.
 //
-// when: {arrive: 'Red Ridge'}, {buy: 'flour'}, or {season: 'spring', before: 20}, so many ticks before it begins
-// now: true opens it right away, because the player has to face it. Without it, it waits at the top of the page until they click it
+// Reading should stay a reward, so scenes are spread out: only one waits at a time, and after each message it's quiet for a while.
+// A scene that misses its moment isn't saved up. It comes the next time it fits. If several fit at once, the first one here wins.
+//
+// when: {arrive: 'Red Ridge'}, {buy: 'flour'}, or {season: 'spring', before: 20}, from so many ticks before it begins.
+//   With after: 40, it still fits until so many ticks after
+// now: true opens it right away, also when it should be quiet, because the player has to face it. Without it, it waits at the top of the page until they click it
 // important: true gives it the seal that letters have, for a big moment in the story
 // art: a picture in img/places. Placeholders have WIP in their name, and say so on the page. To replace one, add the final
 //   picture without WIP in its name, and change the name here
 // goods, firms: the descriptions to read on with. Leave out what there isn't
+
+const QUIET_AT_START = 15;  // ticks after the first letter until the first scene can come
+const QUIET_TICKS = 40;     // and after every other message
+const JUST_BOUGHT = 20;     // how long something still counts as just bought
 
 const SCENES = [
 	{
@@ -84,7 +92,7 @@ The bar is small, and much heavier than it looks. In the corner of the refinery 
 	},
 	{
 		title: 'The First Frost',
-		when: {season: 'winter', before: 5},
+		when: {season: 'winter', before: 5, after: 45},
 		text: `
 There's ice along the edge of the river this morning. The millwheels will turn slowly now, and not much will grow before spring. Behind every door, somebody is counting sacks. (WIP)
 `
@@ -114,20 +122,29 @@ The barns are full, and wheat is hardly worth the trouble of carrying it. Nobody
 
 // ---- how it works. No DOM in here; messages-ui.js shows them ----
 function isDue(player, scene) {
-	if(scene.when.season)
-		return getSeasonName(currentSeason % 4 + 1) == scene.when.season && SEASON_LENGTH - ticks % SEASON_LENGTH <= scene.when.before;
+	if(scene.when.season) {
+		let gone = ticks % SEASON_LENGTH;
+		return (getSeasonName(currentSeason % 4 + 1) == scene.when.season && SEASON_LENGTH - gone <= scene.when.before)
+			|| (getSeasonName(currentSeason) == scene.when.season && gone < (scene.when.after || 0) );
+	}
 	if(scene.when.arrive)
 		return player.village !== null && player.village.name == scene.when.arrive;
-	return player.log.some(entry => entry.side == 'buy' && entry.good == scene.when.buy);
+	return player.log.some(entry => entry.side == 'buy' && entry.good == scene.when.buy && ticks - entry.tick <= JUST_BOUGHT);
 }
 
-// adds scenes that are happening now to the player's messages. Each one only once
+// nothing new for a while, so the player can trade in peace
+function keepQuiet(player, length=QUIET_TICKS) {
+	player.quietUntil = ticks + length;
+}
+
+// adds a scene that's happening now to the player's messages, if there's room for one. Each one only once
 function noticeScenes(player) {
-	for(let scene of SCENES) {
-		if(player.scenesSeen.includes(scene) || !isDue(player, scene) ) continue;
-		player.scenesSeen.push(scene);
-		player.unread.push(scene);
-	}
+	let roomForOne = player.unread.length == 0 && ticks >= player.quietUntil;
+	let scene = SCENES.find(scene => (scene.now || roomForOne) && !player.scenesSeen.includes(scene) && isDue(player, scene) );
+	if(!scene) return;
+	player.scenesSeen.push(scene);
+	player.unread.push(scene);
+	keepQuiet(player);
 }
 
 // the longer texts to read on with

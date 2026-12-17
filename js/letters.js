@@ -183,6 +183,7 @@ function beginStory(player) {
 	player.inventory.money = STORY_START.money;
 	player.lettersSent = []; // the tick each letter went out
 	player.scenesSeen = [];  // see scenes.js
+	player.quietUntil = 0;   // no new scenes before this tick, see scenes.js
 	player.newTabs = [];     // opened, but not looked at yet
 	player.unread = [];      // letters and scenes the player hasn't opened yet, oldest first
 	player.open = {villages: STORY_START.villages, goods: STORY_START.goods, tabs: STORY_START.tabs, records: STORY_START.records};
@@ -209,6 +210,7 @@ function sendLetter(player) {
 	player.lettersSent.push(ticks);
 	if(!letter.atStart) // that one is read before it's sent
 		player.unread.push(letter);
+	keepQuiet(player, letter.atStart ? QUIET_AT_START : QUIET_TICKS);
 	for(let kind of ['villages', 'goods', 'tabs', 'records']) {
 		let opens = letter.opens[kind];
 		if(opens == EVERYTHING || player.open[kind] == EVERYTHING)

@@ -58,6 +58,8 @@ function blurb(message, length=110) {
 function openMessage(message) {
 	if(!message) return;
 	reading = true;
+	if(player.unread.includes(message) )
+		keepQuiet(player); // it may have waited a while
 	player.unread = player.unread.filter(other => other != message);
 	$('#message-title').html(sealOf(message) + message.title);
 	$('#message-art').html(!message.art ? '' : '<img src="img/places/' + message.art + '" alt="">' + (message.art.includes('WIP') ? '<small>Placeholder art (WIP)</small>' : '') );
