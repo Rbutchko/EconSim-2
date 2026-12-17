@@ -185,6 +185,8 @@ local or global events
     > on its own a village loses about a third to half of its households in one. harsher than the tests in red ridge alone. maybe milder later
     > still to do: more kinds (a fire in the bakery, in the mines), something that really ends it (seed grain), a rest with jones, a reward that lasts (the village remembers you)
     > decided: jones hears of it at the end of the summer before, almost a year ahead. none before year 4, so a new player has time first. the year is shown next to the tick count
+    > later: the blight should also spoil the player's own food (the food in their corner of the cart, and wheat, flour or bread in the cart) if they're in that village when it strikes
+    > later: the blight should be rare. a bit lower chances, and pushed out further (now: 25% the first summer it can come, then 50%, 75%, and certain, per village. it was 25, 75, certain: too many at once). as we add more kinds of event, make each one rarer, so something interesting still happens now and then, but never the same thing too often
     > the other options were: your quest starts the famine (bad with many players: everyone's world would be in famine all the time), or it starts one only if there hasn't been one for a while, so several players share it
     > the main letters shouldn't wait for a disaster: a new player could wait for ages. make them side quests next to the letters
     > so nobody waits too long, the chance can grow the longer it's been since the last one, in each village. players don't see that

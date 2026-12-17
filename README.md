@@ -190,7 +190,7 @@ to the page's address.
   Jones hears about it at the end of the summer before, and you can say you'll help: then it's a side quest in the Letters tab. While it lasts the village's page
   shows a warning, and the families in need are among the people to visit, where you can give them the food in your cart.
   When it's over you get a message, which depends on whether you gave, sold or neither. None strikes before year 4,
-  a village has none for a year after its last, and after that it gets likelier, so each one gets one every two or three years. To try it now, type `startDisaster(villages[2], 'blight', 20)`
+  a village has none for a year after its last, and after that it gets likelier each year: 25%, 50%, 75%, then certain (`DISASTER_CHANCES`). To try it now, type `startDisaster(villages[2], 'blight', 20)`
   in the browser's console: Red Ridge, with 20 ticks of warning.
 - **Saving.** Households keep money for 50 upkeeps of food (`RAINY_DAY_UPKEEPS` in `js/firms.js`) before they buy luxuries, arms or books, or
   start a new family. It protects them when work runs out, but not when food does.

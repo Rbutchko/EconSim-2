@@ -52,7 +52,7 @@ The blight in {village} is over. You meant to help, but the road had other plans
 
 const DISASTER_FIRST = 3 * YEAR_LENGTH;   // none strikes before this tick, the start of year 4, so a new player has time to settle in
 const DISASTER_CALM = YEAR_LENGTH;        // a village has none for at least this long after the last one
-const DISASTER_LIKELIER = 2 * YEAR_LENGTH; // after that the chance grows, until it's certain this much later. Players don't see this
+const DISASTER_CHANCES = [0.25, 0.5, 0.75, 1]; // the chance in the first season it can come, the next year's, and so on. Players don't see this
 const GIFT = 20;                           // what one household gets, when the player gives food away
 
 let disasters = []; // every one so far, the latest last
@@ -90,7 +90,9 @@ function maybeStartDisaster(village) {
 		let type = DISASTERS[kind], strikes = nextStartOf(type.season);
 		if(strikes - ticks != type.warning) continue;
 		let from = village.lastDisaster ? village.lastDisaster + DISASTER_CALM : DISASTER_FIRST;
-		if(rng() < Math.min(1, Math.max(0, (strikes - from) / DISASTER_LIKELIER) ) )
+		if(strikes < from) continue;
+		let chance = DISASTER_CHANCES[Math.min(Math.floor( (strikes - from) / YEAR_LENGTH), DISASTER_CHANCES.length - 1)];
+		if(rng() < chance)
 			startDisaster(village, kind, type.warning);
 	}
 }
