@@ -60,3 +60,27 @@ getting by should be easy and relaxing, with an open sky above that for anyone w
 - scenes: short vignettes the first time you arrive somewhere or buy something (js/scenes.js). the texts there are placeholders to rewrite
 - wip idea: a page for each commodity, as the permanent home for the descriptions (they were under 'about' on the market page). could also hold its price graph, who makes it and who needs it
 - balance later: trading pays a lot for now. the player's own attention should stay lucrative, and men at arms should be expensive
+
+
+MULTIPLAYER
+
+eventually a persistent, always online world where many players move the prices. finish making it fun for one player first
+
+already fine: the game rules don't need a browser, several carts can be in one village, and trading happens on market day with buyers in random order, so fast clicking gives no advantage. keep it that way
+while building: keep game rules separate from the screen, and don't assume there is only one player
+
+technical
+- a server has to run the world, with a database. github pages only hands out files. the simulation is light: about 16 ms a tick for three villages
+- the browser asks, the server decides. otherwise anyone can give themselves money
+- only send players what they should know. if every price reaches the browser, people will find them
+- the world can't restart, so new goods and firms have to fit into one that's already running. needs backups
+- accounts: use an existing sign-in service, don't store passwords. starting money tempts people to make extra accounts and pass it along
+
+design
+- pace, the biggest question: settle it before building firms and automatic trading. no more pausing, speeds or fast roads, and reading a letter can't stop the world. at 3 seconds a tick a year is 10 minutes, so a night's sleep is about 48 years. needs much slower ticks, and automatic trading that goes on while people sleep
+- new players arrive in any season. letter 1's hint counts on winter being close
+- letters destroy money, and the mints only make a limited amount. with many players that could slowly push all prices down
+- more players make prices harder to predict, which is good. one cart is about 9% of a day's wheat sales in red ridge, so ten arriving together nearly double the supply
+- if that makes earning much harder, letters can cost far less. but a fixed price fits badly when the number of players changes, so maybe: ask for deeds more than coins, tie the price to something in the world (like cartloads of wheat), or add villages as players join
+
+first test: one shared world with a few friends, on a simple server without accounts

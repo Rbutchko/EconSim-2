@@ -52,9 +52,11 @@ hr {
 	background: rgba(255, 255, 255, 0.6);
 	border: 2px solid #999;
 	border-radius: 10px;
-	cursor: pointer;
 	height: 100%;
 	padding: 8px;
+}
+.village-card.can-view {
+	cursor: pointer;
 }
 .village-card.viewed {
 	background: #fff;

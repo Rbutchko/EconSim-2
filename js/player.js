@@ -43,8 +43,6 @@ class Player extends Firm {
 		this.arrivesAt = 0;
 		travelers.push(this);
 		this.arrive(village);
-		for(let other of villages) // to know where to begin
-			this.hearNews(other);
 	}
 
 	// ---- cart ----

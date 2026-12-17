@@ -4,6 +4,28 @@
 
 [Live Demo](https://Rbutchko.github.io/EconSim-2/)
 
+## Roadmap
+
+Smaller notes and ideas are in `todo2.txt`.
+
+**Now: the story so far**
+- [ ] Write the introductions to the places, and the other vignettes, to replace the (WIP) ones in `js/scenes.js`
+- [ ] Write the next letter (`js/letters.js`)
+
+**Next: more to see and trade**
+- [ ] Let the story open more information, starting with the Village tab. Every new page gets an introduction that doubles as a gentle tutorial
+- [ ] Let the story open the remaining goods, a few at a time
+
+**Then: your own firms**
+- [ ] A letter that gives the player permission to own a few firms
+- [ ] A decent interface for running them
+- [ ] Automatic trading that's easy to use (Advanced Orders, simplified)
+
+**Later: power.** Only once the player can see all the information they need, buying and selling work well, and firms and automatic
+trading are comfortable to use
+- [ ] Men at arms for the player
+- [ ] Perhaps: AI nobles who fight among themselves
+
 ## Running it headless
 
 The simulation core (`js/main.js`, `villages.js`, `needs.js`, `nobles.js`, `events.js`, `firms.js`, `pricing.js`, `trade.js`, `buy.js`, `market.js`, `village-report.js`, `trips.js`, `letters.js`, `player.js`) has no browser
@@ -121,10 +143,11 @@ you. The letters, what they need and what they open are in `js/letters.js`, and 
 `js/descriptions.js`. Both are made to be edited. To play with everything open from the start (and 1000 money), add `?skipstory`
 to the page's address.
 
-- **Looking and trading.** You can look at any village, but only trade where your cart is. Going to another takes 10 ticks.
-- **News.** For villages you're not in, you see the prices from your last visit.
+- **Where you are.** You see and trade only in the village your cart is in. Going to another takes 10 ticks.
+- **News.** The graph compares villages. For the ones you're not in, it shows prices up to when you left, and nothing for places you've
+  never been. (When testing, you see today's prices everywhere, and can click any village to look at it.)
 - **The Market tab** (`js/market.js` works it out, `market-ui.js` draws it) says whether each price is cheap or dear compared
-  with the last year's average, where the good sells better, and why it costs what it does. The button on each row buys a
+  with the last year's average, and why it costs what it does. Finding out where it sells better is up to the player. The button on each row buys a
   cartful or sells all you have, at about the market price.
 - **Orders.** On the Advanced Orders tab (hidden until the story introduces it, so only in `?skipstory` for now), give an amount, and the most you'll pay or the least you'll take. An order stays open
   until it fills or you leave. The Market tab's one-click orders are also called off if the price runs away from them. You buy and sell on market day like any firm, against the same sellers and buyers.

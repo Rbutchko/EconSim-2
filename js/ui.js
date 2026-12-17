@@ -1,6 +1,6 @@
 // Browser wiring: timer, buttons, key listeners. The simulation itself is in main.js.
 let paused = false;
-let viewed; // the village on screen, not always the one the player is in
+let viewed; // the village on screen: where the player is, or on the road, the one they left. When testing, any they click
 
 window.onload = ()=> {
 	start(undefined, THREE_VILLAGES);
@@ -86,6 +86,6 @@ function tick(overridePause=false) {
 }
 
 function drawAll() {
-	display(viewed, viewed == player.village);
+	display(viewed, viewed == player.village || seesEverything() );
 	drawPlayerUI();
 }

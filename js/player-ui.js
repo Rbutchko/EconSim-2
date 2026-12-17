@@ -40,12 +40,12 @@ function setupVillageBar() {
 				'<button class="btn btn-sm btn-dark mt-1 travel-btn">Travel here (' + TRAVEL_TIME + ' ticks)</button>' +
 			'</div></div>');
 		$('#village-' + i).click( ()=> {
-			if(!isOpen(player, 'villages', village.name) ) return;
+			if(!seesEverything() ) return; // players have to go there to see a place
 			viewed = village;
 			drawAll();
 		});
 		$('#village-' + i + ' .travel-btn').click( (evt)=> {
-			evt.stopPropagation(); // leaving doesn't change which village is on screen
+			evt.stopPropagation(); // the card has a click of its own when testing
 			player.travelTo(village);
 			resetTradeTable();
 			scheduleTick(); // the road goes by faster
@@ -66,7 +66,7 @@ function drawVillageBar() {
 		let open = isOpen(player, 'villages', village.name);
 		card.toggleClass('locked', !open);
 		card.find('.village-name').html(open ? village.name : '<i class="fas fa-lock"></i> Somewhere down the road');
-		card.toggleClass('viewed', village == viewed);
+		card.toggleClass('viewed', village == (seesEverything() ? viewed : player.village) ).toggleClass('can-view', seesEverything() );
 		card.find('.village-here').html(village == player.village ? '<i class="fas fa-shopping-cart"></i> You are here' : '');
 		card.find('.village-info').html(!open ? 'You don\'t know the way yet.' : 'Known for its ' + village.knownFor + '<br>' +
 			village.count('pop') + ' households, ' + soldiers + (soldiers == 1 ? ' man' : ' men') + ' at arms');

@@ -95,7 +95,7 @@ function drawGoodChart(good, seenUntil) {
 	if(!google.visualization || !google.visualization.DataTable) return; // still loading
 	let data = new google.visualization.DataTable();
 	data.addColumn('number', 'Tick');
-	let known = villages.filter(village => isOpen(player, 'villages', village.name) );
+	let known = villages.filter(village => seenUntil(village) > 0);
 	for(let village of known)
 		data.addColumn('number', village.name);
 	// each village has its own market days, so a row only has a price for one or some of them
