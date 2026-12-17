@@ -40,6 +40,7 @@ function setupVillageTab() {
 		chosenTrade = type == chosenTrade ? null : type;
 		drawWeb();
 	});
+	$('#people-list').on('click', '.person-card', (evt)=> openMessage(visitTo(PEOPLE[$(evt.currentTarget).data('person')]) ) );
 	$(window).resize( ()=> {
 		if($('#village').hasClass('active') && records) drawWeb();
 	});
@@ -51,6 +52,7 @@ function canSeeRecords() {
 
 function drawVillageTab() {
 	if(!$('#village').hasClass('active') ) return;
+	drawPeople();
 	let canSee = canSeeRecords();
 	$('#village-title').html('The trades of ' + viewed.name);
 	$('#village-records').toggle(canSee);
@@ -69,6 +71,19 @@ function drawVillageTab() {
 	drawWeb();
 	if(seesEverything() )
 		drawTestingTables();
+}
+
+let peopleHTML = ''; // who's on the page now, so clicks aren't lost when a tick passes
+
+function drawPeople() {
+	$('#village-people').toggle(PEOPLE.some(person => isOpen(player, 'people', person.name) ) );
+	let people = player.village ? peopleIn(player, player.village) : [];
+	let tmpHTML = people.map(person => '<button class="person-card" data-person="' + PEOPLE.indexOf(person) + '">' + getSprite(person.trade, 'md') +
+		'<span><b>' + person.name + '</b><br><small>' + person.about + '</small></span></button>').join('') ||
+		(player.village ? 'You don\'t know anyone in ' + player.village.name + ' yet.' : 'You\'re on the road.');
+	if(tmpHTML == peopleHTML) return;
+	peopleHTML = tmpHTML;
+	$('#people-list').html(tmpHTML);
 }
 
 const knowsGood = (good)=> seesEverything() || isOpen(player, 'goods', good);
@@ -194,7 +209,9 @@ function drawTestingTables() {
 function setupUnlockButton() {
 	$('#testing-bar').toggle(!!player.open);
 	$('#unlock-all').click( ()=> {
-		player.open = {villages: EVERYTHING, goods: EVERYTHING, tabs: EVERYTHING, records: EVERYTHING};
+		player.open = {villages: EVERYTHING, goods: EVERYTHING, tabs: EVERYTHING, records: EVERYTHING, people: EVERYTHING};
+		for(let kind in SUPPLIES)
+			player.supplies[kind] = SUPPLIES[kind].room;
 		player.unlocked = true;
 		$('#testing-bar').hide();
 		drawAll();

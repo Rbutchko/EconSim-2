@@ -661,3 +661,34 @@ hr {
 	vertical-align: middle;
 	width: 34px;
 }
+#message-choices .choice {
+	background: #fff;
+	display: block;
+	margin: 8px 0;
+	padding: 10px 14px;
+	text-align: left;
+	white-space: normal;
+	width: 100%;
+}
+#message-choices .choice:hover:enabled {
+	background: #343a40;
+}
+#people-list {
+	display: flex;
+	flex-wrap: wrap;
+	gap: 10px;
+	margin-bottom: 18px;
+}
+.person-card {
+	align-items: center;
+	background: #fdf6e3;
+	border: 2px solid #8a6d3b;
+	border-radius: 10px;
+	display: flex;
+	padding: 6px 16px 6px 8px;
+	text-align: left;
+}
+.person-card:hover, .person-card:focus {
+	background: #fff6df;
+	box-shadow: 0 0 0 2px #8a6d3b;
+}

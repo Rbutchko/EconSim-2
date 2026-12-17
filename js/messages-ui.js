@@ -1,4 +1,5 @@
-// Messages: the letters (letters.js) and scenes (scenes.js), and how the player gets to read them.
+// Messages: the letters (letters.js), scenes (scenes.js), what happens on the road (road.js) and visits to people (people.js),
+// and how the player gets to read them.
 // Most wait at the top of the page until the player clicks them. A scene marked now opens by itself when it happens.
 
 let reading = false;  // the game waits while a message is open
@@ -20,13 +21,20 @@ function setupMessages() {
 	$('#scene-list').on('click', '.read-scene', (evt)=> openMessage(player.scenesSeen[$(evt.target).data('scene')]) );
 	$('#message-reader').on('hidden.bs.modal', ()=> {
 		reading = false;
+		if(isHappening(lastOpened) )
+			finishMoment(player);
 		closeLetter(lastOpened);
 		drawAll();
 	});
 }
 
+// is this what the player has to deal with right now?
+const isHappening = (message)=> !!message && !!player.happening && message == MOMENTS[player.happening];
+
 function drawMessages() {
 	if(!player.open || reading) return; // not without the story
+	if(player.happening)
+		return openMessage(MOMENTS[player.happening]);
 	if(player.begun) // the opening comes before anything else
 		noticeScenes(player);
 
@@ -74,10 +82,41 @@ function openMessage(message) {
 	showText(message);
 	let more = isLetter(message) ? '' : descriptionsOf(message).map(paragraphs).join('');
 	$('#message-more').html(more ? '<details><summary>Read more</summary>' + more + '</details>' : '');
-	let signing = describeLetterEnd(isLetter(message) || message == OPENING ? message : null);
-	let next = nextUnread();
+	let signing = describeLetterEnd(message);
+	let choosing = drawChoices(message);
+	let next = message.person || isHappening(message) ? null : nextUnread();
 	$('#next-message').toggle(!!next && !signing).html(next ? 'Next: ' + next.title + ' <i class="fas fa-arrow-right"></i>' : '');
 	$('#close-message').html(signing ? 'Send it home with ' + message.price + ' coins' : message == OPENING && !player.begun ? 'Arrive in ' + player.village.name : 'Continue');
+	$('#close-message').toggle(!choosing);
+	$('#message-reader .modal-footer').toggle(!choosing);
 	$('#message-reader .modal-body').scrollTop(0);
 	$('#message-reader').modal('show');
 }
+
+// ---- choices ----
+// What the player can do in a message: the choices of a moment on the road, or buying something from a person. Returns whether they have to choose
+function drawChoices(message) {
+	let buttons = $('#message-choices').empty();
+	let add = (text, onClick, enabled=true)=> $('<button class="btn btn-outline-dark choice">').html(text).prop('disabled', !enabled).click(onClick).appendTo(buttons);
+	if(message.person && message.person.sells) {
+		let kind = message.person.sells, supply = SUPPLIES[kind], has = player.supplies[kind], offer = supplyOffer(player, kind);
+		add(has >= supply.room ? 'You have all the ' + kind + ' you need' : offer.amount == 0 ? 'You can\'t afford any ' + kind
+			: 'Buy ' + (kind == 'food' ? 'food for ' + offer.amount + (offer.amount == 1 ? ' trip' : ' trips') : 'a set of tools') + ' for ' + round(offer.cost, 2) + ' coins', ()=> {
+				buySupplies(player, kind);
+				openMessage(visitTo(message.person) );
+			}, offer.amount > 0);
+	}
+	let choices = isHappening(message) ? choicesOf(player, message) : [];
+	for(let choice of choices)
+		add(choice.say, ()=> {
+			finishMoment(player, choice);
+			if(player.happening)
+				return openMessage(MOMENTS[player.happening]);
+			lastOpened = null; // it's dealt with
+			$('#message-reader').modal('hide');
+		});
+	return choices.length > 0;
+}
+
+// a visit to someone, as a message
+const visitTo = (person)=> ({person, title: getSprite(person.trade, 'md') + ' ' + person.name, text: visitText(person, player.village), goods: person.goods, firms: person.firms});

@@ -12,11 +12,15 @@
 // opens: what the player can do after sending it. Leave out a line that doesn't change anything.
 //   villages, goods, tabs: lists of names, like ['Woodside', 'Red Ridge'], or EVERYTHING
 //   records: the villages whose trades the player may look into, on the Village tab, while they're there
-//   inWords: how the game tells the player about it
+//   people: names of who the player can visit, see people.js
+//   inWords: how the game tells the player about it. '' for nothing
+// onRoad: something happens on the next trip to a village, see road.js. {to: the village, after: ticks on the road, moment: its name,
+//   arrival: what comes when they get there, the first one that fits}. Leave it out for nothing
 //
 // What to do next. It's shown at the bottom of the letter, and above the market until the next letter goes out:
 // quests: what has to be done before the next letter can be sent. Leave it out for none. The kinds there are:
-//   {visit: 'Red Ridge'}
+//   {visit: 'Red Ridge'}   done if they've ever been there
+//   {travel: 'Red Ridge'}   they have to go there after this letter is sent
 //   {sell: 100, good: 'ore', from: 'Red Ridge', to: 'Woodside'}   counted from when this letter is sent. from can be left out. Without to, anywhere but where it's from
 //   {bring: 400, good: 'metal', to: 'Riverside'}   the same, but it may come from anywhere except the village itself
 // hint: some advice. Leave it out for none
@@ -29,7 +33,8 @@ const STORY_START = {
 	villages: ['Riverside'],
 	goods: ['wheat'],
 	tabs: ['market', 'letters'],
-	records: []
+	records: [],
+	people: []
 };
 
 // What the game opens with, before the player can do anything. Not a letter: nothing is sent or signed
@@ -149,6 +154,32 @@ Love,
 
 {name}
 `
+	},
+	{
+		title: 'Something in the Air (WIP)',
+		price: 900,
+		keep: 3300,
+		quests: [{travel: 'Red Ridge'}],
+		onRoad: {to: 'Red Ridge', after: 5, moment: 'wheel', arrival: [{to: 'afterStranger', ifSeen: 'stranger'}, {to: 'advice'}]},
+		hint: 'Nobody in Riverside has heard from Red Ridge in a while. Don\'t go with an empty cart. (WIP)',
+		opens: {
+			inWords: ''
+		},
+		text: `
+Dear Mom and Dad,
+
+The steward has his metal. He counted every bar of it himself, thanked me very politely, and still didn't tell me what it's for.
+
+Something is a little strange here lately. Carts from Red Ridge used to come in nearly every day, and now the road is quiet. Jones says one of the drivers came back last week on foot, and wouldn't say what had happened. When I asked around at the market, people suddenly had a lot to do.
+
+It's probably nothing. But I keep thinking of the foreman and his men, and that nobody seems to know how they are. So I'm going to drive up there and see for myself.
+
+Don't worry about me. I have a good cart, and it's a short road.
+
+Love,
+
+{name}
+`
 	}
 ];
 
@@ -157,6 +188,8 @@ Love,
 function checkQuest(player, quest, since) {
 	if(quest.visit)
 		return {text: 'Visit ' + quest.visit, done: player.visited.has(quest.visit)};
+	if(quest.travel)
+		return {text: 'Travel to ' + quest.travel, done: player.arrivals[quest.travel] > since};
 
 	let amount = quest.bring || quest.sell;
 	let sold = player.trades
@@ -185,7 +218,9 @@ function beginStory(player) {
 	player.quietUntil = 0;   // no new scenes before this tick, see scenes.js
 	player.newTabs = [];     // opened, but not looked at yet
 	player.unread = [];      // letters and scenes the player hasn't opened yet, oldest first
-	player.open = {villages: STORY_START.villages, goods: STORY_START.goods, tabs: STORY_START.tabs, records: STORY_START.records};
+	player.open = {villages: STORY_START.villages, goods: STORY_START.goods, tabs: STORY_START.tabs, records: STORY_START.records, people: STORY_START.people};
+	for(let kind in player.supplies)
+		player.supplies[kind] = 0;
 }
 
 // after the opening
@@ -194,7 +229,7 @@ function startTrading(player) {
 	keepQuiet(player, QUIET_AT_START);
 }
 
-// kind is 'villages', 'goods', 'tabs' or 'records'
+// kind is 'villages', 'goods', 'tabs', 'records' or 'people'
 function isOpen(player, kind, name) {
 	return !player.open || player.open[kind] == EVERYTHING || player.open[kind].includes(name);
 }
@@ -216,14 +251,18 @@ function sendLetter(player) {
 	if(!letter.sign) // that one is read before it's sent
 		player.unread.push(letter);
 	keepQuiet(player);
-	for(let kind of ['villages', 'goods', 'tabs', 'records']) {
-		let opens = letter.opens[kind];
-		if(opens == EVERYTHING || player.open[kind] == EVERYTHING)
-			player.open[kind] = EVERYTHING;
-		else if(opens)
-			player.open[kind] = player.open[kind].concat(opens);
-		if(kind == 'tabs' && Array.isArray(opens) )
-			player.newTabs = player.newTabs.concat(opens);
-	}
+	openUp(player, letter.opens);
 	return letter;
+}
+
+// what a letter or a moment on the road opens
+function openUp(player, opens) {
+	for(let kind of ['villages', 'goods', 'tabs', 'records', 'people']) {
+		if(opens[kind] == EVERYTHING || player.open[kind] == EVERYTHING)
+			player.open[kind] = EVERYTHING;
+		else if(opens[kind])
+			player.open[kind] = player.open[kind].concat(opens[kind]);
+		if(kind == 'tabs' && Array.isArray(opens[kind]) )
+			player.newTabs = player.newTabs.concat(opens[kind]);
+	}
 }

@@ -46,6 +46,8 @@
 	<script src="js/trips.js"></script>
 	<script src="js/letters.js"></script>
 	<script src="js/letters-ui.js"></script>
+	<script src="js/road.js"></script>
+	<script src="js/people.js"></script>
 	<script src="js/map-ui.js"></script>
 	<script src="js/player-ui.js"></script>
 	<script src="js/player.js"></script>
@@ -62,6 +64,7 @@
 					<h3 id="message-title"></h3>
 					<div id="message-art"></div>
 					<div id="message-text"></div>
+					<div id="message-choices"></div>
 					<div id="message-more"></div>
 					<div id="letter-next">
 						<b>What to do next</b>
@@ -188,6 +191,10 @@
 			</div>
 		</div>
 		<div class="tab-pane fade" id="village" role="tabpanel" aria-labelledby="village-tab">
+			<div id="village-people">
+				<h5>People to visit</h5>
+				<div id="people-list"></div>
+			</div>
 			<h5 id="village-title"></h5>
 			<p id="village-note" class="small mb-2"></p>
 			<div id="village-records">

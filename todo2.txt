@@ -52,6 +52,7 @@ getting by should be easy and relaxing, with an open sky above that for anyone w
     letter 2, blue skies and green grass: first visit red ridge. opens flour and bread
     letter 3, a different breed: first sell 100 bread in red ridge. opens ore, metal, tools. ends with a quest: buy 100 ore in red ridge, sell it in any other village (woodside usually pays best)
     letter 4, watching the ants (claude's title): first sell 100 ore from red ridge elsewhere. opens the village tab for riverside. ends with a quest: bring 400 metal to riverside from anywhere else, four carts. riverside is usually the cheapest place for metal, so it tends to lose money. timing matters: the records give a hint
+    letter 5, something in the air (claude's text): first bring the metal. something is wrong in red ridge. starts the broken wheel, and after it the people to visit
     ideas for after that: woodside (lumber, wool) with a reply from mom and dad, a bigger cart or warehouse, then the miller and your first firm
     saving waits: the game will be always online
     still to open in later letters: lumber, meat, wool, skins, leather, clothes, shoes, arrows, armor, books. until then they're only in ?skipstory
@@ -99,6 +100,26 @@ decisions
     > risks should be fair: they follow from what the player did (meat draws wolves), can be seen coming, and cost a part, never everything
 - slow down new things a bit
     > scenes are spread out now (QUIET_TICKS in js/scenes.js). spread out writing, so it stays a reward and not a chore, even if some of it comes later. new events and decisions should follow the same rule
+
+the broken wheel (the author's plan): teaches looking after your own things, like food and tools, later perhaps lodging
+- the next letter sends you to red ridge, with hints that something is wrong
+- on the road there a wagon wheel breaks. it looks like sabotage. who did it, and why, stays unclear for now
+    > ideas for later: who profits when carts don't reach red ridge? the price of bread there could be the motive
+- you're stuck on the road while time passes, and what's in the cart decides what happens:
+    tools: fixed at once
+    metal: jury-rig a repair
+    bread: you can choose to eat it. while you do, a critter steals some and leads you to some tools
+    none of these: a longer wait, until a stranger helps, and advises you to keep some tools and bread with you
+- arriving in red ridge tells everyone who didn't meet the stranger the same advice
+- after that you can buy tools and food for yourself, and visit people on the village tab
+- only certain people, not one for every trade: jones the farmer (a friend), the baker (food), the smith (tools, repairs)
+- jones, in riverside: you can stay with him to rest (not built yet), and he tells you things
+- the cart carries 210: 200 of goods to trade, and a corner of 10 for your own things, so buying and selling stay in round numbers
+- contracts and reputation stay ideas for now. progress comes from the quest line
+    > built: letter 5 (js/letters.js), the road (js/road.js), the people (js/people.js). all texts are placeholders to rewrite
+    > waits: tools 0 ticks, metal 3, eating bread 8, the stranger 15. the smith is in red ridge, the baker and jones in riverside
+    > without food a trip takes 13 ticks instead of 10. tools have no use yet after the wheel: they need more trouble on the road, with fair warning
+    > still missing: staying with jones to rest
 
 quests and gifts
 - a quest about moving weapons and armor for riverside

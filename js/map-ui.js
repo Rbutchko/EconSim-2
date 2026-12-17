@@ -47,8 +47,10 @@ const roadHTML = (from, to, attributes)=> '<line ' + attributes + ' x1="' + from
 function drawStatus() {
 	let art = player.village && artOf(player.village), pin = '<i class="fas fa-map-marker-alt"></i> ';
 	$('#banner-art').toggle(!!art).css('background-image', artImage(art) ).html(art ? '<b>' + pin + player.village.name + '</b>' : '');
-	$('#cart-status').html( (art ? '' : '<b class="mr-3">' + pin + (player.village ? 'In ' + player.village.name : 'On the road to ' + player.destination.name + ', ' + ticksToGo() ) + '</b>') +
+	$('#cart-status').html( (art ? '' : '<b class="mr-3">' + pin + (player.village ? 'In ' + player.village.name : player.stuck ? 'Stuck on the road to ' + player.destination.name : 'On the road to ' + player.destination.name + ', ' + ticksToGo() ) + '</b>') +
 		'<span><i class="fas fa-shopping-cart"></i> Cart ' + player.load() + ' / ' + CART_SIZE + '</span>' +
+		(player.needsFood() ? '<span class="ml-3 supplies" title="Your own things, in a corner of the cart"><span' + (player.supplies.food == 0 ? ' class="loss"' : '') + '>Food ' + player.supplies.food + ' / ' + SUPPLIES.food.room +
+			'</span> &middot; Tools ' + player.supplies.tools + ' / ' + SUPPLIES.tools.room + '</span>' : '') +
 		'<span class="ml-3">' + getSprite('money', 'xs') + ' ' + Math.floor(player.inventory.money) + '</span>');
 }
 
@@ -61,7 +63,7 @@ function drawMap() {
 	if(!$('#map').hasClass('active') ) return;
 	let from = PLACES[player.visit.village.name]; // the place they're in, or left last
 	let to = PLACES[(player.destination || player.visit.village).name];
-	let done = player.village ? 0 : 1 - (player.arrivesAt - ticks) / TRAVEL_TIME;
+	let done = player.village ? 0 : 1 - (player.arrivesAt - ticks) / player.tripTime;
 	let cart = {x: from.x + (to.x - from.x) * done, y: from.y + (to.y - from.y) * done};
 	$('#map-cart').css(placeAt(cart.x, cart.y) ).toggleClass('resting', player.village !== null);
 	$('#road-done').attr({x1: from.x, y1: from.y, x2: to.x, y2: to.y}).css('stroke-dashoffset', 100 - done*100); // rolls along with the cart
@@ -110,5 +112,5 @@ function describePlace(village) {
 		(here ? 'You are here. Click another village to view it.' : news ? 'You left ' + ago + (ago == 1 ? ' tick' : ' ticks') + ' ago.' : '') + '<br>' +
 		households + ' households, ' + soldiers + (soldiers == 1 ? ' man' : ' men') + ' at arms' + (current ? '' : ' then') );
 	$('#travel-btn').toggle(!here).prop('disabled', player.village === null)
-		.html(player.village ? 'Travel here (' + TRAVEL_TIME + ' ticks)' : 'On your way, ' + ticksToGo() );
+		.html(player.village ? 'Travel here (' + player.timeToTravel() + ' ticks' + (player.timeToTravel() > TRAVEL_TIME ? ', slowly: you have no food' : '') + ')' : player.stuck ? 'Stuck on the road' : 'On your way, ' + ticksToGo() );
 }

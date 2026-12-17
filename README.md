@@ -19,10 +19,11 @@ Smaller notes and ideas are in `todo2.txt`.
 - [ ] Measure starting money and letter prices in cartloads of wheat, so they fit any economy
 
 **Next: decisions and events** (details under "RPG" in `todo2.txt`)
-- [ ] Messages with choices that have consequences, where what you own and carry opens up options. First one: a broken wagon wheel
+- [x] Messages with choices that have consequences, where what you own and carry opens up options. First one: a broken wagon wheel
 - [ ] More trouble and chances on the road: robbers, wolves, bribes
 - [ ] Events in the villages, like a famine, that move the real economy and bring quests
-- [ ] People to talk to in a village, starting with the miller
+- [x] People to visit in a village: Jones, the baker and the smith
+- [ ] Stay with Jones to rest
 - [ ] Arriving somewhere shows the place and the season
 
 **Then: your own firms**
@@ -37,7 +38,7 @@ trading are comfortable to use
 
 ## Running it headless
 
-The simulation core (`js/main.js`, `villages.js`, `needs.js`, `nobles.js`, `events.js`, `firms.js`, `pricing.js`, `trade.js`, `buy.js`, `market.js`, `village-report.js`, `trips.js`, `letters.js`, `player.js`) has no browser
+The simulation core (`js/main.js`, `villages.js`, `needs.js`, `nobles.js`, `events.js`, `firms.js`, `pricing.js`, `trade.js`, `buy.js`, `market.js`, `village-report.js`, `trips.js`, `scenes.js`, `letters.js`, `road.js`, `people.js`, `player.js`) has no browser
 code in it, so it also runs in Node (no install needed):
 
 ```
@@ -147,7 +148,8 @@ of a year) before you arrive, so there are usual prices to compare with.
 **The story** is told in letters you send home, each with some of the money you've earned. The game opens with a short text about
 merchants, which isn't a letter (`OPENING` in `js/letters.js`). You start with 300 money, and only wheat in Riverside to trade, 15 ticks
 before winter makes it dearer. You sign the first letter with your name before it goes out. Each letter opens up more: the first the roads
-to the other villages, the second flour and bread, the third ore, metal and tools, the fourth the steward's records of Riverside. A
+to the other villages, the second flour and bread, the third ore, metal and tools, the fourth the steward's records of Riverside, and the fifth starts
+the story of the broken wheel. A
 letter can end with quests, like visiting a village or selling goods in one, to be done before the next letter can go out. You can only send one if you keep enough money to go on trading, so it can't ruin
 you. The letters, what they need and what they open are in `js/letters.js`, and the descriptions of goods and firms in
 `js/descriptions.js`. Both are made to be edited. To play with everything open from the start (and 1000 money), add `?skipstory`
@@ -175,6 +177,12 @@ to the page's address.
   marked `now: true`, like reaching a new village, opens right away. They're all kept on the Letters tab.
   Reading should be a reward, not a chore: only one scene waits at a time, and it's quiet for `QUIET_TICKS` (in `js/scenes.js`) after each message. A scene that
   misses its moment comes the next time it fits.
+- **On the road** (`js/road.js`, made to be edited). A letter can make something happen on the way to a village. The cart stands still, time goes on,
+  and what's in the cart decides what you can do. The first is a broken wheel.
+- **Your own things.** Besides 200 for goods, the cart has a corner for food (8) and a set of tools, 210 in all (`SUPPLIES` in `js/player.js`). Every trip
+  takes some food, and without any it takes 3 ticks longer. This starts once the story has introduced it.
+- **People** (`js/people.js`, made to be edited). At the top of the Village tab you can visit the people the story has introduced, while you're in their village.
+  What they say about their trade is true, and what they sell comes out of the village's real stock.
 - **Seasons.** The box at the top shows the season, when the next one starts, and how far along the year is. The graph marks where each began.
   A season lasts 75 ticks (`js/events.js`), about three round trips. It changes not only what grows, but also milling, baking and forging, so
   the gap between wheat and flour moves through the year. The first time each season comes near, a scene says what to expect.

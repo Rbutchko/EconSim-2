@@ -7,7 +7,15 @@ const CART_SIZE = 200;
 const WEIGHT = {'metal': 2, 'tools': 2, 'meat': 2, 'wool': 3, 'skins': 4, 'leather': 4, 'shoes': 5, 'clothes': 5, 'books': 10, 'armor': 40};
 const weightOf = (good)=> WEIGHT[good] || 1;
 
+// The player's own things ride along in a corner of the cart that isn't for trading, so buying and selling stay in round numbers.
+// good: what they're made of, and what sets their price. Together with the cart that makes 210
+const SUPPLIES = {
+	food:  {good: 'bread', room: 8}, // one is eaten on every trip
+	tools: {good: 'tools', room: 1}
+};
+
 const TRAVEL_TIME = 10;      // ticks between any two villages
+const HUNGRY_DELAY = 3;      // and this much longer without food
 const EASY_BUY = 1.15;        // an easy order pays up to this much of the market price,
 const EASY_SELL = 0.9;        // or asks this much of it, so it goes through quickly
 const EASY_LIMIT = 1.5;       // it follows the market, but is called off past this many times the price it started at (or that much below)
@@ -25,6 +33,9 @@ class Player extends Firm {
 		                        // An easy order also has a startPrice
 		this.cargo = {};        // good -> {amount, cost, from, hopedFor, heardAt}: what's in the cart, what it cost, the village it
 		                        // came from, the price the player expects where they're taking it, and when they heard that. See trips.js
+		this.supplies = {};     // the player's own food and tools, see SUPPLIES
+		for(let kind in SUPPLIES)
+			this.supplies[kind] = SUPPLIES[kind].room;
 		this.visit = null;      // the stay in this village, with what was sold there
 		this.trips = [];        // visits where something was sold, latest first
 		this.notice = '';       // something the player should know about an order
@@ -37,10 +48,18 @@ class Player extends Firm {
 		this.name = '';         // signs their letters
 		this.unlocked = false;  // everything opened by the button for testing, see village-ui.js
 		this.visited = new Set(); // names of the villages they've been to
+		this.arrivals = {};     // village name -> the tick they last arrived there
+
+		this.momentsSeen = [];  // names of what happened on the road, see road.js
+		this.happening = null;  // the one waiting for the player's answer
+		this.nextMoment = null; // {name, at: tick}
+		this.stuck = false;     // is the cart standing still on the road?
+		this.roadStory = null;  // the onRoad of the letter that started it
 
 		this.village = null;    // where the cart is, null on the road
 		this.destination = null;
 		this.arrivesAt = 0;
+		this.tripTime = TRAVEL_TIME;
 		travelers.push(this);
 		this.arrive(village);
 	}
@@ -69,20 +88,35 @@ class Player extends Firm {
 		this.village = null;
 		this.journeys++;
 		this.destination = village;
-		this.arrivesAt = ticks + TRAVEL_TIME;
+		this.tripTime = this.timeToTravel();
+		this.arrivesAt = ticks + this.tripTime;
+		if(this.needsFood() )
+			this.supplies.food = Math.max(0, this.supplies.food - 1);
 		this.clearOrders();
+		setOut(this, village);
 		return true;
+	}
+	// only once the story has told them about it
+	needsFood() {
+		return isOpen(this, 'people', 'The baker');
+	}
+	timeToTravel() {
+		return TRAVEL_TIME + (this.needsFood() && this.supplies.food == 0 ? HUNGRY_DELAY : 0);
 	}
 	arrive(village) {
 		this.village = village;
 		this.destination = null;
 		village.visitors.push(this);
 		this.visited.add(village.name);
+		this.arrivals[village.name] = ticks;
 		this.visit = newVisit(village);
 		this.hearNews(village);
+		arriveAfterStory(this);
 	}
 	tick() {
-		if(this.destination && ticks >= this.arrivesAt)
+		if(this.destination && waitOnRoad(this) )
+			this.arrivesAt++;
+		else if(this.destination && ticks >= this.arrivesAt)
 			this.arrive(this.destination);
 		if(this.village)
 			this.hearNews(this.village);

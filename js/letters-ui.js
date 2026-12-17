@@ -22,14 +22,15 @@ function setupLetters() {
 		openMessage(OPENING);
 }
 
-// the bottom of a letter or the opening: what to do next and what's new. Nothing for a scene (null). Returns whether it still has to be signed
+// the bottom of a message: what to do next and what's new. Scenes have neither. Returns whether it's a letter that still has to be signed
 function describeLetterEnd(letter) {
-	let quests = letter ? describeQuests(questsOf(player, LETTERS.indexOf(letter) ) ) : ''; // the opening has none
-	$('#letter-next').toggle(quests != '' || !!(letter && letter.hint) );
+	let quests = describeQuests(questsOf(player, LETTERS.indexOf(letter) ) ); // only letters have them
+	$('#letter-next').toggle(quests != '' || !!letter.hint );
 	$('#letter-next-quests').html(quests);
-	$('#letter-next-hint').html(letter && letter.hint || '');
-	$('#letter-opens').html(!letter ? '' : letter == OPENING ? letter.inWords : letter.opens.inWords).toggle(!!letter);
-	let signing = !!letter && letter == nextLetter(player); // others are read after they're sent
+	$('#letter-next-hint').html(letter.hint || '');
+	let inWords = letter.opens ? letter.opens.inWords : letter.inWords;
+	$('#letter-opens').html(inWords || '').toggle(!!inWords);
+	let signing = letter == nextLetter(player); // others are read after they're sent
 	$('#letter-sign').toggle(signing);
 	return signing;
 }
@@ -58,7 +59,7 @@ function drawLetters() {
 	let letter = nextLetter(player), last = player.lettersSent.length - 1;
 	let quests = questsOf(player, last);
 	$('#letter-quests').html(describeQuests(quests) );
-	$('#letter-hint').html( (last < 0 ? OPENING : LETTERS[last]).hint || '');
+	$('#letter-hint').html(!letter && quests.every(quest => quest.done) ? '' : (last < 0 ? OPENING : LETTERS[last]).hint || '');
 	$('#letter-money').toggle(!!letter);
 	$('#send-letter').toggle(!!letter);
 	if(letter) {

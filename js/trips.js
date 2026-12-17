@@ -15,6 +15,17 @@ function loadCargo(player, good, amount, money) {
 	cargo.from = player.village; // if it came from several places, the last one
 }
 
+// goods from the cart that are used instead of sold. What they cost isn't counted as a loss on the rest
+function useCargo(player, good, amount) {
+	let cargo = player.cargo[good];
+	player.inventory[good] -= amount;
+	if(!cargo) return;
+	cargo.cost -= cargo.cost * amount / cargo.amount;
+	cargo.amount -= amount;
+	if(cargo.amount <= 0)
+		delete player.cargo[good];
+}
+
 function recordSale(player, good, amount, money) {
 	let visit = player.visit, cargo = player.cargo[good];
 	if(!visit.sales[good]) {
