@@ -38,6 +38,8 @@
 	<script src="js/events.js"></script>
 	<!-- <script src="js/buy2.js"></script> -->
 	<script src="js/descriptions.js"></script>
+	<script src="js/village-report.js"></script>
+	<script src="js/village-ui.js"></script>
 	<script src="js/scenes.js"></script>
 	<script src="js/scenes-ui.js"></script>
 	<script src="js/market-ui.js"></script>
@@ -115,6 +117,9 @@
 			<a class="nav-link text-secondary" id="letters-tab" data-toggle="tab" href="#letters" role="tab" aria-controls="letters" aria-selected="false">Letters</a>
 		</li>
 		<li class="nav-item">
+			<a class="nav-link text-secondary" id="village-tab" data-toggle="tab" href="#village" role="tab" aria-controls="village" aria-selected="false">Village</a>
+		</li>
+		<li class="nav-item">
 			<a class="nav-link text-secondary" id="trading-tab" data-toggle="tab" href="#trading" role="tab" aria-controls="trading" aria-selected="false">Advanced Orders</a>
 		</li>
 		<li class="nav-item">
@@ -153,6 +158,17 @@
 			<div class="row">
 				<div class="col-lg-6"><h5>Best trades</h5><div class="table-responsive"><table id="best-trades" class="table table-sm record-table"></table></div></div>
 				<div class="col-lg-6"><h5>Worst trades</h5><div class="table-responsive"><table id="worst-trades" class="table table-sm record-table"></table></div></div>
+			</div>
+		</div>
+		<div class="tab-pane fade" id="village" role="tabpanel" aria-labelledby="village-tab">
+			<h5 id="village-title"></h5>
+			<p id="village-note"></p>
+			<div class="table-responsive"><table id="trades-table" class="table table-sm info-table"></table></div>
+			<div id="village-testing">
+				<h5>Where the goods are</h5>
+				<div class="table-responsive"><table id="goods-held" class="table table-sm info-table"></table></div>
+				<h5>Who holds the money</h5>
+				<div class="table-responsive"><table id="money-held" class="table table-sm info-table"></table></div>
 			</div>
 		</div>
 		<div class="tab-pane fade" id="trading" role="tabpanel" aria-labelledby="trading-tab">
@@ -222,6 +238,7 @@
 		</div>
 	</div>
 
+	<div id="testing-bar" class="text-center my-4"><button id="unlock-all" class="btn btn-sm btn-outline-dark">For testing: unlock everything</button></div>
 	</div>
 
 	<!-- 

@@ -27,6 +27,8 @@ function startPlaying() {
 	viewed = player.village;
 
 	setupLetters();
+	setupVillageTab();
+	setupUnlockButton();
 	setupVillageBar();
 	setupMarketTable();
 	setupTradeTable();

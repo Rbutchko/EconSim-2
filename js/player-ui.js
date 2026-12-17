@@ -9,6 +9,7 @@ function drawPlayerUI() {
 	drawMarketTable();
 	drawTradeTable();
 	drawRecords();
+	drawVillageTab();
 
 	let tmpHTML = '<div class="row">';
 	for(let firm of FIRMS) {

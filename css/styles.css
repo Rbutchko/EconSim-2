@@ -206,3 +206,27 @@ hr {
 .scene-card summary, .scene-entry summary {
 	cursor: pointer;
 }
+.info-table {
+	background: rgba(255, 255, 255, 0.85);
+}
+.info-table .num {
+	text-align: right;
+}
+.info-table tbody + tbody {
+	border-top: 0;
+}
+.trade-row {
+	cursor: pointer;
+}
+.trade-detail td {
+	background: #e4ecf7;
+}
+.held {
+	display: inline-block;
+	margin-right: 12px;
+}
+.share-bar {
+	background: #8a6d3b;
+	display: inline-block;
+	height: 10px;
+}

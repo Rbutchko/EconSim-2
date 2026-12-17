@@ -6,7 +6,7 @@
 
 ## Running it headless
 
-The simulation core (`js/main.js`, `villages.js`, `needs.js`, `nobles.js`, `events.js`, `firms.js`, `pricing.js`, `trade.js`, `buy.js`, `market.js`, `trips.js`, `letters.js`, `player.js`) has no browser
+The simulation core (`js/main.js`, `villages.js`, `needs.js`, `nobles.js`, `events.js`, `firms.js`, `pricing.js`, `trade.js`, `buy.js`, `market.js`, `village-report.js`, `trips.js`, `letters.js`, `player.js`) has no browser
 code in it, so it also runs in Node (no install needed):
 
 ```
@@ -132,6 +132,9 @@ to the page's address.
   runs, not the simulation.
 - **Trip reports** (`js/trips.js`). On the road you see what you paid and the profit to expect from the last prices you heard. After
   selling, the report shows what you really got, the profit or loss, and why it differed from what you expected.
+- **The Village tab** (`js/village-report.js` works it out, `village-ui.js` draws it) shows each trade: how many firms, how much they have
+  unsold, and what's stopping them. The story doesn't open it yet. When testing it also shows where all goods and money are.
+- **Testing.** The button at the bottom of the page unlocks everything and lets the story go on. `?skipstory` starts without the story.
 - **Scenes** (`js/scenes.js`, made to be edited). The first time you arrive somewhere or buy something, a short vignette shows what you
   see, with the longer texts in `js/descriptions.js` to read on. They're kept on the Letters tab.
 - **Records.** The Letters tab also lists your ten best and ten worst trades, and totals such as what you've earned and sent home. They last

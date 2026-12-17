@@ -43,6 +43,8 @@ getting by should be easy and relaxing, with an open sky above that for anyone w
 - decided: unlocks come as letters. the player buys the next letter with money, each one costing more than the last. a letter delivers more of the story (written by the author, not generated) and unlocks new options
     rule: it's not only goods and places that are unlocked. every new page, tab or kind of information needs an introduction in the story too, which doubles as a gentle tutorial
         advanced orders is hidden until a letter introduces it (add tabs: ['trading'] to that letter). it's also too complicated: think about how to simplify it, or help the player with it
+- village tab (trades, unsold stock, what's stopping them): built, hidden until a letter introduces it (add tabs: ['village'] to it). maybe the noble's steward, who keeps the rent ledger. players only see it for the village they're in
+- before releasing: take out the 'unlock everything' button at the bottom of the page (or hide it)
 - before releasing: search js/ for (WIP). it marks story text claude wrote: letter titles, hints, what a letter opens, the vignettes. claude also lightly edited the letters themselves, so compare those with the originals
     letters 1 to 4 are in (js/letters.js, the story's own file)
     letter 1, on merchants: the game opens with it. only wheat, only riverside

@@ -35,6 +35,7 @@ class Player extends Firm {
 		this.news = {};         // village name -> {tick, prices}: what the player last saw there
 
 		this.name = '';         // signs their letters
+		this.unlocked = false;  // everything opened by the button for testing, see village-ui.js
 		this.visited = new Set(); // names of the villages they've been to
 
 		this.village = null;    // where the cart is, null on the road
