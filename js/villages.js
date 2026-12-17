@@ -1,9 +1,10 @@
 // Villages: each one has its own market, its own limits on farms and mints, and its own land.
 // Every firm belongs to one village (firm.village) and only trades with firms in the same one.
 
-// most firms of a type a village can have: farms are limited by land, mints by royal licence,
+// most firms of a type a village can have: farms are limited by land, mints by royal licence
+// (few enough that a licence is worth having: with free entry mints multiply until none has any profit to pay as rent),
 // and hunters by how much game there is (few enough that most meat still comes from ranches)
-const FIRM_CAPS = {'farm': 40, 'mint': 60, 'hunter': 5};
+const FIRM_CAPS = {'farm': 40, 'mint': 12, 'hunter': 5};
 
 class Village {
 	// output: firm type -> how much those firms make here compared to normal, e.g. {'farm': 0.8, 'mine': 1.5}
@@ -15,13 +16,23 @@ class Village {
 
 		this.marketPrices = {}; // resource -> average price paid in the last round it was traded
 		this.roundTrades = {};  // this round: resource -> {amount, cost}
+		this.ledger = {};       // this round: what was offered and what ran short, see market.js
+		this.priceLog = [];     // [{tick, prices}], oldest first, see market.js
 		this.rentsCollected = {}; // firm type -> rent collected so far, see nobles.js
 		this.paidToKing = 0;    // the part of it that left the village
 		this.noble = null;      // set by start()
+		this.marketDay = 0;     // trades when ticks % TRADE_INTERVAL is this, set by start()
+		this.activity = 0;      // goods that changed hands on the last market day
+		this.prevActivity = 0;  // and on the one before
+		this.visitors = [];     // players who are here right now, see player.js
 		this.counts = {};       // firm type -> how many there are, kept up to date by newFirm() and step()
 	}
 	firms() {
 		return AIs.filter(AI => AI!=undefined && AI.village==this);
+	}
+	// 0 when the next tick is a market day
+	ticksToMarket() {
+		return (this.marketDay - ticks % TRADE_INTERVAL + TRADE_INTERVAL) % TRADE_INTERVAL;
 	}
 	count(firmType) {
 		return this.counts[firmType] || 0;
@@ -54,8 +65,8 @@ const VILLAGE_SETUP = [
 	{name: 'Village'}
 ];
 
-// three villages with different land. They can't trade with each other yet, so start() doesn't use
-// them by default: try them with  node tools/sim.js --villages
+// three villages with different land. Only players carry goods between them.
+// The page uses these; in Node, try them with  node tools/sim.js --villages
 const THREE_VILLAGES = [
 	{name: 'Riverside', output: {'farm': 1.25, 'forester': 0.8, 'mine': 0.7}, caps: {'farm': 45} },
 	{name: 'Woodside', output: {'farm': 0.85, 'ranch': 1.1, 'forester': 1.5, 'mine': 0.8}, caps: {'farm': 35} },

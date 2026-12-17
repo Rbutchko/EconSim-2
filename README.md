@@ -6,7 +6,7 @@
 
 ## Running it headless
 
-The simulation core (`js/main.js`, `villages.js`, `needs.js`, `nobles.js`, `events.js`, `firms.js`, `pricing.js`, `trade.js`, `buy.js`) has no browser
+The simulation core (`js/main.js`, `villages.js`, `needs.js`, `nobles.js`, `events.js`, `firms.js`, `pricing.js`, `trade.js`, `buy.js`, `market.js`, `player.js`) has no browser
 code in it, so it also runs in Node (no install needed):
 
 ```
@@ -31,9 +31,9 @@ Every firm, households included, follows the same few rules. A *batch* is one pr
 
 1. Every 14 ticks, pay upkeep. A firm that can't is bankrupt.
 2. Make a batch if it has the inputs, without touching the goods set aside for its next upkeep.
-3. Stop while 8 batches sit unsold.
+3. Stop while 16 batches sit unsold.
 
-**Every 3 ticks: buy**, from the cheapest seller first, in this order (`js/buy.js`)
+**Every 3 ticks, on the village's market day: buy**, from the cheapest seller first, in this order (`js/buy.js`)
 
 1. Upkeep goods, up to 2 payments' worth.
 2. Inputs, up to 6 batches' worth, as long as a batch should earn 5% more than it costs.
@@ -42,7 +42,9 @@ Every firm, households included, follows the same few rules. A *batch* is one pr
 
 **Then set prices** (`js/pricing.js`)
 
-1. Aim for 4 batches of unsold stock: less than that raises the price, more lowers it, by up to 30%.
+1. Aim for 8 batches of unsold stock: less than that raises the price, more lowers it, by up to 15%.
+   Slow prices and big stocks go together. The stock covers a shortage until the price has caught up; with small stocks,
+   slow prices cost a village about a sixth of its households.
 2. Never raise the price of something nobody bought.
 3. Never go below what the inputs cost. A firm with a glut stops producing instead of selling at a loss.
 4. Except when it is too broke for its upkeep: then it cuts the price until something sells.
@@ -55,6 +57,9 @@ zero and everyone starves.
 
 Nothing depends on a fixed number of coins. Costs are measured at today's prices, so the rules work the same whatever
 money is worth.
+
+**At the start** every firm gets the price and stock its goods normally settle at, and each village gets about the mix of firms it
+settles at (`STARTING_PRICES` and `START_MIX` in `js/main.js`). Otherwise the first year is a famine.
 
 ## Substitute goods
 
@@ -75,8 +80,12 @@ Farms, mints and hunters are capped, so they can't put their profits into more o
 on a new firm is *rent* (`js/nobles.js`). Half goes to the king and leaves the village for good. That is the money
 sink: whatever the noble spends goes back to the people selling, and without the king's share prices keep rising.
 
-The rest goes to the village's one noble, who spends it on a household (food, meat, clothes, shoes and armor) and on men
+The rest goes to the village's one noble, who spends it on a household (food, meat, clothes, shoes, armor and books) and on men
 at arms.
+
+**Living in style.** A noble with money to spare beyond the soldiers' pay also buys luxuries: books, clothes, shoes, meat and
+armor (`NOBLE_LUXURIES`), more the richer it is. This keeps the rents moving. When nobles lived the same however rich they were,
+the one in the best farming village ended up with three quarters of its money, and prices there collapsed.
 
 **Who can serve.** Armor takes a lot of metal and is expensive. A pop buys a full set (5 armor and 20 arrows) once it has the
 money for two. At home it loses one piece a year, so a family that owns a set stays armed for a long time. As a rough guide,
@@ -86,16 +95,36 @@ at the English musters of 1539 there was armor for about a quarter of the able m
 14 ticks), plus twice what a typical working pop earns. That expectation matters. There is only one employer and there are
 usually volunteers waiting, so without it the pay sinks until soldiers are worse off than peasants.
 
-**How many there are.** There is no limit. Every 14 ticks the noble takes on one more, the richest volunteer, if there is pay
-in reserve for 10 periods. When the money runs low, or a soldier can't replace worn-out gear, they go back to work. So the army
+**How many there are.** There is no limit. Every 14 ticks the noble takes on one more (`RECRUITS`), the richest volunteer, if there
+is pay in reserve for all of them for 10 periods. So an army lost in a disaster takes years to rebuild, even with plenty of armed
+households waiting. When the money runs low, or a soldier can't replace worn-out gear, they go back to work. So the army
 depends on the noble's rents and on how many households can afford arms.
 
 ## Villages
 
 Every firm belongs to a village and trades only with firms in the same one. A village (`js/villages.js`) has its own
-prices, rents, and limits on farms and mints, and it can make some firms more or less productive than normal. For now
-`VILLAGE_SETUP` holds just one, with normal land. `THREE_VILLAGES` has three different ones that can't trade with
-each other yet, each with its own noble; run them with `node tools/sim.js --villages`.
+prices, rents, and limits on farms and mints, and it can make some firms more or less productive than normal. The page
+runs `THREE_VILLAGES`: Riverside has good farmland, Woodside good forests and Hillside good mines. Each has its own noble
+and its own market day. Firms never trade between villages; only the player does. In Node, `tools/sim.js` runs a single
+village with normal land (`VILLAGE_SETUP`), or all three with `--villages`.
+
+## The player
+
+You're a trader with a cart (`js/player.js`; the page is in `player-ui.js`). The simulation runs for 200 ticks (a year)
+before you arrive, so there are usual prices to compare with. You start in Riverside with 1000 money.
+
+- **Looking and trading.** You can look at any village, but only trade where your cart is. Going to another takes 10 ticks.
+- **News.** For villages you're not in, you see the prices from your last visit. A switch on the Compare Villages tab shows
+  today's prices everywhere instead.
+- **The Market tab** (`js/market.js` works it out, `market-ui.js` draws it) says whether each price is cheap or dear compared
+  with the last year's average, where the good sells better, and why it costs what it does. The button on each row buys a
+  cartful or sells all you have, at about the market price.
+- **Orders.** On the Advanced Orders tab, give an amount, and the most you'll pay or the least you'll take. An order stays open
+  until it fills or you leave. You buy and sell on market day like any firm, against the same sellers and buyers.
+- **Speed.** A tick takes 3 seconds, 1, or a quarter, and goes by quickly while you're on the road. This only changes how fast the page
+  runs, not the simulation.
+- **The cart** holds a weight of 200 (`CART_SIZE`). Most goods weigh 1; metal, tools and meat 2, wool 3, skins and leather 4,
+  shoes and clothes 5, a book 10, and a piece of armor 40 (`WEIGHT`). Money weighs nothing.
 
 ## Who feeds whom
 
@@ -116,6 +145,10 @@ less work, and one without shoes 10% less. So sheep compete with people for whea
 Ranches and hunters also sell meat. Besides being food, it's a comfort: a pop that has some does 5% more work. Hunters need no feed,
 but there is only enough game for 5 of them in a village. Fletchers make arrows from lumber and a little
 metal, for hunters and soldiers. Armorers turn metal and some leather into armor.
+
+Bookmakers turn skins into parchment and write on it. Books go to the noble, and to pops with enough money for 20 of them. One lasts
+a pop about a year, and it does 10% more work while it has one. They also give skins a second use: ranches and hunters make
+skins whether or not anyone needs them, and with only tanners buying, the price often fell to nothing.
 
 A firm can sell several products, as the ranch does. It judges its profit on all of them together, prices each one
 separately, and only stops producing when it is overstocked on all of them. If one product pays for the inputs, the

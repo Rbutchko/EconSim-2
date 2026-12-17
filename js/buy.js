@@ -23,17 +23,18 @@ function bestOffer(purchaseCosts, resource, skip={}) {
 	return best;
 }
 
-// Buy up to `amount` of `resource` (a good or a need), cheapest first, limited by what the firm can spend.
-// Updates the sellers' lists for the next buyer.
-function buyFromSellers(firm, purchaseCosts, resource, amount) {
+// Buy up to `amount` of `resource` (a good or a need), cheapest first, limited by what the firm can spend,
+// and pays at most `maxPrice` each. Updates the sellers' lists for the next buyer.
+function buyFromSellers(firm, purchaseCosts, resource, amount, maxPrice=Infinity) {
 	let offer;
 	while(amount > 0 && (offer = bestOffer(purchaseCosts, resource) ) ) {
 		let {good, worth, seller} = offer;
+		if(seller[PRICE] > maxPrice) break;
 		let canAfford = Math.floor(spendableMoney(firm) / seller[PRICE]);
 		let toBuy = Math.min(Math.ceil(amount / worth), seller[AVAILABLE], canAfford);
 		if(toBuy <= 0) break; // out of money
 
-		if(!doTrade(AIs[seller[FIRM_NUM] ], firm, good, toBuy) ) {
+		if(!doTrade(seller[SELLER], firm, good, toBuy) ) {
 			purchaseCosts[good].shift(); // seller can't deliver; stop offering it
 			continue;
 		}
@@ -42,6 +43,8 @@ function buyFromSellers(firm, purchaseCosts, resource, amount) {
 		if(seller[AVAILABLE] == 0)
 			purchaseCosts[good].shift();
 	}
+	if(amount > 0 && !offer)
+		noteShortage(firm.village, resource, amount);
 }
 
 // cost of buying `amount` from the cheapest sellers, or null if not enough is for sale
@@ -116,6 +119,12 @@ function buyInputs(firm, purchaseCosts) {
 		if(firm.hasAll(needed) ) continue; // already in stock
 
 		let lotCost = quoteLot(firm, purchaseCosts);
+		if(lotCost === null) {
+			for(let input in firm.produceCost) {
+				if(quote(purchaseCosts, input, firm.produceCost[input]) === null)
+					noteShortage(firm.village, input, firm.produceCost[input]);
+			}
+		}
 		if(!isProfitable(firm, lotCost, MIN_MARGIN) || lotCost > spendableMoney(firm) ) return;
 		buyResources(firm, purchaseCosts, needed);
 	}

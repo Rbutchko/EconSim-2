@@ -20,6 +20,7 @@ const icons = {
 	'meat'  : 'SGI_166.PNG',
 	'arrows': 'SGI_14',
 	'armor' : 'SGI_12',
+	'books' : 'SGI_22',
 
 	'mine'	  : 'SGI_89',
 	'smith'	  : 'SGI_70',
@@ -36,6 +37,7 @@ const icons = {
 	'hunter'  : 'SGI_09.PNG',
 	'fletcher': 'SGI_10',
 	'armorer' : 'SGI_174',
+	'bookmaker': 'SGI_91',
 	'noble'   : 'SGI_35',
 	'soldier' : 'SGI_63.PNG',
 	'pop'	  : 'SGI_157',

@@ -1,14 +1,38 @@
 // Browser wiring: timer, buttons, key listeners. The simulation itself is in main.js.
 let paused = false;
+let viewed; // the village on screen, not always the one the player is in
 
 window.onload = ()=> {
-	start();
-	display(AIs);
+	start(undefined, THREE_VILLAGES);
+	warmUp();
+};
 
+// in short bursts, so the page can show how far along it is
+function warmUp() {
+	for(let i=0; i<20 && ticks < PLAYER_ARRIVES; i++)
+		step();
+	$('#loading').html('A year passes before you arrive&hellip; ' + Math.round(ticks / PLAYER_ARRIVES * 100) + '%');
+	if(ticks < PLAYER_ARRIVES)
+		window.setTimeout(warmUp, 0);
+	else
+		startPlaying();
+}
+
+function startPlaying() {
+	$('#loading').remove();
+	$('#game').show();
 	setupPlayer();
-	drawPlayerUI();
+	viewed = player.village;
 
-	window.setInterval(tick, 1000);
+	setupVillageBar();
+	setupMarketTable();
+	setupTradeTable();
+	$('#live-news-switch').change(drawAll);
+	$('a[data-toggle="tab"]').on('shown.bs.tab', drawAll); // charts can't size themselves on a hidden tab
+	drawAll();
+
+	$('#speed').change( ()=> scheduleTick() );
+	scheduleTick();
 	$('#pause-btn').click( ()=> {
 		paused = !paused;
 		if(paused)
@@ -19,20 +43,46 @@ window.onload = ()=> {
 	$('#tick-btn').click( ()=> {
 		tick(true);
 	});
-};
+}
 
 document.onkeydown = (evt)=> {
 	evt = evt || window.event;
 	if(evt.keyCode == 27) { // esc
 		$('#pause-btn').click();
 	}
-	if(evt.keyCode == 84) { // t
+	if(evt.keyCode == 84 && !$(evt.target).is('input, select') ) { // t
 		tick(true);
 	}
 };
 
+// How long a tick lasts. It only changes how fast the game is to watch, nothing in the simulation
+const ROAD_SPEED = 400; // at most this many milliseconds a tick while traveling, when there's nothing to do but wait
+let nextTick;
+function scheduleTick() {
+	let speed = Number($('#speed').val() );
+	if(player.village === null)
+		speed = Math.min(speed, ROAD_SPEED);
+	window.clearTimeout(nextTick);
+	nextTick = window.setTimeout( ()=> {
+		tick();
+		scheduleTick();
+	}, speed);
+}
+
 function tick(overridePause=false) {
-	if(paused && !overridePause) return;
+	if(!player || (paused && !overridePause) ) return;
+	let wasTraveling = player.village === null;
 	step();
-	display(AIs);
+	if(wasTraveling && player.village) {
+		viewed = player.village;
+		resetTradeTable();
+	}
+	drawAll();
+}
+
+const knowsEverything = ()=> $('#live-news-switch').is(':checked');
+
+function drawAll() {
+	display(viewed, viewed == player.village || knowsEverything() );
+	drawPlayerUI();
 }

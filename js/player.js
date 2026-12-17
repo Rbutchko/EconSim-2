@@ -1,44 +1,165 @@
-const EMPTY_INVENTORY = {
-	'money' : 0,
-	'bread' : 0,
-	'ore'   : 0,
-	'lumber': 0,
-	'metal' : 0,
-	'wheat' : 0,
-	'flour' : 0,
-	'tools' : 0,
-	'labor' : 0,
-	'wool'  : 0,
-	'clothes': 0,
-	'skins' : 0,
-	'leather': 0,
-	'shoes' : 0,
-	'meat'  : 0,
-	'arrows': 0,
-	'armor' : 0
-};
+// The player: a trader with a cart. No DOM in here, so it also runs in Node; the page is in player-ui.js.
+// A player can look at any village, but only buys and sells in the one the cart is in.
 
-const FIRMS = 'mine smith forester farm mill baker refinery mint ranch tailor tanner cobbler hunter fletcher armorer'.split(' ');
+// what the cart can hold, in weight. Money weighs nothing
+const CART_SIZE = 200;
+// goods not listed weigh 1. Dearer goods are bulkier, so no single one is always the best thing to carry
+const WEIGHT = {'metal': 2, 'tools': 2, 'meat': 2, 'wool': 3, 'skins': 4, 'leather': 4, 'shoes': 5, 'clothes': 5, 'books': 10, 'armor': 40};
+const weightOf = (good)=> WEIGHT[good] || 1;
+
+const TRAVEL_TIME = 10;      // ticks between any two villages
+const EASY_BUY = 1.15;        // an easy order pays up to this much of the market price,
+const EASY_SELL = 0.9;        // or asks this much of it, so it goes through quickly
+const EASY_LIMIT = 1.5;       // it follows the market, but never past this many times the price it started at (or that much below)
+const STARTING_MONEY = 1000;
+const PLAYER_ARRIVES = 200;  // the page runs the first year on its own, so there are usual prices to compare with
+const CANT_CARRY = ['money', 'labor']; // not for sale to players
+
+class Player extends Firm {
+	constructor(village) {
+		super({'money': STARTING_MONEY});
+		this.firms = [];        // none yet
+		this.sell = {};         // good -> asking price, kept up to date by setOrder()
+		this.orders = {};       // good -> {side: 'buy' or 'sell', amount, price}: the most to pay, or the least to take.
+		                        // An easy order also has a startPrice
+		this.log = [];          // latest first: {tick, side, good, amount, price}
+		this.news = {};         // village name -> {tick, prices}: what the player last saw there
+
+		this.village = null;    // where the cart is, null on the road
+		this.destination = null;
+		this.arrivesAt = 0;
+		travelers.push(this);
+		this.arrive(village);
+		for(let other of villages) // to know where to begin
+			this.hearNews(other);
+	}
+
+	// ---- cart ----
+	load() {
+		let total = 0;
+		for(let good of this.goods() )
+			total += this.inventory[good] * weightOf(good);
+		return total;
+	}
+	roomFor(good) {
+		return Math.floor( (CART_SIZE - this.load() ) / weightOf(good) );
+	}
+	goods() {
+		return Object.keys(this.inventory).filter(good => !CANT_CARRY.includes(good) );
+	}
+
+	// ---- travel ----
+	travelTo(village) {
+		if(this.village === null || village == this.village) return false;
+		this.village.visitors = this.village.visitors.filter(visitor => visitor != this);
+		this.village = null;
+		this.destination = village;
+		this.arrivesAt = ticks + TRAVEL_TIME;
+		this.clearOrders();
+		return true;
+	}
+	arrive(village) {
+		this.village = village;
+		this.destination = null;
+		village.visitors.push(this);
+		this.hearNews(village);
+	}
+	tick() {
+		if(this.destination && ticks >= this.arrivesAt)
+			this.arrive(this.destination);
+		if(this.village)
+			this.hearNews(this.village);
+	}
+	hearNews(village) {
+		if(Object.keys(village.marketPrices).length > 0)
+			this.news[village.name] = {tick: ticks, prices: Object.assign({}, village.marketPrices)};
+	}
+
+	// ---- trading ----
+	// stays open until it's filled, changed, or the player leaves. An amount of 0 cancels it
+	setOrder(good, side, amount, price) {
+		amount = Math.floor(amount);
+		delete this.orders[good];
+		delete this.sell[good];
+		if(!this.village || !(amount > 0) || !(price > 0) || CANT_CARRY.includes(good) ) return false;
+		this.orders[good] = {side, amount, price};
+		if(side == 'sell')
+			this.sell[good] = price;
+		return true;
+	}
+	// One click: buy a cartful, or sell all of it, at about the market price. Follows the market until it's filled
+	easyOrder(good, side) {
+		let price = this.village && this.village.marketPrices[good];
+		if(!price) return false;
+		price = Math.max(price, MIN_PRICE);
+		if(!this.setOrder(good, side, side == 'sell' ? this.inventory[good] : this.canBuy(good, price), price) ) return false;
+		this.orders[good].startPrice = price;
+		this.followMarket(good);
+		return true;
+	}
+	canBuy(good, price) {
+		return Math.max(0, Math.min(this.roomFor(good), Math.floor(this.inventory.money / price) ) );
+	}
+	followMarket(good) {
+		let order = this.orders[good];
+		let market = Math.max(this.village.marketPrices[good], MIN_PRICE);
+		if(order.side == 'buy')
+			order.price = Math.min(market * EASY_BUY, order.startPrice * EASY_LIMIT);
+		else
+			order.price = this.sell[good] = Math.max(market * EASY_SELL, order.startPrice / EASY_LIMIT);
+	}
+	clearOrders() {
+		this.orders = {};
+		this.sell = {};
+	}
+	forSale(good) {
+		return Math.min(this.orders[good].amount, this.inventory[good]);
+	}
+	buy(purchaseCosts) {
+		for(let good in this.orders) {
+			let order = this.orders[good];
+			if(order.side != 'buy') continue;
+			let had = this.inventory[good], money = this.inventory.money;
+			buyFromSellers(this, purchaseCosts, good, Math.min(order.amount, this.roomFor(good) ), order.price);
+			this.filled(good, this.inventory[good] - had, money - this.inventory.money);
+		}
+	}
+	afterMarket() {
+		for(let good in this.sold)
+			this.filled(good, this.sold[good], this.sold[good] * this.sell[good]);
+		for(let good in this.orders) {
+			let order = this.orders[good];
+			if(!order.startPrice) continue;
+			// with no money or room left to buy more, it's done
+			if(order.side == 'buy' && this.canBuy(good, order.price) == 0)
+				this.setOrder(good, 'buy', 0);
+			else
+				this.followMarket(good);
+		}
+	}
+	filled(good, amount, money) {
+		let order = this.orders[good];
+		if(amount <= 0) return;
+		this.log.unshift({tick: ticks, side: order.side, good, amount, price: money / amount});
+		if(this.setOrder(good, order.side, order.amount - amount, order.price) && order.startPrice)
+			this.orders[good].startPrice = order.startPrice;
+	}
+
+	// what everything is worth at the prices last seen in a village
+	worth(village) {
+		let prices = (this.news[village.name] || {prices: {}}).prices;
+		return this.goods().reduce( (total, good)=> total + this.inventory[good] * (prices[good] || 0), this.inventory.money);
+	}
+}
+
+const FIRMS = 'mine smith forester farm mill baker refinery mint ranch tailor tanner cobbler hunter fletcher armorer bookmaker'.split(' ');
 
 let player;
 
 function setupPlayer() {
-	player = {};
-	player.firms = [];
-	player.firms[0] = new Smith(10);
-	player.inventory = Object.assign({}, EMPTY_INVENTORY); // shallow clone
-
-	// test that shallow clone works:
-	player.inventory.money = 200;
-	// console.log(EMPTY_INVENTORY.money, player.inventory.money);
+	player = new Player(villages[0]);
 }
 
 function getCountOfPlayerFirms(firmType) {
-	let count = 0;
-	for(let playerFirm of player.firms) {
-		if(playerFirm.type()==firmType) {
-			count++;
-		}
-	}
-	return count;
+	return player.firms.filter(firm => firm.type()==firmType).length;
 }

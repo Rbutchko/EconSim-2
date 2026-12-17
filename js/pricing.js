@@ -2,11 +2,12 @@
 // A "lot" is one production run: produceCost in, producedGoods out.
 
 // ---- tuning ----
-const MAX_PRICE_RISE = 0.3;  // most a price can rise in one trading round, when sold out
-const MAX_PRICE_CUT = 0.3;    // most it can fall in one trading round, when badly overstocked
+const MAX_PRICE_RISE = 0.15;  // most a price can rise in one trading round, when sold out
+const MAX_PRICE_CUT = 0.15;   // most it can fall in one trading round, when badly overstocked
 const MIN_PRICE = 0.0001;     // only there so a price can never reach zero
-const TARGET_STOCK_LOTS = 4;  // unsold output a firm is comfortable with; more than this -> cut price
-const MAX_STOCK_LOTS = 8;     // stop producing once this much output is unsold
+const TARGET_STOCK_LOTS = 8;  // unsold output a firm is comfortable with; more than this -> cut price.
+                              // Big stocks are what let prices move slowly: they cover a shortage until the price catches up
+const MAX_STOCK_LOTS = 16;    // stop producing once this much output is unsold
 const MIN_MARGIN = 0.05;      // only buy inputs if output should sell for 5% more than they cost
 const EXPAND_MARGIN = 0.2;    // profit margin needed before investing in a new firm
 const EXPAND_SAVINGS = 2;      // and enough money to pay for this many new firms

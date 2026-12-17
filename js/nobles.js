@@ -7,7 +7,13 @@
 const KINGS_SHARE = 0.5;
 
 // what the household uses up every upkeep period, as far as it has it
-const NOBLE_HOUSEHOLD = {'food': 40, 'meat': 30, 'clothes': 20, 'shoes': 8, 'armor': 2};
+const NOBLE_HOUSEHOLD = {'food': 40, 'meat': 30, 'clothes': 20, 'shoes': 8, 'armor': 2, 'books': 5};
+
+// A rich noble lives in style: on top of that, as many sets of these as its wealth allows.
+// Without it the rents of a good village pile up in the purse, and the village runs short of money
+const NOBLE_LUXURIES = {'books': 2, 'clothes': 10, 'shoes': 5, 'meat': 15, 'armor': 1};
+const LUXURY_SPENDING = 0.1; // share of its spare money a noble means to spend on them each upkeep period
+const LUXURY_GROWTH = 3;    // most sets it adds in one period, so the trades that make them can keep up
 
 // share of its purse a noble is willing to spend in one trading round, so it buys steadily
 // instead of clearing out the market whenever the rents come in
@@ -20,6 +26,8 @@ const SOLDIER_UPKEEP = {'armor': 1, 'arrows': 10}; // worn out and shot every up
 const ARMING_SAVINGS = 2;      // a pop buys a kit once it has the money for this many
 const SOLDIER_STATUS = 2;      // they expect to live this many times better than a typical working pop,
                                // or with a single employer their pay would sink to a peasant's
+const RECRUITS = 1;            // most a noble takes on in one upkeep period. Few, so an army takes years to build or replace,
+                               // even with plenty of armed households willing to serve
 const PAY_IN_RESERVE = 10;     // take on another only with this many upkeep periods' pay for all of them in the purse
 
 class Noble extends Firm {
@@ -33,6 +41,7 @@ class Noble extends Firm {
 		this.expandReady = {};
 		this.expandCost = {};
 
+		this.luxury = 0;    // sets of luxuries it uses each period
 		this.soldiers = []; // the pops serving as men at arms
 	}
 	tick() {
@@ -42,11 +51,25 @@ class Noble extends Firm {
 			let pay = this.soldierPay();
 			this.payArmy(pay);
 			this.sizeArmy(pay);
+			this.chooseLuxury(pay);
 		}
 	}
 	runHousehold() {
-		for(let resource in NOBLE_HOUSEHOLD)
-			this.pay(resource, Math.min(NOBLE_HOUSEHOLD[resource], this.stock(resource) ) );
+		let needs = this.householdNeeds();
+		for(let resource in needs)
+			this.pay(resource, Math.min(needs[resource], this.stock(resource) ) );
+	}
+	householdNeeds() {
+		let needs = Object.assign({}, NOBLE_HOUSEHOLD);
+		for(let resource in NOBLE_LUXURIES)
+			needs[resource] = (needs[resource] || 0) + NOBLE_LUXURIES[resource] * this.luxury;
+		return needs;
+	}
+	// spare money is what it doesn't need to keep for its men's pay
+	chooseLuxury(pay) {
+		let spare = this.inventory.money - pay * PAY_IN_RESERVE * (this.soldiers.length + 1);
+		let affordable = Math.floor(LUXURY_SPENDING * spare / this.village.costOf(NOBLE_LUXURIES) );
+		this.luxury = Math.max(0, Math.min(affordable || 0, this.luxury + LUXURY_GROWTH) );
 	}
 	// what a man at arms is paid each upkeep period: the gear they wear out, plus the living they expect.
 	// Never less than food, however little others earn
@@ -71,7 +94,7 @@ class Noble extends Firm {
 		}
 		this.inventory.money = roundMoney(this.inventory.money);
 	}
-	// one at a time, up or down, so armies grow and shrink gradually.
+	// a man or so more or less at a time, so armies grow and shrink gradually.
 	// There is no limit but the noble's purse and how many pops can afford arms
 	sizeArmy(pay) {
 		let reserve = pay * PAY_IN_RESERVE;
@@ -79,9 +102,11 @@ class Noble extends Firm {
 			this.dismiss(this.soldiers[this.soldiers.length-1]);
 
 		let volunteers = this.workers().filter(pop => pop.hasAll(SOLDIER_KIT) );
-		let canAfford = this.has('money', reserve * (this.soldiers.length+1) );
-		if(canAfford && volunteers.length > 0)
-			this.recruit(volunteers.reduce( (a, b)=> b.inventory.money > a.inventory.money ? b : a) );
+		volunteers.sort( (a, b)=> b.inventory.money - a.inventory.money); // the richest first
+		for(let volunteer of volunteers.slice(0, RECRUITS) ) {
+			if(this.has('money', reserve * (this.soldiers.length+1) ) )
+				this.recruit(volunteer);
+		}
 	}
 	recruit(pop) {
 		pop.isSoldier = true;
@@ -93,9 +118,9 @@ class Noble extends Firm {
 	}
 	buy(purchaseCosts) {
 		this.moneyToSave = this.inventory.money * (1 - NOBLE_SPENDING);
-		let wanted = {};
-		for(let resource in NOBLE_HOUSEHOLD)
-			wanted[resource] = NOBLE_HOUSEHOLD[resource] * UPKEEP_PAYMENTS_HELD;
+		let wanted = this.householdNeeds();
+		for(let resource in wanted)
+			wanted[resource] *= UPKEEP_PAYMENTS_HELD;
 		buyResources(this, purchaseCosts, wanted);
 	}
 	// no prices to set and no expansion to plan

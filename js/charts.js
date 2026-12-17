@@ -3,22 +3,6 @@
 google.charts.load('current', {packages:['corechart','line']});
 // google.charts.setOnLoadCallback(drawChart); // Do NOT do this, passes empty param and messes up variables
 
-const PRICE_GRAPH_SIZE = 100;
-let prevPrices = [];
-
-// shift cuts from beginning, push pushes to end
-// this function maintains the prevPrices object, which is graphed by drawChart
-// this function is called by drawChart in the beginning
-function addPrevPrices(newPrices) {
-	if(prevPrices.length < PRICE_GRAPH_SIZE) {
-		prevPrices.push(newPrices);
-	}
-	else {
-		prevPrices.shift();
-		prevPrices.push(newPrices);
-	}
-}
-
 // note: we are omitting 'money' (it doesn't have a price)
 const RESOURCE_TYPES = [
 	'bread',
@@ -36,7 +20,8 @@ const RESOURCE_TYPES = [
 	'shoes',
 	'meat',
 	'arrows',
-	'armor'
+	'armor',
+	'books'
 ];
 
 const RESOURCE_COLORS = [
@@ -55,12 +40,15 @@ const RESOURCE_COLORS = [
 	'#1F3A93',
 	'#D62828',
 	'#111111',
-	'#5DA5DA'
+	'#5DA5DA',
+	'#00A88F'
 ];
 // note: when a resource isn't drawn, its color isn't skipped. meaning the next resource uses that color, and so on
 
-function drawChart(avgPrices) {
-	addPrevPrices(avgPrices);
+// lastTick: draw nothing later than this, for a village the player hasn't been to since
+function drawChart(village, lastTick=Infinity) {
+	if(!google.visualization || !google.visualization.DataTable) return; // still loading
+	let history = village.priceLog.filter(entry => entry.tick <= lastTick);
 
 	let data = new google.visualization.DataTable();
 
@@ -70,33 +58,12 @@ function drawChart(avgPrices) {
 		data.addColumn('number', capitalize(resource) );
 	}
 
-	// data.addColumn('number', 'Guardians of the Galaxy');
-	// data.addColumn('number', 'The Avengers');
-	// data.addColumn('number', 'Transformers: Age of Extinction');
-
-	// data.addRows([
-	// 	[1, 37.8, 80.8, 41.8],
-	// 	[2, 30.9, 69.5, 32.4],
-	// 	[3, 25.4, 57, 25.7],
-	// 	[4, 11.7, 18.8, 10.5],
-	// 	[5, 11.9, 17.6, 10.4],
-	// 	[6, 8.8, 13.6, 7.7],
-	// 	[7, 7.6, 12.3, 9.6],
-	// 	[8, 12.3, 29.2, 10.6],
-	// 	[9, 16.9, 42.9, 14.8],
-	// 	[10, 12.8, 30.9, 11.6],
-	// 	[11, 5.3, 7.9, 4.7],
-	// 	[12, 6.6, 8.4, 5.2],
-	// 	[13, 4.8, 6.3, 3.6],
-	// 	[14, 4.2, 6.2, 3.4]
-	// ]);
-
 	let rows = [];
-	for(let i=0; i<prevPrices.length; i++) {
-		let tmp = [i];
+	for(let entry of history) {
+		let tmp = [entry.tick];
 		for(let resource of RESOURCE_TYPES) {
 			if(! $('#'+resource+'-check').is(':checked') ) continue;
-			tmp.push(prevPrices[i][resource] ? prevPrices[i][resource].price : null); // null: nobody sells it
+			tmp.push(resource in entry.prices ? entry.prices[resource] : null); // null: nobody sells it
 		}
 		rows.push(tmp);
 	}
@@ -105,7 +72,8 @@ function drawChart(avgPrices) {
 	let options = {
 		title: 'Resource Prices',
 		hAxis: {
-			title: 'Time'
+			title: 'Tick',
+			format: '#'
 		},
 		vAxis: {
 			title: 'Price'
@@ -117,4 +85,48 @@ function drawChart(avgPrices) {
 
 	let chart = new google.visualization.LineChart(document.getElementById('linechart') );
 	chart.draw(data, options);
+}
+
+// ---- one good, in every village, over the last year ----
+const VILLAGE_COLORS = ['#2a78d6', '#1baf7a', '#c2410c']; // the same for a village on every chart
+
+// seenUntil: village -> the last tick the player has news from
+function drawGoodChart(good, seenUntil) {
+	if(!google.visualization || !google.visualization.DataTable) return; // still loading
+	let data = new google.visualization.DataTable();
+	data.addColumn('number', 'Tick');
+	for(let village of villages)
+		data.addColumn('number', village.name);
+	// each village has its own market days, so a row only has a price for one or some of them
+	let rows = {};
+	villages.forEach( (village, i)=> {
+		for(let entry of village.priceLog) {
+			if(entry.tick > seenUntil(village) || entry.tick < ticks - YEAR_LENGTH || !(good in entry.prices) ) continue;
+			let row = rows[entry.tick] = rows[entry.tick] || [entry.tick].concat(villages.map(()=> null) );
+			row[i+1] = round(entry.prices[good], 2);
+		}
+	});
+	data.addRows(Object.values(rows) );
+	new google.visualization.LineChart(document.getElementById('good-chart') ).draw(data, {
+		colors: VILLAGE_COLORS,
+		lineWidth: 2,
+		interpolateNulls: true,
+		backgroundColor: 'transparent',
+		legend: {position: 'top'},
+		chartArea: {left: 60, right: 20, top: 40, bottom: 40},
+		hAxis: {title: 'Tick', format: '#', gridlines: {color: 'transparent'}},
+		vAxis: {minValue: 0, gridlines: {color: '#ddd'}, minorGridlines: {count: 0}}
+	});
+}
+
+// a small line of recent prices, as SVG
+function sparkline(prices, width=110, height=28) {
+	if(prices.length < 2) return '';
+	let low = Math.min(...prices), high = Math.max(...prices);
+	let x = (i)=> round(2 + i / (prices.length-1) * (width-8), 1);
+	let y = (price)=> round(height - 4 - (high > low ? (price-low) / (high-low) : 0.5) * (height-8), 1);
+	let end = prices.length-1;
+	return '<svg width="' + width + '" height="' + height + '" aria-hidden="true">' +
+		'<polyline fill="none" stroke="#555" stroke-width="2" points="' + prices.map( (price, i)=> x(i) + ',' + y(price) ).join(' ') + '"/>' +
+		'<circle cx="' + x(end) + '" cy="' + y(prices[end]) + '" r="3" fill="#222"/></svg>';
 }

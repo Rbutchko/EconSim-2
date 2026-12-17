@@ -1,0 +1,131 @@
+// What's going on in a village's market, in words a player can use: how a price compares with its usual level,
+// which way it's heading, and why. Only reads the simulation, never changes it. No DOM in here.
+
+const PRICE_LOG_TICKS = 400;  // how far back each village's price log goes (two years)
+const CHEAP = 0.8;            // this much of the usual price or less is cheap
+const DEAR = 1.25;            // and this much or more is dear
+const TREND_TICKS = 15;       // a price is rising or falling if it moved over this long
+const TREND_SIZE = 0.1;       // by at least this much
+
+// for showing the goods in an order that makes sense
+const GOOD_GROUPS = {
+	'Food': ['wheat', 'flour', 'bread', 'meat'],
+	'Wood and metal': ['lumber', 'ore', 'metal', 'tools'],
+	'Clothing': ['wool', 'skins', 'leather', 'clothes', 'shoes'],
+	'Arms and books': ['arrows', 'armor', 'books']
+};
+
+// ---- bookkeeping, called by trade.js and buy.js ----
+function openLedger(village) {
+	village.ledger = {}; // good -> {offered, short}: put up for sale this market day, and wanted when there was none left
+}
+function ledgerOf(village, good) {
+	return village.ledger[good] = village.ledger[good] || {offered: 0, short: 0};
+}
+function noteShortage(village, resource, amount) {
+	let good = waysToGet(resource)[0][0]; // someone short of food is short of bread
+	ledgerOf(village, good).short += amount;
+}
+function logPrices(village) {
+	village.priceLog.push({tick: ticks, prices: Object.assign({}, village.marketPrices)});
+	while(village.priceLog[0].tick < ticks - PRICE_LOG_TICKS)
+		village.priceLog.shift();
+}
+
+// ---- reports ----
+// A price as someone would know it who last heard from the village at lastTick. null if they never saw one.
+function priceReport(village, good, lastTick=Infinity) {
+	let log = village.priceLog.filter(entry => entry.tick <= lastTick && good in entry.prices);
+	if(log.length == 0) return null;
+
+	let last = log[log.length-1];
+	let year = log.filter(entry => entry.tick > last.tick - YEAR_LENGTH);
+	let usual = year.reduce( (sum, entry)=> sum + entry.prices[good], 0) / year.length;
+	let before = log.filter(entry => entry.tick <= last.tick - TREND_TICKS).pop() || log[0];
+	let price = last.prices[good], change = price / before.prices[good] - 1;
+	return {
+		price, usual, change,
+		level: price <= usual*CHEAP ? 'cheap' : price >= usual*DEAR ? 'dear' : 'normal',
+		trend: change >= TREND_SIZE ? 'rising' : change <= -TREND_SIZE ? 'falling' : 'steady'
+	};
+}
+
+const plural = (type)=> type.endsWith('y') ? type.slice(0, -1) + 'ies' : type + (type.endsWith('ch') ? 'es' : 's');
+
+// what a firm lacks to make more right now, or null if it isn't held up (having plenty unsold isn't being held up)
+function whatStops(firm) {
+	if(isOverstocked(firm) ) return null;
+	for(let input in firm.produceCost) {
+		if(firm.has(input, firm.produceCost[input] + (firm.upkeepCost[input] || 0) ) ) continue;
+		if(firm.lotCost === null) return "they can't get enough " + input;
+		let dearest = mainInput(firm);
+		return isProfitable(firm, firm.lotCost, MIN_MARGIN) ? "they can't afford " + dearest : dearest + ' costs them too much';
+	}
+	return null;
+}
+// the input a firm spends most on
+function mainInput(firm) {
+	let costOf = (input)=> firm.produceCost[input] * firm.village.priceOf(input);
+	return Object.keys(firm.produceCost).sort( (a, b)=> costOf(b) - costOf(a))[0];
+}
+
+// Why a good costs what it does: short sentences, most useful first. Only for a village one can see into.
+// They follow the rules in adjustPrice(): sellers raise prices when they run low and cut them when they have too much,
+// but don't go below what the good costs them to make.
+function whyPrice(village, good) {
+	let firms = village.firms().filter(firm => firm.producedGoods[good]);
+	if(firms.length == 0) return ['Nobody here makes it any more.'];
+
+	let why = [];
+	let {offered, short} = ledgerOf(village, good);
+	let sold = (village.roundTrades[good] || {amount: 0}).amount;
+	let left = offered - sold;
+	let comfortable = firms.reduce( (sum, firm)=> sum + TARGET_STOCK_LOTS * expectedOutput(firm, good), 0);
+	let atCost = firms.filter(firm => firm.sell[good] <= costPrice(firm, good) * 1.01).length;
+
+	if(offered == 0)
+		why.push('None was for sale on the last market day.');
+	else if(left < comfortable*0.6)
+		why.push('Sellers are running low, which pushes the price up.');
+	else if(atCost >= firms.length*0.5) {
+		why.push('Sellers have plenty, but most are already charging no more than it costs them to make.');
+		// the input that changed their costs the most
+		let changes = Object.keys(firms[0].produceCost).map(input => {
+			let {price, change} = priceReport(village, input) || {price: 0, change: 0};
+			return {input, change, effect: Math.abs(firms[0].produceCost[input] * price * change / (1 + change) )};
+		}).sort( (a, b)=> b.effect - a.effect);
+		if(Math.abs(changes[0].change) >= TREND_SIZE)
+			why.push(capitalizeFirst(changes[0].input) + ' has gone ' + (changes[0].change > 0 ? 'up ' : 'down ') + Math.round(Math.abs(changes[0].change)*100) + '% lately, and they need it.');
+		else
+			why.push('Their biggest cost is ' + mainInput(firms[0]) + '.');
+	}
+	else if(left > comfortable*1.2)
+		why.push('Sellers have more than they want, which pushes the price down.');
+	else
+		why.push('Sellers have about as much as they like to keep.');
+
+	if(short >= Math.max(1, sold*0.05) )
+		why.push('Buyers wanted ' + Math.round(short) + ' more than they could find.');
+
+	// is the trade that makes most of it held up?
+	let makers = {};
+	for(let firm of firms)
+		(makers[firm.type()] = makers[firm.type()] || []).push(firm);
+	let type = Object.keys(makers).sort( (a, b)=> makers[b].length - makers[a].length)[0];
+	let reasons = {};
+	for(let firm of makers[type]) {
+		let reason = whatStops(firm);
+		if(reason) reasons[reason] = (reasons[reason] || 0) + 1;
+	}
+	let main = Object.keys(reasons).sort( (a, b)=> reasons[b] - reasons[a])[0];
+	let total = makers[type].length;
+	if(main && reasons[main] >= total*0.25)
+		why.push(reasons[main] + ' of the ' + total + ' ' + plural(type) + ' have stopped work: ' + main + '.');
+
+	let season = SEASONS[currentSeason][good];
+	if(season <= 0.8) why.push('Less of it is made in ' + getSeasonName(currentSeason) + '.');
+	if(season >= 1.2) why.push('More of it is made in ' + getSeasonName(currentSeason) + '.');
+	return why;
+}
+
+const capitalizeFirst = (text)=> text[0].toUpperCase() + text.slice(1);

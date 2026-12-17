@@ -44,13 +44,18 @@ class Pop extends Firm {
 		super.buy(purchaseCosts);
 		if(this.isSoldier || this.wantsToArm() )
 			buyResources(this, purchaseCosts, SOLDIER_KIT);
+		if(this.wantsBook() )
+			buyResources(this, purchaseCosts, {'books': 1});
 	}
 	// well off enough to own arms? Only the richer households are, so the better a village does, the more it has
 	wantsToArm() {
 		return this.inventory.money >= ARMING_SAVINGS * this.village.costOf(SOLDIER_KIT);
 	}
+	wantsBook() {
+		return this.inventory.money >= BOOK_SAVINGS * this.village.priceOf('books');
+	}
 	productivity() {
-		let bonus = this.lacking.includes('meat') ? 0 : MEAT_BONUS;
+		let bonus = (this.lacking.includes('meat') ? 0 : MEAT_BONUS) + (this.has('books', 1) ? BOOK_BONUS : 0);
 		return this.lacking.reduce( (total, resource)=> total - (WORK_LOST_WITHOUT[resource] || 0), 1 + bonus);
 	}
 	payUpkeep() {
@@ -64,6 +69,8 @@ class Pop extends Firm {
 		this.upkeepsPaid++;
 		if(!this.isSoldier && this.upkeepsPaid % ARMOR_LASTS == 0 && this.has('armor', 1) )
 			this.pay('armor', 1);
+		if(this.upkeepsPaid % BOOK_LASTS == 0 && this.has('books', 1) )
+			this.pay('books', 1);
 		this.lacking = [];
 		for(let resource in this.comfortCost) {
 			if(this.has(resource, this.comfortCost[resource]) )
@@ -77,6 +84,9 @@ class Pop extends Firm {
 const WORK_LOST_WITHOUT = {'clothes': 0.2, 'shoes': 0.1};
 const ARMOR_LASTS = 14; // upkeep periods (about a year) before one piece of a household's armor needs replacing
 const EARNINGS_MEMORY = 0.1; // how fast a household's idea of its usual earnings changes, per upkeep period
+const BOOK_SAVINGS = 20;  // a household buys a book once it has the money for this many
+const BOOK_LASTS = 14;    // upkeep periods (about a year) before it needs a new one
+const BOOK_BONUS = 0.1;  // extra work a household gets done when it can keep accounts and read up on its trade
 const MEAT_BONUS = 0.05; // extra work a household gets done when it eats meat
 
 // Sheep, fed on wheat: wool (shorn mostly in spring), skins and meat from the same flock
@@ -209,6 +219,26 @@ class Armorer extends Firm {
 
 		this.expandReady = {'metal': 480, 'leather': 16, 'labor': 160, 'tools': 60, 'lumber': 20};
 		this.expandCost = {'metal': 240, 'leather': 8, 'labor': 80, 'tools': 50, 'lumber': 20};
+	}
+}
+
+// Scrapes skins into parchment, then copies and binds. The customers are nobles and households with money to spare
+class Bookmaker extends Firm {
+	constructor(sellPrice) {
+		// plenty of tools, for the same reason as the armorer
+		super({'money': 3000, 'labor': 60, 'skins': 12, 'tools': 50});
+
+		this.sell = {'books': sellPrice};
+
+		this.upkeepCost = {'tools': 1};
+		this.upkeepInterval = random(0, UPKEEP_PERIOD-1);
+
+		this.produceCost = {'skins': 3, 'labor': 25};
+		this.producedGoods = {'books': 1};
+		this.variance = 1;
+
+		this.expandReady = {'skins': 18, 'labor': 125, 'tools': 45, 'lumber': 20};
+		this.expandCost = {'skins': 12, 'labor': 75, 'tools': 30, 'lumber': 20};
 	}
 }
 
@@ -366,5 +396,5 @@ class Mint extends Firm {
 const FIRM_CLASSES = {
 	'mine': Mine, 'smith': Smith, 'forester': Forester, 'farm': Farm, 'mill': Mill, 'baker': Baker,
 	'refinery': Refinery, 'mint': Mint, 'ranch': Ranch, 'tailor': Tailor, 'tanner': Tanner, 'cobbler': Cobbler,
-	'hunter': Hunter, 'fletcher': Fletcher, 'armorer': Armorer, 'pop': Pop
+	'hunter': Hunter, 'fletcher': Fletcher, 'armorer': Armorer, 'bookmaker': Bookmaker, 'pop': Pop
 };

@@ -44,3 +44,80 @@ hr {
 	padding-top: 4px;
 	padding-bottom: 4px;
 }
+
+#top-bar {
+	padding: 10px 0;
+}
+.village-card {
+	background: rgba(255, 255, 255, 0.6);
+	border: 2px solid #999;
+	border-radius: 10px;
+	cursor: pointer;
+	height: 100%;
+	padding: 8px;
+}
+.village-card.viewed {
+	background: #fff;
+	border-color: #333;
+}
+#compare-table th, #compare-table td {
+	text-align: right;
+}
+#compare-table th:first-child, #compare-table td:first-child {
+	text-align: left;
+}
+.price-low {
+	background: #cfe8cf;
+	padding: 0 4px;
+}
+.price-high {
+	background: #f6d9b8;
+	padding: 0 4px;
+}
+.order-input {
+	width: 100px;
+}
+#trade-table {
+	background: rgba(255, 255, 255, 0.6);
+}
+
+#speed {
+	width: auto;
+}
+#good-detail {
+	background: rgba(255, 255, 255, 0.85);
+	border-radius: 10px;
+	padding: 12px 16px;
+}
+#good-chart {
+	height: 260px;
+}
+#market-table {
+	background: rgba(255, 255, 255, 0.85);
+}
+#market-table td {
+	vertical-align: middle;
+}
+#market-table .good-row {
+	cursor: pointer;
+}
+#market-table .good-row.chosen {
+	background: #e4ecf7;
+}
+#market-table .num {
+	text-align: right;
+	white-space: nowrap;
+}
+.level {
+	border-radius: 8px;
+	display: inline-block;
+	min-width: 56px;
+	padding: 0 8px;
+	text-align: center;
+}
+.level-cheap {
+	background: #cfe8cf;
+}
+.level-dear {
+	background: #f6d9b8;
+}

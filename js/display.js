@@ -1,17 +1,27 @@
-function display(firms) {
-	let tmpHTML = '';
+// Show one village. From afar (canSee false) there's only what everyone knows and the prices last heard
+function display(village, canSee=true) {
+	$('.viewed-name').html(village.name);
+	$('.ticks').html(ticks);
+	$('.season').html(capitalize(getSeasonName(currentSeason) ) + ' ' + getSprite(getSeasonName(currentSeason), 'xs') );
+	// the rest is slow to draw, so only do it when it's on screen (changing tabs draws it again, see ui.js)
+	let showCards = $('#legacy-view').hasClass('active');
+	if(!showCards && !$('#economy-overview').hasClass('active') ) return;
 
-	let avgPrices = {};
+	let firms = village.firms();
+	let tmpHTML = '';
 	let firmsTryingToExpand = 0;
 
 	for(let firm in firms) {
-		if(!firms[firm]) continue;
+		if(firms[firm].expanding)
+			firmsTryingToExpand++;
+		if(!showCards || !canSee) continue;
 
 		tmpHTML += '<div class="col-sm-6 col-md-4">'
 		tmpHTML += 'Firm #' + firms[firm].firmNum + ' &mdash; ' + getSprite(firms[firm].type(), 'md') + capitalize(firms[firm].type() ) +
 			(firms[firm].isSoldier ? ' ' + getSprite('soldier', 'md') + ' (man at arms)' : '') + ':<br>';
 		tmpHTML += 'Bankrupt: ' + formatBool(firms[firm].bankrupt) + '<hr><b>Inventory</b><br>';
 		for(let item in firms[firm].inventory) {
+			if(!firms[firm].inventory[item]) continue;
 			tmpHTML += getSprite(item, 'xs') + capitalize(item) + ': ' + Math.round(firms[firm].inventory[item]) + 
 			'<div class="progressbar" style="width:' + Math.min(firms[firm].inventory[item]/10,200) + 'px;"></div>';
 		}
@@ -21,49 +31,34 @@ function display(firms) {
 		// 	'<div class="progressbar" style="width:' + Math.min(firms[firm].reserve[item]/10,200) + 'px;"></div>';
 		// }
 
-		let tryingToExpand = firms[firm].expanding;
-		if(tryingToExpand) {
-			firmsTryingToExpand++;
-		}
 		tmpHTML += '<hr>Efficiency: ' + round(firms[firm].efficiency);
-		tmpHTML += '<br>Trying to Expand: ' + formatBool(tryingToExpand);
+		tmpHTML += '<br>Trying to Expand: ' + formatBool(firms[firm].expanding);
 		tmpHTML += '<br>Times Expanded: ' + firms[firm].timesExpanded;
 		tmpHTML += '<hr>';
 		for(let resource in firms[firm].sell)
 			tmpHTML += capitalize(resource) + ' for sale: ' + firms[firm].forSale(resource) + ' at ' + round(firms[firm].sell[resource], 2) + '<br>';
 		tmpHTML += 'Money To Save: ' + firms[firm].moneyToSave;
 		tmpHTML += '</div>';
-
-		// ----------------
-
-		for(let sellResource in firms[firm].sell) {
-			if(!avgPrices[sellResource]) {
-				avgPrices[sellResource] = {};
-				avgPrices[sellResource].count = 0;
-				avgPrices[sellResource].sum = 0;
-			}
-			avgPrices[sellResource].sum += firms[firm].sell[sellResource];
-			avgPrices[sellResource].count++;
-		}
 	}
 
-	$('#display').html(tmpHTML);
+	if(!canSee)
+		tmpHTML = '<p class="col-12 text-center">You\'d have to be in ' + village.name + ' to see inside its firms.</p>';
+	if(showCards)
+		$('#display').html(tmpHTML);
 
-	tmpHTML = 'Prices: ';
-	for(let resource in avgPrices) {
-		if(resource == 'money') continue;
-		avgPrices[resource].price = round(avgPrices[resource].sum / avgPrices[resource].count);
-		tmpHTML += getSprite(resource) + capitalize(resource) + ' : ' + avgPrices[resource].price + ' | ';
-	}
+	let news = player.news[village.name];
+	let lastTick = canSee ? ticks : news ? news.tick : 0;
+	let prices = canSee ? village.marketPrices : news ? news.prices : {};
+	tmpHTML = canSee ? 'Prices: ' : 'Prices ' + (ticks - lastTick) + ' ticks ago: ';
+	for(let resource in prices)
+		tmpHTML += getSprite(resource) + capitalize(resource) + ' : ' + round(prices[resource]) + ' | ';
 	$('.prices').html(tmpHTML);
-	drawChart(avgPrices);
+	drawChart(village, lastTick);
 
-	$('.ticks').html(ticks);
-	$('.firms').html(liveFirms().length);
-	$('.activity').html(activity +
-		' <i class="fas fa-arrow-' + (activity > prevActivity ? 'up' : 'down') + '"></i>');
-	$('.expand').html(firmsTryingToExpand + ' / ' + liveFirms().length);
-	$('.season').html(capitalize(getSeasonName(currentSeason) ) + ' ' + getSprite(getSeasonName(currentSeason) ) );
+	$('.firms').html(firms.length);
+	$('.activity').html(canSee ? village.activity +
+		' <i class="fas fa-arrow-' + (village.activity > village.prevActivity ? 'up' : 'down') + '"></i>' : '?');
+	$('.expand').html(canSee ? firmsTryingToExpand + ' / ' + firms.length : '?');
 
 
 	let totalInventory = {};
@@ -88,31 +83,19 @@ function display(firms) {
 		totalResources += totalInventory[item];
 	}
 	tmpHTML += 'Total: ' + Math.round(totalResources);
-	for(let village of villages) {
-		tmpHTML += '<br>Rents collected: ';
-		for(let type in village.rentsCollected)
-			tmpHTML += getSprite(type) + capitalize(type) + ': ' + Math.round(village.rentsCollected[type]) + ' | ';
-		tmpHTML += 'Paid to the king: ' + Math.round(village.paidToKing) + ' | Noble\'s purse: ' + Math.round(village.noble.inventory.money) +
-			' | ' + getSprite('soldier') + 'Men at arms: ' + village.noble.soldiers.length;
-	}
+	tmpHTML += '<br>Rents collected: ';
+	for(let type in village.rentsCollected)
+		tmpHTML += getSprite(type) + capitalize(type) + ': ' + Math.round(village.rentsCollected[type]) + ' | ';
+	tmpHTML += 'Paid to the king: ' + Math.round(village.paidToKing) + ' | Noble\'s purse: ' + Math.round(village.noble.inventory.money) +
+		' | ' + getSprite('soldier') + 'Men at arms: ' + village.noble.soldiers.length;
+	if(!canSee)
+		tmpHTML = 'You\'d have to be in ' + village.name + ' to know what\'s in its stores.';
 	$('.total-resources').html(tmpHTML);
 	tmpHTML = '';
 	for(let type in firmTypes) {
 		tmpHTML += getSprite(type) + capitalize(type) + ': ' + firmTypes[type] + ' | ';
 	}
 	$('.firm-types').html(tmpHTML);
-
-	// displayPlayer();
-}
-
-function displayPlayer() {
-	if(!player) return;
-
-	let tmpHTML = '';
-	for(let resource in player[0].inventory)
-		tmpHTML += resource + ': ' + player[0].inventory[resource] + ' | ';
-
-	$('#player-display').html(tmpHTML);
 }
 
 const round = (num, places=3) => Number( (num).toFixed(places) );

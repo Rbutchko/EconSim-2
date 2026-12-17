@@ -13,3 +13,9 @@ investigate why labor as an upkeep cost made the economy crash. what we know so 
 the rent purse: rents here in the technical meaning, the excess profits firms in a capped industry (farms by land, mints by licence) earn only because no more of them are allowed. eventually this money will go to outfitting pops as soldiers
 
 brainstorm how the player switches between villages: seeing the view of each one, and trading with the people there. merchants are on hold for now, the player may fill that role
+
+consider later: a monastery. bookmakers become papermakers (skins into parchment) and the monastery buys the paper and makes the books. worry: it would be the only buyer of paper, so if one of the two dies out the other goes with it. the fix: nobles and mints also need paper, for keeping records. decided, do this when paper is added
+
+more professions to consider: monasteries, apiaries, shipbuilding and its suppliers (rope walkers), horse breeders, wheelwrights, confectioners. military: a weapon triangle of horsemen, pikemen and archers, plus cannon. make the market easier to read before adding them
+
+prestige: nobles now buy luxuries when they are rich, but it has no effect yet besides keeping money moving. could later attract soldiers, players or settlers

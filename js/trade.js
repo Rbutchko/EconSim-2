@@ -6,12 +6,15 @@ order of buyers is randomized then each one buys as much as it wants
 // enums
 const PRICE = 0;
 const AVAILABLE = 1;
-const FIRM_NUM = 2;
+const SELLER = 2;
 
 // one trading round in one village
 function doTrades(village) {
-	let firms = village.firms();
+	let firms = village.firms().concat(village.visitors);
 	village.roundTrades = {};
+	openLedger(village);
+	village.prevActivity = village.activity;
+	village.activity = 0;
 	// create purchase costs object
 
 	let purchaseCosts = {};
@@ -24,17 +27,18 @@ function doTrades(village) {
 			let available = firm.forSale(resource);
 			firm.offered[resource] = available;
 			if(available <= 0) continue;
+			ledgerOf(village, resource).offered += available;
 
 			if(purchaseCosts[resource]==undefined) {
 				// initiate empty array if doesn't exist
 				purchaseCosts[resource] = [];
 			}
 			// each resource is a key and the value is a sorted (will sort later)
-			// list of the resource's cost, amount available, and firm number
+			// list of the resource's cost, amount available, and seller
 			let tmp = [];
 			tmp[PRICE] = firm.sell[resource];
 			tmp[AVAILABLE] = available;
-			tmp[FIRM_NUM] = firm.firmNum;
+			tmp[SELLER] = firm;
 			purchaseCosts[resource].push(tmp);
 		}
 	}
@@ -61,6 +65,7 @@ function doTrades(village) {
 		let traded = village.roundTrades[resource];
 		village.marketPrices[resource] = traded.cost / traded.amount;
 	}
+	logPrices(village);
 }
 
 function doTrade(seller, buyer, resource, amount) {
@@ -82,7 +87,7 @@ function doTrade(seller, buyer, resource, amount) {
 	traded.cost += seller.sell[resource] * amount;
 
 	seller.sold[resource] = (seller.sold[resource] || 0) + amount;
-	activity += amount;
+	seller.village.activity += amount;
 
 	return true;
 }

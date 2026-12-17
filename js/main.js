@@ -24,7 +24,8 @@ class Firm {
 			'shoes' :  startInventory.shoes  || 0,
 			'meat'  :  startInventory.meat   || 0,
 			'arrows':  startInventory.arrows || 0,
-			'armor' :  startInventory.armor  || 0
+			'armor' :  startInventory.armor  || 0,
+			'books' :  startInventory.books  || 0
 		};
 		this.firmNum = currentFirmNum++;
 		this.village = null;     // set by newFirm()
@@ -182,25 +183,44 @@ class Firm {
 let AIs = [];
 let currentFirmNum = 0;
 
-// firms of each type a village starts with, when start() is asked for 100 (it scales them all).
-// The clothing trades, the hunters and their fletchers, the armorers, and the pops (households) come on top of those 100
+// firms of each type a village starts with: roughly the mix it settles at, so it opens without a famine.
+// start(100) gives these numbers, other sizes scale them all
 const START_MIX = {
-	'farm': 30, 'mill': 6, 'baker': 12, 'forester': 10, 'mine': 9, 'refinery': 14, 'smith': 8, 'mint': 11,
-	'ranch': 6, 'tailor': 6, 'tanner': 6, 'cobbler': 6, 'hunter': 4, 'fletcher': 3, 'armorer': 3,
+	'farm': 35, 'mill': 10, 'baker': 22, 'forester': 9, 'mine': 7, 'refinery': 16, 'smith': 8, 'mint': 11,
+	'ranch': 8, 'tailor': 7, 'tanner': 7, 'cobbler': 7, 'hunter': 4, 'fletcher': 3, 'armorer': 3, 'bookmaker': 3,
 	'pop': 100
 };
 const startFirms = 100;
 const UPKEEP_PERIOD = 14; // ticks between upkeep payments; each firm pays at its own upkeepInterval (0 to UPKEEP_PERIOD-1)
 
+// What goods cost at the start: roughly what they settle at in a normal village, so nobody has to find that out by trial
+// and error in a famine. Only a starting point, prices go wherever the market takes them. If recipes change much,
+// run the simulation for a few thousand ticks and update these
+const STARTING_PRICES = {
+	'wheat': 10, 'flour': 14, 'bread': 14, 'meat': 17, 'labor': 13,
+	'lumber': 4, 'ore': 4, 'metal': 10, 'tools': 10,
+	'wool': 10, 'skins': 30, 'leather': 37, 'clothes': 32, 'shoes': 65,
+	'arrows': 3.5, 'armor': 560, 'books': 300
+};
+
 // numFirms is per village
 function start(numFirms=startFirms, villageSetup=VILLAGE_SETUP) {
 	for(let setup of villageSetup) {
 		let village = new Village(setup);
+		village.marketDay = villages.length % TRADE_INTERVAL; // a different day for each, as far as possible
+		village.marketPrices = Object.assign({}, STARTING_PRICES);
 		villages.push(village);
 		for(let type in START_MIX) {
 			let count = Math.max(1, Math.round(START_MIX[type] * numFirms/100) );
-			for(let i=0; i<count; i++)
-				newFirm(type, village);
+			for(let i=0; i<count; i++) {
+				let firm = newFirm(type, village);
+				for(let resource in firm.sell) {
+					if(resource == 'money') continue; // the mint
+					firm.sell[resource] = STARTING_PRICES[resource];
+					// and a normal stock to sell: it's winter, when little grows, so empty shelves would mean a famine
+					firm.get(resource, Math.round(TARGET_STOCK_LOTS * expectedOutput(firm, resource) ) );
+				}
+			}
 		}
 		village.noble = newFirm('noble', village);
 	}
@@ -221,8 +241,7 @@ function newFirm(firmType, village, sellPrice=10) {
 
 //  tick stuff
 let ticks = 0;
-let activity = 0;
-let prevActivity = 0;
+let travelers = []; // players, see player.js
 const TRADE_INTERVAL = 3;
 
 // advance the simulation by one tick (no display)
@@ -240,17 +259,17 @@ function step() {
 		}
 	}
 
-	if(ticks % TRADE_INTERVAL == 0) { //Can introduce sharding here by changing this to be a constant set in each firm, also change so firm inherits that as well as sell price
-		prevActivity = activity;
-		activity = 0;
-		for(let village of villages)
-			doTrades(village);
-		for(let i=0; i<AIs.length; i++) {
-			if(AIs[i])
-				AIs[i].adjust();
-		}
+	for(let village of villages) {
+		if(village.ticksToMarket() > 0) continue;
+		doTrades(village);
+		for(let firm of village.firms() )
+			firm.adjust();
+		for(let visitor of village.visitors)
+			visitor.afterMarket();
 	}
 	ticks++;
+	for(let traveler of travelers)
+		traveler.tick();
 	//updates the current season
 	if(ticks % SEASON_LENGTH == 0) {
 		changeSeason();
