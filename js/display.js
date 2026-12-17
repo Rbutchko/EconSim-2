@@ -12,6 +12,7 @@ function drawSeason() {
 function display(village, canSee=true) {
 	$('.viewed-name').html(village.name);
 	$('.ticks').html(ticks);
+	$('.year').html(yearOf(ticks) );
 	drawSeason();
 	$('.season').html(capitalize(getSeasonName(currentSeason) ) + ' ' + getSprite(getSeasonName(currentSeason), 'xs') );
 	// the rest is slow to draw, so only do it when it's on screen (changing tabs draws it again, see ui.js)

@@ -49,10 +49,14 @@ class Pop extends Firm {
 	}
 	// well off enough to own arms? Only the richer households are, so the better a village does, the more it has
 	wantsToArm() {
-		return this.inventory.money >= ARMING_SAVINGS * this.village.costOf(SOLDIER_KIT);
+		return this.inventory.money - this.rainyDay() >= ARMING_SAVINGS * this.village.costOf(SOLDIER_KIT);
 	}
 	wantsBook() {
-		return this.inventory.money >= BOOK_SAVINGS * this.village.priceOf('books');
+		return this.inventory.money - this.rainyDay() >= BOOK_SAVINGS * this.village.priceOf('books');
+	}
+	// money kept for hard times, before luxuries, arms, books and new families. In food, so it means the same whatever money is worth
+	rainyDay() {
+		return RAINY_DAY_UPKEEPS * this.upkeepCost.food * this.village.priceOf('food');
 	}
 	productivity() {
 		let bonus = (this.lacking.includes('meat') ? 0 : MEAT_BONUS) + (this.has('books', 1) ? BOOK_BONUS : 0);
@@ -82,6 +86,9 @@ class Pop extends Firm {
 }
 // share of its work a household doesn't get done for lack of each comfort
 const WORK_LOST_WITHOUT = {'clothes': 0.2, 'shoes': 0.1};
+// Upkeeps of food a household keeps the money for. More makes villages safer in hard times, but smaller, because families wait
+// longer to grow. 50 protects against a lack of work, and a real lack of food still hurts (see todo2.txt)
+const RAINY_DAY_UPKEEPS = 50;
 const ARMOR_LASTS = 14; // upkeep periods (about a year) before one piece of a household's armor needs replacing
 const EARNINGS_MEMORY = 0.1; // how fast a household's idea of its usual earnings changes, per upkeep period
 const BOOK_SAVINGS = 20;  // a household buys a book once it has the money for this many

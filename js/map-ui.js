@@ -110,7 +110,8 @@ function describePlace(village) {
 	$('#place-name').html(village.name);
 	$('#place-info').html(!hasSeen(village) ? 'You\'ve never been here.' : 'Known for its ' + village.knownFor + '<br>' +
 		(here ? 'You are here. Click another village to view it.' : news ? 'You left ' + ago + (ago == 1 ? ' tick' : ' ticks') + ' ago.' : '') + '<br>' +
-		households + ' households, ' + soldiers + (soldiers == 1 ? ' man' : ' men') + ' at arms' + (current ? '' : ' then') );
+		households + ' households, ' + soldiers + (soldiers == 1 ? ' man' : ' men') + ' at arms' + (current ? '' : ' then') +
+		(signOf(player, village) ? '<div class="village-trouble mt-2"><i class="fas fa-exclamation-triangle"></i> ' + signOf(player, village) + '</div>' : '') );
 	$('#travel-btn').toggle(!here).prop('disabled', player.village === null)
 		.html(player.village ? 'Travel here (' + player.timeToTravel() + ' ticks' + (player.timeToTravel() > TRAVEL_TIME ? ', slowly: you have no food' : '') + ')' : player.stuck ? 'Stuck on the road' : 'On your way, ' + ticksToGo() );
 }

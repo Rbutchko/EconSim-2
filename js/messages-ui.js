@@ -106,6 +106,26 @@ function drawChoices(message) {
 				openMessage(visitTo(message.person) );
 			}, offer.amount > 0);
 	}
+	if(message.person && message.person.rumors)
+		for(let disaster of canHelpWith(player) )
+			add('Say you\'ll help ' + disaster.village.name + ' (WIP)', ()=> {
+				takeOnRelief(player, disaster);
+				openMessage(visitTo(message.person) );
+			});
+	if(message.person && message.person.families) {
+		let disaster = familiesIn(player, player.village);
+		let food = disaster ? ['bread', 'meat'].filter(good => (player.inventory[good] || 0) > 0) : [];
+		for(let good of food)
+			add('Give them your ' + good + ' (' + player.inventory[good] + ') (WIP)', ()=> {
+				giveFood(player, good, player.inventory[good]);
+				openMessage(visitTo(message.person) );
+			});
+		if(disaster && food.length == 0)
+			add('You have no food in the cart to give (WIP)', ()=> {}, false);
+		let relief = disaster && reliefFor(player, disaster);
+		if(relief && relief.given > 0)
+			$('<div class="small text-muted w-100">').html('You\'ve given ' + relief.given + ' so far. (WIP)').appendTo(buttons);
+	}
 	let choices = isHappening(message) ? choicesOf(player, message) : [];
 	for(let choice of choices)
 		add(choice.say, ()=> {
@@ -119,4 +139,6 @@ function drawChoices(message) {
 }
 
 // a visit to someone, as a message
-const visitTo = (person)=> ({person, title: getSprite(person.trade, 'md') + ' ' + person.name, text: visitText(person, player.village), goods: person.goods, firms: person.firms});
+const visitTo = (person)=> ({person, title: getSprite(person.trade, 'md') + ' ' + person.name, goods: person.goods, firms: person.firms,
+	text: person.families ? DISASTERS[familiesIn(player, player.village).kind].help
+		: [visitText(person, player.village)].concat(person.rumors ? hearRumors(player, player.village) : []).join('\n\n')});

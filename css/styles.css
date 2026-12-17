@@ -692,3 +692,14 @@ hr {
 	background: #fff6df;
 	box-shadow: 0 0 0 2px #8a6d3b;
 }
+
+/* a disaster in the village, see disasters.js */
+.village-trouble {
+	background: #fff3cd;
+	border-left: 4px solid #c0392b;
+	padding: 0.5rem 0.75rem;
+	border-radius: 4px;
+}
+.person-card.families {
+	border-color: #c0392b;
+}

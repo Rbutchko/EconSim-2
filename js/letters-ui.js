@@ -63,6 +63,8 @@ function drawLetters() {
 	let questsDone = quests.every(quest => quest.done);
 	let letter = questsDone ? nextLetter(player) : undefined;
 	$('#letter-quests').html(describeQuests(quests) );
+	let side = sideQuests(player);
+	$('#side-quests').toggle(side.length > 0).html('<div class="small text-muted mt-2">On the side (WIP)</div>' + describeQuests(side) );
 	// the opening has no quests, so its hint stays until the first letter
 	$('#letter-hint').html( (last < 0 ? OPENING.hint : !questsDone && LETTERS[last].hint) || '');
 	$('#letter-after').toggle(!questsDone && !!nextLetter(player) );

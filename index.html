@@ -48,6 +48,7 @@
 	<script src="js/letters-ui.js"></script>
 	<script src="js/road.js"></script>
 	<script src="js/people.js"></script>
+	<script src="js/disasters.js"></script>
 	<script src="js/map-ui.js"></script>
 	<script src="js/player-ui.js"></script>
 	<script src="js/player.js"></script>
@@ -94,7 +95,7 @@
 				<option value="1000" selected>Normal</option>
 				<option value="250">Fast</option>
 			</select>
-			<span class="mr-3">Tick <span class="ticks"></span></span>
+			<span class="mr-3">Year <span class="year"></span>, tick <span class="ticks"></span></span>
 			<span id="cart-status"></span>
 			<div id="banner-right">
 				<div id="banner-art"></div>
@@ -112,6 +113,7 @@
 						<small id="letter-price"></small>
 					</div>
 					<div id="letter-quests"></div>
+					<div id="side-quests"></div>
 					<div id="letter-hint" class="font-italic"></div>
 					<small id="letter-after">When this is done, you'll have something to write home about. (WIP)</small>
 				</div>
@@ -192,6 +194,7 @@
 			</div>
 		</div>
 		<div class="tab-pane fade" id="village" role="tabpanel" aria-labelledby="village-tab">
+			<div id="village-trouble" class="village-trouble mb-3" style="display: none"></div>
 			<div id="village-people">
 				<h5>People to visit</h5>
 				<div id="people-list"></div>

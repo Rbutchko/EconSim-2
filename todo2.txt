@@ -63,6 +63,9 @@ getting by should be easy and relaxing, with an open sky above that for anyone w
 - messages: letters and most scenes wait at the top until the player opens them. what happens to the player right now (a new place, later an event on the road) opens by itself (now: true in js/scenes.js)
     idea: events on the road with a dilemma to answer. they need choices and consequences, which messages don't have yet
 - scenes: short vignettes the first time you arrive somewhere or buy something (js/scenes.js). the texts there are placeholders to rewrite
+- an inventory tab (the author's idea), now that the player keeps things for other reasons than selling them
+    > what it could show: goods in the cart with what was paid, your own corner (food, tools), and things from the story that aren't for sale. later a warehouse
+    > the old, hidden resources tab already lists everything the player has, so it could become this one. it needs an introduction in the story, like every tab
 - wip idea: a page for each commodity, as the permanent home for the descriptions (they were under 'about' on the market page). could also hold its price graph, who makes it and who needs it
 - map: try real distances between villages (every road takes 10 ticks now), so a small profit nearby can beat a big one far away. changes how much trading earns, so balance it then. a new village needs a place on the map (PLACES in js/map-ui.js)
 - letter amounts were raised so letters 2 and 3 take about two sales or trips each (it was one). letters 4 and 5 mostly wait for their quests
@@ -80,6 +83,16 @@ getting by should be easy and relaxing, with an open sky above that for anyone w
 - balance, watch later: holding goods from one season to the next is very powerful. it shouldn't beat going from town to town
     > measured with a simulated player (1000 coins, one cart, 6 worlds): a year of going from town to town earned about 12500, one cart of wheat or wool held for the season about 6300. so travelling wins for now, because a cart only holds so much. a warehouse would turn that around
     > the towns' advantages stay as they are. for later: stronger ones (farm 1.5, forester 2, ranch 1.4, mine 2) raised travelling to about 17000, and no trade died out
+- why prices swing so much with the seasons (4 worlds, 8 years each, one rule changed at a time; dearest against cheapest wheat within a year, normally about 18x)
+    > without seasons 2x. only wheat's season: 10x. every season except wheat's: 3x. so it's mostly the harvest, and the mills and bakers add to it
+    > the biggest reason: nobody stores the harvest. farms keep about 8 ticks of work unsold and stop at 16, but a season is 75. in summer half the farms stand idle with full barns, and by winter there's nothing left over. farms that keep 8 times as much: 4x
+    > the second: prices change by up to 15% every market day for as long as there's too little or too much, so it adds up. at most 5%: 4x, but a third fewer households. people can hardly eat less, so a high price doesn't end a shortage quickly
+    > wool is wild without any seasons too (28x): it comes from the same sheep as meat and skins, so ranches can't make more or less of it alone. look into that separately
+    > more players: 5 or 30 carts hardly change it. it takes about 600 carts holding wheat (200 a village) to halve it (9x), and then each earns about a third as much, and more households do well. so a few friends won't calm the seasons, but warehouses would
+    > simple traders who all picked the same best trade lost money once there were 30 of them: they spoil each other's prices
+    > decided: leave the seasons as they are for now, and make it harder in other ways
+- pie charts (the author's idea) to show the depth of the simulation: who has the money, and where a good is (still with its makers, with trades that use it, or in homes). goodsReport and moneyReport in js/village-report.js already work it out
+    > at most about five slices, so group the trades. on the village tab, when clicking a good. the money one could be shown by the steward later, as a reward. lines are better for changes over time
 - overdrive (an idea, not decided): a firm makes more than usual for a while, at a worse rate. best in a trade's golden season, or when a price is very high
     > let it cost extra tools and labor rather than extra grain: people and tools wear out, and it gives smiths a rush too
     > if computer firms do it, it works against the seasons: they'd rush whenever a price is high, which flattens the very peaks the player trades on. so try it first as a choice for firms the player owns, where paying attention should pay off
@@ -129,6 +142,53 @@ quests and gifts
 local or global events
 - for example a famine in red ridge, by a small chance. whoever arrives while it lasts gets a description, and a quest to bring wheat or other food
     > make it real: the event cuts the harvest, so prices and people react by themselves, and the quest ends when people have food again. js/events.js already has empty places for events
+- jones tells you about disasters that are going on, or coming soon, so you can go and help, or take advantage (the author's idea)
+- a fire destroys mines or bakeries in one village, which causes opportunities
+    > firms only come from other firms, so a fire must always leave a few standing, or that trade never comes back
+- arriving in a famished village with bread: decide how much to give away and how much to sell
+    > giving puts real bread in real homes. no scolding for selling, but people remember who gave
+    > tested: a bad harvest in red ridge, all summer (12 worlds each). households left at the worst moment, of 100 before:
+      normal harvest 72 (summer is always lean there), a third of it 60, a quarter 45, a whole summer and fall at half 49. they all recover within a year
+      no harvest at all: 4, and the village never comes back. so never let it fail completely
+    > best for the story: a quarter of the normal harvest, for one summer. clearly felt, and the village survives
+    > people don't go hungry because there's no bread: the shops are full. they can't pay for it, because farms with nothing to harvest hire nobody, and wages fall to about half of what they buy in a normal summer
+    > so selling bread there hardly helps anyone (45 left, the same as without it), even at the usual price (48). a cart sells for about 1.6 times the usual price
+    > giving does help: one cart of 200 every 20 ticks to the poorest, about one player's round trips, and 65 of 100 are left after 125 ticks instead of 52. three carts: 81
+    > the help has to come early: the same carts 125 ticks later save almost nobody in that first wave. a good reason for jones to warn you in time
+    > a year later there's no difference in how many live there, so the reward has to come from the story, not from the market
+    > decided: the choice is simply to donate or to sell. some disasters should come from a real lack of food, not only from a lack of work
+    > are the stockpiles too big? (10 to 12 worlds each, red ridge alone.) in that bad summer bakers held about 100 ticks of bread and mills 160 of flour, so the shops outlast the famine. farms only held 10 to 30 of wheat
+    > smaller stocks alone don't cause a shortage: even at an eighth there's bread left, because farmers know the harvest will be bad and stop hiring, so people can't pay long before the bread is gone
+    > stocks of bread and flour at a quarter made normal summers milder (80 households left instead of about 70), with about a tenth fewer households. not tried with three villages or over many years yet
+    > what does cause a real shortage: a blight the farmers don't see coming (they keep hiring), and stores that rot at the same time
+      > best so far: the harvest at 40% for a summer, and 60% of all wheat, flour and bread spoiled at the start. bread gets 2.7 times as dear, 40 of 100 households are left at the worst, and it recovers within about a year and a half. the blight at 25% with 80% spoiled is too much: 8 times as dear, 19 left
+    > there a cart of bread sells for about 2.1 times the usual price. selling one every 20 ticks still hardly helps. giving one away keeps about 10 more households alive while it goes on, but they're lost again once it stops, before the village is back on its feet. so helping has to last, or come with something that ends the famine, like bringing seed grain
+    > the author's idea: households should save to protect themselves, and ordinary firms keep a bit less, so there are both kinds of famine: from a lack of work and from a lack of food
+    > tested in red ridge (8 to 12 worlds each): households keep the money for so many upkeeps of food before luxuries, arms, books and new families. today they have about 46 on average, with the poorest near nothing
+      save 50: 101 households instead of 107. a normal summer leaves 81 of 100 at the worst instead of 69, the famine without work 51 instead of 43, the shortage 38 instead of 37. so saving protects against a lack of work, and the shortage still bites. the best fit for both kinds
+      save 100: 83 households, and everything milder. save 150: 63
+      save 50 with stocks of bread and flour at half and everything else at three quarters: only 78 households, and famines hardly bite any more
+      saving only from luxuries, not from new families, changes nothing: the money goes into children instead. so it's a real choice between a bigger family and a safer one
+    > three villages, 12 years, 6 worlds: save 50 keeps about as many households in all (469 instead of 462), a few more in riverside and fewer in red ridge. prices swing a little more (wheat 18x instead of 16x). one trade died out once in 18 villages: watch that
+    > the median household saves almost nothing today (2 upkeeps of food). the average of 46 comes from a few rich ones. with save 50 the median is 9
+- kinds of famine, and the lever behind each (red ridge, 10 worlds each, households left at the worst of 100, today's rules):
+    > a known bad harvest: farmers stop hiring, so people can't pay. lack of work. 44 left, bread up to 3.7x. savings help most against this one
+    > a surprise blight, with rotten stores: dear food. 39 left, bread 3.1x
+    > a fire in the bakeries (60% burn down, with their bread): plenty of wheat, too little bread. 59 left, bread 2.2x. a fire in the mines would be a famine of work again
+    > empty shelves: a law that keeps bread at most 1.5 times its usual price (like the old bread laws). then the bread really runs out, and even people with money starve. with the blight: 21 left, and most of them died while the shelves were empty. with the known bad harvest it changes little. a decision for the noble, and for the player to argue about
+    > later, not now: a quest or situation that shows what a price cap does wrong, with these mechanics. it looks kind, but the shelves empty and even people with money go hungry. a good chance to teach the player, as the game means to
+    > in every famine without such a law, people only died while there was still unsold bread on the market: the price rises until the poorest drop out, so the shelves are never empty
+    > smaller stocks don't make it worse, because the blight and the fire destroy a share of what's stored: less stored, less lost. against a known bad harvest the stock size hardly matters (44 left today, 42 to 50 with smaller stocks). with smaller stocks villages also run with fewer households, and farms stand idle more often (40% instead of 26% at half)
+    > so smaller stocks aren't needed for different famines. the levers are: what's destroyed (harvest, stores, bakeries), whether people saw it coming, how much households saved, and price laws
+- disasters as events that happen now and then, and quests that ride on them (the author's choice): jones hears about one and gives you a quest
+    > built, a first version: the blight (js/disasters.js). save 50 is in the game too. texts are all mine and WIP
+    > on its own a village loses about a third to half of its households in one. harsher than the tests in red ridge alone. maybe milder later
+    > still to do: more kinds (a fire in the bakery, in the mines), something that really ends it (seed grain), a rest with jones, a reward that lasts (the village remembers you)
+    > decided: jones hears of it at the end of the summer before, almost a year ahead. none before year 4, so a new player has time first. the year is shown next to the tick count
+    > the other options were: your quest starts the famine (bad with many players: everyone's world would be in famine all the time), or it starts one only if there hasn't been one for a while, so several players share it
+    > the main letters shouldn't wait for a disaster: a new player could wait for ages. make them side quests next to the letters
+    > so nobody waits too long, the chance can grow the longer it's been since the last one, in each village. players don't see that
+    > with many players they all share one famine. a reward for each who helps, not only the first. could also compare: who gave the most bread
     > the chance is per tick, so 1 in 100000 would be about once in 333 years. 1 in 1000 is about once in 3 years for each village
 
 places

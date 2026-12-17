@@ -8,6 +8,7 @@
 // text: what the player sees when they visit
 // stock: what they say about how much their trade has left to sell. It's true: it comes from the village's real stock
 // season: what they say about the time of year. Leave it out for nothing
+// rumors: true for someone who hears of disasters, and asks the player to help (disasters.js)
 // sells: 'food' or 'tools', for the player's own corner of the cart
 // goods, firms: the descriptions to read on with. Leave out what there isn't
 //
@@ -17,6 +18,7 @@ const PEOPLE = [
 	{
 		name: 'Jones', village: 'Riverside', trade: 'farm',
 		about: 'A farmer, and a friend',
+		rumors: true, // tells the player of disasters, see disasters.js
 		text: `
 Jones is leaning on the gate as if it were the one holding still. There's a chair for you in the kitchen, as always, and a question about the road before you've sat down in it. (WIP)
 `,

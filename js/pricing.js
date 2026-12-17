@@ -118,10 +118,10 @@ function expansionCost(firm) {
 
 // Can and should this firm put its money into a new firm (if there is room for one)?
 // Yes when the product earns a good profit and the firm has twice what it costs,
-// so it isn't left broke itself.
+// so it isn't left broke itself. A household keeps its savings for hard times aside too.
 function hasMoneyToInvest(firm) {
 	return isProfitable(firm, firm.lotCost, EXPAND_MARGIN)
-		&& firm.inventory.money >= EXPAND_SAVINGS * expansionCost(firm);
+		&& firm.inventory.money - firm.rainyDay() >= EXPAND_SAVINGS * expansionCost(firm);
 }
 
 function wantsToExpand(firm) {

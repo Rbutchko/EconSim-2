@@ -38,7 +38,7 @@ trading are comfortable to use
 
 ## Running it headless
 
-The simulation core (`js/main.js`, `villages.js`, `needs.js`, `nobles.js`, `events.js`, `firms.js`, `pricing.js`, `trade.js`, `buy.js`, `market.js`, `village-report.js`, `trips.js`, `scenes.js`, `letters.js`, `road.js`, `people.js`, `player.js`) has no browser
+The simulation core (`js/main.js`, `villages.js`, `needs.js`, `nobles.js`, `events.js`, `firms.js`, `pricing.js`, `trade.js`, `buy.js`, `market.js`, `village-report.js`, `trips.js`, `scenes.js`, `disasters.js`, `letters.js`, `road.js`, `people.js`, `player.js`) has no browser
 code in it, so it also runs in Node (no install needed):
 
 ```
@@ -185,6 +185,16 @@ to the page's address.
   takes some food, and without any it takes 3 ticks longer. This starts once the story has introduced it.
 - **People** (`js/people.js`, made to be edited). At the top of the Village tab you can visit the people the story has introduced, while you're in their village.
   What they say about their trade is true, and what they sell comes out of the village's real stock.
+- **Disasters** (`js/disasters.js`, made to be edited). Now and then a blight strikes a village in summer, by itself, whatever the story is doing.
+  The farmers don't see it coming, so they keep hiring, but most of the harvest fails and much of the stored grain, flour and bread rots.
+  Jones hears about it at the end of the summer before, and you can say you'll help: then it's a side quest in the Letters tab. While it lasts the village's page
+  shows a warning, and the families in need are among the people to visit, where you can give them the food in your cart.
+  When it's over you get a message, which depends on whether you gave, sold or neither. None strikes before year 4,
+  a village has none for a year after its last, and after that it gets likelier, so each one gets one every two or three years. To try it now, type `startDisaster(villages[2], 'blight', 20)`
+  in the browser's console: Red Ridge, with 20 ticks of warning.
+- **Saving.** Households keep money for 50 upkeeps of food (`RAINY_DAY_UPKEEPS` in `js/firms.js`) before they buy luxuries, arms or books, or
+  start a new family. It protects them when work runs out, but not when food does.
+- **Years.** Next to the tick count at the top is the year. A year is 300 ticks, and the player arrives at the end of year 1.
 - **Seasons.** The box at the top shows the season, when the next one starts, and how far along the year is. The graph marks where each began.
   A season lasts 75 ticks (`js/events.js`), about three round trips. It changes not only what grows, but also milling, baking and forging, so
   the gap between wheat and flour moves through the year. The first time each season comes near, a scene says what to expect.

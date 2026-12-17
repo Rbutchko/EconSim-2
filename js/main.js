@@ -99,10 +99,15 @@ class Firm {
 			let amountProduced = this.producedGoods[resource] + random(0, this.variance);
 			amountProduced *= (0.95 + 0.1*this.efficiency) * this.productivity() * this.village.outputOf(this.type() );
 			amountProduced *= SEASONS[currentSeason][resource]; // season affect
+			amountProduced *= luckOf(this.village, resource); // a disaster, see disasters.js
 			this.get(resource, Math.round(amountProduced) );
 		}
 		throwOutExcess(this);
 		return true;
+	}
+	// money it keeps for hard times, see Pop
+	rainyDay() {
+		return 0;
 	}
 	// how much of its normal output the firm manages, 0 to 1
 	productivity() {
@@ -274,6 +279,7 @@ function step() {
 	if(ticks % SEASON_LENGTH == 0) {
 		changeSeason();
 	}
+	updateDisasters();
 }
 
 function liveFirms() {

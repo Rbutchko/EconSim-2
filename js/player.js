@@ -44,6 +44,8 @@ class Player extends Firm {
 		this.sentHome = 0;      // money sent with letters
 		this.log = [];          // latest first: {tick, side, good, amount, price}
 		this.news = {};         // village name -> {tick, prices, households, soldiers}: what the player last saw there
+		this.heard = [];        // disasters they know of, see disasters.js
+		this.reliefs = [];      // the ones they said they'd help with: {disaster, given, since}
 
 		this.name = '';         // signs their letters
 		this.unlocked = false;  // everything opened by the button for testing, see village-ui.js
@@ -111,6 +113,7 @@ class Player extends Firm {
 		this.arrivals[village.name] = ticks;
 		this.visit = newVisit(village);
 		this.hearNews(village);
+		seeDisaster(this, village);
 		arriveAfterStory(this);
 	}
 	tick() {

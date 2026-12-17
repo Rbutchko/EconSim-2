@@ -40,7 +40,7 @@ function setupVillageTab() {
 		chosenTrade = type == chosenTrade ? null : type;
 		drawWeb();
 	});
-	$('#people-list').on('click', '.person-card', (evt)=> openMessage(visitTo(PEOPLE[$(evt.currentTarget).data('person')]) ) );
+	$('#people-list').on('click', '.person-card', (evt)=> { let which = $(evt.currentTarget).data('person'); openMessage(visitTo(which == 'families' ? FAMILIES : PEOPLE[which]) ); });
 	$(window).resize( ()=> {
 		if($('#village').hasClass('active') && records) drawWeb();
 	});
@@ -78,8 +78,11 @@ let peopleHTML = ''; // who's on the page now, so clicks aren't lost when a tick
 function drawPeople() {
 	$('#village-people').toggle(PEOPLE.some(person => isOpen(player, 'people', person.name) ) );
 	let people = player.village ? peopleIn(player, player.village) : [];
-	let tmpHTML = people.map(person => '<button class="person-card" data-person="' + PEOPLE.indexOf(person) + '">' + getSprite(person.trade, 'md') +
-		'<span><b>' + person.name + '</b><br><small>' + person.about + '</small></span></button>').join('') ||
+	let card = (person, which)=> '<button class="person-card' + (person.families ? ' families' : '') + '" data-person="' + which + '">' + getSprite(person.trade, 'md') +
+		'<span><b>' + person.name + '</b><br><small>' + person.about + '</small></span></button>';
+	let sign = player.village ? signOf(player, player.village) : '';
+	$('#village-trouble').toggle(sign != '').html('<i class="fas fa-exclamation-triangle"></i> ' + sign);
+	let tmpHTML = people.map(person => card(person, PEOPLE.indexOf(person) ) ).join('') + (player.village && familiesIn(player, player.village) ? card(FAMILIES, 'families') : '') ||
 		(player.village ? 'You don\'t know anyone in ' + player.village.name + ' yet.' : 'You\'re on the road.');
 	if(tmpHTML == peopleHTML) return;
 	peopleHTML = tmpHTML;

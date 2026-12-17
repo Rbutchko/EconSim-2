@@ -9,6 +9,9 @@ const FALL = 4;
 
 let currentSeason = WINTER;
 
+// the year a tick falls in, counting from 1
+const yearOf = (tick)=> Math.floor(tick / YEAR_LENGTH) + 1;
+
 //increments currentSeason variable
 function changeSeason() {
 	currentSeason++;

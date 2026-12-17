@@ -81,7 +81,7 @@ function doBuy(firm, purchaseCosts) {
 
 	if(firm.comfortCost) {
 		// nice to have: only with money left after keeping enough to run a while
-		firm.moneyToSave = COMFORT_SAVINGS_LOTS * (firm.lastLotCost || 0);
+		firm.moneyToSave = Math.max(COMFORT_SAVINGS_LOTS * (firm.lastLotCost || 0), firm.rainyDay() );
 		buyResources(firm, purchaseCosts, firm.comfortCost);
 		firm.moneyToSave = 0;
 	}
