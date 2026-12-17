@@ -60,6 +60,8 @@ getting by should be easy and relaxing, with an open sky above that for anyone w
     later letters should cost more than the early game can earn quickly, so balance trading profits first
 - scenes: short vignettes the first time you arrive somewhere or buy something (js/scenes.js). the texts there are placeholders to rewrite
 - wip idea: a page for each commodity, as the permanent home for the descriptions (they were under 'about' on the market page). could also hold its price graph, who makes it and who needs it
+- map: try real distances between villages (every road takes 10 ticks now), so a small profit nearby can beat a big one far away. changes how much trading earns, so balance it then. a new village needs a place on the map (PLACES in js/map-ui.js)
+- letter amounts were raised so letters 2 and 3 take about two sales or trips each (it was one). letters 4 and 5 mostly wait for their quests
 - think about mobile friendly controls: the game hasn't been tried on a phone yet. things to look at: big enough buttons, the wide market table, the graph, and the keyboard shortcuts (t and esc)
 - balance later: trading pays a lot for now. the player's own attention should stay lucrative, and men at arms should be expensive
 

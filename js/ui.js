@@ -29,7 +29,7 @@ function startPlaying() {
 	setupLetters();
 	setupVillageTab();
 	setupUnlockButton();
-	setupVillageBar();
+	setupMap();
 	setupMarketTable();
 	setupTradeTable();
 	$('a[data-toggle="tab"]').on('shown.bs.tab', drawAll); // charts can't size themselves on a hidden tab
@@ -81,6 +81,8 @@ function tick(overridePause=false) {
 	if(wasTraveling && player.village) {
 		viewed = player.village;
 		resetTradeTable();
+		if($('#map').hasClass('active') ) // they were watching the road
+			$('#market-tab').tab('show');
 	}
 	drawAll();
 }

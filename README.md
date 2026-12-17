@@ -145,7 +145,9 @@ you. The letters, what they need and what they open are in `js/letters.js`, and 
 `js/descriptions.js`. Both are made to be edited. To play with everything open from the start (and 1000 money), add `?skipstory`
 to the page's address.
 
-- **Where you are.** You see and trade only in the village your cart is in. Going to another takes 10 ticks.
+- **Where you are.** You see and trade only in the village your cart is in. The line at the top says where that is.
+- **The Map tab** (`js/map-ui.js`), opened by the second letter, is where you travel. Every trip takes 10 ticks, and you can watch the cart on
+  the road. When you arrive, it switches to the market.
 - **News.** The graph compares villages. For the ones you're not in, it shows prices up to when you left, and nothing for places you've
   never been. (When testing, you see today's prices everywhere, and can click any village to look at it.)
 - **The Market tab** (`js/market.js` works it out, `market-ui.js` draws it) says whether each price is cheap or dear compared

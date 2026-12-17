@@ -57,12 +57,13 @@ Our world is, in large part, the result of their efforts.
 	{
 		title: 'Dear Mom and Dad',
 		price: 100,
-		keep: 250,
+		keep: 400,
 		quests: [{visit: 'Red Ridge'}],
 		hint: 'Farms do poorly around Red Ridge. What would people there pay for wheat? (WIP)',
 		opens: {
 			villages: ['Woodside', 'Red Ridge'],
-			inWords: 'The roads to Woodside and Red Ridge are open to you. Wheat may be dearer there, or cheaper. (WIP)'
+			tabs: ['map'],
+			inWords: 'The roads to Woodside and Red Ridge are open to you. There is a new tab, Map: click a village there to travel to it. Wheat may be dearer there, or cheaper. (WIP)'
 		},
 		text: `
 Dear Mom and Dad,
@@ -81,7 +82,7 @@ Love,
 	{
 		title: 'Blue Skies and Green Grass (WIP)',
 		price: 300,
-		keep: 500,
+		keep: 1900,
 		quests: [{sell: 100, good: 'bread', to: 'Red Ridge'}],
 		hint: 'Miners work up an appetite, and not much grows around Red Ridge. (WIP)',
 		opens: {
@@ -105,7 +106,7 @@ Love,
 	{
 		title: 'A Different Breed (WIP)',
 		price: 500,
-		keep: 1000,
+		keep: 2500,
 		quests: [{sell: 100, good: 'ore', from: 'Red Ridge', to: 'Woodside'}],
 		hint: 'A cart that drives away empty earns nothing on the road. (WIP)',
 		opens: {
@@ -131,7 +132,7 @@ Love,
 	{
 		title: 'Watching the Ants (WIP)',
 		price: 800,
-		keep: 1500,
+		keep: 3200,
 		quests: [{bring: 400, good: 'metal', to: 'Riverside'}],
 		hint: 'The steward didn\'t say when. Riverside has refineries of its own: see in his records how much metal they have left to sell, and bring yours when it\'s wanted. (WIP)',
 		opens: {

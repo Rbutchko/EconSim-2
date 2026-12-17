@@ -46,6 +46,7 @@
 	<script src="js/trips.js"></script>
 	<script src="js/letters.js"></script>
 	<script src="js/letters-ui.js"></script>
+	<script src="js/map-ui.js"></script>
 	<script src="js/player-ui.js"></script>
 	<script src="js/player.js"></script>
 	<script src="js/ui.js"></script>
@@ -91,7 +92,6 @@
 			<span class="season mr-3"></span>
 			<span id="cart-status"></span>
 		</div>
-		<div id="village-bar" class="row"></div>
 		<div id="scene"></div>
 		<div id="trip-report"></div>
 		<div id="letter-offer">
@@ -112,6 +112,9 @@
 	<ul class="nav nav-tabs" role="tablist">
 		<li class="nav-item">
 			<a class="nav-link text-secondary active" id="market-tab" data-toggle="tab" href="#market" role="tab" aria-controls="market" aria-selected="true">Market</a>
+		</li>
+		<li class="nav-item">
+			<a class="nav-link text-secondary" id="map-tab" data-toggle="tab" href="#map" role="tab" aria-controls="map" aria-selected="false">Map</a>
 		</li>
 		<li class="nav-item">
 			<a class="nav-link text-secondary" id="letters-tab" data-toggle="tab" href="#letters" role="tab" aria-controls="letters" aria-selected="false">Letters</a>
@@ -145,6 +148,16 @@
 			</div>
 			<p id="market-note" class="mt-3 mb-2"></p>
 			<div class="table-responsive"><table id="market-table" class="table table-sm"></table></div>
+		</div>
+		<div class="tab-pane fade" id="map" role="tabpanel" aria-labelledby="map-tab">
+			<div class="row">
+				<div class="col-md-8 mb-3"><div id="map-drawing"></div></div>
+				<div class="col-md-4 mb-3"><div id="place-detail">
+					<h5 id="place-name"></h5>
+					<p id="place-info"></p>
+					<button id="travel-btn" class="btn btn-dark"></button>
+				</div></div>
+			</div>
 		</div>
 		<div class="tab-pane fade" id="letters" role="tabpanel" aria-labelledby="letters-tab">
 			<div id="story-letters">

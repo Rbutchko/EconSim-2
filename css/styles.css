@@ -48,20 +48,6 @@ hr {
 #top-bar {
 	padding: 10px 0;
 }
-.village-card {
-	background: rgba(255, 255, 255, 0.6);
-	border: 2px solid #999;
-	border-radius: 10px;
-	height: 100%;
-	padding: 8px;
-}
-.village-card.can-view {
-	cursor: pointer;
-}
-.village-card.viewed {
-	background: #fff;
-	border-color: #333;
-}
 .order-input {
 	width: 100px;
 }
@@ -159,10 +145,6 @@ hr {
 	font-size: 1.1em;
 	line-height: 1.6;
 }
-.village-card.locked {
-	cursor: default;
-	opacity: 0.6;
-}
 
 
 #record-stats {
@@ -231,4 +213,80 @@ hr {
 	background: #8a6d3b;
 	display: inline-block;
 	height: 10px;
+}
+#map-drawing {
+	background: #f3ead2;
+	border: 2px solid #8a6d3b;
+	border-radius: 10px;
+	position: relative;
+}
+#map-drawing svg {
+	display: block;
+	width: 100%;
+}
+.river {
+	fill: none;
+	stroke: #a9cbe0;
+	stroke-width: 5;
+}
+.road {
+	stroke: #b79a6a;
+	stroke-dasharray: 2.5 1.5;
+	stroke-width: 1.2;
+}
+#road-done {
+	stroke: #6b4f1d;
+	stroke-dasharray: 100;
+	stroke-dashoffset: 100;
+	stroke-width: 1.6;
+	transition: stroke-dashoffset 0.3s linear;
+}
+.place {
+	background: none;
+	border: 0;
+	padding: 0;
+	position: absolute;
+	text-align: center;
+	transform: translate(-50%, -24px); /* the icon's middle is where the roads meet */
+}
+.place img {
+	border: 3px solid #8a6d3b;
+	border-radius: 50%;
+	display: block;
+	margin: 0 auto;
+}
+.place span {
+	background: rgba(255, 255, 255, 0.85);
+	border-radius: 4px;
+	font-weight: bold;
+	padding: 0 6px;
+}
+.place.chosen img {
+	border-color: #333;
+	box-shadow: 0 0 0 3px #fff;
+}
+.place.locked {
+	opacity: 0.4;
+}
+#map-cart {
+	background: #333;
+	border-radius: 50%;
+	color: #fff;
+	height: 34px;
+	line-height: 34px;
+	pointer-events: none;
+	position: absolute;
+	text-align: center;
+	transform: translate(-50%, -50%);
+	transition: left 0.3s linear, top 0.3s linear;
+	width: 34px;
+}
+#map-cart.resting {
+	transform: translate(45%, -110%);
+}
+#place-detail {
+	background: rgba(255, 255, 255, 0.85);
+	border-radius: 10px;
+	height: 100%;
+	padding: 12px 16px;
 }

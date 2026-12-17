@@ -1,10 +1,11 @@
-// The player's side of the page: the village bar, and the trip reports, records, and the Advanced Orders, Firms and Resources tabs.
-// The bar and the trade table are built once and then only updated, so clicks and typing aren't lost when a tick passes.
+// The player's side of the page: the trip reports, records, and the Advanced Orders, Firms and Resources tabs.
+// The trade table is built once and then only updated, so clicks and typing aren't lost when a tick passes.
 
 function drawPlayerUI() {
 	drawLetters();
 	drawScenes();
-	drawVillageBar();
+	drawStatus();
+	drawMap();
 	drawTripReport();
 	drawMarketTable();
 	drawTradeTable();
@@ -28,50 +29,6 @@ function drawPlayerUI() {
 	// TODO: click on resource and open it. display flavor, price, graphs
 	// TODO: pie chart for types of resources
 	// TODO: what firms produce or require this resource
-}
-
-// ---- village bar ----
-function setupVillageBar() {
-	villages.forEach( (village, i)=> {
-		$('#village-bar').append(
-			'<div class="col-md-4 mt-2"><div class="village-card" id="village-' + i + '">' +
-				'<b class="village-name"></b> <span class="village-here"></span>' +
-				'<div class="village-info small"></div>' +
-				'<button class="btn btn-sm btn-dark mt-1 travel-btn">Travel here (' + TRAVEL_TIME + ' ticks)</button>' +
-			'</div></div>');
-		$('#village-' + i).click( ()=> {
-			if(!seesEverything() ) return; // players have to go there to see a place
-			viewed = village;
-			drawAll();
-		});
-		$('#village-' + i + ' .travel-btn').click( (evt)=> {
-			evt.stopPropagation(); // the card has a click of its own when testing
-			player.travelTo(village);
-			resetTradeTable();
-			scheduleTick(); // the road goes by faster
-			drawAll();
-		});
-	});
-}
-
-function drawVillageBar() {
-	let onRoad = player.village === null;
-	$('#cart-status').html('<i class="fas fa-shopping-cart"></i> Cart ' + player.load() + ' / ' + CART_SIZE +
-		' | ' + getSprite('money', 'xs') + ' ' + Math.floor(player.inventory.money) +
-		(onRoad ? ' | On the road to ' + player.destination.name + ', ' + (player.arrivesAt - ticks) + ' ticks to go' : '') );
-
-	villages.forEach( (village, i)=> {
-		let card = $('#village-' + i);
-		let soldiers = village.noble.soldiers.length;
-		let open = isOpen(player, 'villages', village.name);
-		card.toggleClass('locked', !open);
-		card.find('.village-name').html(open ? village.name : '<i class="fas fa-lock"></i> Somewhere down the road');
-		card.toggleClass('viewed', village == (seesEverything() ? viewed : player.village) ).toggleClass('can-view', seesEverything() );
-		card.find('.village-here').html(village == player.village ? '<i class="fas fa-shopping-cart"></i> You are here' : '');
-		card.find('.village-info').html(!open ? 'You don\'t know the way yet.' : 'Known for its ' + village.knownFor + '<br>' +
-			village.count('pop') + ' households, ' + soldiers + (soldiers == 1 ? ' man' : ' men') + ' at arms');
-		card.find('.travel-btn').toggle(open && village != player.village).prop('disabled', onRoad);
-	});
 }
 
 // ---- trip reports ----
