@@ -76,10 +76,13 @@ The bar is small, and much heavier than it looks. In the corner of the refinery 
 ];
 
 // ---- how it works. No DOM in here; scenes-ui.js shows them ----
+// Only where it happens: nothing is due on the road, and a scene about buying something belongs to the village it was bought in.
+// If the player leaves before seeing that one, it waits until they buy it again
 function isDue(player, scene) {
+	if(player.village === null) return false;
 	if(scene.when.arrive)
-		return player.village !== null && player.village.name == scene.when.arrive;
-	return player.log.some(entry => entry.side == 'buy' && entry.good == scene.when.buy);
+		return player.village.name == scene.when.arrive;
+	return player.log.some(entry => entry.side == 'buy' && entry.good == scene.when.buy && entry.tick >= player.visit.tick);
 }
 
 // The scene to show now, or undefined. It stays until the player closes it or leaves the village, and is never shown again
