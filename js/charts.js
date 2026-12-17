@@ -111,16 +111,17 @@ function drawGoodChart(good, seenUntil) {
 		}
 	});
 	data.addRows(Object.values(rows) );
+	let onPhone = window.innerWidth < 768; // there, every bit of width goes to the graph
 	let seasonStarts = []; // a line and a name where each season begins
 	for(let tick = Math.ceil(Math.max(0, ticks - YEAR_LENGTH) / SEASON_LENGTH) * SEASON_LENGTH; tick <= ticks; tick += SEASON_LENGTH)
-		seasonStarts.push({v: tick, f: capitalize(getSeasonName(tick / SEASON_LENGTH % 4 + 1) ) + ' (' + tick + ')'});
+		seasonStarts.push({v: tick, f: capitalize(getSeasonName(tick / SEASON_LENGTH % 4 + 1) ) + (onPhone ? '' : ' (' + tick + ')')});
 	new google.visualization.LineChart(document.getElementById('good-chart') ).draw(data, {
 		colors: known.map(village => VILLAGE_COLORS[villages.indexOf(village)]),
 		lineWidth: 2,
 		interpolateNulls: true,
 		backgroundColor: 'transparent',
 		legend: {position: 'top'},
-		chartArea: {left: 60, right: 20, top: 40, bottom: 40},
+		chartArea: onPhone ? {left: 34, right: 10, top: 34, bottom: 28} : {left: 60, right: 20, top: 40, bottom: 40},
 		hAxis: {ticks: seasonStarts, gridlines: {color: '#ccc'}},
 		vAxis: {minValue: 0, gridlines: {color: '#ddd'}, minorGridlines: {count: 0}}
 	});

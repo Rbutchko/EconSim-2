@@ -66,6 +66,44 @@ hr {
 #good-chart {
 	height: 260px;
 }
+#good-header {
+	align-items: flex-start;
+	display: flex;
+	justify-content: space-between;
+}
+#good-season {
+	margin-left: 16px;
+}
+@media (max-width: 767px) { /* from edge to edge. The season is just above it, in the top bar */
+	#good-detail {
+		border-radius: 0;
+		margin: 0 -15px;
+		padding: 12px 0 4px;
+	}
+	#good-header {
+		padding: 0 15px;
+	}
+	#good-chart {
+		height: 290px;
+	}
+	/* without the little graphs, so the buttons fit on the screen. What's in the cart is on the sell button */
+	#market-table .spark, #market-table .in-cart {
+		display: none;
+	}
+	#market-table td, #market-table th {
+		padding: 4px 3px;
+	}
+	#market-table .trade-btn {
+		font-size: 13px;
+		line-height: 1.25;
+		padding: 4px 6px;
+		white-space: normal;
+		width: 96px;
+	}
+	.season-box#good-season {
+		display: none;
+	}
+}
 #market-table {
 	background: rgba(255, 255, 255, 0.85);
 }
@@ -348,30 +386,99 @@ hr {
 	text-align: center;
 	white-space: nowrap;
 }
-#season-box {
+#place-banner {
+	background: #fdf6e3;
+	border: 2px solid #8a6d3b;
+	border-radius: 10px;
+	min-height: 92px;
+	overflow: hidden;
+	padding: 8px 10px;
+	position: relative;
+}
+#banner-right {
+	display: flex;
+	margin: -8px 0 -8px auto; /* the picture is as high as the bar */
+	min-height: 88px;
+}
+#banner-art {
+	background-position: center 48%;
+	background-size: cover;
+	border: solid #8a6d3b;
+	border-width: 0 2px;
+	margin-right: 12px;
+	position: relative;
+	width: 270px;
+}
+#banner-art b {
+	background: linear-gradient(transparent, rgba(30, 20, 5, 0.75));
+	bottom: 0;
+	color: #fff;
+	font-size: 1.15em;
+	left: 0;
+	line-height: 1.2;
+	padding: 14px 10px 4px;
+	position: absolute;
+	right: 0;
+	text-shadow: 0 1px 3px #000;
+}
+#banner-right .season-box {
+	align-self: center;
+	margin-left: auto;
+}
+@media (max-width: 1199px) { /* the picture and the season get a line of their own */
+	#banner-right {
+		margin: 6px -10px -8px;
+		min-height: 64px;
+		width: calc(100% + 20px);
+	}
+	#banner-art {
+		border-width: 2px 2px 0 0;
+		flex: 1;
+		margin-right: 8px;
+		max-width: 330px;
+	}
+	#banner-art b {
+		font-size: 1em;
+		padding: 10px 6px 3px;
+	}
+	#banner-right .season-box {
+		margin-right: 8px;
+	}
+}
+@media (max-width: 767px) {
+	#banner-art b {
+		font-size: 0.9em;
+		text-align: center;
+		white-space: nowrap;
+	}
+	#banner-art i { /* no room for the pin */
+		display: none;
+	}
+}
+.season-box {
 	align-items: center;
 	border-radius: 10px;
 	display: flex;
-	margin-left: auto;
+	flex: none;
 	padding: 2px 14px 2px 4px;
 }
-#season-box img {
+.season-box img {
 	border-radius: 6px;
 }
-#season-name {
+.season-name {
 	font-size: 1.25em;
 }
-#season-year {
+.season-year {
 	display: flex;
 	height: 8px;
 	position: relative;
 	width: 170px;
 }
-#season-year i {
+.season-year i {
 	border: 1px solid rgba(0, 0, 0, 0.4);
 	flex: 1;
 }
-#season-marker {
+.season-marker {
 	background: #000;
 	border: 1px solid #fff;
 	border-radius: 3px;
@@ -401,10 +508,10 @@ hr {
 .place.unknown .unknown-icon {
 	display: block;
 }
-#season-box.soon {
+.season-box.soon {
 	box-shadow: 0 0 0 3px #333;
 }
-#season-box.soon #season-next {
+.season-box.soon .season-next {
 	background: #333;
 	border-radius: 4px;
 	color: #fff;

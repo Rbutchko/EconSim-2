@@ -65,11 +65,24 @@ getting by should be easy and relaxing, with an open sky above that for anyone w
 - wip idea: a page for each commodity, as the permanent home for the descriptions (they were under 'about' on the market page). could also hold its price graph, who makes it and who needs it
 - map: try real distances between villages (every road takes 10 ticks now), so a small profit nearby can beat a big one far away. changes how much trading earns, so balance it then. a new village needs a place on the map (PLACES in js/map-ui.js)
 - letter amounts were raised so letters 2 and 3 take about two sales or trips each (it was one). letters 4 and 5 mostly wait for their quests
+- bring back the little "last year" graphs in the market table on phones. they're really good, but they're hidden there for now, so the buy and sell buttons fit. look into how to fit them in
+    > for example behind the price, faint, or on a second line under the good's name. the cart column, with what was paid, is hidden there too
 - think about mobile friendly controls: the game hasn't been tried on a phone yet. things to look at: big enough buttons, the wide market table, the graph, and the keyboard shortcuts (t and esc)
 - balance later: trading pays a lot for now. the player's own attention should stay lucrative, and men at arms should be expensive
 - placeholder art: search for WIP in img/places and js/scenes.js
 - village tab: a web now. if it gets crowded once all goods are open, show only one chain at a time (food, metal, clothing)
 
+- what the longer, stronger seasons did (8 worlds, 12 years each, before -> now). dearest against cheapest price within a year: wheat 4.6x -> 16x, flour 4x -> 7.6x, bread 3.5x -> 6.4x, ore 3x -> 4x, wool 13x -> 36x (too wild?). households the same, no trade died out
+    > there's a glut already: wheat is cheapest in late summer, flour and bread in early fall, all dearest in spring
+    > mills are at their best in spring, just when wheat is scarcest, so they only bid wheat up. tried: best in fall instead (flour 1.4 in fall, 1 in spring). a bigger flour glut, and wheat swings 12x instead of 16x
+    > decided: mills keep their best season in spring, and the seasons stay as they are for now
+- balance, watch later: holding goods from one season to the next is very powerful. it shouldn't beat going from town to town
+    > measured with a simulated player (1000 coins, one cart, 6 worlds): a year of going from town to town earned about 12500, one cart of wheat or wool held for the season about 6300. so travelling wins for now, because a cart only holds so much. a warehouse would turn that around
+    > the towns' advantages stay as they are. for later: stronger ones (farm 1.5, forester 2, ranch 1.4, mine 2) raised travelling to about 17000, and no trade died out
+- overdrive (an idea, not decided): a firm makes more than usual for a while, at a worse rate. best in a trade's golden season, or when a price is very high
+    > let it cost extra tools and labor rather than extra grain: people and tools wear out, and it gives smiths a rush too
+    > if computer firms do it, it works against the seasons: they'd rush whenever a price is high, which flattens the very peaks the player trades on. so try it first as a choice for firms the player owns, where paying attention should pay off
+    > if computer firms get it later: let them decide by how big the profit is compared to the cost, never by a number of coins
 
 RPG: DECISIONS, STORIES AND EVENTS
 

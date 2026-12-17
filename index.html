@@ -83,7 +83,7 @@
 	</div>
 	<div id="game" style="display: none">
 	<div id="top-bar">
-		<div class="d-flex flex-wrap align-items-center">
+		<div id="place-banner" class="d-flex flex-wrap align-items-center">
 			<button id="pause-btn" class="btn btn-dark btn-sm mr-1">Pause <i class="fas fa-pause"></i></button>
 			<button id="tick-btn" class="btn btn-dark btn-sm mr-1">Tick <i class="fas fa-arrow-right"></i></button>
 			<select id="speed" class="custom-select custom-select-sm mr-3" aria-label="Speed">
@@ -93,12 +93,9 @@
 			</select>
 			<span class="mr-3">Tick <span class="ticks"></span></span>
 			<span id="cart-status"></span>
-			<div id="season-box">
-				<span id="season-icon"></span>
-				<div>
-					<b id="season-name"></b> <small id="season-next"></small>
-					<div id="season-year" aria-hidden="true"><i class="winter"></i><i class="spring"></i><i class="summer"></i><i class="fall"></i><span id="season-marker"></span></div>
-				</div>
+			<div id="banner-right">
+				<div id="banner-art"></div>
+				<div class="season-box"></div>
 			</div>
 		</div>
 		<div id="message"></div>
@@ -151,8 +148,13 @@
 	<div class="tab-content">
 		<div class="tab-pane fade show active" id="market" role="tabpanel" aria-labelledby="market-tab">
 			<div id="good-detail">
-				<h5 id="good-title"></h5>
-				<p id="good-why"></p>
+				<div id="good-header">
+					<div>
+						<h5 id="good-title"></h5>
+						<p id="good-why"></p>
+					</div>
+					<div id="good-season" class="season-box"></div>
+				</div>
 				<div id="good-chart"></div>
 			</div>
 			<p id="market-note" class="mt-3 mb-2"></p>

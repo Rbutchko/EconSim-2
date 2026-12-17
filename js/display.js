@@ -1,11 +1,11 @@
 // The season, how long it lasts, and where in the year that is
 function drawSeason() {
 	let name = getSeasonName(currentSeason), next = getSeasonName(currentSeason % 4 + 1), left = SEASON_LENGTH - ticks % SEASON_LENGTH;
-	$('#season-box').attr('class', name + (left <= 20 ? ' soon' : '') );
-	$('#season-icon').html(getSprite(name, 'md') );
-	$('#season-name').html(capitalize(name) );
-	$('#season-next').html(capitalize(next) + ' in ' + left + (left == 1 ? ' tick' : ' ticks') );
-	$('#season-marker').css('left', ticks % YEAR_LENGTH / YEAR_LENGTH * 100 + '%');
+	// in the top bar, and next to the graph
+	$('.season-box').removeClass('winter spring summer fall soon').addClass(name + (left <= 20 ? ' soon' : '') )
+		.html(getSprite(name, 'md') + '<div><b class="season-name">' + capitalize(name) + '</b> <small class="season-next">' + capitalize(next) + ' in ' + left + (left == 1 ? ' tick' : ' ticks') + '</small>' +
+			'<div class="season-year" aria-hidden="true"><i class="winter"></i><i class="spring"></i><i class="summer"></i><i class="fall"></i>' +
+			'<span class="season-marker" style="left: ' + ticks % YEAR_LENGTH / YEAR_LENGTH * 100 + '%"></span></div></div>');
 }
 
 // Show one village. From afar (canSee false) there's only what everyone knows and the prices last heard

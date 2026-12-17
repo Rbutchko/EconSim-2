@@ -12,7 +12,7 @@ function seenUntil(village) {
 }
 
 function setupMarketTable() {
-	let tmpHTML = '<thead><tr><th></th><th>Good</th><th>Last year</th><th class="num">Price</th><th></th><th class="num">In cart</th><th></th></tr></thead>';
+	let tmpHTML = '<thead><tr><th></th><th>Good</th><th class="spark">Last year</th><th class="num">Price</th><th></th><th class="num in-cart">In cart</th><th></th></tr></thead>';
 	for(let group in GOOD_GROUPS) {
 		tmpHTML += '<tr class="good-group"><th colspan="7"><button class="fold-btn"><i class="fas fa-chevron-down"></i> ' + group + '</button> <span class="folded-goods"></span></th></tr>';
 		for(let good of GOOD_GROUPS[group]) {

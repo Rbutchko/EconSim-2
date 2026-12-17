@@ -43,11 +43,12 @@ function setupMap() {
 
 const roadHTML = (from, to, attributes)=> '<line ' + attributes + ' x1="' + from.x + '" y1="' + from.y + '" x2="' + to.x + '" y2="' + to.y + '"></line>';
 
-// where the player is, shown above all tabs
+// where the player is, shown above all tabs: the village's name on its picture. On the road there's no picture, only words
 function drawStatus() {
-	$('#cart-status').html('<b><i class="fas fa-map-marker-alt"></i> ' + (player.village ? 'In ' + player.village.name
-			: 'On the road to ' + player.destination.name + ', ' + ticksToGo() ) + '</b>' +
-		'<span class="ml-3"><i class="fas fa-shopping-cart"></i> Cart ' + player.load() + ' / ' + CART_SIZE + '</span>' +
+	let art = player.village && artOf(player.village), pin = '<i class="fas fa-map-marker-alt"></i> ';
+	$('#banner-art').toggle(!!art).css('background-image', artImage(art) ).html(art ? '<b>' + pin + player.village.name + '</b>' : '');
+	$('#cart-status').html( (art ? '' : '<b class="mr-3">' + pin + (player.village ? 'In ' + player.village.name : 'On the road to ' + player.destination.name + ', ' + ticksToGo() ) + '</b>') +
+		'<span><i class="fas fa-shopping-cart"></i> Cart ' + player.load() + ' / ' + CART_SIZE + '</span>' +
 		'<span class="ml-3">' + getSprite('money', 'xs') + ' ' + Math.floor(player.inventory.money) + '</span>');
 }
 
@@ -80,12 +81,18 @@ function drawMap() {
 	describePlace(chosenPlace);
 }
 
-// the picture from the scene of arriving there, behind the text. A place the player hasn't seen has none yet
-function drawPlaceArt(village) {
+// the picture from the scene of arriving there. A place the player hasn't seen has none yet
+function artOf(village) {
 	let scene = SCENES.find(scene => scene.art && scene.when.arrive == village.name);
-	let art = scene && hasSeen(village) ? scene.art : null;
+	return scene && hasSeen(village) ? scene.art : null;
+}
+const artImage = (art)=> art ? 'url("img/places/' + art + '")' : '';
+
+// behind the description on the map
+function drawPlaceArt(village) {
+	let art = artOf(village);
 	$('#place-detail').toggleClass('has-art', !!art);
-	$('#place-art').css('background-image', art ? 'url("img/places/' + art + '")' : '');
+	$('#place-art').css('background-image', artImage(art) );
 	$('#place-art-note').toggle(!!art && art.includes('WIP') );
 }
 
