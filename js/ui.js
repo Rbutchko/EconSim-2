@@ -30,7 +30,6 @@ function startPlaying() {
 	setupVillageBar();
 	setupMarketTable();
 	setupTradeTable();
-	$('#live-news-switch').change(drawAll);
 	$('a[data-toggle="tab"]').on('shown.bs.tab', drawAll); // charts can't size themselves on a hidden tab
 	drawAll();
 
@@ -84,9 +83,7 @@ function tick(overridePause=false) {
 	drawAll();
 }
 
-const knowsEverything = ()=> $('#live-news-switch').is(':checked');
-
 function drawAll() {
-	display(viewed, viewed == player.village || knowsEverything() );
+	display(viewed, viewed == player.village);
 	drawPlayerUI();
 }

@@ -60,20 +60,6 @@ hr {
 	background: #fff;
 	border-color: #333;
 }
-#compare-table th, #compare-table td {
-	text-align: right;
-}
-#compare-table th:first-child, #compare-table td:first-child {
-	text-align: left;
-}
-.price-low {
-	background: #cfe8cf;
-	padding: 0 4px;
-}
-.price-high {
-	background: #f6d9b8;
-	padding: 0 4px;
-}
 .order-input {
 	width: 100px;
 }
@@ -176,19 +162,47 @@ hr {
 	opacity: 0.6;
 }
 
-#good-about summary {
-	cursor: pointer;
-	font-weight: bold;
+
+#record-stats {
+	background: rgba(255, 255, 255, 0.85);
+	border-radius: 10px;
+	display: flex;
+	flex-wrap: wrap;
+	gap: 8px 36px;
+	margin-bottom: 16px;
+	padding: 12px 16px;
 }
-#good-about-text {
+.record-table {
+	background: rgba(255, 255, 255, 0.85);
+}
+
+#letter-next {
+	border-top: 1px solid #8a6d3b;
+	padding-top: 10px;
+}
+#letter-list {
+	background: rgba(255, 255, 255, 0.85);
+	border-radius: 10px;
+	margin-bottom: 16px;
+	padding: 12px 16px 1px;
+}
+.scene-card, #scene-list {
+	background: rgba(255, 255, 255, 0.92);
+	border-radius: 10px;
 	font-family: Georgia, serif;
 	line-height: 1.6;
-	max-width: 46em;
-	padding: 8px 0 0 18px;
+	padding: 12px 18px;
 }
-.unread {
-	background: #ffe9a8;
-	border-radius: 8px;
-	font-size: 0.8em;
-	padding: 1px 7px;
+.scene-card {
+	border-left: 5px solid #8a6d3b;
+	margin-top: 12px;
+}
+#scene-list {
+	margin-bottom: 16px;
+}
+.scene-card p, .scene-entry p {
+	max-width: 46em;
+}
+.scene-card summary, .scene-entry summary {
+	cursor: pointer;
 }

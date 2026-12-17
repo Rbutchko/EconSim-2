@@ -115,24 +115,27 @@ of a year) before you arrive, so there are usual prices to compare with.
 
 **The story** is told in letters you send home, each with some of the money you've earned. The game opens with the first, which
 you sign. That leaves 300 money, and only wheat in Riverside to trade, 15 ticks before winter makes it dearer. Every later letter
-opens up more: the second the roads to the other villages, the third flour and bread. A letter can also have quests, things to do
-before you can send it, like visiting a village. You can only send one if you keep enough money to go on trading, so it can't ruin
+opens up more: the second the roads to the other villages, the third flour and bread, the fourth ore, metal and tools. A
+letter can end with quests, like visiting a village or selling goods in one, to be done before the next letter can go out. You can only send one if you keep enough money to go on trading, so it can't ruin
 you. The letters, what they need and what they open are in `js/letters.js`, and the descriptions of goods and firms in
 `js/descriptions.js`. Both are made to be edited. To play with everything open from the start (and 1000 money), add `?skipstory`
 to the page's address.
 
 - **Looking and trading.** You can look at any village, but only trade where your cart is. Going to another takes 10 ticks.
-- **News.** For villages you're not in, you see the prices from your last visit. A switch on the Compare Villages tab shows
-  today's prices everywhere instead.
+- **News.** For villages you're not in, you see the prices from your last visit.
 - **The Market tab** (`js/market.js` works it out, `market-ui.js` draws it) says whether each price is cheap or dear compared
   with the last year's average, where the good sells better, and why it costs what it does. The button on each row buys a
   cartful or sells all you have, at about the market price.
-- **Orders.** On the Advanced Orders tab, give an amount, and the most you'll pay or the least you'll take. An order stays open
+- **Orders.** On the Advanced Orders tab (hidden until the story introduces it, so only in `?skipstory` for now), give an amount, and the most you'll pay or the least you'll take. An order stays open
   until it fills or you leave. The Market tab's one-click orders are also called off if the price runs away from them. You buy and sell on market day like any firm, against the same sellers and buyers.
 - **Speed.** A tick takes 3 seconds, 1, or a quarter, and goes by quickly while you're on the road. This only changes how fast the page
   runs, not the simulation.
 - **Trip reports** (`js/trips.js`). On the road you see what you paid and the profit to expect from the last prices you heard. After
   selling, the report shows what you really got, the profit or loss, and why it differed from what you expected.
+- **Scenes** (`js/scenes.js`, made to be edited). The first time you arrive somewhere or buy something, a short vignette shows what you
+  see, with the longer texts in `js/descriptions.js` to read on. They're kept on the Letters tab.
+- **Records.** The Letters tab also lists your ten best and ten worst trades, and totals such as what you've earned and sent home. They last
+  as long as the game does: refreshing the page starts over.
 - **The cart** holds a weight of 200 (`CART_SIZE`). Most goods weigh 1; metal, tools and meat 2, wool 3, skins and leather 4,
   shoes and clothes 5, a book 10, and a piece of armor 40 (`WEIGHT`). Money weighs nothing.
 

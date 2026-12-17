@@ -3,12 +3,10 @@
 // The table is built once and then only updated, so clicks aren't lost when a tick passes.
 
 let chosenGood = 'wheat';
-let aboutShown = null;      // the good whose description is on the page now
-const readAbout = new Set(); // goods whose description the player has seen
 
 // the last tick the player knows a village's prices from
 function seenUntil(village) {
-	if(village == player.village || knowsEverything() ) return ticks;
+	if(village == player.village) return ticks;
 	return player.news[village.name] ? player.news[village.name].tick : 0;
 }
 
@@ -19,7 +17,7 @@ function setupMarketTable() {
 		for(let good of GOOD_GROUPS[group]) {
 			tmpHTML += '<tr id="market-' + good + '" class="good-row">' +
 				'<td>' + getSprite(good) + '</td>' +
-				'<td>' + capitalize(good) + ' <span class="unread">new</span></td>' +
+				'<td>' + capitalize(good) + '</td>' +
 				'<td class="spark"></td>' +
 				'<td class="num price"></td>' +
 				'<td class="tag"></td>' +
@@ -35,7 +33,6 @@ function setupMarketTable() {
 		let row = $('#market-' + good);
 		row.click( ()=> {
 			chosenGood = good;
-			drawAbout();
 			drawMarketTable();
 		});
 		row.find('.trade-btn').click( (evt)=> {
@@ -65,20 +62,8 @@ function bestElsewhere(good, price) {
 	return best;
 }
 
-// the description of the chosen good: open the first time the player looks at it, folded up after that
-function drawAbout() {
-	if(aboutShown == chosenGood) return;
-	aboutShown = chosenGood;
-	let about = aboutGood(chosenGood);
-	$('#good-about').toggle(about.length > 0).prop('open', !readAbout.has(chosenGood) );
-	$('#good-about summary').html('About ' + about.map(part => part.title).join(' and ') );
-	$('#good-about-text').html(about.map(part => paragraphs(part.text) ).join('') );
-	readAbout.add(chosenGood);
-}
-
 function drawMarketTable() {
 	if(!$('#market').hasClass('active') ) return;
-	drawAbout();
 	let here = viewed == player.village;
 	let wait = viewed.ticksToMarket() + 1;
 	$('#market-note').html( (player.notice ? '<b>' + player.notice + '</b><br>' : '') + (here ? 'Market in ' + viewed.name + ' in ' + wait + (wait == 1 ? ' tick' : ' ticks') + '. Click a good to see more about it.'
@@ -91,7 +76,6 @@ function drawMarketTable() {
 		row.toggle(isOpen(player, 'goods', good) );
 		let report = priceReport(viewed, good, seenUntil(viewed) );
 		row.toggleClass('chosen', good == chosenGood);
-		row.find('.unread').toggle(!readAbout.has(good) && aboutGood(good).length > 0);
 		let cargo = player.cargo[good];
 		row.find('.in-cart').html(cargo ? cargo.amount + ' <small>(paid ' + round(cargo.cost / cargo.amount, 2) + ' each)</small>' : '');
 		drawTradeButton(row.find('.trade-btn'), good, here);

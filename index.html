@@ -38,6 +38,8 @@
 	<script src="js/events.js"></script>
 	<!-- <script src="js/buy2.js"></script> -->
 	<script src="js/descriptions.js"></script>
+	<script src="js/scenes.js"></script>
+	<script src="js/scenes-ui.js"></script>
 	<script src="js/market-ui.js"></script>
 	<script src="js/trips.js"></script>
 	<script src="js/letters.js"></script>
@@ -56,6 +58,11 @@
 				<div class="modal-body">
 					<h3 id="letter-title"></h3>
 					<div id="letter-text"></div>
+					<div id="letter-next">
+						<b>What to do next</b>
+						<div id="letter-next-quests"></div>
+						<div id="letter-next-hint" class="font-italic"></div>
+					</div>
 				</div>
 				<div class="modal-footer flex-wrap">
 					<b id="letter-opens" class="w-100"></b>
@@ -83,13 +90,16 @@
 			<span id="cart-status"></span>
 		</div>
 		<div id="village-bar" class="row"></div>
+		<div id="scene"></div>
 		<div id="trip-report"></div>
 		<div id="letter-offer">
 			<div class="d-flex align-items-center">
 				<div class="flex-grow-1 mr-3">
-					<b><i class="fas fa-envelope"></i> Your next letter home: <span id="letter-offer-title"></span></b>
-					<div class="progress my-1"><div id="letter-progress" class="progress-bar"></div></div>
-					<small id="letter-price"></small>
+					<b><i class="fas fa-envelope"></i> <span id="letter-offer-title"></span></b>
+					<div id="letter-money">
+						<div class="progress my-1"><div id="letter-progress" class="progress-bar"></div></div>
+						<small id="letter-price"></small>
+					</div>
 					<div id="letter-quests"></div>
 					<div id="letter-hint" class="font-italic"></div>
 				</div>
@@ -106,9 +116,6 @@
 		</li>
 		<li class="nav-item">
 			<a class="nav-link text-secondary" id="trading-tab" data-toggle="tab" href="#trading" role="tab" aria-controls="trading" aria-selected="false">Advanced Orders</a>
-		</li>
-		<li class="nav-item">
-			<a class="nav-link text-secondary" id="compare-tab" data-toggle="tab" href="#compare" role="tab" aria-controls="compare" aria-selected="false">Compare Villages</a>
 		</li>
 		<li class="nav-item">
 			<a class="nav-link text-secondary" id="firms-tab" data-toggle="tab" href="#firms" role="tab" aria-controls="firms" aria-selected="false">Firms</a>
@@ -129,18 +136,24 @@
 			<div id="good-detail">
 				<h5 id="good-title"></h5>
 				<p id="good-why"></p>
-				<details id="good-about">
-					<summary></summary>
-					<div id="good-about-text"></div>
-				</details>
 				<div id="good-chart"></div>
 			</div>
 			<p id="market-note" class="mt-3 mb-2"></p>
 			<div class="table-responsive"><table id="market-table" class="table table-sm"></table></div>
 		</div>
 		<div class="tab-pane fade" id="letters" role="tabpanel" aria-labelledby="letters-tab">
-			<h5>Letters you've sent home</h5>
-			<div id="letter-list"></div>
+			<div id="story-letters">
+				<h5>Letters you've sent home</h5>
+				<div id="letter-list"></div>
+				<h5>What you've seen</h5>
+				<div id="scene-list"></div>
+			</div>
+			<h5>Your records</h5>
+			<div id="record-stats"></div>
+			<div class="row">
+				<div class="col-lg-6"><h5>Best trades</h5><div class="table-responsive"><table id="best-trades" class="table table-sm record-table"></table></div></div>
+				<div class="col-lg-6"><h5>Worst trades</h5><div class="table-responsive"><table id="worst-trades" class="table table-sm record-table"></table></div></div>
+			</div>
 		</div>
 		<div class="tab-pane fade" id="trading" role="tabpanel" aria-labelledby="trading-tab">
 			<h5>Trade in <span class="viewed-name"></span></h5>
@@ -148,18 +161,6 @@
 			<div class="table-responsive"><table id="trade-table"></table></div>
 			<h5 class="mt-3">Your latest trades</h5>
 			<div id="trade-log"></div>
-		</div>
-		<div class="tab-pane fade" id="compare" role="tabpanel" aria-labelledby="compare-tab">
-			<h5>What each village charged, last you heard</h5>
-			<p>
-				<span class="price-low">Cheapest</span> and <span class="price-high">dearest</span> are marked.
-				"Full cart" is what filling the cart with one good would earn at these prices, before your own trading moves them.
-			</p>
-			<div class="custom-control custom-switch mb-2">
-				<input type="checkbox" class="custom-control-input" id="live-news-switch">
-				<label class="custom-control-label" for="live-news-switch">Always know today's prices everywhere (easier)</label>
-			</div>
-			<div class="table-responsive"><table id="compare-table" class="table table-sm"></table></div>
 		</div>
 		<div class="tab-pane fade" id="firms" role="tabpanel" aria-labelledby="firms-tab">
 			<h5>Firms:</h5>

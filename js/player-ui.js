@@ -1,13 +1,14 @@
-// The player's side of the page: the village bar, and the Advanced Orders, Compare Villages, Firms and Resources tabs.
+// The player's side of the page: the village bar, and the trip reports, records, and the Advanced Orders, Firms and Resources tabs.
 // The bar and the trade table are built once and then only updated, so clicks and typing aren't lost when a tick passes.
 
 function drawPlayerUI() {
 	drawLetters();
+	drawScenes();
 	drawVillageBar();
 	drawTripReport();
 	drawMarketTable();
 	drawTradeTable();
-	drawCompareTable();
+	drawRecords();
 
 	let tmpHTML = '<div class="row">';
 	for(let firm of FIRMS) {
@@ -44,10 +45,7 @@ function setupVillageBar() {
 		});
 		$('#village-' + i + ' .travel-btn').click( (evt)=> {
 			evt.stopPropagation(); // leaving doesn't change which village is on screen
-			if(knowsEverything() )
-				player.travelTo(village, {tick: ticks, prices: Object.assign({}, village.marketPrices)});
-			else
-				player.travelTo(village);
+			player.travelTo(village);
 			resetTradeTable();
 			scheduleTick(); // the road goes by faster
 			drawAll();
@@ -136,6 +134,33 @@ function describeTrip(trip) {
 		(player.trips.length == 1 ? '' : '<small>' + player.trips.length + ' trips so far, ' + gainOrLoss(all) + ' in all.</small>') + '</div>';
 }
 
+// ---- records ----
+function drawRecords() {
+	if(!$('#letters').hasClass('active') ) return;
+	let records = recordsOf(player);
+	let stats = {
+		'Trades': records.trades + (records.trades ? ' (' + Math.round(records.gains / records.trades * 100) + '% made money)' : ''),
+		'Earned from trading': gainOrLoss(records.profit),
+		'Best good': records.bestGood ? getSprite(records.bestGood.good, 'xs') + ' ' + capitalize(records.bestGood.good) + ' ' + gainOrLoss(records.bestGood.profit) : '&ndash;',
+		'Journeys': player.journeys
+	};
+	if(player.open)
+		stats['Sent home'] = coins(player.sentHome);
+	$('#record-stats').html(Object.keys(stats).map(name => '<div><small>' + name + '</small><br><b>' + stats[name] + '</b></div>').join('') );
+	$('#best-trades').html(describeTrades(records.best, 'No profits yet.') );
+	$('#worst-trades').html(describeTrades(records.worst, 'No losses yet.') );
+}
+
+function describeTrades(trades, none) {
+	if(trades.length == 0) return '<tr><td>' + none + '</td></tr>';
+	return '<tr><th></th><th>Trade</th><th>Paid</th><th>Got</th><th>Profit</th><th>Tick</th></tr>' + trades.map( (trade, i)=>
+		'<tr><td>' + (i+1) + '</td>' +
+		'<td>' + getSprite(trade.good, 'xs') + ' ' + trade.amount + ' ' + trade.good + '<br><small>' +
+			(trade.from == trade.village ? 'in ' + trade.village.name : trade.from.name + ' to ' + trade.village.name) + '</small></td>' +
+		'<td>' + round(trade.cost / trade.amount, 2) + '</td><td>' + round(trade.revenue / trade.amount, 2) + '</td>' +
+		'<td>' + gainOrLoss(tradeProfit(trade) ) + '</td><td>' + trade.tick + '</td></tr>').join('');
+}
+
 // ---- trading ----
 function setupTradeTable() {
 	let tmpHTML = '<tr><th></th><th>Good</th><th>Price</th><th>In cart</th><th>Weight</th><th>Buy/Sell</th><th>Amount</th><th></th><th>Most to pay / least to take</th></tr>';
@@ -205,7 +230,7 @@ function drawTradeTable() {
 	for(let good of player.goods() ) {
 		let row = $('#trade-' + good);
 		row.toggle(isOpen(player, 'goods', good) );
-		let price = here || knowsEverything() ? viewed.marketPrices[good] : news && news.prices[good];
+		let price = here ? viewed.marketPrices[good] : news && news.prices[good];
 		row.find('.market-price').html(price ? round(price, 2) : '&ndash;');
 		row.find('.in-cart').html(player.inventory[good]);
 		row.toggleClass('font-weight-bold', here && good in player.orders);
@@ -232,30 +257,4 @@ function drawTradeTable() {
 	$('#trade-log').html(player.log.slice(0, 8).map(entry =>
 		'Tick ' + entry.tick + ': ' + (entry.side == 'buy' ? 'bought ' : 'sold ') + entry.amount + ' ' + entry.good + ' at ' + round(entry.price, 2)
 	).join('<br>') || 'None yet.');
-}
-
-// ---- compare villages ----
-function drawCompareTable() {
-	let seen = villages.map(village => village == player.village || knowsEverything()
-		? {tick: ticks, prices: village.marketPrices} : player.news[village.name] || {tick: null, prices: {} });
-
-	let tmpHTML = '<tr><th>Good</th>';
-	villages.forEach( (village, i)=> {
-		let age = seen[i].tick === null ? 'no word yet' : ticks == seen[i].tick ? 'now' : (ticks - seen[i].tick) + ' ticks ago';
-		tmpHTML += '<th>' + village.name + '<br><small>' + age + '</small></th>';
-	});
-	tmpHTML += '<th>Full cart</th></tr>';
-
-	for(let good of player.goods().filter(good => isOpen(player, 'goods', good) ) ) {
-		let prices = seen.map(news => news.prices[good]);
-		let known = prices.filter(price => price !== undefined);
-		let low = Math.min(...known), high = Math.max(...known);
-		tmpHTML += '<tr><td>' + getSprite(good, 'xs') + capitalize(good) + '</td>';
-		for(let price of prices) {
-			let mark = known.length < 2 || low == high ? '' : price == low ? 'price-low' : price == high ? 'price-high' : '';
-			tmpHTML += '<td><span class="' + mark + '">' + (price === undefined ? '&ndash;' : round(price, 2) ) + '</span></td>';
-		}
-		tmpHTML += '<td>' + (known.length < 2 ? '&ndash;' : Math.round( (high - low) * Math.floor(CART_SIZE / weightOf(good) ) ) ) + '</td></tr>';
-	}
-	$('#compare-table').html(tmpHTML);
 }

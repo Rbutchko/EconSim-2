@@ -38,10 +38,41 @@ function recordSale(player, good, amount, money) {
 	sale.amount += amount;
 	sale.cost += cost;
 	sale.revenue += money;
+	// the same cargo sold over several market days in one village is one trade
+	let trade = cargo.trade;
+	if(!trade || trade.village != visit.village) {
+		trade = cargo.trade = {good, from: cargo.from, village: visit.village, tick: ticks, amount: 0, cost: 0, revenue: 0};
+		player.trades.push(trade);
+	}
+	trade.amount += amount;
+	trade.cost += cost;
+	trade.revenue += money;
 	cargo.amount -= amount;
 	cargo.cost -= cost;
 	if(cargo.amount <= 0)
 		delete player.cargo[good];
+}
+
+// ---- records ----
+const RECORDS_SHOWN = 10;
+const tradeProfit = (trade)=> trade.revenue - trade.cost;
+
+function recordsOf(player) {
+	let byProfit = player.trades.slice().sort( (a, b)=> tradeProfit(b) - tradeProfit(a));
+	let gains = byProfit.filter(trade => tradeProfit(trade) > 0);
+	let losses = byProfit.filter(trade => tradeProfit(trade) < 0).reverse();
+	let byGood = {};
+	for(let trade of player.trades)
+		byGood[trade.good] = (byGood[trade.good] || 0) + tradeProfit(trade);
+	let bestGood = Object.keys(byGood).sort( (a, b)=> byGood[b] - byGood[a])[0];
+	return {
+		best: gains.slice(0, RECORDS_SHOWN),
+		worst: losses.slice(0, RECORDS_SHOWN),
+		trades: player.trades.length,
+		gains: gains.length,
+		profit: player.trades.reduce( (sum, trade)=> sum + tradeProfit(trade), 0),
+		bestGood: byGood[bestGood] > 0 ? {good: bestGood, profit: byGood[bestGood]} : null
+	};
 }
 
 // ---- reports ----

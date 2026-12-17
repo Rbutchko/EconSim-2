@@ -41,12 +41,20 @@ getting by should be easy and relaxing, with an open sky above that for anyone w
 - reward quests mostly with access (a new village, good or person), less with coins
 - a story around it, later
 - decided: unlocks come as letters. the player buys the next letter with money, each one costing more than the last. a letter delivers more of the story (written by the author, not generated) and unlocks new options
-    letters 1 to 3 are in (js/letters.js, the story's own file)
+    rule: it's not only goods and places that are unlocked. every new page, tab or kind of information needs an introduction in the story too, which doubles as a gentle tutorial
+        advanced orders is hidden until a letter introduces it (add tabs: ['trading'] to that letter). it's also too complicated: think about how to simplify it, or help the player with it
+- before releasing: search js/ for (WIP). it marks story text claude wrote: letter titles, hints, what a letter opens, the vignettes. claude also lightly edited the letters themselves, so compare those with the originals
+    letters 1 to 4 are in (js/letters.js, the story's own file)
     letter 1, on merchants: the game opens with it. only wheat, only riverside
     letter 2, dear mom and dad: opens the roads to woodside and red ridge (used to be called hillside)
     letter 3, blue skies and green grass: first visit red ridge. opens flour and bread
-    still to open in later letters: lumber, ore, metal, tools, meat, wool, skins, leather, clothes, shoes, arrows, armor, books. until then they're only in ?skipstory
-    quests: only "visit a village" so far. next could be "sell 100 wheat in red ridge" or "bring X of a good"
+    letter 4, a different breed: first sell 100 bread in red ridge. opens ore, metal, tools. ends with a quest: buy 100 ore in red ridge, sell it in woodside
+    ideas for after that: woodside (lumber, wool) with a reply from mom and dad, a bigger cart or warehouse, then the miller and your first firm
+    saving waits: the game will be always online
+    still to open in later letters: lumber, meat, wool, skins, leather, clothes, shoes, arrows, armor, books. until then they're only in ?skipstory
+    quests: visit a village, or sell an amount of a good in one (and bought in another)
     a player who keeps trading at a loss before the first letter can end up nearly broke. maybe odd jobs for a few coins, or a kind letter
     later letters should cost more than the early game can earn quickly, so balance trading profits first
+- scenes: short vignettes the first time you arrive somewhere or buy something (js/scenes.js). the texts there are placeholders to rewrite
+- wip idea: a page for each commodity, as the permanent home for the descriptions (they were under 'about' on the market page). could also hold its price graph, who makes it and who needs it
 - balance later: trading pays a lot for now. the player's own attention should stay lucrative, and men at arms should be expensive

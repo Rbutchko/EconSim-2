@@ -28,6 +28,9 @@ class Player extends Firm {
 		this.visit = null;      // the stay in this village, with what was sold there
 		this.trips = [];        // visits where something was sold, latest first
 		this.notice = '';       // something the player should know about an order
+		this.trades = [];       // every cargo sold, oldest first: {good, from, village, tick, amount, cost, revenue}. See trips.js
+		this.journeys = 0;      // times on the road
+		this.sentHome = 0;      // money sent with letters
 		this.log = [];          // latest first: {tick, side, good, amount, price}
 		this.news = {};         // village name -> {tick, prices}: what the player last saw there
 
@@ -65,6 +68,8 @@ class Player extends Firm {
 			Object.assign(this.cargo[good], {hopedFor: heard.prices[good], heardAt: heard.tick});
 		this.village.visitors = this.village.visitors.filter(visitor => visitor != this);
 		this.village = null;
+		this.scene = undefined; // what there was to see here is behind them, see scenes.js
+		this.journeys++;
 		this.destination = village;
 		this.arrivesAt = ticks + TRAVEL_TIME;
 		this.clearOrders();

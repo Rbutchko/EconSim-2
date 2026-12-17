@@ -1,11 +1,14 @@
-// What the player can read about each good, and about the people who make it. The Market page shows them under "About".
+// What the player can read about each good, and about the people who make it. They're read under the scenes in scenes.js.
 // To change one, edit the text between the backticks (`). An empty line starts a new paragraph.
-// To add one, copy a block and change its name. Anything without a text here simply doesn't show an "About".
+// To add one, copy a block and change its name. It only shows up once a scene uses it.
 //
-// still to write, goods: bread, meat, tools, wool, skins, leather, clothes, shoes, arrows, armor, books
+// still to write, goods: meat, tools, wool, skins, leather, clothes, shoes, arrows, armor, books
 // and firms: forester, refinery, smith, ranch, hunter, tailor, tanner, cobbler, fletcher, armorer, bookmaker, mint
 
 const GOOD_DESCRIPTIONS = {
+	bread: `
+One person can't make bread alone. Farmers tend the wheat and cut it, millers and whole communities thresh and grind it, and then bakers add water and yeast and heat, and make it come together. Freshly baked bread is a delicacy, and was something premodern people both needed and loved. It was the thing more essential than anything else- something everybody, rich or poor, had in common and held in prestige. A simple meal, but wholesome, hearty, healthy, and social. Eating this together has always united people in the global west.
+`,
 	metal: `
 In medieval buildings and furniture, there are almost no nails. In fact, the world famous ancient Japanese Temples are built by wedging carefully cut pieces of timber together. The reason is simple- metal has to be recycled from used up old products, fished out of swamps one ingot at a time, or melted (usually called ‘refined’) from the ore taken from a cramped and hot mine. Metal is a precious resource, only used when its strength and versatility is absolutely required.
 `,
@@ -37,15 +40,3 @@ A mill uses water, wind, animal, or even human power to turn a heavy stone wheel
 Mines are scary places today, much more so in the pre-modern world. Collapse, injury, fire, and poisonous gasses have all challenged the men who braved death to get the raw materials that allowed humans to leave the stone age. Some iron ores can be found in bogs (commonly called bog iron) and others can be found on the surface, but the best way to get the treasures that keep civilization going has been to follow veins of rock mixed with metal down into the hot and oppressive crust of the Earth.
 `
 };
-
-// the texts to show with a good: [{title, text}], about the good itself and then about whoever makes it
-function aboutGood(good) {
-	let about = [];
-	if(GOOD_DESCRIPTIONS[good])
-		about.push({title: good, text: GOOD_DESCRIPTIONS[good]});
-	for(let type in FIRM_DESCRIPTIONS) {
-		if(villages.some(village => village.firms().some(firm => firm.type() == type && firm.producedGoods[good]) ) )
-			about.push({title: 'the ' + type, text: FIRM_DESCRIPTIONS[type]});
-	}
-	return about;
-}

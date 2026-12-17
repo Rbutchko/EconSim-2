@@ -2,6 +2,7 @@
 // and opens up more of the game.
 // To change the story, edit the text between the backticks (`). An empty line starts a new paragraph.
 // {name} becomes the player's name.
+// (WIP) marks text Claude wrote, for the author to rewrite or approve. Search for it before releasing the game.
 // To add a letter, copy a whole { ... }, block below the last one. They go out in order.
 //
 // price: the coins sent home with it
@@ -11,8 +12,12 @@
 // opens: what the player can do after sending it. Leave out a line that doesn't change anything.
 //   villages, goods, tabs: lists of names, like ['Woodside', 'Red Ridge'], or EVERYTHING
 //   inWords: how the game tells the player about it
-// quests: what else the player has to do first, like [{visit: 'Red Ridge'}]. The kinds there are, are in QUESTS below
-// hint: advice shown while the player saves up for the letter. Leave it out for none
+//
+// What to do next. It's shown at the bottom of the letter, and above the market until the next letter goes out:
+// quests: what has to be done before the next letter can be sent. Leave it out for none. The kinds there are:
+//   {visit: 'Red Ridge'}
+//   {sell: 100, good: 'ore', from: 'Red Ridge', to: 'Woodside'}   counted from when this letter is sent. from can be left out
+// hint: some advice. Leave it out for none
 
 const EVERYTHING = 'everything';
 
@@ -21,17 +26,18 @@ const STORY_START = {
 	money: 350,
 	villages: ['Riverside'],
 	goods: ['wheat'],
-	tabs: ['market', 'letters']
+	tabs: ['market', 'letters', ]
 };
 
 const LETTERS = [
 	{
-		title: 'On Merchants',
+		title: 'On Merchants (WIP)',
 		atStart: true,
 		price: 50,
 		keep: 0,
+		hint: 'Winter is coming, and farms grow less wheat in winter. What do you think that will do to the price? (WIP)',
 		opens: {
-			inWords: 'You have a cart, and a contact in the wheat trade. Buy when it\'s cheap, and sell when it\'s dear.'
+			inWords: 'You have a cart, and a contact in the wheat trade. Buy when it\'s cheap, and sell when it\'s dear. (WIP)'
 		},
 		text: `
 Merchants have often been looked down on by their communities. Honorable work was making things, or harvesting them from the ground. Not working at all was something the nobility was entitled to, since they owned the land and the fruits it produced. Merchants walked an uneasy, untrustworthy third path. They didn't make anything themselves, so it seemed they contributed nothing, and yet they accumulated money, which had a power of its own.
@@ -49,11 +55,11 @@ Our world is, in large part, the result of their efforts.
 		title: 'Dear Mom and Dad',
 		price: 100,
 		keep: 250,
-		hint: 'Winter is coming, and farms grow less wheat in winter. What do you think that will do to the price?',
+		quests: [{visit: 'Red Ridge'}],
+		hint: 'Farms do poorly around Red Ridge. What would people there pay for wheat? (WIP)',
 		opens: {
 			villages: ['Woodside', 'Red Ridge'],
-			tabs: ['compare', 'trading'],
-			inWords: 'The roads to Woodside and Red Ridge are open to you. Wheat may be dearer there, or cheaper.'
+			inWords: 'The roads to Woodside and Red Ridge are open to you. Wheat may be dearer there, or cheaper. (WIP)'
 		},
 		text: `
 Dear Mom and Dad,
@@ -70,14 +76,14 @@ Love,
 `
 	},
 	{
-		title: 'Blue Skies and Green Grass',
+		title: 'Blue Skies and Green Grass (WIP)',
 		price: 300,
 		keep: 500,
-		quests: [{visit: 'Red Ridge'}],
-		hint: 'Farms do poorly around Red Ridge. What would people there pay for wheat?',
+		quests: [{sell: 100, good: 'bread', to: 'Red Ridge'}],
+		hint: 'Miners work up an appetite, and not much grows around Red Ridge. (WIP)',
 		opens: {
 			goods: ['flour', 'bread'],
-			inWords: 'The miller and the baker will do business with you: you can now trade flour and bread. They are made from wheat, so what happens to them when wheat gets dearer?'
+			inWords: 'The miller and the baker will do business with you: you can now trade flour and bread. They are made from wheat, so what happens to them when wheat gets dearer? (WIP)'
 		},
 		text: `
 Dear Mom and Dad,
@@ -92,32 +98,62 @@ Love,
 
 {name}
 `
+	},
+	{
+		title: 'A Different Breed (WIP)',
+		price: 500,
+		keep: 1000,
+		quests: [{sell: 100, good: 'ore', from: 'Red Ridge', to: 'Woodside'}],
+		hint: 'A cart that drives away empty earns nothing on the road. (WIP)',
+		opens: {
+			goods: ['ore', 'metal', 'tools'],
+			inWords: 'The foreman put in a good word for you: you can now trade ore, metal and tools. (WIP)'
+		},
+		text: `
+Dear Mom and Dad,
+
+These miners are a different breed. I think the foreman could tell I was intimidated when I went to speak with him. The man was practically a giant, and his hands seemed permanently stained with dust.
+
+It seemed strange, then, that he was actually eager to talk to me, patting me on the shoulder and inviting me to meet the guys. They are an incredibly tough bunch, but friendly, and eager for news. They all asked me to stop by when I am in town.
+
+They told me that anything I can do to get ore out of town would be helping them out. The big issue is that Red Ridge already produces plenty of ore, and they want it gone. They promised me a warm reception when I get back if I take a hundred ore off their hands.
+
+I want to be popular here. I put aside some more money, and I hope it makes a difference too.
+
+Love,
+
+{name}
+`
 	}
 ];
 
 // ---- how it works. No DOM in here; letters-ui.js shows the letters ----
-// kind -> how to say it, and whether the player has done it
-const QUESTS = {
-	visit: {
-		inWords: (village)=> 'Visit ' + village,
-		isDone: (player, village)=> player.visited.has(village)
-	}
-};
+// What a quest asks, and whether the player has done it: {text, done}. since: the tick the letter with the quest was sent
+function checkQuest(player, quest, since) {
+	if(quest.visit)
+		return {text: 'Visit ' + quest.visit, done: player.visited.has(quest.visit)};
 
-// a letter's quests: [{text, done}]
-function questsOf(player, letter) {
-	let quests = [];
-	for(let quest of letter.quests || []) {
-		for(let kind in quest)
-			quests.push({text: QUESTS[kind].inWords(quest[kind]), done: QUESTS[kind].isDone(player, quest[kind])});
-	}
-	return quests;
+	let sold = player.trades
+		.filter(trade => trade.good == quest.good && trade.village.name == quest.to && trade.tick >= since && (!quest.from || trade.from.name == quest.from) )
+		.reduce( (sum, trade)=> sum + trade.amount, 0);
+	return {
+		text: (quest.from ? 'Buy ' + quest.sell + ' ' + quest.good + ' in ' + quest.from + ' and sell it in ' : 'Sell ' + quest.sell + ' ' + quest.good + ' in ') + quest.to +
+			(sold > 0 && sold < quest.sell ? ' (' + sold + ' so far)' : ''),
+		done: sold >= quest.sell
+	};
+}
+
+// the quests at the bottom of the player's i-th letter. None for one that isn't sent yet
+function questsOf(player, i) {
+	if(!(i in player.lettersSent) ) return [];
+	return (LETTERS[i].quests || []).map(quest => checkQuest(player, quest, player.lettersSent[i]) );
 }
 
 // Without this a player can do everything from the start, like the test players in Node
 function beginStory(player) {
 	player.inventory.money = STORY_START.money;
-	player.lettersRead = 0;
+	player.lettersSent = []; // the tick each letter went out
+	player.scenesSeen = [];  // see scenes.js
 	player.open = {villages: STORY_START.villages, goods: STORY_START.goods, tabs: STORY_START.tabs};
 }
 
@@ -127,16 +163,19 @@ function isOpen(player, kind, name) {
 }
 
 // the next one to send, or undefined
-const nextLetter = (player)=> player.open ? LETTERS[player.lettersRead] : undefined;
+const nextLetter = (player)=> player.open ? LETTERS[player.lettersSent.length] : undefined;
 const moneyNeeded = (letter)=> letter.price + letter.keep;
 
-const canSend = (player, letter)=> player.inventory.money >= moneyNeeded(letter) && questsOf(player, letter).every(quest => quest.done);
+// the next letter waits for the quests of the last one
+const canSend = (player, letter)=> player.inventory.money >= moneyNeeded(letter)
+	&& questsOf(player, player.lettersSent.length-1).every(quest => quest.done);
 
 function sendLetter(player) {
 	let letter = nextLetter(player);
 	if(!letter || !canSend(player, letter) ) return null;
 	player.inventory.money -= letter.price;
-	player.lettersRead++;
+	player.sentHome += letter.price;
+	player.lettersSent.push(ticks);
 	for(let kind of ['villages', 'goods', 'tabs']) {
 		let opens = letter.opens[kind];
 		if(opens == EVERYTHING || player.open[kind] == EVERYTHING)
