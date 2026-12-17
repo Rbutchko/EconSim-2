@@ -121,3 +121,74 @@ hr {
 .level-dear {
 	background: #f6d9b8;
 }
+
+.trip-card {
+	background: rgba(255, 255, 255, 0.92);
+	border: 2px solid #333;
+	border-radius: 10px;
+	margin-top: 12px;
+	padding: 10px 16px;
+}
+.trip-card td, .trip-card th {
+	padding: 2px 24px 2px 0;
+}
+.trip-card p {
+	margin: 6px 0;
+}
+.trip-profit {
+	font-size: 1.4em;
+}
+.gain {
+	color: #22702a;
+	font-weight: bold;
+}
+.loss {
+	color: #a3281f;
+	font-weight: bold;
+}
+.best-trip {
+	background: #ffe9a8;
+	border-radius: 8px;
+	font-size: 0.8em;
+	padding: 2px 10px;
+}
+
+#letter-offer {
+	background: #fdf6e3;
+	border: 2px solid #8a6d3b;
+	border-radius: 10px;
+	margin-top: 12px;
+	padding: 10px 16px;
+}
+#letter-progress {
+	background: #8a6d3b;
+}
+#letter-reader .modal-content {
+	background: #fdf6e3;
+}
+#letter-text {
+	font-family: Georgia, serif;
+	font-size: 1.1em;
+	line-height: 1.6;
+}
+.village-card.locked {
+	cursor: default;
+	opacity: 0.6;
+}
+
+#good-about summary {
+	cursor: pointer;
+	font-weight: bold;
+}
+#good-about-text {
+	font-family: Georgia, serif;
+	line-height: 1.6;
+	max-width: 46em;
+	padding: 8px 0 0 18px;
+}
+.unread {
+	background: #ffe9a8;
+	border-radius: 8px;
+	font-size: 0.8em;
+	padding: 1px 7px;
+}

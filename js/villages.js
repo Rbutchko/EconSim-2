@@ -9,8 +9,10 @@ const FIRM_CAPS = {'farm': 40, 'mint': 12, 'hunter': 5};
 class Village {
 	// output: firm type -> how much those firms make here compared to normal, e.g. {'farm': 0.8, 'mine': 1.5}
 	// caps: replaces the normal limits, e.g. {'farm': 35}
-	constructor({name, output={}, caps={}}) {
+	// knownFor: what the player is told about it
+	constructor({name, output={}, caps={}, knownFor=''}) {
 		this.name = name;
+		this.knownFor = knownFor;
 		this.output = output;
 		this.caps = Object.assign({}, FIRM_CAPS, caps);
 
@@ -68,9 +70,9 @@ const VILLAGE_SETUP = [
 // three villages with different land. Only players carry goods between them.
 // The page uses these; in Node, try them with  node tools/sim.js --villages
 const THREE_VILLAGES = [
-	{name: 'Riverside', output: {'farm': 1.25, 'forester': 0.8, 'mine': 0.7}, caps: {'farm': 45} },
-	{name: 'Woodside', output: {'farm': 0.85, 'ranch': 1.1, 'forester': 1.5, 'mine': 0.8}, caps: {'farm': 35} },
-	{name: 'Hillside', output: {'farm': 0.8, 'forester': 0.9, 'mine': 1.5}, caps: {'farm': 35} }
+	{name: 'Riverside', knownFor: 'wheat', output: {'farm': 1.25, 'forester': 0.8, 'mine': 0.7}, caps: {'farm': 45} },
+	{name: 'Woodside', knownFor: 'lumber and wool', output: {'farm': 0.85, 'ranch': 1.1, 'forester': 1.5, 'mine': 0.8}, caps: {'farm': 35} },
+	{name: 'Red Ridge', knownFor: 'ore', output: {'farm': 0.8, 'forester': 0.9, 'mine': 1.5}, caps: {'farm': 35} }
 ];
 
 let villages = [];

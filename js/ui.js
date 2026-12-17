@@ -22,8 +22,11 @@ function startPlaying() {
 	$('#loading').remove();
 	$('#game').show();
 	setupPlayer();
+	if(!location.search.includes('skipstory') ) // add ?skipstory to the address to have everything from the start
+		beginStory(player);
 	viewed = player.village;
 
+	setupLetters();
 	setupVillageBar();
 	setupMarketTable();
 	setupTradeTable();
@@ -47,6 +50,7 @@ function startPlaying() {
 
 document.onkeydown = (evt)=> {
 	evt = evt || window.event;
+	if(reading) return;
 	if(evt.keyCode == 27) { // esc
 		$('#pause-btn').click();
 	}
@@ -70,7 +74,7 @@ function scheduleTick() {
 }
 
 function tick(overridePause=false) {
-	if(!player || (paused && !overridePause) ) return;
+	if(!player || reading || (paused && !overridePause) ) return;
 	let wasTraveling = player.village === null;
 	step();
 	if(wasTraveling && player.village) {

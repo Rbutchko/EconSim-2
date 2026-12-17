@@ -95,20 +95,21 @@ function drawGoodChart(good, seenUntil) {
 	if(!google.visualization || !google.visualization.DataTable) return; // still loading
 	let data = new google.visualization.DataTable();
 	data.addColumn('number', 'Tick');
-	for(let village of villages)
+	let known = villages.filter(village => isOpen(player, 'villages', village.name) );
+	for(let village of known)
 		data.addColumn('number', village.name);
 	// each village has its own market days, so a row only has a price for one or some of them
 	let rows = {};
-	villages.forEach( (village, i)=> {
+	known.forEach( (village, i)=> {
 		for(let entry of village.priceLog) {
 			if(entry.tick > seenUntil(village) || entry.tick < ticks - YEAR_LENGTH || !(good in entry.prices) ) continue;
-			let row = rows[entry.tick] = rows[entry.tick] || [entry.tick].concat(villages.map(()=> null) );
+			let row = rows[entry.tick] = rows[entry.tick] || [entry.tick].concat(known.map(()=> null) );
 			row[i+1] = round(entry.prices[good], 2);
 		}
 	});
 	data.addRows(Object.values(rows) );
 	new google.visualization.LineChart(document.getElementById('good-chart') ).draw(data, {
-		colors: VILLAGE_COLORS,
+		colors: known.map(village => VILLAGE_COLORS[villages.indexOf(village)]),
 		lineWidth: 2,
 		interpolateNulls: true,
 		backgroundColor: 'transparent',

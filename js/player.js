@@ -10,9 +10,10 @@ const weightOf = (good)=> WEIGHT[good] || 1;
 const TRAVEL_TIME = 10;      // ticks between any two villages
 const EASY_BUY = 1.15;        // an easy order pays up to this much of the market price,
 const EASY_SELL = 0.9;        // or asks this much of it, so it goes through quickly
-const EASY_LIMIT = 1.5;       // it follows the market, but never past this many times the price it started at (or that much below)
-const STARTING_MONEY = 1000;
-const PLAYER_ARRIVES = 200;  // the page runs the first year on its own, so there are usual prices to compare with
+const EASY_LIMIT = 1.5;       // it follows the market, but is called off past this many times the price it started at (or that much below)
+const STARTING_MONEY = 1000; // without the story. With it, see STORY_START in letters.js
+const PLAYER_ARRIVES = 185;  // the page runs most of a year on its own, so there are usual prices to compare with.
+                             // Winter starts at 200, when wheat gets dearer: time to buy some first
 const CANT_CARRY = ['money', 'labor']; // not for sale to players
 
 class Player extends Firm {
@@ -22,8 +23,16 @@ class Player extends Firm {
 		this.sell = {};         // good -> asking price, kept up to date by setOrder()
 		this.orders = {};       // good -> {side: 'buy' or 'sell', amount, price}: the most to pay, or the least to take.
 		                        // An easy order also has a startPrice
+		this.cargo = {};        // good -> {amount, cost, from, hopedFor, heardAt}: what's in the cart, what it cost, the village it
+		                        // came from, the price the player expects where they're taking it, and when they heard that. See trips.js
+		this.visit = null;      // the stay in this village, with what was sold there
+		this.trips = [];        // visits where something was sold, latest first
+		this.notice = '';       // something the player should know about an order
 		this.log = [];          // latest first: {tick, side, good, amount, price}
 		this.news = {};         // village name -> {tick, prices}: what the player last saw there
+
+		this.name = '';         // signs their letters
+		this.visited = new Set(); // names of the villages they've been to
 
 		this.village = null;    // where the cart is, null on the road
 		this.destination = null;
@@ -49,8 +58,11 @@ class Player extends Firm {
 	}
 
 	// ---- travel ----
-	travelTo(village) {
-		if(this.village === null || village == this.village) return false;
+	// heard: {tick, prices}, what the player knows of the prices there. Normally from their last visit
+	travelTo(village, heard=this.news[village.name] || {tick: ticks, prices: {}}) {
+		if(this.village === null || village == this.village || !isOpen(this, 'villages', village.name) ) return false;
+		for(let good in this.cargo)
+			Object.assign(this.cargo[good], {hopedFor: heard.prices[good], heardAt: heard.tick});
 		this.village.visitors = this.village.visitors.filter(visitor => visitor != this);
 		this.village = null;
 		this.destination = village;
@@ -62,6 +74,8 @@ class Player extends Firm {
 		this.village = village;
 		this.destination = null;
 		village.visitors.push(this);
+		this.visited.add(village.name);
+		this.visit = newVisit(village);
 		this.hearNews(village);
 	}
 	tick() {
@@ -81,7 +95,7 @@ class Player extends Firm {
 		amount = Math.floor(amount);
 		delete this.orders[good];
 		delete this.sell[good];
-		if(!this.village || !(amount > 0) || !(price > 0) || CANT_CARRY.includes(good) ) return false;
+		if(!this.village || !(amount > 0) || !(price > 0) || CANT_CARRY.includes(good) || !isOpen(this, 'goods', good) ) return false;
 		this.orders[good] = {side, amount, price};
 		if(side == 'sell')
 			this.sell[good] = price;
@@ -94,6 +108,7 @@ class Player extends Firm {
 		price = Math.max(price, MIN_PRICE);
 		if(!this.setOrder(good, side, side == 'sell' ? this.inventory[good] : this.canBuy(good, price), price) ) return false;
 		this.orders[good].startPrice = price;
+		this.notice = '';
 		this.followMarket(good);
 		return true;
 	}
@@ -107,6 +122,11 @@ class Player extends Firm {
 			order.price = Math.min(market * EASY_BUY, order.startPrice * EASY_LIMIT);
 		else
 			order.price = this.sell[good] = Math.max(market * EASY_SELL, order.startPrice / EASY_LIMIT);
+	}
+	// has the price moved so far against an easy order that the player should think again?
+	ranAway(good) {
+		let order = this.orders[good], change = this.village.marketPrices[good] / order.startPrice;
+		return order.side == 'buy' ? change > EASY_LIMIT : change < 1 / EASY_LIMIT;
 	}
 	clearOrders() {
 		this.orders = {};
@@ -133,6 +153,10 @@ class Player extends Firm {
 			// with no money or room left to buy more, it's done
 			if(order.side == 'buy' && this.canBuy(good, order.price) == 0)
 				this.setOrder(good, 'buy', 0);
+			else if(this.ranAway(good) ) {
+				this.notice = 'You stopped ' + order.side + 'ing ' + good + ': the price has ' + (order.side == 'buy' ? 'gone up' : 'fallen') + ' a lot since you asked.';
+				this.setOrder(good, order.side, 0);
+			}
 			else
 				this.followMarket(good);
 		}
@@ -141,6 +165,10 @@ class Player extends Firm {
 		let order = this.orders[good];
 		if(amount <= 0) return;
 		this.log.unshift({tick: ticks, side: order.side, good, amount, price: money / amount});
+		if(order.side == 'buy')
+			loadCargo(this, good, amount, money);
+		else
+			recordSale(this, good, amount, money);
 		if(this.setOrder(good, order.side, order.amount - amount, order.price) && order.startPrice)
 			this.orders[good].startPrice = order.startPrice;
 	}

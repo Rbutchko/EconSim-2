@@ -1,0 +1,80 @@
+// Trip reports: what a cargo cost, what the player hoped to get for it, what they got, and what made the difference.
+// A trip is one visit to a village where something was sold. No DOM in here; player-ui.js shows the reports.
+
+const ABOUT_THE_SAME = 0.05; // prices this close together count as equal
+
+function newVisit(village) {
+	return {village, tick: ticks, prices: Object.assign({}, village.marketPrices), sales: {}, timesSold: 0};
+}
+
+// ---- bookkeeping, called by the player when an order fills ----
+function loadCargo(player, good, amount, money) {
+	let cargo = player.cargo[good] = player.cargo[good] || {amount: 0, cost: 0, from: player.village};
+	cargo.amount += amount;
+	cargo.cost += money;
+	cargo.from = player.village; // if it came from several places, the last one
+}
+
+function recordSale(player, good, amount, money) {
+	let visit = player.visit, cargo = player.cargo[good];
+	if(!visit.sales[good]) {
+		visit.sales[good] = {
+			amount: 0, cost: 0, revenue: 0,
+			from: cargo.from,
+			hopedFor: cargo.from == visit.village ? undefined : cargo.hopedFor, // sold where it was bought: no trip, no hopes
+			newsAge: visit.tick - cargo.heardAt,
+			onArrival: visit.prices[good],
+			quick: !!player.orders[good].startPrice, // sold with the one-click button
+			why: whyPrice(visit.village, good)[0]
+		};
+	}
+	if(!player.trips.includes(visit) )
+		player.trips.unshift(visit);
+
+	visit.timesSold++;
+
+	let cost = cargo.cost * amount / cargo.amount; // its share of what the whole cargo cost
+	let sale = visit.sales[good];
+	sale.amount += amount;
+	sale.cost += cost;
+	sale.revenue += money;
+	cargo.amount -= amount;
+	cargo.cost -= cost;
+	if(cargo.amount <= 0)
+		delete player.cargo[good];
+}
+
+// ---- reports ----
+function tripProfit(visit) {
+	return Object.values(visit.sales).reduce( (sum, sale)=> sum + sale.revenue - sale.cost, 0);
+}
+
+const isBestTrip = (trips, visit)=> trips.length > 1 && tripProfit(visit) > 0
+	&& trips.every(other => other == visit || tripProfit(other) < tripProfit(visit) );
+
+const percent = (ratio)=> Math.round(Math.abs(ratio - 1) * 100) + '%';
+
+// why a sale went better or worse than hoped, as short sentences. Empty if there was nothing to hope for
+function whatHappened(visit, good) {
+	let sale = visit.sales[good], got = sale.revenue / sale.amount;
+	if(!sale.hopedFor || !sale.onArrival) return [];
+
+	let story = [], paid = sale.cost / sale.amount;
+	if(sale.hopedFor < paid)
+		story.push('This was a losing trade from the start: you paid more than it was selling for here, as far as you knew.');
+	let moved = sale.onArrival / sale.hopedFor, kept = got / sale.onArrival;
+	if(Math.abs(moved - 1) <= ABOUT_THE_SAME)
+		story.push('The price was about what you expected when you arrived.');
+	else {
+		story.push('By the time you arrived, the price had ' + (moved > 1 ? 'gone up ' : 'fallen ') + percent(moved) + '. Your news was ' + sale.newsAge + ' ticks old.');
+		// only give the reason if it's one that moves the price that way
+		if(moved > 1 ? sale.why.includes('running low') || sale.why.includes('None was') : sale.why.includes('more than they want') )
+			story.push(sale.why);
+	}
+	if(kept < 1 - ABOUT_THE_SAME)
+		story.push('You sold for ' + percent(kept) + ' less than that' + (kept >= EASY_SELL*(1 - ABOUT_THE_SAME) && sale.quick ? ', because a quick sale asks a little under the market.'
+			: ': there were not enough buyers at the higher price.') );
+	else if(kept > 1 + ABOUT_THE_SAME)
+		story.push('You held out and got ' + percent(kept) + ' more than that.');
+	return story;
+}

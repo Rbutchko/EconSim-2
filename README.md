@@ -6,7 +6,7 @@
 
 ## Running it headless
 
-The simulation core (`js/main.js`, `villages.js`, `needs.js`, `nobles.js`, `events.js`, `firms.js`, `pricing.js`, `trade.js`, `buy.js`, `market.js`, `player.js`) has no browser
+The simulation core (`js/main.js`, `villages.js`, `needs.js`, `nobles.js`, `events.js`, `firms.js`, `pricing.js`, `trade.js`, `buy.js`, `market.js`, `trips.js`, `letters.js`, `player.js`) has no browser
 code in it, so it also runs in Node (no install needed):
 
 ```
@@ -104,14 +104,22 @@ depends on the noble's rents and on how many households can afford arms.
 
 Every firm belongs to a village and trades only with firms in the same one. A village (`js/villages.js`) has its own
 prices, rents, and limits on farms and mints, and it can make some firms more or less productive than normal. The page
-runs `THREE_VILLAGES`: Riverside has good farmland, Woodside good forests and Hillside good mines. Each has its own noble
+runs `THREE_VILLAGES`: Riverside has good farmland, Woodside good forests and Red Ridge good mines. Each has its own noble
 and its own market day. Firms never trade between villages; only the player does. In Node, `tools/sim.js` runs a single
 village with normal land (`VILLAGE_SETUP`), or all three with `--villages`.
 
 ## The player
 
-You're a trader with a cart (`js/player.js`; the page is in `player-ui.js`). The simulation runs for 200 ticks (a year)
-before you arrive, so there are usual prices to compare with. You start in Riverside with 1000 money.
+You're a trader with a cart (`js/player.js`; the page is in `player-ui.js`). The simulation runs for 185 ticks (most
+of a year) before you arrive, so there are usual prices to compare with.
+
+**The story** is told in letters you send home, each with some of the money you've earned. The game opens with the first, which
+you sign. That leaves 300 money, and only wheat in Riverside to trade, 15 ticks before winter makes it dearer. Every later letter
+opens up more: the second the roads to the other villages, the third flour and bread. A letter can also have quests, things to do
+before you can send it, like visiting a village. You can only send one if you keep enough money to go on trading, so it can't ruin
+you. The letters, what they need and what they open are in `js/letters.js`, and the descriptions of goods and firms in
+`js/descriptions.js`. Both are made to be edited. To play with everything open from the start (and 1000 money), add `?skipstory`
+to the page's address.
 
 - **Looking and trading.** You can look at any village, but only trade where your cart is. Going to another takes 10 ticks.
 - **News.** For villages you're not in, you see the prices from your last visit. A switch on the Compare Villages tab shows
@@ -120,9 +128,11 @@ before you arrive, so there are usual prices to compare with. You start in River
   with the last year's average, where the good sells better, and why it costs what it does. The button on each row buys a
   cartful or sells all you have, at about the market price.
 - **Orders.** On the Advanced Orders tab, give an amount, and the most you'll pay or the least you'll take. An order stays open
-  until it fills or you leave. You buy and sell on market day like any firm, against the same sellers and buyers.
+  until it fills or you leave. The Market tab's one-click orders are also called off if the price runs away from them. You buy and sell on market day like any firm, against the same sellers and buyers.
 - **Speed.** A tick takes 3 seconds, 1, or a quarter, and goes by quickly while you're on the road. This only changes how fast the page
   runs, not the simulation.
+- **Trip reports** (`js/trips.js`). On the road you see what you paid and the profit to expect from the last prices you heard. After
+  selling, the report shows what you really got, the profit or loss, and why it differed from what you expected.
 - **The cart** holds a weight of 200 (`CART_SIZE`). Most goods weigh 1; metal, tools and meat 2, wool 3, skins and leather 4,
   shoes and clothes 5, a book 10, and a piece of armor 40 (`WEIGHT`). Money weighs nothing.
 

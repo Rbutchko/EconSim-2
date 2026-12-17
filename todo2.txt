@@ -19,3 +19,34 @@ consider later: a monastery. bookmakers become papermakers (skins into parchment
 more professions to consider: monasteries, apiaries, shipbuilding and its suppliers (rope walkers), horse breeders, wheelwrights, confectioners. military: a weapon triangle of horsemen, pikemen and archers, plus cannon. make the market easier to read before adding them
 
 prestige: nobles now buy luxuries when they are rich, but it has no effect yet besides keeping money moving. could later attract soldiers, players or settlers
+
+
+WHAT MAKES IT FUN
+
+rule: nothing predatory. no daily streaks, no countdowns that punish leaving, no dark patterns. people should play because they get something out of it. this goes for the server/mmo version too
+the aim: the player gets better at something real (predicting, understanding a market), not just a bigger number
+getting by should be easy and relaxing, with an open sky above that for anyone who wants to optimize
+
+- trip report after selling: what you paid, what you hoped for, what you got, and why (done, js/trips.js)
+- delivery contracts: "bring 100 wheat in 40 ticks and i'll pay 9 each", so the player has to predict the price
+- unlock things one at a time, so each one is something new to understand. this also makes the start less overwhelming
+    1. two villages, five goods, a small cart: buy cheap, sell dear
+    2. a bigger cart and more goods: your own trading moves the price
+    3. a warehouse: seasons, buy at harvest and sell in winter
+    4. a messenger with fresh prices: what information is worth
+    5. contracts: predicting ahead
+    6. your first firm: costs, margins, supply chains
+    7. men at arms, then a noble's seat: rents and power
+- quests that come from what is really happening in the villages ("red ridge runs short every winter, bring 100 bread before the snow"), not just "collect 100 bread"
+- reward quests mostly with access (a new village, good or person), less with coins
+- a story around it, later
+- decided: unlocks come as letters. the player buys the next letter with money, each one costing more than the last. a letter delivers more of the story (written by the author, not generated) and unlocks new options
+    letters 1 to 3 are in (js/letters.js, the story's own file)
+    letter 1, on merchants: the game opens with it. only wheat, only riverside
+    letter 2, dear mom and dad: opens the roads to woodside and red ridge (used to be called hillside)
+    letter 3, blue skies and green grass: first visit red ridge. opens flour and bread
+    still to open in later letters: lumber, ore, metal, tools, meat, wool, skins, leather, clothes, shoes, arrows, armor, books. until then they're only in ?skipstory
+    quests: only "visit a village" so far. next could be "sell 100 wheat in red ridge" or "bring X of a good"
+    a player who keeps trading at a loss before the first letter can end up nearly broke. maybe odd jobs for a few coins, or a kind letter
+    later letters should cost more than the early game can earn quickly, so balance trading profits first
+- balance later: trading pays a lot for now. the player's own attention should stay lucrative, and men at arms should be expensive
