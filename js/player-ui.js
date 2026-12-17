@@ -44,7 +44,7 @@ function drawTripReport() {
 	let tmpHTML = '';
 	if(player.village === null)
 		tmpHTML = describeHopes();
-	else if(trip && trip == player.visit && (trip != closedTrip || trip.timesSold > closedAfter))
+	else if(trip && isFromThisStay(player, trip) && (trip != closedTrip || trip.timesSold > closedAfter))
 		tmpHTML = describeTrip(trip);
 	if(tmpHTML == tripHTML) return;
 
@@ -74,22 +74,22 @@ function describeHopes() {
 }
 
 function describeTrip(trip) {
-	let profit = tripProfit(trip), rows = '', story = '', unsold = Object.keys(player.cargo).length > 0;
+	let profit = tripProfit(trip), rows = '', story = '', unsold = Object.keys(trip.sales).some(good => player.cargo[good]);
 	for(let good in trip.sales) {
 		let sale = trip.sales[good];
 		rows += '<tr><td>' + getSprite(good, 'xs') + ' ' + sale.amount + ' ' + good + ' <small>from ' + sale.from.name + '</small></td>' +
-			'<td>' + round(sale.cost / sale.amount, 2) + '</td><td>' + (sale.hopedFor ? round(sale.hopedFor, 2) : '&ndash;') + '</td>' +
+			'<td>' + round(sale.cost / sale.amount, 2) + '</td>' + (trip.held ? '' : '<td>' + (sale.hopedFor ? round(sale.hopedFor, 2) : '&ndash;') + '</td>') +
 			'<td><b>' + round(sale.revenue / sale.amount, 2) + '</b></td><td>' + gainOrLoss(sale.revenue - sale.cost) + '</td></tr>';
 		let sentences = whatHappened(trip, good).join(' ');
 		if(sentences)
 			story += '<p>' + (Object.keys(trip.sales).length > 1 ? '<b>' + capitalize(good) + ':</b> ' : '') + sentences + '</p>';
 	}
-	let all = player.trips.reduce( (sum, other)=> sum + tripProfit(other), 0);
+	let trips = sameKind(player.trips, trip), all = trips.reduce( (sum, other)=> sum + tripProfit(other), 0);
 	return '<div class="trip-card"><button id="close-trip" class="close" aria-label="Close">&times;</button>' +
-		'<h5>Sold in ' + trip.village.name + (unsold ? ' so far' : '') + ': <span class="trip-profit">' + gainOrLoss(profit) + '</span>' +
-			(isBestTrip(player.trips, trip) ? ' <span class="best-trip"><i class="fas fa-star"></i> Your best trip yet</span>' : '') + '</h5>' +
-		'<table><tr><th></th><th>Paid</th><th>Last visit</th><th>Got</th><th>Profit</th></tr>' + rows + '</table>' + story +
-		(player.trips.length == 1 ? '' : '<small>' + player.trips.length + ' trips so far, ' + gainOrLoss(all) + ' in all.</small>') + '</div>';
+		'<h5>' + (trip.held ? 'Bought and sold in ' : 'Sold in ') + trip.village.name + (unsold ? ' so far' : '') + ': <span class="trip-profit">' + gainOrLoss(profit) + '</span>' +
+			(isBestTrip(player.trips, trip) ? ' <span class="best-trip"><i class="fas fa-star"></i> Your best ' + (trip.held ? 'deal' : 'trip') + ' yet</span>' : '') + '</h5>' +
+		'<table><tr><th></th><th>Paid</th>' + (trip.held ? '' : '<th>Last visit</th>') + '<th>Got</th><th>Profit</th></tr>' + rows + '</table>' + story +
+		(trips.length == 1 ? '' : '<small>' + trips.length + (trip.held ? ' deals without traveling so far, ' : ' trips so far, ') + gainOrLoss(all) + ' in all.</small>') + '</div>';
 }
 
 // ---- records ----

@@ -1,11 +1,24 @@
 // Trip reports: what a cargo cost, what the player hoped to get for it, what they got, and what made the difference.
-// A trip is one visit to a village where something was sold. No DOM in here; player-ui.js shows the reports.
+// A trip is one visit to a village where something from elsewhere was sold. Goods that were bought and sold in the same village
+// were held, not brought there, so each cargo of those gets a report of its own. No DOM in here; player-ui.js shows the reports.
 
 const ABOUT_THE_SAME = 0.05; // prices this close together count as equal
 
 function newVisit(village) {
-	return {village, tick: ticks, prices: Object.assign({}, village.marketPrices), sales: {}, timesSold: 0};
+	return {village, tick: ticks, prices: Object.assign({}, village.marketPrices), sales: {}, timesSold: 0, held: false};
 }
+
+// the report a sale belongs in
+function reportFor(player, cargo) {
+	let stay = player.visit;
+	if(cargo.from != stay.village) return stay;
+	if(!cargo.report || cargo.report.stay != stay)
+		cargo.report = Object.assign(newVisit(stay.village), {held: true, stay});
+	return cargo.report;
+}
+
+// is it about the stay the player is on now?
+const isFromThisStay = (player, report)=> report == player.visit || report.stay == player.visit;
 
 // ---- bookkeeping, called by the player when an order fills ----
 function loadCargo(player, good, amount, money) {
@@ -27,7 +40,7 @@ function useCargo(player, good, amount) {
 }
 
 function recordSale(player, good, amount, money) {
-	let visit = player.visit, cargo = player.cargo[good];
+	let cargo = player.cargo[good], visit = reportFor(player, cargo);
 	if(!visit.sales[good]) {
 		visit.sales[good] = {
 			amount: 0, cost: 0, revenue: 0,
@@ -39,8 +52,8 @@ function recordSale(player, good, amount, money) {
 			why: whyPrice(visit.village, good)[0]
 		};
 	}
-	if(!player.trips.includes(visit) )
-		player.trips.unshift(visit);
+	// the one with the latest sale comes first
+	player.trips = [visit].concat(player.trips.filter(other => other != visit) );
 
 	visit.timesSold++;
 
@@ -92,8 +105,10 @@ function tripProfit(visit) {
 	return Object.values(visit.sales).reduce( (sum, sale)=> sum + sale.revenue - sale.cost, 0);
 }
 
-const isBestTrip = (trips, visit)=> trips.length > 1 && tripProfit(visit) > 0
-	&& trips.every(other => other == visit || tripProfit(other) < tripProfit(visit) );
+// trips are compared with trips, and held goods with held goods
+const sameKind = (trips, visit)=> trips.filter(other => other.held == visit.held);
+const isBestTrip = (trips, visit)=> sameKind(trips, visit).length > 1 && tripProfit(visit) > 0
+	&& sameKind(trips, visit).every(other => other == visit || tripProfit(other) < tripProfit(visit) );
 
 const percent = (ratio)=> Math.round(Math.abs(ratio - 1) * 100) + '%';
 

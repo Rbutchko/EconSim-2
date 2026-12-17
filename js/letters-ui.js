@@ -53,13 +53,19 @@ function drawLetters() {
 		$(tab).parent().toggle(isOpen(player, 'tabs', name) );
 		$(tab).toggleClass('new-tab', !!player.newTabs && player.newTabs.includes(name) );
 	});
-	$('#letter-offer, #story-letters').toggle(!!player.open); // hidden without the story
+	$('#story-letters').toggle(!!player.open); // hidden without the story
+	// One thing at a time: first the last letter has to be read, then its quests done, and only then the next one shows up
+	let waiting = !!player.open && player.unread.some(isLetter);
+	$('#letter-offer').toggle(!!player.open && !waiting);
 	if(!player.open) return;
 
-	let letter = nextLetter(player), last = player.lettersSent.length - 1;
-	let quests = questsOf(player, last);
+	let last = player.lettersSent.length - 1, quests = questsOf(player, last);
+	let questsDone = quests.every(quest => quest.done);
+	let letter = questsDone ? nextLetter(player) : undefined;
 	$('#letter-quests').html(describeQuests(quests) );
-	$('#letter-hint').html(!letter && quests.every(quest => quest.done) ? '' : (last < 0 ? OPENING : LETTERS[last]).hint || '');
+	// the opening has no quests, so its hint stays until the first letter
+	$('#letter-hint').html( (last < 0 ? OPENING.hint : !questsDone && LETTERS[last].hint) || '');
+	$('#letter-after').toggle(!questsDone && !!nextLetter(player) );
 	$('#letter-money').toggle(!!letter);
 	$('#send-letter').toggle(!!letter);
 	if(letter) {
@@ -70,12 +76,12 @@ function drawLetters() {
 			: Math.floor(money) + ' of ' + needed + ' coins: ' + letter.price + ' to send home, and ' + letter.keep + ' to keep trading with.');
 		$('#send-letter').html('Send with ' + letter.price + ' coins').prop('disabled', !canSend(player, letter) );
 	}
-	else // the story has no more letters yet
-		$('#letter-offer-title').html(quests.every(quest => quest.done) ? 'You\'ve done all there is to do for now. The story will go on. (WIP)' : 'From your last letter');
+	else // busy with the quests, or the story has no more letters yet
+		$('#letter-offer-title').html(questsDone ? 'You\'ve done all there is to do for now. The story will go on. (WIP)' : 'What to do next');
 
 	let tmpHTML = LETTERS.slice(0, player.lettersSent.length).map( (sent, i)=>
 		'<div class="mb-3"><button class="btn btn-sm btn-dark read-again mr-2" data-letter="' + i + '">Read</button> <b>' + sent.title + '</b>' +
-		'<div class="small mt-1">' + describeQuests(questsOf(player, i) ) + '</div></div>').reverse().join('') + '<div><button class="btn btn-sm btn-dark read-opening mr-2">Read</button> <b>' + OPENING.title + '</b></div>';
+		'<div class="small mt-1">' + (player.unread.includes(sent) ? '' : describeQuests(questsOf(player, i) ) ) + '</div></div>').reverse().join('') + '<div><button class="btn btn-sm btn-dark read-opening mr-2">Read</button> <b>' + OPENING.title + '</b></div>';
 	if(tmpHTML == listHTML) return;
 	listHTML = tmpHTML;
 	$('#letter-list').html(tmpHTML);

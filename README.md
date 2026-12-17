@@ -177,6 +177,8 @@ to the page's address.
   marked `now: true`, like reaching a new village, opens right away. They're all kept on the Letters tab.
   Reading should be a reward, not a chore: only one scene waits at a time, and it's quiet for `QUIET_TICKS` (in `js/scenes.js`) after each message. A scene that
   misses its moment comes the next time it fits.
+- **Holding goods.** What you buy and sell in the same village gets a report of its own, apart from what you brought there.
+- **The next step.** The card at the top shows one thing at a time: first a new letter waits to be read, then its quest shows, and when that's done the next letter.
 - **On the road** (`js/road.js`, made to be edited). A letter can make something happen on the way to a village. The cart stands still, time goes on,
   and what's in the cart decides what you can do. The first is a broken wheel.
 - **Your own things.** Besides 200 for goods, the cart has a corner for food (8) and a set of tools, 210 in all (`SUPPLIES` in `js/player.js`). Every trip

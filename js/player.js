@@ -37,7 +37,7 @@ class Player extends Firm {
 		for(let kind in SUPPLIES)
 			this.supplies[kind] = SUPPLIES[kind].room;
 		this.visit = null;      // the stay in this village, with what was sold there
-		this.trips = [];        // visits where something was sold, latest first
+		this.trips = [];        // reports of what was sold, the latest sale first. See trips.js
 		this.notice = '';       // something the player should know about an order
 		this.trades = [];       // every cargo sold, oldest first: {good, from, village, tick, amount, cost, revenue}. See trips.js
 		this.journeys = 0;      // times on the road
