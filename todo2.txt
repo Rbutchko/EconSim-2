@@ -51,7 +51,7 @@ getting by should be easy and relaxing, with an open sky above that for anyone w
     letter 1, dear mom and dad: the player signs it. money was already sent before the game starts. opens the roads to woodside and red ridge (used to be called hillside)
     letter 2, blue skies and green grass: first visit red ridge. opens flour and bread
     letter 3, a different breed: first sell 100 bread in red ridge. opens ore, metal, tools. ends with a quest: buy 100 ore in red ridge, sell it in any other village (woodside usually pays best)
-    letter 4, watching the ants (claude's title): first sell 100 ore from red ridge elsewhere. opens the village tab for riverside. ends with a quest: bring 400 metal to riverside from anywhere else, four carts. riverside is usually the cheapest place for metal, so it tends to lose money. timing matters: the records give a hint
+    letter 4, watching the ants (claude's title): first sell 100 ore from red ridge elsewhere. opens the village tab for riverside. ends with a quest: bring 200 metal to riverside from anywhere else, two carts (was 400, four carts: too much early on). riverside is usually the cheapest place for metal, so it tends to lose money. timing matters: the records give a hint
     letter 5, something in the air (claude's text): first bring the metal. something is wrong in red ridge. starts the broken wheel, and after it the people to visit
     ideas for after that: woodside (lumber, wool) with a reply from mom and dad, a bigger cart or warehouse, then the miller and your first firm
     saving waits: the game will be always online
@@ -229,3 +229,4 @@ design
 - if that makes earning much harder, letters can cost far less. but a fixed price fits badly when the number of players changes, so maybe: ask for deeds more than coins, tie the price to something in the world (like cartloads of wheat), or add villages as players join
 
 first test: one shared world with a few friends, on a simple server without accounts
+- the quiet time between messages that aren't urgent is now 150 ticks, half a year (QUIET_TICKS in js/scenes.js, was 40). a scene that misses its moment comes the next time it fits, so the season scenes may take a year or more to show up. watch whether the early game feels too empty

@@ -15,7 +15,7 @@
 // goods, firms: the descriptions to read on with. Leave out what there isn't
 
 const QUIET_AT_START = 15;  // ticks after the opening until the first scene can come
-const QUIET_TICKS = 40;     // and after every other message
+const QUIET_TICKS = 150;    // and after every other message: half a year, so they stay a treat
 const JUST_BOUGHT = 20;     // how long something still counts as just bought
 
 const SCENES = [

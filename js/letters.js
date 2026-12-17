@@ -136,7 +136,7 @@ Love,
 		title: 'Watching the Ants (WIP)',
 		price: 800,
 		keep: 3200,
-		quests: [{bring: 400, good: 'metal', to: 'Riverside'}],
+		quests: [{bring: 200, good: 'metal', to: 'Riverside'}],
 		hint: 'The steward didn\'t say when. Riverside has refineries of its own: see in his records how much metal they have left to sell, and bring yours when it\'s wanted. (WIP)',
 		opens: {
 			tabs: ['village'],
