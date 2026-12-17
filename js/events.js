@@ -1,4 +1,4 @@
-const SEASON_LENGTH = 50; // ticks
+const SEASON_LENGTH = 75; // ticks. About three round trips
 const YEAR_LENGTH = SEASON_LENGTH*4;
 const MAX_SHORT_EVENT_LENGTH = 600; //evntually will be more complicated than this, different lengths in different places
 
@@ -22,15 +22,17 @@ function getSeasonName(seasonNum) {
 }
 
 // inventory numbers are multiplied against the produced good
+// Mills turn by the river: it freezes in winter, runs high in spring and low in summer. Dough rises slowly in the cold,
+// and forges are hard to bear in the heat. Keep these mild: much stronger ones starve a quarter of the people
 const SEASONS = {
 	[WINTER]: {
 	   'money' : 1.1,
-		'bread' : 1,
+		'bread' : 0.9,
 		'ore'   : 1.1,
 		'lumber': .9,
 		'metal' : 1.2,
 		'wheat' : .5,
-		'flour' : 1,
+		'flour' : 0.8,
 		'tools' : 1,
 		'labor' : 1,
 		'wool'  : .9,
@@ -50,7 +52,7 @@ const SEASONS = {
 		'lumber': 1.2,
 		'metal' : 1,
 		'wheat' : 1,
-		'flour' : 1,
+		'flour' : 1.3,
 		'tools' : 1,
 		'labor' : 1,
 		'wool'  : 1.3,
@@ -65,13 +67,13 @@ const SEASONS = {
 	},
 	[SUMMER]: {
 		'money' : .9,
-		'bread' : 1,
+		'bread' : 1.1,
 		'ore'   : .8,
 		'lumber': 1.1,
-		'metal' : 1,
+		'metal' : 0.8,
 		'wheat' : 2,
-		'flour' : 1,
-		'tools' : 1,
+		'flour' : 0.7,
+		'tools' : 0.9,
 		'labor' : 1,
 		'wool'  : 1,
 		'clothes': 1,
@@ -90,7 +92,7 @@ const SEASONS = {
 		'lumber': 1,
 		'metal' : 1.1,
 		'wheat' : 1,
-		'flour' : 1,
+		'flour' : 1.1,
 		'tools' : 1.1,
 		'labor' : 1,
 		'wool'  : .9,

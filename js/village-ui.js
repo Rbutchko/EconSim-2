@@ -1,75 +1,191 @@
-// The Village tab: the trades of the village on screen, and for testing, where all its goods and money are.
-// In the story, a letter opens it for one village at a time. The tables are built once and then only updated, so clicks aren't lost when a tick passes.
+// The Village tab: the trades of the village on screen as a web, from the land on the left to the people who use things on the right.
+// A line runs from each trade to the ones that need what it makes, and is thicker the more of it is left to sell.
+// The records are only written up now and then, so there's time to read them. For testing, it also shows where all goods and money are.
 
-const NAMES = {'pop': 'Households', 'noble': 'The noble', 'soldier': 'Men at arms'};
+const NAMES = {'pop': 'Households', 'noble': 'The noble', 'soldier': 'Men at arms', 'all': 'Every trade'};
 const tradeName = (type)=> NAMES[type] || capitalize(plural(type) );
 const whole = (amount)=> Math.round(amount).toLocaleString('en-US');
 
 // for testing: the whole page works in every village at once
 const seesEverything = ()=> !player.open || player.unlocked;
 
+const RECORDS_EVERY = 15; // ticks between two write-ups
+
+// where each trade stands in the web: [column, row]. Rows with nothing to show are left out
+const WEB = {
+	'mill': [1, 0], 'baker': [2, 0],
+	'farm': [0, 1], 'ranch': [1, 1], 'tailor': [3, 1], 'pop': [4, 1],
+	'hunter': [1, 2], 'tanner': [2, 2], 'cobbler': [3, 2],
+	'forester': [0, 3], 'fletcher': [1, 3], 'bookmaker': [3, 3], 'noble': [4, 3],
+	'mine': [0, 4], 'refinery': [1, 4], 'smith': [2, 4], 'all': [4, 4],
+	'mint': [2, 5], 'armorer': [3, 5]
+};
+const WEB_COLUMNS = 5, ROW_HEIGHT = 134, CARD_WIDTH = 168, CARD_HEIGHT = 110; // the card's size is also in styles.css
+
+// who uses a good, besides the trades that make something out of it
+const OTHER_USERS = {'bread': 'pop', 'meat': 'pop', 'clothes': 'pop', 'shoes': 'pop', 'books': 'noble', 'armor': 'noble', 'tools': 'all'};
+
+let records = null;     // the write-up on the page: {village, tick, trades: type -> tradeReport, goods, money}
+let chosenTrade = null; // the one described below the web
+let recipes = {};       // type -> {uses: [goods], makes: [goods]}
+
 function setupVillageTab() {
-	$('#trades-table').html('<thead><tr><th></th><th>Trade</th><th class="num">How many</th><th>Makes</th><th>Unsold</th><th>How it\'s going</th></tr></thead>' +
-		TRADES.map(type => '<tbody id="trade-of-' + type + '"><tr class="trade-row"><td>' + getSprite(type) + '</td><td>' + tradeName(type) + '</td>' +
-			'<td class="num count"></td><td class="makes"></td><td class="unsold"></td><td class="state"></td></tr>' +
-			'<tr class="trade-detail" style="display: none"><td></td><td colspan="5"></td></tr></tbody>').join('') );
 	for(let type of TRADES) {
-		$('#trade-of-' + type + ' .trade-row').click( ()=> {
-			$('#trade-of-' + type + ' .trade-detail').toggle();
-			drawVillageTab();
-		});
+		let firm = villages.reduce( (found, village)=> found || village.firms().find(firm => firm.type() == type), undefined);
+		if(!firm) continue; // died out everywhere
+		recipes[type] = {uses: Object.keys(firm.produceCost).filter(good => !['labor', 'tools', 'food'].includes(good) ), makes: Object.keys(firm.producedGoods)};
 	}
+	$('#trade-web').on('click', '.trade-card', (evt)=> {
+		let type = $(evt.currentTarget).data('trade');
+		chosenTrade = type == chosenTrade ? null : type;
+		drawWeb();
+	});
+	$(window).resize( ()=> {
+		if($('#village').hasClass('active') && records) drawWeb();
+	});
+}
+
+function canSeeRecords() {
+	return seesEverything() || (viewed == player.village && isOpen(player, 'records', viewed.name) );
 }
 
 function drawVillageTab() {
 	if(!$('#village').hasClass('active') ) return;
-	let canSee = seesEverything() || (viewed == player.village && isOpen(player, 'records', viewed.name) );
+	let canSee = canSeeRecords();
 	$('#village-title').html('The trades of ' + viewed.name);
-	$('#village-note').html(canSee ? 'Click a trade to see what it holds.' : 'You can only look at the records in ' + villages.filter(village => isOpen(player, 'records', village.name) ).map(village => village.name).join(' or ') + ', while you\'re there.');
-	$('#trades-table').toggle(canSee);
+	$('#village-records').toggle(canSee);
 	$('#village-testing').toggle(canSee && seesEverything() );
-	if(!canSee) return;
-
-	for(let type of TRADES) {
-		let report = tradeReport(viewed, type), part = $('#trade-of-' + type);
-		let known = seesEverything() || type == 'pop' || report.makes.some(made => isOpen(player, 'goods', made.good) );
-		part.toggle(known);
-		if(!known) continue;
-
-		part.find('.count').html(report.count + (report.cap ? ' <small>of ' + report.cap + '</small>' : '') );
-		part.find('.makes').html(report.makes.map(made => getSprite(made.good, 'xs') + ' ' + made.good).join('<br>') || (type == 'mint' && report.count ? getSprite('money', 'xs') + ' money' : '') );
-		part.find('.unsold').html(report.makes.map(made => made.level + ' <small>(' + whole(made.amount) + ')</small>').join('<br>') );
-		part.find('.state').html(describeState(report) ).toggleClass('loss', report.count > 0 && report.stopped >= report.count*0.25);
-		if(part.find('.trade-detail').css('display') != 'none')
-			part.find('.trade-detail td').last().html(describeHoldings(report) );
+	if(!canSee) {
+		records = null;
+		$('#village-note').html('You can only look at the records in ' + villages.filter(village => isOpen(player, 'records', village.name) ).map(village => village.name).join(' or ') + ', while you\'re there.');
+		return;
 	}
+	if(!records || records.village != viewed || ticks - records.tick >= RECORDS_EVERY) {
+		records = {village: viewed, tick: ticks, trades: {}, goods: goodsReport(viewed), money: moneyReport(viewed)};
+		for(let type of TRADES)
+			records.trades[type] = tradeReport(viewed, type);
+	}
+	$('#village-note').html('Written up at tick ' + records.tick + ', and again every ' + RECORDS_EVERY + ' ticks.');
+	drawWeb();
 	if(seesEverything() )
 		drawTestingTables();
 }
 
-function describeState(report) {
-	if(report.count == 0) return 'None here';
-	let parts = [];
-	if(report.stopped)
-		parts.push( (report.stopped == report.count ? 'All' : report.stopped) + ' stopped' + (report.reason ? ': ' + report.reason : '') );
-	if(report.waiting)
-		parts.push( (report.waiting == report.count ? 'All' : report.waiting) + ' waiting to sell what they have');
-	return parts.join('<br>') || 'Working';
+const knowsGood = (good)=> seesEverything() || isOpen(player, 'goods', good);
+const knowsTrade = (type)=> type == 'pop' || (type == 'mint' ? seesEverything() : type in recipes && recipes[type].makes.some(knowsGood) );
+
+let webHTML = ''; // what's on the page now, so it's only redrawn when something changed
+
+function drawWeb() {
+	let trades = TRADES.filter(knowsTrade);
+	// from a trade to everyone who needs what it makes
+	let lines = [];
+	for(let from of trades) {
+		for(let made of records.trades[from].makes) {
+			if(!knowsGood(made.good) ) continue;
+			let users = trades.filter(type => recipes[type].uses.includes(made.good) );
+			if(made.good in OTHER_USERS) users.push(OTHER_USERS[made.good]);
+			for(let to of users)
+				lines.push({from, to, good: made.good, level: made.level});
+		}
+	}
+	let shown = Object.keys(WEB).filter(type => trades.includes(type) || lines.some(line => line.to == type) );
+	if(!shown.includes(chosenTrade) ) chosenTrade = null;
+
+	let rows = [...new Set(shown.map(type => WEB[type][1]) )].sort( (a, b)=> a - b);
+	let width = Math.max($('#trade-web').parent().width(), WEB_COLUMNS * (CARD_WIDTH + 20) );
+	let gap = (width - CARD_WIDTH) / (WEB_COLUMNS - 1);
+	let place = (type)=> ({x: WEB[type][0] * gap, y: rows.indexOf(WEB[type][1]) * ROW_HEIGHT + 8});
+	let touches = (line)=> !chosenTrade || line.from == chosenTrade || line.to == chosenTrade;
+	let near = new Set(lines.filter(touches).reduce( (all, line)=> all.concat(line.from, line.to), [chosenTrade]) );
+
+	let tmpHTML = '<svg width="' + width + '" height="' + (rows.length * ROW_HEIGHT) + '" aria-hidden="true">' +
+		lines.map(line => webLine(place(line.from), place(line.to), LINE_CLASS[line.level] + (touches(line) ? '' : ' dim') ) ).join('') + '</svg>' +
+		shown.map(type => tradeCard(type, place(type), chosenTrade && !near.has(type) ) ).join('');
+	if(tmpHTML != webHTML) {
+		webHTML = tmpHTML;
+		$('#trade-web').css({width, height: rows.length * ROW_HEIGHT}).html(tmpHTML);
+	}
+	$('#village-news').html(whatStandsOut(trades).map(sentence => '<li>' + sentence + '</li>').join('') );
+	$('#trade-detail').html(chosenTrade ? describeTrade(chosenTrade) : 'Click a trade to see who it deals with, and what it holds.');
 }
 
-function describeHoldings(report) {
+const LINE_CLASS = {'almost none': 'line-none', 'running low': 'line-low', 'enough': 'line-enough', 'plenty': 'line-plenty'};
+
+function webLine(from, to, className) {
+	let path;
+	if(to.x > from.x) { // to a later column: from the right side to the left side
+		let x1 = from.x + CARD_WIDTH, y1 = from.y + CARD_HEIGHT/2, x2 = to.x, y2 = to.y + CARD_HEIGHT/2, bend = (x2 - x1) / 2;
+		path = 'M' + x1 + ' ' + y1 + ' C' + (x1 + bend) + ' ' + y1 + ' ' + (x2 - bend) + ' ' + y2 + ' ' + x2 + ' ' + y2;
+	}
+	else { // in the same column: straight up or down
+		let up = to.y < from.y, x = from.x + CARD_WIDTH/2;
+		path = 'M' + x + ' ' + (from.y + (up ? 0 : CARD_HEIGHT) ) + ' L' + x + ' ' + (to.y + (up ? CARD_HEIGHT : 0) );
+	}
+	return '<path class="web-line ' + className + '" d="' + path.replace(/\d+\.\d+/g, Math.round) + '"></path>';
+}
+
+function tradeCard(type, at, dim) {
+	let report = records.trades[type], state = report ? stateOf(report) : {text: type == 'all' ? 'uses tools' : 'lives on rents', look: ''};
+	return '<button class="trade-card ' + state.look + (dim ? ' dim' : '') + (type == chosenTrade ? ' chosen' : '') + '" data-trade="' + type + '" style="left: ' + Math.round(at.x) + 'px; top: ' + at.y + 'px">' +
+		(type == 'all' ? '' : getSprite(type, 'sm') ) + '<b>' + tradeName(type) + '</b>' + (report ? ' <small>' + report.count + '</small>' : '') +
+		(report ? report.makes.filter(made => knowsGood(made.good) ).map(made => '<span class="stock">' + made.good + ': ' + made.level + '</span>').join('') : '') +
+		'<span class="trade-state">' + state.text + '</span></button>';
+}
+
+// how a trade is doing, in a few words
+function stateOf(report) {
+	if(report.count == 0) return {text: 'none here', look: 'stuck'};
+	let stopped = report.stopped / report.count, waiting = report.waiting / report.count;
+	if(stopped >= 0.25)
+		return {text: howMany(stopped) + ' stopped', look: 'stuck'};
+	if(waiting >= 0.5)
+		return {text: howMany(waiting) + ' waiting to sell', look: 'full'};
+	return {text: 'working', look: ''};
+}
+const howMany = (share)=> share > 0.95 ? 'all' : share > 0.6 ? 'most' : share > 0.4 ? 'half' : 'some';
+
+// the few things worth knowing before anything else, the worst first
+function whatStandsOut(trades) {
+	let news = [];
+	for(let type of trades) {
+		let report = records.trades[type];
+		if(report.count == 0) continue;
+		let stopped = report.stopped / report.count;
+		if(stopped >= 0.25)
+			news.push({weight: stopped, text: '<b>' + capitalize(howMany(stopped) ) + ' of the ' + tradeName(type).toLowerCase() + ' have stopped:</b> ' + report.reason + '.'});
+		for(let made of report.makes) {
+			if(knowsGood(made.good) && (made.level == 'almost none' || made.level == 'running low') )
+				news.push({weight: made.level == 'almost none' ? 0.9 : 0.4, text: '<b>' + capitalize(made.good) + ' is ' + (made.level == 'almost none' ? 'nearly gone' : 'running low') + '.</b> The ' + tradeName(type).toLowerCase() + ' have little left to sell.'});
+		}
+	}
+	news.sort( (a, b)=> b.weight - a.weight);
+	return news.length ? news.slice(0, 3).map(item => item.text) : ['Nothing stands out. Everyone has work, and there is enough of everything.'];
+}
+
+// one trade in full
+function describeTrade(type) {
+	let report = records.trades[type];
+	if(!report)
+		return type == 'all' ? '<b>Every trade</b> wears out tools, so when they get dear, everything does.' : '<b>The noble</b> lives on rents, and buys books and armor with them.';
 	let goods = Object.keys(report.holds).filter(good => report.holds[good] >= 1);
-	return 'Altogether they hold ' + (goods.map(good => '<span class="held">' + getSprite(good, 'xs') + ' ' + whole(report.holds[good]) + ' ' + good + '</span>').join(' ') || 'nothing') +
-		(report.count ? '<br><small>About ' + whole(report.holds.money / report.count) + ' money each.</small>' : '');
+	let states = [];
+	if(report.stopped) states.push(report.stopped + ' stopped' + (report.reason ? ' (mostly because ' + report.reason + ')' : '') );
+	if(report.waiting) states.push(report.waiting + ' waiting to sell what they have');
+	let working = report.count - report.stopped - report.waiting;
+	if(working > 0) states.unshift(working + ' working');
+	return '<b>' + tradeName(type) + ':</b> ' + report.count + (report.cap ? ', and there is only room for ' + report.cap : '') + '. ' + states.join(', ') + '.<br>' +
+		report.makes.filter(made => knowsGood(made.good) ).map(made => 'Left to sell: ' + whole(made.amount) + ' ' + made.good + '. ').join('') +
+		'They hold ' + (goods.map(good => '<span class="held">' + getSprite(good, 'xs') + ' ' + whole(report.holds[good]) + ' ' + good + '</span>').join(' ') || 'nothing') + '.';
 }
 
 function drawTestingTables() {
 	$('#goods-held').html('<tr><th>Good</th><th class="num">To sell</th><th class="num">To use in a trade</th><th class="num">In homes</th><th class="num">Total</th><th class="num">Lasts</th></tr>' +
-		goodsReport(viewed).map(held => '<tr><td>' + getSprite(held.good, 'xs') + ' ' + capitalize(held.good) + '</td>' +
+		records.goods.map(held => '<tr><td>' + getSprite(held.good, 'xs') + ' ' + capitalize(held.good) + '</td>' +
 			['makers', 'users', 'homes', 'total'].map(group => '<td class="num">' + whole(held[group]) + '</td>').join('') +
 			'<td class="num">' + (held.marketDays === null ? '&ndash;' : round(held.marketDays, 1) + ' market days') + '</td></tr>').join('') );
 	$('#money-held').html('<tr><th>Who</th><th class="num">How many</th><th class="num">Money</th><th class="num">Each</th><th>Share</th></tr>' +
-		moneyReport(viewed).map(group => '<tr><td>' + getSprite(group.name, 'xs') + ' ' + tradeName(group.name) + '</td><td class="num">' + group.count + '</td>' +
+		records.money.map(group => '<tr><td>' + getSprite(group.name, 'xs') + ' ' + tradeName(group.name) + '</td><td class="num">' + group.count + '</td>' +
 			'<td class="num">' + whole(group.money) + '</td><td class="num">' + whole(group.money / group.count) + '</td>' +
 			'<td><div class="share-bar" style="width: ' + Math.round(group.share * 150) + 'px"></div> ' + Math.round(group.share * 100) + '%</td></tr>').join('') );
 }

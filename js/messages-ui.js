@@ -1,0 +1,74 @@
+// Messages: the letters (letters.js) and scenes (scenes.js), and how the player gets to read them.
+// Most wait at the top of the page until the player clicks them. A scene marked now opens by itself when it happens.
+
+let reading = false;  // the game waits while a message is open
+let cardHTML = '';    // what's at the top of the page now, so it's only redrawn when something changed
+let scenesListed = 0; // how many are in the list on the Letters tab
+
+const isLetter = (message)=> LETTERS.includes(message);
+// letters move the story on, so they carry a wax seal. A scene can too, with important: true
+const sealOf = (message)=> isLetter(message) || message.important ? '<span class="seal" title="Important to the story"><i class="fas fa-feather-alt"></i></span>' : '';
+const paragraphs = (text)=> text.trim().split(/\n\s*\n/).map(paragraph => '<p>' + paragraph + '</p>').join('');
+
+// sealed ones first, otherwise oldest first
+const nextUnread = ()=> player.unread.find(sealOf) || player.unread[0];
+
+function setupMessages() {
+	$('#message').on('click', '.message-card', ()=> openMessage(nextUnread()) );
+	$('#next-message').click( ()=> openMessage(nextUnread()) );
+	$('#scene-list').on('click', '.read-scene', (evt)=> openMessage(player.scenesSeen[$(evt.target).data('scene')]) );
+	$('#message-reader').on('hidden.bs.modal', ()=> {
+		reading = false;
+		signFirstLetter();
+		drawAll();
+	});
+}
+
+function drawMessages() {
+	if(!player.open || reading) return; // not without the story
+	if(player.lettersSent.length > 0) // the first letter comes before anything else
+		noticeScenes(player);
+
+	let urgent = player.unread.find(message => message.now);
+	if(urgent) openMessage(urgent);
+
+	let first = nextUnread(), more = player.unread.length - 1;
+	let tmpHTML = !first ? '' : '<button class="message-card' + (sealOf(first) ? ' important' : '') + '">' + (sealOf(first) || '<i class="fas fa-eye message-icon"></i>') +
+		'<span class="flex-grow-1"><b>' + first.title + '</b>' + (isLetter(first) ? ' <small>Sent home. Read it to see what\'s new</small>' : '') + '<br>' + blurb(first) + '</span>' +
+		'<span class="message-read">Read' + (more > 0 ? '<br><small>and ' + more + ' more' + '</small>' : '') + '</span></button>';
+	if(tmpHTML != cardHTML) {
+		cardHTML = tmpHTML;
+		$('#message').html(tmpHTML);
+	}
+
+	let read = player.scenesSeen.filter(scene => !player.unread.includes(scene) );
+	if(read.length != scenesListed) {
+		scenesListed = read.length;
+		$('#scene-list').html(read.map(scene => '<div class="mb-2"><button class="btn btn-sm btn-dark read-scene mr-2" data-scene="' + player.scenesSeen.indexOf(scene) + '">Read</button> <b>' + scene.title + '</b></div>').reverse().join('') );
+	}
+}
+
+// the first words, without the greeting
+function blurb(message, length=110) {
+	let text = message.text.trim().replace(/^Dear [^\n]*\n\s*/, '').replace(/\s+/g, ' ');
+	return text.length <= length ? text : text.slice(0, text.lastIndexOf(' ', length) ).replace(/[,.;:]$/, '') + '&hellip;';
+}
+
+// at full size. Also for reading one again
+function openMessage(message) {
+	if(!message) return;
+	reading = true;
+	player.unread = player.unread.filter(other => other != message);
+	$('#message-title').html(sealOf(message) + message.title);
+	$('#message-art').html(!message.art ? '' : '<img src="img/places/' + message.art + '" alt="">' + (message.art.includes('WIP') ? '<small>Placeholder art (WIP)</small>' : '') );
+	$('#message-text').html(paragraphs(message.text) );
+	$('#message-text p').each( (i, paragraph)=> $(paragraph).text($(paragraph).text().replace('{name}', player.name || UNSIGNED) ) ); // as text, so a name can't be HTML
+	let more = isLetter(message) ? '' : descriptionsOf(message).map(paragraphs).join('');
+	$('#message-more').html(more ? '<details><summary>Read more</summary>' + more + '</details>' : '');
+	let signing = describeLetterEnd(isLetter(message) ? message : null);
+	let next = nextUnread();
+	$('#next-message').toggle(!!next && !signing).html(next ? 'Next: ' + next.title + ' <i class="fas fa-arrow-right"></i>' : '');
+	$('#close-message').html(signing ? 'Send it home with ' + message.price + ' coins' : 'Continue');
+	$('#message-reader .modal-body').scrollTop(0);
+	$('#message-reader').modal('show');
+}

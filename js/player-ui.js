@@ -3,7 +3,7 @@
 
 function drawPlayerUI() {
 	drawLetters();
-	drawScenes();
+	drawMessages();
 	drawStatus();
 	drawMap();
 	drawTripReport();
@@ -57,7 +57,7 @@ function drawTripReport() {
 	});
 }
 
-// on the road: what the player is betting on
+// on the road: what the cargo cost, and what it would have brought on the last visit
 function describeHopes() {
 	let rows = '', total = 0, known = true;
 	for(let good in player.cargo) {
@@ -69,8 +69,8 @@ function describeHopes() {
 			(hope === null ? '?' : round(cargo.hopedFor, 2) ) + '</td><td>' + (hope === null ? '?' : gainOrLoss(hope) ) + '</td></tr>';
 	}
 	if(rows == '') return '';
-	return '<div class="trip-card"><h5>On the road to ' + player.destination.name + (known ? (total < 0 ? ', expecting ' : ', hoping for ') + gainOrLoss(total) : '') + '</h5>' +
-		'<table><tr><th></th><th>Paid</th><th>Last heard</th><th>Profit</th></tr>' + rows + '</table></div>';
+	return '<div class="trip-card"><h5>On the road to ' + player.destination.name + (known ? ': ' + gainOrLoss(total) + ' at the prices of your last visit' : '') + '</h5>' +
+		'<table><tr><th></th><th>Paid</th><th>Last visit</th><th>Profit</th></tr>' + rows + '</table></div>';
 }
 
 function describeTrip(trip) {
@@ -88,7 +88,7 @@ function describeTrip(trip) {
 	return '<div class="trip-card"><button id="close-trip" class="close" aria-label="Close">&times;</button>' +
 		'<h5>Sold in ' + trip.village.name + (unsold ? ' so far' : '') + ': <span class="trip-profit">' + gainOrLoss(profit) + '</span>' +
 			(isBestTrip(player.trips, trip) ? ' <span class="best-trip"><i class="fas fa-star"></i> Your best trip yet</span>' : '') + '</h5>' +
-		'<table><tr><th></th><th>Paid</th><th>Last heard</th><th>Got</th><th>Profit</th></tr>' + rows + '</table>' + story +
+		'<table><tr><th></th><th>Paid</th><th>Last visit</th><th>Got</th><th>Profit</th></tr>' + rows + '</table>' + story +
 		(player.trips.length == 1 ? '' : '<small>' + player.trips.length + ' trips so far, ' + gainOrLoss(all) + ' in all.</small>') + '</div>';
 }
 

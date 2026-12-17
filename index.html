@@ -41,7 +41,7 @@
 	<script src="js/village-report.js"></script>
 	<script src="js/village-ui.js"></script>
 	<script src="js/scenes.js"></script>
-	<script src="js/scenes-ui.js"></script>
+	<script src="js/messages-ui.js"></script>
 	<script src="js/market-ui.js"></script>
 	<script src="js/trips.js"></script>
 	<script src="js/letters.js"></script>
@@ -55,12 +55,14 @@
 
 <body class="container">
 	<h5 id="loading" class="text-center mt-5"></h5>
-	<div id="letter-reader" class="modal fade" tabindex="-1" data-backdrop="static" data-keyboard="false" role="dialog" aria-labelledby="letter-title">
+	<div id="message-reader" class="modal fade" tabindex="-1" data-backdrop="static" data-keyboard="false" role="dialog" aria-labelledby="message-title">
 		<div class="modal-dialog modal-lg modal-dialog-scrollable" role="document">
 			<div class="modal-content">
 				<div class="modal-body">
-					<h3 id="letter-title"></h3>
-					<div id="letter-text"></div>
+					<h3 id="message-title"></h3>
+					<div id="message-art"></div>
+					<div id="message-text"></div>
+					<div id="message-more"></div>
 					<div id="letter-next">
 						<b>What to do next</b>
 						<div id="letter-next-quests"></div>
@@ -73,7 +75,8 @@
 						<label for="player-name" class="mr-2">Sign your letter:</label>
 						<input id="player-name" class="form-control" maxlength="30" placeholder="Your name" autocomplete="off">
 					</div>
-					<button id="close-letter" class="btn btn-dark ml-auto" data-dismiss="modal"></button>
+					<button id="next-message" class="btn btn-outline-dark ml-auto"></button>
+					<button id="close-message" class="btn btn-dark" data-dismiss="modal"></button>
 				</div>
 			</div>
 		</div>
@@ -85,14 +88,20 @@
 			<button id="tick-btn" class="btn btn-dark btn-sm mr-1">Tick <i class="fas fa-arrow-right"></i></button>
 			<select id="speed" class="custom-select custom-select-sm mr-3" aria-label="Speed">
 				<option value="3000">Slow</option>
-				<option value="1000">Normal</option>
+				<option value="1000" selected>Normal</option>
 				<option value="250">Fast</option>
 			</select>
 			<span class="mr-3">Tick <span class="ticks"></span></span>
-			<span class="season mr-3"></span>
 			<span id="cart-status"></span>
+			<div id="season-box">
+				<span id="season-icon"></span>
+				<div>
+					<b id="season-name"></b> <small id="season-next"></small>
+					<div id="season-year" aria-hidden="true"><i class="winter"></i><i class="spring"></i><i class="summer"></i><i class="fall"></i><span id="season-marker"></span></div>
+				</div>
+			</div>
 		</div>
-		<div id="scene"></div>
+		<div id="message"></div>
 		<div id="trip-report"></div>
 		<div id="letter-offer">
 			<div class="d-flex align-items-center">
@@ -153,6 +162,8 @@
 			<div class="row">
 				<div class="col-md-8 mb-3"><div id="map-drawing"></div></div>
 				<div class="col-md-4 mb-3"><div id="place-detail">
+					<div id="place-art"></div>
+					<small id="place-art-note">Placeholder art (WIP)</small>
 					<h5 id="place-name"></h5>
 					<p id="place-info"></p>
 					<button id="travel-btn" class="btn btn-dark"></button>
@@ -176,8 +187,14 @@
 		</div>
 		<div class="tab-pane fade" id="village" role="tabpanel" aria-labelledby="village-tab">
 			<h5 id="village-title"></h5>
-			<p id="village-note"></p>
-			<div class="table-responsive"><table id="trades-table" class="table table-sm info-table"></table></div>
+			<p id="village-note" class="small mb-2"></p>
+			<div id="village-records">
+				<ul id="village-news"></ul>
+				<div id="web-frame"><div id="trade-web"></div></div>
+				<p id="web-key" class="small">Lines lead from a trade to those who need what it makes. How much is left to sell:
+					<span><i class="line-none"></i> almost none</span> <span><i class="line-low"></i> running low</span> <span><i class="line-enough"></i> enough</span> <span><i class="line-plenty"></i> plenty</span></p>
+				<div id="trade-detail"></div>
+			</div>
 			<div id="village-testing">
 				<h5>Where the goods are</h5>
 				<div class="table-responsive"><table id="goods-held" class="table table-sm info-table"></table></div>

@@ -86,27 +86,28 @@ const isBestTrip = (trips, visit)=> trips.length > 1 && tripProfit(visit) > 0
 
 const percent = (ratio)=> Math.round(Math.abs(ratio - 1) * 100) + '%';
 
-// why a sale went better or worse than hoped, as short sentences. Empty if there was nothing to hope for
+// what happened to the price, as short sentences: since the last visit, and while selling. Says nothing about what the player expected
 function whatHappened(visit, good) {
 	let sale = visit.sales[good], got = sale.revenue / sale.amount;
-	if(!sale.hopedFor || !sale.onArrival) return [];
+	if(!sale.onArrival || sale.from == visit.village) return [];
 
-	let story = [], paid = sale.cost / sale.amount;
-	if(sale.hopedFor < paid)
-		story.push('This was a losing trade from the start: you paid more than it was selling for here, as far as you knew.');
-	let moved = sale.onArrival / sale.hopedFor, kept = got / sale.onArrival;
-	if(Math.abs(moved - 1) <= ABOUT_THE_SAME)
-		story.push('The price was about what you expected when you arrived.');
-	else {
-		story.push('By the time you arrived, the price had ' + (moved > 1 ? 'gone up ' : 'fallen ') + percent(moved) + '. Your news was ' + sale.newsAge + ' ticks old.');
-		// only give the reason if it's one that moves the price that way
-		if(moved > 1 ? sale.why.includes('running low') || sale.why.includes('None was') : sale.why.includes('more than they want') )
-			story.push(sale.why);
+	let story = [];
+	if(sale.hopedFor) {
+		let moved = sale.onArrival / sale.hopedFor;
+		if(Math.abs(moved - 1) <= ABOUT_THE_SAME)
+			story.push('The price was about the same as on your last visit, ' + sale.newsAge + ' ticks before.');
+		else {
+			story.push('Since your last visit, ' + sale.newsAge + ' ticks before, the price had ' + (moved > 1 ? 'gone up ' : 'fallen ') + percent(moved) + '.');
+			// only give the reason if it's one that moves the price that way
+			if(moved > 1 ? sale.why.includes('running low') || sale.why.includes('None was') : sale.why.includes('more than they want') )
+				story.push(sale.why);
+		}
 	}
+	let kept = got / sale.onArrival;
 	if(kept < 1 - ABOUT_THE_SAME)
-		story.push('You sold for ' + percent(kept) + ' less than that' + (kept >= EASY_SELL*(1 - ABOUT_THE_SAME) && sale.quick ? ', because a quick sale asks a little under the market.'
+		story.push('You sold for ' + percent(kept) + ' less than the price when you arrived' + (kept >= EASY_SELL*(1 - ABOUT_THE_SAME) && sale.quick ? ', because a quick sale asks a little under the market.'
 			: ': there were not enough buyers at the higher price.') );
 	else if(kept > 1 + ABOUT_THE_SAME)
-		story.push('You held out and got ' + percent(kept) + ' more than that.');
+		story.push('You got ' + percent(kept) + ' more than the price when you arrived.');
 	return story;
 }

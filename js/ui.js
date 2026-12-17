@@ -26,6 +26,7 @@ function startPlaying() {
 		beginStory(player);
 	viewed = player.village;
 
+	setupMessages();
 	setupLetters();
 	setupVillageTab();
 	setupUnlockButton();

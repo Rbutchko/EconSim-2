@@ -3,13 +3,18 @@
 // These are placeholders Claude wrote from the descriptions, marked (WIP) until the author has rewritten or approved them. To change one, edit the text between the backticks (`).
 // To add one, copy a whole { ... }, block. If several are due at once, they come in the order they have here.
 //
-// when: {arrive: 'Red Ridge'} or {buy: 'flour'}
+// when: {arrive: 'Red Ridge'}, {buy: 'flour'}, or {season: 'spring', before: 20}, so many ticks before it begins
+// now: true opens it right away, because the player has to face it. Without it, it waits at the top of the page until they click it
+// important: true gives it the seal that letters have, for a big moment in the story
+// art: a picture in img/places. Placeholders have WIP in their name, and say so on the page. To replace one, add the final
+//   picture without WIP in its name, and change the name here
 // goods, firms: the descriptions to read on with. Leave out what there isn't
 
 const SCENES = [
 	{
 		title: 'The Fields of Riverside',
 		when: {arrive: 'Riverside'},
+		art: 'riverside-WIP.svg',
 		firms: ['farm'],
 		text: `
 Little canals glint between the fields, and everyone you can see is at work in them: parents, grandparents, children. Beyond the last field stands the noble house. It lives on whatever they can grow beyond their own supper. (WIP)
@@ -26,6 +31,8 @@ You run the wheat through your fingers before the sacks are tied. It's only the 
 	{
 		title: 'The Road Turns Red',
 		when: {arrive: 'Red Ridge'},
+		art: 'red-ridge-WIP.svg',
+		now: true,
 		firms: ['mine'],
 		text: `
 The road turns red long before you see the town. Men are climbing out of a hole in the hillside, blinking at the daylight. It's hot down there, one of them tells you, and cramped, and you never stop listening to the roof. Then he notices the wheat. (WIP)
@@ -34,6 +41,8 @@ The road turns red long before you see the town. Men are climbing out of a hole 
 	{
 		title: 'Not Much of a Forest',
 		when: {arrive: 'Woodside'},
+		art: 'woodside-WIP.svg',
+		now: true,
 		goods: ['lumber'],
 		text: `
 You had expected a dark forest, with spirits in it. Instead the trees stand apart in the dry grass, each with its own patch of shade, and somebody here could tell you which branch will make a good axe handle. The houses are mud brick. Wood is for tools, and for the fire. (WIP)
@@ -72,26 +81,53 @@ It looks like any other rock. The foreman turns a piece over in his enormous han
 		text: `
 The bar is small, and much heavier than it looks. In the corner of the refinery is a heap of broken hinges and worn-out blades, waiting to be melted down and made into something again. Nobody here throws metal away. (WIP)
 `
+	},
+	{
+		title: 'The First Frost',
+		when: {season: 'winter', before: 5},
+		text: `
+There's ice along the edge of the river this morning. The millwheels will turn slowly now, and not much will grow before spring. Behind every door, somebody is counting sacks. (WIP)
+`
+	},
+	{
+		title: 'High Water',
+		when: {season: 'spring', before: 20},
+		text: `
+The snow is melting, and the river is loud. Soon the millwheels will race. But the barns are nearly empty, and the new wheat is still only green. No one is hungrier than a village in spring. (WIP)
+`
+	},
+	{
+		title: 'Gold in the Fields',
+		when: {season: 'summer', before: 20},
+		text: `
+The fields are turning gold. Soon everyone who can hold a sickle will be out there, and there will be more wheat than anyone knows what to do with. The river is getting low, though, and a millwheel needs water. (WIP)
+`
+	},
+	{
+		title: 'Full Barns',
+		when: {season: 'fall', before: 20},
+		text: `
+The barns are full, and wheat is hardly worth the trouble of carrying it. Nobody seems worried about winter yet. Somebody probably should be. (WIP)
+`
 	}
 ];
 
-// ---- how it works. No DOM in here; scenes-ui.js shows them ----
-// Only where it happens: nothing is due on the road, and a scene about buying something belongs to the village it was bought in.
-// If the player leaves before seeing that one, it waits until they buy it again
+// ---- how it works. No DOM in here; messages-ui.js shows them ----
 function isDue(player, scene) {
-	if(player.village === null) return false;
+	if(scene.when.season)
+		return getSeasonName(currentSeason % 4 + 1) == scene.when.season && SEASON_LENGTH - ticks % SEASON_LENGTH <= scene.when.before;
 	if(scene.when.arrive)
-		return player.village.name == scene.when.arrive;
-	return player.log.some(entry => entry.side == 'buy' && entry.good == scene.when.buy && entry.tick >= player.visit.tick);
+		return player.village !== null && player.village.name == scene.when.arrive;
+	return player.log.some(entry => entry.side == 'buy' && entry.good == scene.when.buy);
 }
 
-// The scene to show now, or undefined. It stays until the player closes it or leaves the village, and is never shown again
-function currentScene(player) {
-	if(!player.scene)
-		player.scene = SCENES.find(scene => !player.scenesSeen.includes(scene) && isDue(player, scene) );
-	if(player.scene && !player.scenesSeen.includes(player.scene) )
-		player.scenesSeen.push(player.scene);
-	return player.scene;
+// adds scenes that are happening now to the player's messages. Each one only once
+function noticeScenes(player) {
+	for(let scene of SCENES) {
+		if(player.scenesSeen.includes(scene) || !isDue(player, scene) ) continue;
+		player.scenesSeen.push(scene);
+		player.unread.push(scene);
+	}
 }
 
 // the longer texts to read on with

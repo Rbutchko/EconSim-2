@@ -12,7 +12,7 @@ const EASY_BUY = 1.15;        // an easy order pays up to this much of the marke
 const EASY_SELL = 0.9;        // or asks this much of it, so it goes through quickly
 const EASY_LIMIT = 1.5;       // it follows the market, but is called off past this many times the price it started at (or that much below)
 const STARTING_MONEY = 1000; // without the story. With it, see STORY_START in letters.js
-const PLAYER_ARRIVES = 185;  // the page runs most of a year on its own, so there are usual prices to compare with.
+const PLAYER_ARRIVES = YEAR_LENGTH - 15;  // the page runs most of a year on its own, so there are usual prices to compare with.
                              // Winter starts at 200, when wheat gets dearer: time to buy some first
 const CANT_CARRY = ['money', 'labor']; // not for sale to players
 
@@ -32,7 +32,7 @@ class Player extends Firm {
 		this.journeys = 0;      // times on the road
 		this.sentHome = 0;      // money sent with letters
 		this.log = [];          // latest first: {tick, side, good, amount, price}
-		this.news = {};         // village name -> {tick, prices}: what the player last saw there
+		this.news = {};         // village name -> {tick, prices, households, soldiers}: what the player last saw there
 
 		this.name = '';         // signs their letters
 		this.unlocked = false;  // everything opened by the button for testing, see village-ui.js
@@ -67,7 +67,6 @@ class Player extends Firm {
 			Object.assign(this.cargo[good], {hopedFor: heard.prices[good], heardAt: heard.tick});
 		this.village.visitors = this.village.visitors.filter(visitor => visitor != this);
 		this.village = null;
-		this.scene = undefined; // what there was to see here is behind them, see scenes.js
 		this.journeys++;
 		this.destination = village;
 		this.arrivesAt = ticks + TRAVEL_TIME;
@@ -90,7 +89,7 @@ class Player extends Firm {
 	}
 	hearNews(village) {
 		if(Object.keys(village.marketPrices).length > 0)
-			this.news[village.name] = {tick: ticks, prices: Object.assign({}, village.marketPrices)};
+			this.news[village.name] = {tick: ticks, prices: Object.assign({}, village.marketPrices), households: village.count('pop'), soldiers: village.noble.soldiers.length};
 	}
 
 	// ---- trading ----

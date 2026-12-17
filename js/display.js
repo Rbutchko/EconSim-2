@@ -1,7 +1,18 @@
+// The season, how long it lasts, and where in the year that is
+function drawSeason() {
+	let name = getSeasonName(currentSeason), next = getSeasonName(currentSeason % 4 + 1), left = SEASON_LENGTH - ticks % SEASON_LENGTH;
+	$('#season-box').attr('class', name + (left <= 20 ? ' soon' : '') );
+	$('#season-icon').html(getSprite(name, 'md') );
+	$('#season-name').html(capitalize(name) );
+	$('#season-next').html(capitalize(next) + ' in ' + left + (left == 1 ? ' tick' : ' ticks') );
+	$('#season-marker').css('left', ticks % YEAR_LENGTH / YEAR_LENGTH * 100 + '%');
+}
+
 // Show one village. From afar (canSee false) there's only what everyone knows and the prices last heard
 function display(village, canSee=true) {
 	$('.viewed-name').html(village.name);
 	$('.ticks').html(ticks);
+	drawSeason();
 	$('.season').html(capitalize(getSeasonName(currentSeason) ) + ' ' + getSprite(getSeasonName(currentSeason), 'xs') );
 	// the rest is slow to draw, so only do it when it's on screen (changing tabs draws it again, see ui.js)
 	let showCards = $('#legacy-view').hasClass('active');

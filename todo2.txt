@@ -50,20 +50,63 @@ getting by should be easy and relaxing, with an open sky above that for anyone w
     letter 1, on merchants: the game opens with it. only wheat, only riverside
     letter 2, dear mom and dad: opens the roads to woodside and red ridge (used to be called hillside)
     letter 3, blue skies and green grass: first visit red ridge. opens flour and bread
-    letter 4, a different breed: first sell 100 bread in red ridge. opens ore, metal, tools. ends with a quest: buy 100 ore in red ridge, sell it in woodside
-    letter 5, watching the ants (claude's title): first sell 100 ore from red ridge in woodside. opens the village tab for riverside. ends with a quest: bring 400 metal to riverside from anywhere else, four carts. riverside is usually the cheapest place for metal, so it tends to lose money, except for a while about 90 to 140 ticks after the letter. the records give a hint
+    letter 4, a different breed: first sell 100 bread in red ridge. opens ore, metal, tools. ends with a quest: buy 100 ore in red ridge, sell it in any other village (woodside usually pays best)
+    letter 5, watching the ants (claude's title): first sell 100 ore from red ridge elsewhere. opens the village tab for riverside. ends with a quest: bring 400 metal to riverside from anywhere else, four carts. riverside is usually the cheapest place for metal, so it tends to lose money. timing matters: the records give a hint
     ideas for after that: woodside (lumber, wool) with a reply from mom and dad, a bigger cart or warehouse, then the miller and your first firm
     saving waits: the game will be always online
     still to open in later letters: lumber, meat, wool, skins, leather, clothes, shoes, arrows, armor, books. until then they're only in ?skipstory
     quests: visit a village, or sell an amount of a good in one (and bought in another)
     a player who keeps trading at a loss before the first letter can end up nearly broke. maybe odd jobs for a few coins, or a kind letter
     later letters should cost more than the early game can earn quickly, so balance trading profits first
+- seasons: 75 ticks (was 50). 100 made prices swing wildly, and much stronger seasons for mills and bakers starved a quarter of the people. bread still follows flour closely, because flour is most of what it costs. to pull them apart further, bread needs a second ingredient (firewood for the ovens?)
+- messages: letters and most scenes wait at the top until the player opens them. what happens to the player right now (a new place, later an event on the road) opens by itself (now: true in js/scenes.js)
+    idea: events on the road with a dilemma to answer. they need choices and consequences, which messages don't have yet
 - scenes: short vignettes the first time you arrive somewhere or buy something (js/scenes.js). the texts there are placeholders to rewrite
 - wip idea: a page for each commodity, as the permanent home for the descriptions (they were under 'about' on the market page). could also hold its price graph, who makes it and who needs it
 - map: try real distances between villages (every road takes 10 ticks now), so a small profit nearby can beat a big one far away. changes how much trading earns, so balance it then. a new village needs a place on the map (PLACES in js/map-ui.js)
 - letter amounts were raised so letters 2 and 3 take about two sales or trips each (it was one). letters 4 and 5 mostly wait for their quests
 - think about mobile friendly controls: the game hasn't been tried on a phone yet. things to look at: big enough buttons, the wide market table, the graph, and the keyboard shortcuts (t and esc)
 - balance later: trading pays a lot for now. the player's own attention should stay lucrative, and men at arms should be expensive
+- placeholder art: search for WIP in img/places and js/scenes.js
+- village tab: a web now. if it gets crowded once all goods are open, show only one chain at a time (food, metal, clothing)
+
+
+RPG: DECISIONS, STORIES AND EVENTS
+
+the author's notes. lines starting with > are claude's thoughts on them
+
+tone: optimistic and educational
+
+decisions
+- stories with decisions, and consequences to them, like in vagrus
+- rpg mechanics: upgradable stats? or all material, so owning a mill unlocks dialogue and ways to solve things
+    > material. it fits the aim (the player gets better at something real), and everything the player owns gets a second use
+- minor quests and trouble on the road: robbers, wolves (if carrying meat), bribes, wars, spying, a broken wagon wheel, a monster?
+    > start with the wagon wheel: harmless, and it tests the whole system. say, wait a few ticks, pay someone, or fix it at once if there are tools in the cart
+    > risks should be fair: they follow from what the player did (meat draws wolves), can be seen coming, and cost a part, never everything
+- slow down new things a bit
+
+quests and gifts
+- a quest about moving weapons and armor for riverside
+    > could answer why the steward wants metal. arrows and armor are in the game, weapons aren't yet
+- the baker gives a gift of bread when bread is unlocked
+
+local or global events
+- for example a famine in red ridge, by a small chance. whoever arrives while it lasts gets a description, and a quest to bring wheat or other food
+    > make it real: the event cuts the harvest, so prices and people react by themselves, and the quest ends when people have food again. js/events.js already has empty places for events
+    > the chance is per tick, so 1 in 100000 would be about once in 333 years. 1 in 1000 is about once in 3 years for each village
+
+places
+- arriving: text like "winter in riverside" appears over a drawing of riverside, with what the season means and some flavor
+    > one drawing for each village first, tinted by season. twelve drawings later
+- a view of the village where you click on the mill to talk to the miller
+    > the village tab already has a row for each trade. clicking a person there could be the first version
+
+money
+- a fixed amount of starting money isn't flexible enough for an mmo. it has to be worth a certain number of wheat trades, and everything else scales from that
+    > count in cartloads of wheat at its usual price over the last year, not today's. fix a letter's price when it comes up, so the goal doesn't move while someone saves for it
+- weight of goods: a cart could carry more wheat than metal, and more flour than wheat
+    > metal already weighs twice as much as wheat. flour and wheat weigh the same for now (WEIGHT in js/player.js). lighter flour makes milling near the farms worth it
 
 
 MULTIPLAYER
@@ -82,6 +125,7 @@ technical
 
 design
 - pace, the biggest question: settle it before building firms and automatic trading. no more pausing, speeds or fast roads, and reading a letter can't stop the world. at 3 seconds a tick a year is 10 minutes, so a night's sleep is about 48 years. needs much slower ticks, and automatic trading that goes on while people sleep
+- story beats when nothing can pause: now the whole game waits while a message is open. idea: only the player stops, say on the road, until they've read it and answered, while the world keeps moving. so don't let waiting cost them much, and never let a message expire
 - new players arrive in any season. letter 1's hint counts on winter being close
 - letters destroy money, and the mints only make a limited amount. with many players that could slowly push all prices down
 - more players make prices harder to predict, which is good. one cart is about 9% of a day's wheat sales in red ridge, so ten arriving together nearly double the supply

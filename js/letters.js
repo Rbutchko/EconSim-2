@@ -17,7 +17,7 @@
 // What to do next. It's shown at the bottom of the letter, and above the market until the next letter goes out:
 // quests: what has to be done before the next letter can be sent. Leave it out for none. The kinds there are:
 //   {visit: 'Red Ridge'}
-//   {sell: 100, good: 'ore', from: 'Red Ridge', to: 'Woodside'}   counted from when this letter is sent. from can be left out
+//   {sell: 100, good: 'ore', from: 'Red Ridge', to: 'Woodside'}   counted from when this letter is sent. from can be left out. Without to, anywhere but where it's from
 //   {bring: 400, good: 'metal', to: 'Riverside'}   the same, but it may come from anywhere except the village itself
 // hint: some advice. Leave it out for none
 
@@ -63,7 +63,7 @@ Our world is, in large part, the result of their efforts.
 		opens: {
 			villages: ['Woodside', 'Red Ridge'],
 			tabs: ['map'],
-			inWords: 'The roads to Woodside and Red Ridge are open to you. There is a new tab, Map: click a village there to travel to it. Wheat may be dearer there, or cheaper. (WIP)'
+			inWords: 'The roads to Woodside and Red Ridge are open to you. There is a new tab, Map: click a village there to view it, and travel if you like. Wheat may be dearer there, or cheaper. (WIP)'
 		},
 		text: `
 Dear Mom and Dad,
@@ -107,8 +107,8 @@ Love,
 		title: 'A Different Breed (WIP)',
 		price: 500,
 		keep: 2500,
-		quests: [{sell: 100, good: 'ore', from: 'Red Ridge', to: 'Woodside'}],
-		hint: 'A cart that drives away empty earns nothing on the road. (WIP)',
+		quests: [{sell: 100, good: 'ore', from: 'Red Ridge'}],
+		hint: 'Anywhere will do, as long as it leaves Red Ridge. The miners say Woodside usually pays the most for ore. (WIP)',
 		opens: {
 			goods: ['ore', 'metal', 'tools'],
 			inWords: 'The foreman put in a good word for you: you can now trade ore, metal and tools. (WIP)'
@@ -138,7 +138,7 @@ Love,
 		opens: {
 			tabs: ['village'],
 			records: ['Riverside'],
-			inWords: 'The steward lets you look at his records: there is a new tab, Village, which works while you are in Riverside. It shows how many businesses there are, what they have left to sell, and what is holding them up. If the bakers can\'t afford flour, what will happen to the price of bread? (WIP)'
+			inWords: 'The steward lets you look at his records: there is a new tab, Village, which works while you are in Riverside. It shows what each business makes, who needs it, and what is holding them up. If the bakers can\'t afford flour, what will happen to the price of bread? (WIP)'
 		},
 		text: `
 Dear Mom and Dad,
@@ -162,11 +162,11 @@ function checkQuest(player, quest, since) {
 
 	let amount = quest.bring || quest.sell;
 	let sold = player.trades
-		.filter(trade => trade.good == quest.good && trade.village.name == quest.to && trade.tick >= since
+		.filter(trade => trade.good == quest.good && (quest.to ? trade.village.name == quest.to : trade.village.name != quest.from) && trade.tick >= since
 			&& (quest.bring ? trade.from != trade.village : !quest.from || trade.from.name == quest.from) )
 		.reduce( (sum, trade)=> sum + trade.amount, 0);
 	return {
-		text: (quest.bring ? 'Bring ' + amount + ' ' + quest.good + ' from elsewhere and sell it in ' : quest.from ? 'Buy ' + quest.sell + ' ' + quest.good + ' in ' + quest.from + ' and sell it in ' : 'Sell ' + quest.sell + ' ' + quest.good + ' in ') + quest.to +
+		text: (quest.bring ? 'Bring ' + amount + ' ' + quest.good + ' from elsewhere and sell it in ' : quest.from ? 'Buy ' + quest.sell + ' ' + quest.good + ' in ' + quest.from + ' and sell it ' + (quest.to ? 'in ' : '') : 'Sell ' + quest.sell + ' ' + quest.good + ' in ') + (quest.to || 'in another village') +
 			(sold > 0 && sold < amount ? ' (' + sold + ' so far)' : ''),
 		done: sold >= amount
 	};
@@ -183,6 +183,8 @@ function beginStory(player) {
 	player.inventory.money = STORY_START.money;
 	player.lettersSent = []; // the tick each letter went out
 	player.scenesSeen = [];  // see scenes.js
+	player.newTabs = [];     // opened, but not looked at yet
+	player.unread = [];      // letters and scenes the player hasn't opened yet, oldest first
 	player.open = {villages: STORY_START.villages, goods: STORY_START.goods, tabs: STORY_START.tabs, records: STORY_START.records};
 }
 
@@ -205,12 +207,16 @@ function sendLetter(player) {
 	player.inventory.money -= letter.price;
 	player.sentHome += letter.price;
 	player.lettersSent.push(ticks);
+	if(!letter.atStart) // that one is read before it's sent
+		player.unread.push(letter);
 	for(let kind of ['villages', 'goods', 'tabs', 'records']) {
 		let opens = letter.opens[kind];
 		if(opens == EVERYTHING || player.open[kind] == EVERYTHING)
 			player.open[kind] = EVERYTHING;
 		else if(opens)
 			player.open[kind] = player.open[kind].concat(opens);
+		if(kind == 'tabs' && Array.isArray(opens) )
+			player.newTabs = player.newTabs.concat(opens);
 	}
 	return letter;
 }

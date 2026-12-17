@@ -22,7 +22,7 @@ function setupMap() {
 	});
 	$('#map-drawing').html('<svg viewBox="0 0 ' + MAP_WIDTH + ' ' + MAP_HEIGHT + '" aria-hidden="true">' +
 		'<path class="river" d="M 0 88 C 40 78, 60 98, 100 91 S 160 82, 200 94"></path>' + roads + '<line id="road-done" pathLength="100"></line></svg>' +
-		villages.map( (village, i)=> '<button class="place" id="place-' + i + '">' + getSprite(PLACES[village.name].icon, 'md') + '<span></span></button>').join('') +
+		villages.map( (village, i)=> '<button class="place" id="place-' + i + '">' + getSprite(PLACES[village.name].icon, 'md') + '<i class="fas fa-question unknown-icon"></i><span></span></button>').join('') +
 		'<div id="map-cart" title="Your cart"><i class="fas fa-shopping-cart"></i></div>');
 	villages.forEach( (village, i)=> {
 		$('#place-' + i).css(placeAt(PLACES[village.name].x, PLACES[village.name].y) ).click( ()=> {
@@ -72,7 +72,7 @@ function drawMap() {
 
 	villages.forEach( (village, i)=> {
 		let open = isOpen(player, 'villages', village.name);
-		$('#place-' + i).toggleClass('locked', !open).toggleClass('chosen', village == chosenPlace).prop('disabled', !open)
+		$('#place-' + i).toggleClass('locked', !open).toggleClass('unknown', !hasSeen(village) ).toggleClass('chosen', village == chosenPlace).prop('disabled', !open)
 			.find('span').html(open ? village.name : '?');
 		for(let j=0; j<i; j++)
 			$('#road-' + j + '-' + i).toggle(open && isOpen(player, 'villages', villages[j].name) );
@@ -80,12 +80,28 @@ function drawMap() {
 	describePlace(chosenPlace);
 }
 
+// the picture from the scene of arriving there, behind the text. A place the player hasn't seen has none yet
+function drawPlaceArt(village) {
+	let scene = SCENES.find(scene => scene.art && scene.when.arrive == village.name);
+	let art = scene && hasSeen(village) ? scene.art : null;
+	$('#place-detail').toggleClass('has-art', !!art);
+	$('#place-art').css('background-image', art ? 'url("img/places/' + art + '")' : '');
+	$('#place-art-note').toggle(!!art && art.includes('WIP') );
+}
+
+// what a place is like, the player only knows after going there
+const hasSeen = (village)=> player.visited.has(village.name) || seesEverything();
+
 function describePlace(village) {
-	let here = village == player.village, soldiers = village.noble.soldiers.length;
-	let news = player.news[village.name], ago = news ? ticks - news.tick : 0;
+	let here = village == player.village, news = player.news[village.name];
+	let current = here || seesEverything();
+	let households = current ? village.count('pop') : news && news.households, soldiers = current ? village.noble.soldiers.length : news && news.soldiers;
+	let ago = news ? ticks - news.tick : 0;
+	drawPlaceArt(village);
 	$('#place-name').html(village.name);
-	$('#place-info').html('Known for its ' + village.knownFor + '<br>' + village.count('pop') + ' households, ' + soldiers + (soldiers == 1 ? ' man' : ' men') + ' at arms<br>' +
-		(here ? 'You are here. Click another village to travel there.' : !news ? 'You\'ve never been here.' : 'You left ' + ago + (ago == 1 ? ' tick' : ' ticks') + ' ago.') );
+	$('#place-info').html(!hasSeen(village) ? 'You\'ve never been here.' : 'Known for its ' + village.knownFor + '<br>' +
+		(here ? 'You are here. Click another village to view it.' : news ? 'You left ' + ago + (ago == 1 ? ' tick' : ' ticks') + ' ago.' : '') + '<br>' +
+		households + ' households, ' + soldiers + (soldiers == 1 ? ' man' : ' men') + ' at arms' + (current ? '' : ' then') );
 	$('#travel-btn').toggle(!here).prop('disabled', player.village === null)
 		.html(player.village ? 'Travel here (' + TRAVEL_TIME + ' ticks)' : 'On your way, ' + ticksToGo() );
 }

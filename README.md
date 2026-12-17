@@ -16,6 +16,14 @@ Smaller notes and ideas are in `todo2.txt`.
 **Next: more to see and trade**
 - [ ] Let the story open more information (the Village tab is open for Riverside, not yet for the other two). Every new page gets an introduction that doubles as a gentle tutorial
 - [ ] Let the story open the remaining goods, a few at a time
+- [ ] Measure starting money and letter prices in cartloads of wheat, so they fit any economy
+
+**Next: decisions and events** (details under "RPG" in `todo2.txt`)
+- [ ] Messages with choices that have consequences, where what you own and carry opens up options. First one: a broken wagon wheel
+- [ ] More trouble and chances on the road: robbers, wolves, bribes
+- [ ] Events in the villages, like a famine, that move the real economy and bring quests
+- [ ] People to talk to in a village, starting with the miller
+- [ ] Arriving somewhere shows the place and the season
 
 **Then: your own firms**
 - [ ] A letter that gives the player permission to own a few firms
@@ -133,7 +141,7 @@ village with normal land (`VILLAGE_SETUP`), or all three with `--villages`.
 
 ## The player
 
-You're a trader with a cart (`js/player.js`; the page is in `player-ui.js`). The simulation runs for 185 ticks (most
+You're a trader with a cart (`js/player.js`; the page is in `player-ui.js`). The simulation runs for 285 ticks (most
 of a year) before you arrive, so there are usual prices to compare with.
 
 **The story** is told in letters you send home, each with some of the money you've earned. The game opens with the first, which
@@ -147,7 +155,7 @@ to the page's address.
 
 - **Where you are.** You see and trade only in the village your cart is in. The line at the top says where that is.
 - **The Map tab** (`js/map-ui.js`), opened by the second letter, is where you travel. Every trip takes 10 ticks, and you can watch the cart on
-  the road. When you arrive, it switches to the market.
+  the road. What a village is like stays unknown until you've been there, and after that the map shows how you left it. When you arrive, it switches to the market.
 - **News.** The graph compares villages. For the ones you're not in, it shows prices up to when you left, and nothing for places you've
   never been. (When testing, you see today's prices everywhere, and can click any village to look at it.)
 - **The Market tab** (`js/market.js` works it out, `market-ui.js` draws it) says whether each price is cheap or dear compared
@@ -158,12 +166,20 @@ to the page's address.
 - **Speed.** A tick takes 3 seconds, 1, or a quarter, and goes by quickly while you're on the road. This only changes how fast the page
   runs, not the simulation.
 - **Trip reports** (`js/trips.js`). On the road you see what you paid and the profit to expect from the last prices you heard. After
-  selling, the report shows what you really got, the profit or loss, and why it differed from what you expected.
-- **The Village tab** (`js/village-report.js` works it out, `village-ui.js` draws it) shows each trade: how many firms, how much they have
-  unsold, and what's stopping them. The story opens it for Riverside only, and only while you're there. When testing it also shows where all goods and money are.
+  selling, the report shows what you really got, the profit or loss, and how the price changed since your last visit.
+- **The Village tab** (`js/village-report.js` works it out, `village-ui.js` draws it) shows the trades as a web of who supplies whom, with
+  the few things that stand out above it. Click a trade for its details. It's written up every 15 ticks (`RECORDS_EVERY`), so there's time to read it. The story opens it for Riverside only, and only while you're there. When testing it also shows where all goods and money are.
 - **Testing.** The button at the bottom of the page unlocks everything and lets the story go on. `?skipstory` starts without the story.
-- **Scenes** (`js/scenes.js`, made to be edited). The first time you arrive somewhere or buy something, a short vignette shows what you
-  see, with the longer texts in `js/descriptions.js` to read on. They're kept on the Letters tab.
+- **Messages** (`js/messages-ui.js`). Letters you've sent, and scenes (`js/scenes.js`, made to be edited) about what you see the first time you
+  arrive somewhere or buy something. They wait at the top of the page until you open them, with an arrow to the next one. A scene
+  marked `now: true`, like reaching a new village, opens right away. They're all kept on the Letters tab.
+- **Seasons.** The box at the top shows the season, when the next one starts, and how far along the year is. The graph marks where each began.
+  A season lasts 75 ticks (`js/events.js`), about three round trips. It changes not only what grows, but also milling, baking and forging, so
+  the gap between wheat and flour moves through the year. The first time each season comes near, a scene says what to expect.
+- **Folding.** A group of goods in the Market tab folds away with a click on its name. What's in the cart still shows.
+- **Placeholder art.** Pictures in `img/places` with WIP in their name are placeholders, and say so on the page. To replace one, add the final
+  picture without WIP in its name and change the `art` line in `js/scenes.js`.
+- **Marks.** A tab the player hasn't looked at yet says "new". Letters carry a wax seal, as can any scene with `important: true`.
 - **Records.** The Letters tab also lists your ten latest, ten best and ten worst trades, and totals such as what you've earned and sent home. They last
   as long as the game does: refreshing the page starts over.
 - **The cart** holds a weight of 200 (`CART_SIZE`). Most goods weigh 1; metal, tools and meat 2, wool 3, skins and leather 4,

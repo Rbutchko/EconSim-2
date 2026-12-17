@@ -96,18 +96,24 @@ function drawGoodChart(good, seenUntil) {
 	let data = new google.visualization.DataTable();
 	data.addColumn('number', 'Tick');
 	let known = villages.filter(village => seenUntil(village) > 0);
-	for(let village of known)
+	for(let village of known) {
 		data.addColumn('number', village.name);
+		data.addColumn({type: 'string', role: 'tooltip'}); // only the price: the tick is on the axis
+	}
 	// each village has its own market days, so a row only has a price for one or some of them
 	let rows = {};
 	known.forEach( (village, i)=> {
 		for(let entry of village.priceLog) {
 			if(entry.tick > seenUntil(village) || entry.tick < ticks - YEAR_LENGTH || !(good in entry.prices) ) continue;
-			let row = rows[entry.tick] = rows[entry.tick] || [entry.tick].concat(known.map(()=> null) );
-			row[i+1] = round(entry.prices[good], 2);
+			let row = rows[entry.tick] = rows[entry.tick] || [entry.tick].concat(...known.map(()=> [null, null]) );
+			row[i*2+1] = round(entry.prices[good], 2);
+			row[i*2+2] = village.name + ': ' + round(entry.prices[good], 2);
 		}
 	});
 	data.addRows(Object.values(rows) );
+	let seasonStarts = []; // a line and a name where each season begins
+	for(let tick = Math.ceil(Math.max(0, ticks - YEAR_LENGTH) / SEASON_LENGTH) * SEASON_LENGTH; tick <= ticks; tick += SEASON_LENGTH)
+		seasonStarts.push({v: tick, f: capitalize(getSeasonName(tick / SEASON_LENGTH % 4 + 1) ) + ' (' + tick + ')'});
 	new google.visualization.LineChart(document.getElementById('good-chart') ).draw(data, {
 		colors: known.map(village => VILLAGE_COLORS[villages.indexOf(village)]),
 		lineWidth: 2,
@@ -115,7 +121,7 @@ function drawGoodChart(good, seenUntil) {
 		backgroundColor: 'transparent',
 		legend: {position: 'top'},
 		chartArea: {left: 60, right: 20, top: 40, bottom: 40},
-		hAxis: {title: 'Tick', format: '#', gridlines: {color: 'transparent'}},
+		hAxis: {ticks: seasonStarts, gridlines: {color: '#ccc'}},
 		vAxis: {minValue: 0, gridlines: {color: '#ddd'}, minorGridlines: {count: 0}}
 	});
 }

@@ -1,55 +1,49 @@
-// The page's side of the letters: the one to send next, reading it, and hiding what isn't open yet.
+// The page's side of the letters: sending the next one, what to do next, and hiding what isn't open yet. messages-ui.js shows their text.
 
-let reading = false; // the game waits while a letter is open
 let listHTML = '';   // the list of letters on the page now, so it's only redrawn when something changed
 
 const UNSIGNED = 'Your merchant (WIP)'; // for a player who gives no name
-
-const paragraphs = (text)=> text.trim().split(/\n\s*\n/).map(paragraph => '<p>' + paragraph + '</p>').join('');
 
 const describeQuests = (quests)=> quests.map(quest =>
 	'<div class="' + (quest.done ? 'text-success' : '') + '"><i class="far ' + (quest.done ? 'fa-check-square' : 'fa-square') + '"></i> ' + quest.text + '</div>').join('');
 
 function setupLetters() {
 	$('#send-letter').click( ()=> {
-		let letter = sendLetter(player);
-		if(letter) readLetter(LETTERS.indexOf(letter) );
+		sendLetter(player);
 		drawAll();
 	});
-	$('#letter-list').on('click', '.read-again', (evt)=> readLetter($(evt.target).data('letter') ) );
-	$('#letter-reader').on('hidden.bs.modal', ()=> {
-		reading = false;
-		let letter = nextLetter(player);
-		if(letter && letter.atStart) { // closing the first letter signs and sends it
-			player.name = $('#player-name').val().trim();
-			sendLetter(player);
-			drawAll();
-		}
-	});
+	$('#letter-list').on('click', '.read-again', (evt)=> openMessage(LETTERS[$(evt.target).data('letter')]) );
 	if(nextLetter(player) && nextLetter(player).atStart)
-		readLetter(0);
+		openMessage(nextLetter(player) );
 }
 
-function readLetter(i) {
-	let letter = LETTERS[i];
-	reading = true;
-	$('#letter-title').html(letter.title);
-	$('#letter-text').html(paragraphs(letter.text) );
-	$('#letter-text p').each( (i, paragraph)=> $(paragraph).text($(paragraph).text().replace('{name}', player.name || UNSIGNED) ) ); // as text, so a name can't be HTML
-	$('#letter-opens').html(letter.opens.inWords);
-	let quests = describeQuests(questsOf(player, i) );
-	$('#letter-next').toggle(quests != '' || !!letter.hint);
+// the bottom of a letter: what to do next and what it opened. Nothing for a scene (null). Returns whether it still has to be signed
+function describeLetterEnd(letter) {
+	let quests = letter ? describeQuests(questsOf(player, LETTERS.indexOf(letter) ) ) : '';
+	$('#letter-next').toggle(quests != '' || !!(letter && letter.hint) );
 	$('#letter-next-quests').html(quests);
-	$('#letter-next-hint').html(letter.hint || '');
-	let sending = letter == nextLetter(player); // only the first letter is read before it's sent
-	$('#letter-sign').toggle(sending);
-	$('#close-letter').html(sending ? 'Send it home with ' + letter.price + ' coins' : 'Continue');
-	$('#letter-reader').modal('show');
+	$('#letter-next-hint').html(letter && letter.hint || '');
+	$('#letter-opens').html(letter ? letter.opens.inWords : '').toggle(!!letter);
+	let signing = !!letter && letter == nextLetter(player); // only the first letter is read before it's sent
+	$('#letter-sign').toggle(signing);
+	return signing;
+}
+
+// closing the first letter signs and sends it
+function signFirstLetter() {
+	let letter = nextLetter(player);
+	if(!letter || !letter.atStart) return;
+	player.name = $('#player-name').val().trim();
+	sendLetter(player);
 }
 
 function drawLetters() {
 	$('.nav-tabs .nav-link').each( (i, tab)=> {
-		$(tab).parent().toggle(isOpen(player, 'tabs', $(tab).attr('aria-controls') ) );
+		let name = $(tab).attr('aria-controls');
+		if(player.newTabs && $(tab).hasClass('active') )
+			player.newTabs = player.newTabs.filter(other => other != name);
+		$(tab).parent().toggle(isOpen(player, 'tabs', name) );
+		$(tab).toggleClass('new-tab', !!player.newTabs && player.newTabs.includes(name) );
 	});
 	$('#letter-offer, #story-letters').toggle(!!player.open); // hidden without the story
 	if(!player.open) return;

@@ -3,6 +3,7 @@
 // The table is built once and then only updated, so clicks aren't lost when a tick passes.
 
 let chosenGood = 'wheat';
+const foldedGroups = new Set(); // groups of goods the player has folded away
 
 // the last tick the player knows a village's prices from, 0 if they've never been there
 function seenUntil(village) {
@@ -13,7 +14,7 @@ function seenUntil(village) {
 function setupMarketTable() {
 	let tmpHTML = '<thead><tr><th></th><th>Good</th><th>Last year</th><th class="num">Price</th><th></th><th class="num">In cart</th><th></th></tr></thead>';
 	for(let group in GOOD_GROUPS) {
-		tmpHTML += '<tr class="good-group"><th colspan="7">' + group + '</th></tr>';
+		tmpHTML += '<tr class="good-group"><th colspan="7"><button class="fold-btn"><i class="fas fa-chevron-down"></i> ' + group + '</button> <span class="folded-goods"></span></th></tr>';
 		for(let good of GOOD_GROUPS[group]) {
 			tmpHTML += '<tr id="market-' + good + '" class="good-row">' +
 				'<td>' + getSprite(good) + '</td>' +
@@ -27,6 +28,10 @@ function setupMarketTable() {
 		}
 	}
 	$('#market-table').html(tmpHTML);
+	Object.keys(GOOD_GROUPS).forEach( (group, i)=> $('#market-table .fold-btn').eq(i).click( ()=> {
+		if(!foldedGroups.delete(group) ) foldedGroups.add(group);
+		drawMarketTable();
+	}) );
 
 	for(let good of player.goods() ) {
 		let row = $('#market-' + good);
@@ -56,10 +61,17 @@ function drawMarketTable() {
 		: 'Prices in ' + viewed.name + (seenUntil(viewed) == ticks ? ' today. ' : ' from ' + (ticks - seenUntil(viewed) ) + (ticks - seenUntil(viewed) == 1 ? ' tick ago. ' : ' ticks ago. ') ) +
 			(player.village ? 'Your cart is in ' + player.village.name + '.' : 'You\'re on the road to ' + player.destination.name + '.') ) );
 
-	Object.values(GOOD_GROUPS).forEach( (goods, i)=> $('#market-table .good-group').eq(i).toggle(goods.some(good => isOpen(player, 'goods', good) ) ) );
+	Object.keys(GOOD_GROUPS).forEach( (group, i)=> {
+		let goods = GOOD_GROUPS[group].filter(good => isOpen(player, 'goods', good) ), folded = foldedGroups.has(group);
+		let row = $('#market-table .good-group').eq(i).toggle(goods.length > 0).toggleClass('folded', folded);
+		row.find('.fold-btn').attr('aria-expanded', !folded);
+		// what's inside, so nothing in the cart is forgotten
+		row.find('.folded-goods').html(!folded ? '' : goods.map(good => getSprite(good, 'xs') + ' ' + (player.inventory[good] > 0 ? '<b>' + player.inventory[good] + ' ' + good + ' in cart</b>' : good) ).join(' &nbsp; ') );
+	});
+	let isFolded = (good)=> [...foldedGroups].some(group => GOOD_GROUPS[group].includes(good) );
 	for(let good of player.goods() ) {
 		let row = $('#market-' + good);
-		row.toggle(isOpen(player, 'goods', good) );
+		row.toggle(isOpen(player, 'goods', good) && !isFolded(good) );
 		let report = priceReport(viewed, good, seenUntil(viewed) );
 		row.toggleClass('chosen', good == chosenGood);
 		let cargo = player.cargo[good];
