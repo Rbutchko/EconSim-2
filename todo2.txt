@@ -204,6 +204,8 @@ money
     > count in cartloads of wheat at its usual price over the last year, not today's. fix a letter's price when it comes up, so the goal doesn't move while someone saves for it
 - weight of goods: a cart could carry more wheat than metal, and more flour than wheat
     > metal already weighs twice as much as wheat. flour and wheat weigh the same for now (WEIGHT in js/player.js). lighter flour makes milling near the farms worth it
+    > the author's rule: the more a good has been worked, the easier it should be to carry a lot of it, for what it's worth. today the finished goods weigh the most (clothes and shoes 5, books 10, armor 40). keep it in mind when weights change, but the metal quest is planned around metal weighing 2 (100 a cart, 200 metal in two trips)
+    > done: the scene when you first buy metal now says how heavy it is: a cart holds half as many bars as sacks of wheat
 
 
 MULTIPLAYER

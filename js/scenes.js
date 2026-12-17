@@ -87,7 +87,9 @@ It looks like any other rock. The foreman turns a piece over in his enormous han
 		when: {buy: 'metal'},
 		goods: ['metal'],
 		text: `
-The bar is small, and much heavier than it looks. In the corner of the refinery is a heap of broken hinges and worn-out blades, waiting to be melted down and made into something again. Nobody here throws metal away. (WIP)
+The bar is small, and much heavier than it looks. You feel it in your back when you lift it, and the axle creaks when it goes in. A cart that takes two hundred sacks of wheat takes only half as many of these.
+
+In the corner of the refinery is a heap of broken hinges and worn-out blades, waiting to be melted down and made into something again. Nobody here throws metal away. (WIP)
 `
 	},
 	{
