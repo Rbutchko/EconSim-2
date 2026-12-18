@@ -46,6 +46,8 @@ const roadHTML = (from, to, attributes)=> '<line ' + attributes + ' x1="' + from
 // where the player is, shown above all tabs: the village's name on its picture. On the road there's no picture, only words
 function drawStatus() {
 	let art = player.village && artOf(player.village), pin = '<i class="fas fa-map-marker-alt"></i> ';
+	$('#page-art').css('background-image', artImage(art) );
+	$('body').toggleClass('in-village', !!art); // on the road, the chain mail shows again
 	$('#banner-art').toggle(!!art).css('background-image', artImage(art) ).html(art ? '<b>' + pin + player.village.name + '</b>' : '');
 	$('#cart-status').html( (art ? '' : '<b class="mr-3">' + pin + (player.village ? 'In ' + player.village.name : player.stuck ? 'Stuck on the road to ' + player.destination.name : 'On the road to ' + player.destination.name + ', ' + ticksToGo() ) + '</b>') +
 		'<span><i class="fas fa-shopping-cart"></i> Cart ' + Math.ceil(player.load() ) + ' / ' + CART_SIZE + '</span>' +

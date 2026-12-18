@@ -1,6 +1,24 @@
 body {
 	background-image: url('../img/bg-transparent.png');
 }
+/* in a village, its picture instead of the chain mail */
+body.in-village {
+	background: #efe6d2;
+}
+/* the village the player is in, faded so it stays in the background */
+#page-art {
+	background-position: center;
+	background-size: cover;
+	bottom: 0;
+	filter: blur(3px);
+	left: 0;
+	opacity: 0.45;
+	position: fixed;
+	right: 0;
+	top: 0;
+	transform: scale(1.03); /* no faded edge from the blur */
+	z-index: -1;
+}
 ::-moz-selection {
 	background: #ccc;
 }
@@ -52,14 +70,14 @@ hr {
 	width: 100px;
 }
 #trade-table {
-	background: rgba(255, 255, 255, 0.6);
+	background: rgba(255, 255, 255, 0.9);
 }
 
 #speed {
 	width: auto;
 }
 #good-detail {
-	background: rgba(255, 255, 255, 0.85);
+	background: rgba(255, 255, 255, 0.88);
 	border-radius: 10px;
 	padding: 12px 16px;
 }
@@ -105,7 +123,7 @@ hr {
 	}
 }
 #market-table {
-	background: rgba(255, 255, 255, 0.85);
+	background: rgba(255, 255, 255, 0.96);
 }
 #market-table td {
 	vertical-align: middle;
@@ -135,7 +153,7 @@ hr {
 }
 
 .trip-card {
-	background: rgba(255, 255, 255, 0.92);
+	background: rgba(255, 255, 255, 0.96);
 	border: 2px solid #333;
 	border-radius: 10px;
 	margin-top: 12px;
@@ -186,7 +204,7 @@ hr {
 
 
 #record-stats {
-	background: rgba(255, 255, 255, 0.85);
+	background: rgba(255, 255, 255, 0.96);
 	border-radius: 10px;
 	display: flex;
 	flex-wrap: wrap;
@@ -195,7 +213,7 @@ hr {
 	padding: 12px 16px;
 }
 .record-table {
-	background: rgba(255, 255, 255, 0.85);
+	background: rgba(255, 255, 255, 0.96);
 }
 
 #letter-next {
@@ -203,19 +221,19 @@ hr {
 	padding-top: 10px;
 }
 #letter-list {
-	background: rgba(255, 255, 255, 0.85);
+	background: rgba(255, 255, 255, 0.96);
 	border-radius: 10px;
 	margin-bottom: 16px;
 	padding: 12px 16px 1px;
 }
 #scene-list {
-	background: rgba(255, 255, 255, 0.6);
+	background: rgba(255, 255, 255, 0.9);
 	border-radius: 10px;
 	padding: 12px 18px;
 	margin-bottom: 16px;
 }
 .info-table {
-	background: rgba(255, 255, 255, 0.85);
+	background: rgba(255, 255, 255, 0.96);
 }
 .info-table .num {
 	text-align: right;
@@ -274,7 +292,7 @@ hr {
 	margin: 0 auto;
 }
 .place span {
-	background: rgba(255, 255, 255, 0.85);
+	background: rgba(255, 255, 255, 0.96);
 	border-radius: 4px;
 	font-weight: bold;
 	padding: 0 6px;
@@ -303,7 +321,7 @@ hr {
 	transform: translate(45%, -110%);
 }
 #place-detail {
-	background: rgba(255, 255, 255, 0.85);
+	background: rgba(255, 255, 255, 0.96);
 	border-radius: 10px;
 	height: 100%;
 	padding: 12px 16px;
@@ -578,7 +596,7 @@ hr {
 	color: #1e6b2e;
 }
 #village-news, #trade-detail, #web-frame, #web-key {
-	background: rgba(255, 255, 255, 0.88);
+	background: rgba(255, 255, 255, 0.96);
 	border-radius: 10px;
 	margin: 0 0 10px;
 	padding: 10px 16px;
@@ -702,4 +720,8 @@ hr {
 }
 .person-card.families {
 	border-color: #c0392b;
+}
+/* the tabs that aren't open, readable over the village's picture */
+.nav-tabs .nav-link:not(.active) {
+	background: rgba(255, 255, 255, 0.7);
 }
