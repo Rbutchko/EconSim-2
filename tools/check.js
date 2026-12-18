@@ -3,6 +3,7 @@
 //
 //   npm run check                  4 worlds, the three villages, years 3 to 11. Takes a few minutes
 //   node tools/check.js --worlds 8 more worlds: slower, less noisy
+//   node tools/check.js --seed 7     worlds from seed 7 on (the default is 1), to look at others
 //
 // Each line is something that should hold in a healthy game, with the range it should be in. It prints every value and
 // whether it's in range, and exits 1 if any isn't. The ranges are in EXPECTED below: when a change is meant to move
@@ -58,7 +59,7 @@ const PRICE_GAPS = [['wheat', 'Red Ridge', 'Riverside'], ['bread', 'Red Ridge', 
 	['armor', 'Riverside', 'Red Ridge'], ['shoes', 'Riverside', 'Woodside'], ['books', 'Riverside', 'Woodside']];
 
 function parseArgs(argv) {
-	const opts = {worlds: 4};
+	const opts = {worlds: 4, seed: 1};
 	for(let i = 0; i < argv.length; i++) {
 		const name = argv[i].replace(/^--/, '');
 		if(!(name in opts) ) throw new Error('unknown option --' + name);
@@ -117,8 +118,8 @@ function runWorld(seed) {
 function main() {
 	const opts = parseArgs(process.argv.slice(2) );
 	const all = {};
-	for(let seed = 1; seed <= opts.worlds; seed++) {
-		process.stdout.write('world ' + seed + ' of ' + opts.worlds + '\r');
+	for(let seed = opts.seed; seed < opts.seed + opts.worlds; seed++) {
+		process.stdout.write('world ' + (seed - opts.seed + 1) + ' of ' + opts.worlds + '\r');
 		const values = runWorld(seed);
 		for(const what in values) all[what] = (all[what] || []).concat(values[what]);
 	}

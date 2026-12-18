@@ -37,6 +37,11 @@ const SOLDIER_STATUS = 2;      // they expect to live this many times better tha
                                // or with a single employer their pay would sink to a peasant's
 const RECRUITS = 1;            // most a noble takes on in one upkeep period. Few, so an army takes years to build or replace,
                                // even with plenty of armed households willing to serve
+// Founding a trade that's gone: when no firm of a trade is left in the village, but its goods would sell for well over
+// what its inputs cost there, the noble founds one and gives it its start. Firms only ever duplicate themselves, so without
+// this a trade that dies out never comes back. At most one a year for each trade in a village
+const FOUND_MARGIN = 0.25;
+const FOUND_EVERY = YEAR_LENGTH;
 const PAY_IN_RESERVE = 10;     // take on another only with this many upkeep periods' pay for all of them in the purse
 
 class Noble extends Firm {
@@ -60,6 +65,7 @@ class Noble extends Firm {
 			let pay = this.soldierPay();
 			this.payArmy(pay);
 			this.sizeArmy(pay);
+			this.foundMissingTrade(pay);
 			this.chooseLuxury(pay);
 		}
 	}
@@ -125,6 +131,27 @@ class Noble extends Firm {
 				this.recruit(volunteer);
 		}
 	}
+	// a trade that's gone from the village, and would pay. Only with money to spare beyond the men's pay
+	foundMissingTrade(pay) {
+		let village = this.village, reserve = pay * PAY_IN_RESERVE * (this.soldiers.length + 1);
+		for(let type in RECIPES) {
+			if(type == 'pop' || type == 'noble' || village.count(type) > 0 || village.isAtCap(type) ) continue;
+			if(ticks - (village.founded[type] || -FOUND_EVERY) < FOUND_EVERY) continue;
+			let {cost, revenue} = lotValue(type, village);
+			if(!(cost > 0) || revenue < cost * (1 + FOUND_MARGIN) ) continue;
+			let start = roundMoney(STARTUP_LOTS * cost);
+			if(this.inventory.money - reserve < start) continue;
+			let firm = newFirm(type, village);
+			for(let resource in firm.sell)
+				if(resource != 'money') firm.sell[resource] = village.marketPrices[resource] || STARTING_PRICES[resource];
+			firm.inventory.money = 0;
+			this.give(firm, 'money', start); // what it starts with, all of it from the noble
+			if(hasMaster(firm) )
+				findMaster(firm);
+			village.founded[type] = ticks;
+			return; // one at a time
+		}
+	}
 	recruit(pop) {
 		if(pop.workshop)
 			leaveShop(pop);
@@ -146,6 +173,19 @@ class Noble extends Firm {
 	adjust() {}
 }
 FIRM_CLASSES['noble'] = Noble;
+
+// what one lot of a trade would cost in inputs and bring in, at the village's prices. 0 cost: an input's price isn't known
+function lotValue(type, village) {
+	let recipe = RECIPES[type], cost = 0, revenue = 0;
+	for(let resource in recipe.produceCost) {
+		let price = village.priceOf(resource);
+		if(!(price > 0) ) return {cost: 0, revenue: 0};
+		cost += recipe.produceCost[resource] * price;
+	}
+	for(let resource in recipe.producedGoods)
+		revenue += (recipe.producedGoods[resource] + recipe.variance / 2) * village.outputOf(type) * (resource == 'money' ? 1 : village.priceOf(resource) );
+	return {cost, revenue};
+}
 
 // A capped firm (farms by land, mints by licence, hunters by game) can't invest its profits in more of its kind.
 // What it would have spent on a new firm is rent instead: the king takes his share, and the rest goes to the noble house

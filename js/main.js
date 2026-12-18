@@ -254,6 +254,7 @@ function newFirm(firmType, village, sellPrice=10) {
 	let idx = currentFirmNum;
 	AIs[idx] = new FIRM_CLASSES[firmType](sellPrice);
 	AIs[idx].village = village;
+	RECIPES[firmType] = RECIPES[firmType] || AIs[idx]; // one of each, to read what the trade needs and makes, see nobles.js
 	village.counts[firmType] = village.count(firmType) + 1;
 	return AIs[idx];
 }
@@ -262,6 +263,8 @@ function newFirm(firmType, village, sellPrice=10) {
 let ticks = 0;
 let travelers = []; // players, see player.js
 const TRADE_INTERVAL = 3;
+
+const RECIPES = {}; // firm type -> a firm of that type
 
 // advance the simulation by one tick (no display)
 function step() {

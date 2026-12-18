@@ -48,6 +48,7 @@ node tools/sim.js --runs 5 --seed 10      # seeds 10..14, one summary line each
 node tools/sim.js --json                  # final stats as JSON
 npm test                                  # 5 seeds x 3000 ticks, fails if something breaks or dies out
 npm run check                             # 4 worlds to year 11, compared with the ranges a healthy game should be in
+node tools/check.js --worlds 10 --seed 7  # more worlds, from another seed
 ```
 
 The same seed always gives the same run, so you can change a number in `firms.js` and compare.
@@ -142,6 +143,10 @@ usually volunteers waiting, so without it the pay sinks until soldiers are worse
 is pay in reserve for all of them for 10 periods. So an army lost in a disaster takes years to rebuild, even with plenty of armed
 households waiting. When the money runs low, or a soldier can't replace worn-out gear, they go back to work. So the army
 depends on the noble's rents and on how many households can afford arms.
+
+**Founding a trade that's gone.** Firms only duplicate themselves, so a trade with no firms left in a village would never
+come back. When that happens and its goods would sell for at least 25% more than its inputs cost there, the noble founds
+a new firm and pays its start, from money beyond its men's pay; at most one a year for each trade (`FOUND_MARGIN`).
 
 ## Villages
 
