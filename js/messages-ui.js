@@ -117,6 +117,12 @@ function drawChoices(message) {
 				takeOnRelief(player, disaster);
 				openMessage(visitTo(message.person) );
 			});
+	let asked = message.person && askFrom(player, message.person);
+	if(asked)
+		add(textFor(DISASTERS[asked.kind].asks.take, asked), ()=> {
+			takeAsk(player, asked);
+			openMessage(visitTo(message.person) );
+		});
 	if(message.person && message.person.families) {
 		let disaster = familiesIn(player, player.village);
 		let food = disaster ? ['bread', 'meat'].filter(good => (player.inventory[good] || 0) > 0) : [];

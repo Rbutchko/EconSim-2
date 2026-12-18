@@ -204,6 +204,9 @@ to the page's address.
   What they say about their trade is true, and what they sell comes out of the village's real stock. Jones also helps out:
   visit him with almost no money left, and he offers up to 100 wheat from Riverside's farms, once a year at most (`spots`).
 - **Disasters** (`js/disasters.js`, made to be edited). Now and then a blight strikes a village in summer, by itself, whatever the story is doing.
+  There are two more: a mine collapse in Riverside in spring, which takes three quarters of its mines and some households and leaves
+  families in need (bringing food, ore or metal helps, and the foreman at the mine lodge in Red Ridge asks you to bring ore), and a
+  fire at the tanneries in summer, with no warning, which takes three quarters of them. One at a time in a village.
   The farmers don't see it coming, so they keep hiring, but most of the harvest fails and much of the stored grain, flour and bread rots.
   Jones hears about it at the end of the summer before, and you can say you'll help: then it's a side quest in the Letters tab. While it lasts the village's page
   shows a warning, and the families in need are among the people to visit, where you can give them the food in your cart.
@@ -211,7 +214,7 @@ to the page's address.
   elsewhere they only hear of it from Jones. While it lasts, Jones urges a
   player who said they'd help to hurry; afterwards he says once how it went: gave food, sold food there (wheat, flour, bread
   or meat), or neither. When it's over you also get a message, which depends on the same. None strikes before year 12 (`DISASTER_FIRST`), when a player has usually met Jones,
-  a village has none for a year after its last, and after that it gets likelier each year: 25%, 50%, 75%, then certain (`DISASTER_CHANCES`). To try it now, type `startDisaster(villages[2], 'blight', 20)`
+  a village has none for a year after its last. Each kind has a `chance` a year, so that there's about one disaster somewhere every three years. To try it now, type `startDisaster(villages[2], 'blight', 20)`
   in the browser's console: Red Ridge, with 20 ticks of warning.
 - **Saving.** Households keep money for 50 upkeeps of food (`RAINY_DAY_UPKEEPS` in `js/firms.js`) before they buy luxuries, arms or books, or
   start a new family. It protects them when work runs out, but not when food does.

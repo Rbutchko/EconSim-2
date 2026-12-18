@@ -129,7 +129,7 @@ function visitText(person, village) {
 	let made = tradeReport(village, person.trade).makes[0], tells = toTell(player, person);
 	for(let name of tells)
 		player.told.push(name);
-	return [person.text, person.tells && tells.map(name => person.tells[name].text.trim() ).join('\n\n'), person.news && tradeNews(player), spotOffer(player, person) > 0 && person.spots.offer, made && person.stock && person.stock[made.level],
+	return [person.text, person.tells && tells.map(name => person.tells[name].text.trim() ).join('\n\n'), person.news && tradeNews(player), askFrom(player, person) && textFor(DISASTERS[askFrom(player, person).kind].asks.offer, askFrom(player, person) ), spotOffer(player, person) > 0 && person.spots.offer, made && person.stock && person.stock[made.level],
 		person.season && person.season[getSeasonName(currentSeason)] ].filter(part => part).join('\n\n');
 }
 

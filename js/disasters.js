@@ -2,10 +2,18 @@
 // so with many players everyone shares them. Jones hears about them, and a player can choose to help (see people.js).
 // The texts are placeholders Claude wrote, marked (WIP) until the author has rewritten or approved them.
 //
-// season: it strikes when this season begins. warning: word gets around so many ticks before, at most a year
+// season: it strikes when this season begins. warning: word gets around so many ticks before, at most a year. 0: no warning
+// chance: of it coming to a village in a year it can. All of them together, about one disaster somewhere every three years
+// villages: only these. Leave it out for any
 // lasts: ticks the village needs help, from when it strikes
 // harvest: the share of the wheat that still grows that season. The farmers don't see it coming, so they keep hiring
 // spoils: the share of the stored wheat, flour and bread that rots when it strikes
+// destroys: {firm type: the share of them that's lost}. It only comes to a village that has some
+// kills: the share of the households lost. Not the men at arms, or a workshop's master
+// helpGoods: what counts as helping, when the player sells it there. Leave it out for food (FOOD_GOODS)
+// asks: someone else who asks the player for help while it lasts: {person, good, amount: to bring there, offer: what they
+//   say, take: the button}. It shows up as a side quest
+// Without help, there are no families in need, and nothing for the player to take on: then leave out jones and thanks too
 // In the texts {village} becomes the village's name.
 //   rumor: what Jones says, about another village or his own (home), before it strikes (coming) and after (now)
 //   news: the message a player gets when they're there as it strikes, or arrive while it lasts, even in a quiet time.
@@ -22,6 +30,7 @@ const DISASTERS = {
 		name: 'Blight',
 		season: 'summer',
 		warning: 3 * SEASON_LENGTH, // at the end of the summer before
+		chance: 0.04,
 		lasts: 150,
 		harvest: 0.4,
 		spoils: 0.6,
@@ -62,13 +71,85 @@ The blight in {village} is over. The food you brought was dear, but it was there
 The blight in {village} is over. You meant to help, but the road had other plans. There will be other years. (WIP)
 `
 		}
+	},
+	collapse: {
+		name: 'Mine Collapse',
+		season: 'spring',
+		warning: SEASON_LENGTH,
+		chance: 0.1,
+		villages: ['Riverside'], // it leans on its mines most
+		lasts: 150,
+		destroys: {'mine': 0.75},
+		kills: 0.06,
+		helpGoods: ['wheat', 'flour', 'bread', 'meat', 'ore', 'metal'],
+		asks: {
+			person: 'The mine lodge', good: 'ore', amount: 100,
+			offer: '"You\'ve heard about {village}? Their mine came down. They\'ll be digging out for months, and their smiths can\'t wait that long. Our ore goes down that road anyway. Take a load of it, would you? It\'d mean a lot to the men here. Miners look after miners." (WIP)',
+			take: 'Say you\'ll bring ore to {village} (WIP)'
+		},
+		rumor: {
+			coming: '"A carter from {village} says the miners there don\'t like the sound of the deep seam. It groans at night, and the props are sweating. They\'re shoring it up, but there\'s only so much timber." (WIP)',
+			now: '"Did you hear? The mine in {village} came down. Half the shafts are gone, and not everyone got out. There\'ll be families there with nobody left to earn for them." (WIP)',
+			homeComing: '"The miners here say the deep seam groans at night. They\'re shoring it up. I hope it holds through the thaw." (WIP)',
+			homeNow: '"The mine came down. Half the shafts are gone, and not everyone got out. Some families here have nobody left to earn for them." (WIP)'
+		},
+		news: `
+The bell at the pithead is still ringing when you arrive. Part of the mine at {village} has come down in the thaw, and half the shafts are buried. The miners dug through the night, and most of their own came out. Not all.
+
+Some families here have lost the one who earned for them. (WIP)
+`,
+		sign: {
+			coming: 'Jones has heard that the deep seam in {village} groans at night. The miners are shoring it up. (WIP)',
+			now: 'The mine in {village} has partly collapsed. Half the shafts are lost, and some families have lost the one who earned for them. (WIP)'
+		},
+		help: `
+Outside a house near the pithead, a woman sits on the step with a child asleep against her. Her husband went down the morning it happened. There's no money coming in now, and the baker doesn't give credit.
+
+She doesn't ask for anything. She doesn't have to. (WIP)
+`,
+		jones: {
+			hurry: '"Have you been to {village}? Those families can\'t wait for the mine to open again. Bring them something to eat." (WIP)',
+			none: '"{village} is digging again. It\'ll never be the same for some of them, but they look after their own up there. Don\'t eat yourself up about it." (WIP)',
+			sold: '"I hear you took food to {village} after the collapse. With half the mine gone, every cartload helps." (WIP)',
+			gave: '"They\'re still talking about you in {village}. When the one who earns is gone, there\'s nothing to pay with, whatever bread costs. You gave them time to find their feet." (WIP)'
+		},
+		thanks: {
+			gave: `
+The mine at {village} is working again, and the families who lost someone are finding their feet. They remember who came with food when there was no money to buy it. (WIP)
+`,
+			sold: `
+The mine at {village} is working again. The food you brought was dear, but it was there when it was needed. (WIP)
+`,
+			none: `
+The mine at {village} is working again. You meant to help, but the road had other plans. (WIP)
+`
+		}
+	},
+	fire: {
+		name: 'Fire',
+		season: 'summer',
+		warning: 0, // nobody sees it coming
+		chance: 0.035,
+		lasts: 30,
+		destroys: {'tanner': 0.75},
+		rumor: {
+			now: '"Fire, in {village}! The tanneries went up, all that bark and tallow. Nobody was hurt, thank goodness, but half of them are ash." (WIP)',
+			homeNow: '"You saw the smoke? The tanneries. Nobody hurt, but half of them are gone." (WIP)'
+		},
+		news: `
+You smell it before you see it: smoke, and something worse. A fire in a hot summer has run through the tanneries of {village}, from one yard to the next. Everyone got out, but half the tanneries are blackened shells.
+
+Leather will be scarce here for a while. (WIP)
+`,
+		sign: {
+			now: 'A fire burned down half the tanneries in {village}. Nobody was hurt. (WIP)'
+		}
 	}
 };
 
 const DISASTER_FIRST = 11 * YEAR_LENGTH;  // none strikes before this tick, the start of year 12, so a player has met Jones the farmer
                                          // first (around year 10), and Jones can warn them the summer before
 const DISASTER_CALM = YEAR_LENGTH;        // a village has none for at least this long after the last one
-const DISASTER_CHANCES = [0.25, 0.5, 0.75, 1]; // the chance in the first season it can come, the next year's, and so on. Players don't see this
 const FOOD_GOODS = ['wheat', 'flour', 'bread', 'meat']; // what counts as bringing food, when it's sold there
 const GIFT = 20;                           // what one household gets, when the player gives food away
 
@@ -108,9 +189,12 @@ function maybeStartDisaster(village) {
 		if(strikes - ticks != type.warning) continue;
 		let from = village.lastDisaster ? village.lastDisaster + DISASTER_CALM : DISASTER_FIRST;
 		if(strikes < from) continue;
-		let chance = DISASTER_CHANCES[Math.min(Math.floor( (strikes - from) / YEAR_LENGTH), DISASTER_CHANCES.length - 1)];
-		if(rng() < chance)
+		if(type.villages && !type.villages.includes(village.name) ) continue;
+		if(Object.keys(type.destroys || {}).some(firmType => village.count(firmType) == 0) ) continue; // nothing here for it
+		if(rng() < type.chance) {
 			startDisaster(village, kind, type.warning);
+			return; // one at a time
+		}
 	}
 }
 
@@ -129,16 +213,29 @@ function strike(disaster) {
 	for(let player of disaster.village.visitors)
 		seeDisaster(player, disaster.village);
 	for(let firm of disaster.village.firms() ) {
-		if(firm.type() == 'pop' || firm.type() == 'noble') continue; // what's already in people's homes is safe
+		if(firm.type() == 'pop' || firm.type() == 'noble' || !type.spoils) continue; // what's already in people's homes is safe
 		for(let good of ['wheat', 'flour', 'bread'])
 			firm.inventory[good] = Math.floor(firm.inventory[good] * (1 - type.spoils) );
+	}
+	for(let firmType in type.destroys || {})
+		lose(disaster.village.firms().filter(firm => firm.type() == firmType && !firm.bankrupt), type.destroys[firmType]);
+	if(type.kills)
+		lose(disaster.village.firms().filter(firm => firm.type() == 'pop' && !firm.isSoldier && !firm.workshop && !firm.bankrupt), type.kills);
+}
+
+// a share of these, picked at random, are gone: removed like a firm that went bankrupt
+function lose(firms, share) {
+	let count = Math.round(firms.length * share);
+	for(let i = 0; i < count; i++) {
+		let firm = firms.splice(Math.floor(rng() * firms.length), 1)[0];
+		firm.bankrupt = true;
 	}
 }
 
 // how much of a good still grows here. Only the farmers' harvest, and only in its first season
 function luckOf(village, resource) {
 	let disaster = village.disaster;
-	if(!disaster || resource != 'wheat' || ticks < disaster.starts || ticks >= disaster.starts + SEASON_LENGTH) return 1;
+	if(!disaster || !DISASTERS[disaster.kind].harvest || resource != 'wheat' || ticks < disaster.starts || ticks >= disaster.starts + SEASON_LENGTH) return 1;
 	return DISASTERS[disaster.kind].harvest;
 }
 
@@ -176,20 +273,40 @@ function hearRumors(player, village) {
 
 // the families in need, who show up with the people to visit while it goes on, for a player who knows
 const FAMILIES = {name: 'Families in need', trade: 'pop', about: 'Hungry, with bread on the shelves (WIP)', families: true};
-const familiesIn = (player, village)=> { let disaster = disasterIn(village); return disaster && phaseOf(disaster) == 'now' && knowsOf(player, disaster) ? disaster : null; };
+const familiesIn = (player, village)=> { let disaster = disasterIn(village); return disaster && DISASTERS[disaster.kind].help && phaseOf(disaster) == 'now' && knowsOf(player, disaster) ? disaster : null; };
 
 // what the player sees about it on the village's pages, or ''
 function signOf(player, village) {
 	let disaster = disasterIn(village);
-	return disaster && knowsOf(player, disaster) ? textFor(DISASTERS[disaster.kind].sign[phaseOf(disaster)], disaster) : '';
+	let sign = disaster && knowsOf(player, disaster) && DISASTERS[disaster.kind].sign[phaseOf(disaster)];
+	return sign ? textFor(sign, disaster) : '';
 }
 
 // their side quests, for the Letters tab: [{text, done}]
-const sideQuests = (player)=> (player.reliefs || []).map(relief => ({done: false,
-	text: 'Help the hungry in ' + relief.disaster.village.name + ' until the blight is over' + (relief.given > 0 ? ': ' + relief.given + ' food given so far' : '') + ' (WIP)'}) );
+const sideQuests = (player)=> [].concat(...(player.reliefs || []).map(relief => [{done: false,
+	text: 'Help the hungry in ' + relief.disaster.village.name + ' until the ' + DISASTERS[relief.disaster.kind].name.toLowerCase() + ' is over' + (relief.given > 0 ? ': ' + relief.given + ' food given so far' : '') + ' (WIP)'}]
+	.concat(relief.asked ? [askQuest(player, relief)] : []) ) );
+
+// ---- someone else asks for help: the foreman, for Riverside's mine ----
+// a disaster this person would ask the player to help with now, or undefined
+const askFrom = (player, person)=> disasters.find(disaster => { let asks = DISASTERS[disaster.kind].asks, relief = player.reliefs && reliefFor(player, disaster);
+	return asks && asks.person == person.name && phaseOf(disaster) == 'now' && !(relief && relief.asked); });
+function takeAsk(player, disaster) {
+	if(!reliefFor(player, disaster) )
+		takeOnRelief(player, disaster);
+	reliefFor(player, disaster).asked = ticks;
+	if(!player.heard.includes(disaster) )
+		player.heard.push(disaster);
+}
+function askQuest(player, relief) {
+	let asks = DISASTERS[relief.disaster.kind].asks;
+	let brought = player.trades.filter(trade => trade.village == relief.disaster.village && trade.good == asks.good && trade.tick >= relief.asked)
+		.reduce( (sum, trade)=> sum + trade.amount, 0);
+	return {done: brought >= asks.amount, text: textFor('Bring ' + asks.amount + ' ' + asks.good + ' to {village}', relief.disaster) + (brought > 0 && brought < asks.amount ? ' (' + brought + ' so far)' : '') + ' (WIP)'};
+}
 
 // disasters the player knows of and could still help with
-const canHelpWith = (player)=> disasters.filter(disaster => phaseOf(disaster) != 'over' && knowsOf(player, disaster) && !reliefFor(player, disaster) );
+const canHelpWith = (player)=> disasters.filter(disaster => DISASTERS[disaster.kind].help && phaseOf(disaster) != 'over' && knowsOf(player, disaster) && !reliefFor(player, disaster) );
 const reliefFor = (player, disaster)=> (player.reliefs || []).find(relief => relief.disaster == disaster);
 
 function takeOnRelief(player, disaster) {
@@ -208,7 +325,8 @@ function jonesOnRelief(player) {
 
 // food sold in the village while it needed it
 function soldDuring(player, disaster) {
-	return player.trades.filter(trade => trade.village == disaster.village && FOOD_GOODS.includes(trade.good) && trade.tick >= disaster.starts && trade.tick <= disaster.ends)
+	let goods = DISASTERS[disaster.kind].helpGoods || FOOD_GOODS;
+	return player.trades.filter(trade => trade.village == disaster.village && goods.includes(trade.good) && trade.tick >= disaster.starts && trade.tick <= disaster.ends)
 		.reduce( (sum, trade)=> sum + trade.amount, 0);
 }
 
