@@ -275,6 +275,13 @@ first test: one shared world with a few friends, on a simple server without acco
 - what's lost when a firm goes bankrupt (3 worlds, years 3 to 8, a year, all three villages, in bread): the king takes 162,000. bankrupt firms lose only about 800 in money, because they run out of money before they go under. but they lose about 18,000 in goods, mostly the flour and wheat of failed mills (7,700) and bakers (4,000), and what dead households had (2,200)
     > so the cost of failing isn't what holds the economy back, and setting up a new workshop isn't either: craftsmen are idle, so there's no room for more. demand is the limit
     > idea: liquidation, see IDEAS at the end
+- a specialty per village (the author's choice, built): riverside exports grain (its farmland), woodside's tailors, cobblers and bookmakers and red ridge's smiths and armorers make half again as much (SPECIALTY = 1.5 in js/villages.js)
+    > prices in bread (6 worlds, years 3 to 8), riverside / woodside / red ridge: tools 1.32 / 1.06 / 0.61, armor 72 / 111 / 50, clothes 3.0 / 2.1 / 6.4, shoes 7.8 / 3.4 / 8.6, books 32 / 16 / 29. before, they were about the same everywhere. households about the same (432 in all, 421 before)
+    > tried 1.25 too: smaller gaps (books hardly cheaper in woodside), the same households
+    > trips didn't clearly pay more yet (noisy: the same trip comes out 50% higher or lower from one run to the next). the gap is there, but a cart is never full of fine goods: a village only has about 50 shoes, 20 books or 6 pieces of armor to sell at a time, and where they're taken only half to three quarters sell within 30 ticks
+    > so the next limit is how much there is to buy and to sell. ideas: workshops keep more stock to sell, ordering ahead (the noble or a workshop), selling bit by bit, the town with its big market
+    > knownFor on the map now names the specialties (WIP)
+    > still looking for a larger market for these goods: villages buy too few of them for a cart to pay. the town could be it
 
 IDEAS
 for later, not planned yet

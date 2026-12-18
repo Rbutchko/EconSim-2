@@ -215,7 +215,10 @@ to the page's address.
 ## Who feeds whom
 
 Land is the limit: a village can have at most 40 farms, 8 mines and 8 ranches, with more of each where the land suits it
-(Riverside, the best land, 48 farms, 16 mines and 14 ranches; Woodside 14 ranches; Red Ridge 14 mines). Mints are limited to 12 by royal licence
+(Riverside, the best land, 48 farms, 16 mines and 14 ranches; Woodside 14 ranches; Red Ridge 14 mines).
+Each village also has a specialty: Riverside the best farmland, so it exports grain; Woodside's tailors, cobblers and
+bookmakers, and Red Ridge's smiths and armorers, make half again as much (`SPECIALTY` in `js/villages.js`), so those goods
+are cheaper there. Mints are limited to 12 by royal licence
 (`FIRM_CAPS` in `js/villages.js`). Their excess profits go to the nobles as rent. Farms are small and many,
 mills are big and few, and bakers sit in between. Wood is fuel for refineries and an input for smiths and bakers.
 
