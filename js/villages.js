@@ -54,10 +54,14 @@ class Village {
 	}
 	// what a good last sold for here. For a need, what it costs to cover one unit of it the cheapest way
 	priceOf(resource) {
-		let prices = waysToGet(resource)
-			.filter( ([good])=> good in this.marketPrices)
-			.map( ([good, worth])=> this.marketPrices[good] / worth);
-		return prices.length ? Math.min(...prices) : 0;
+		let lowest = 0, found = false; // a plain loop: this is asked for very often
+		for(let [good, worth] of waysToGet(resource) ) {
+			if(!(good in this.marketPrices) ) continue;
+			let price = this.marketPrices[good] / worth;
+			lowest = found ? Math.min(lowest, price) : price;
+			found = true;
+		}
+		return lowest;
 	}
 	// what a list of goods costs at today's prices
 	costOf(resources) {

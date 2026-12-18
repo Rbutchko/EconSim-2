@@ -112,13 +112,16 @@ function quoteLot(firm, purchaseCosts) {
 function buyInputs(firm, purchaseCosts) {
 	firm.lotCost = quoteLot(firm, purchaseCosts);
 	if(firm.lotCost !== null) firm.lastLotCost = firm.lotCost;
+	let lotCost = firm.lotCost, known = true; // known: nothing has been bought since, so the quote still holds
 	for(let lot = 1; lot <= INPUT_STOCK_LOTS; lot++) {
 		let needed = {};
 		for(let input in firm.produceCost)
 			needed[input] = firm.reserve(input) + lot * firm.produceCost[input];
 		if(firm.hasAll(needed) ) continue; // already in stock
 
-		let lotCost = quoteLot(firm, purchaseCosts);
+		if(!known)
+			lotCost = quoteLot(firm, purchaseCosts);
+		known = true;
 		if(lotCost === null) {
 			for(let input in firm.produceCost) {
 				if(quote(purchaseCosts, input, firm.produceCost[input]) === null)
@@ -127,5 +130,6 @@ function buyInputs(firm, purchaseCosts) {
 		}
 		if(!isProfitable(firm, lotCost, marginOf(firm) ) || lotCost > spendableMoney(firm) ) return;
 		buyResources(firm, purchaseCosts, needed);
+		known = false; // prices may have changed
 	}
 }

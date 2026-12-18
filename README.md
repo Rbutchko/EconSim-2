@@ -47,12 +47,20 @@ node tools/sim.js --ticks 5000 --every 500
 node tools/sim.js --runs 5 --seed 10      # seeds 10..14, one summary line each
 node tools/sim.js --json                  # final stats as JSON
 npm test                                  # 5 seeds x 3000 ticks, fails if something breaks or dies out
+npm run check                             # 4 worlds to year 11, compared with the ranges a healthy game should be in
 ```
 
 The same seed always gives the same run, so you can change a number in `firms.js` and compare.
 `--check` (used by `npm test`) exits with an error if a whole firm type dies out, if any firm ends up with a NaN/infinite price,
 a negative or NaN inventory, or if a trade fails. The game files are loaded in strict mode, so an
 undeclared variable throws instead of quietly becoming a global.
+
+**Two rules for changing the core:**
+- A change meant only to make it faster must not change a single number: `npm test` gives exactly the same output before
+  and after.
+- Keep villages separate. No code reaches from one village into another, except through travelers and the news they
+  carry. Later, for persistent multiplayer, each village can then run on its own core or server (see ARCHITECTURE in
+  `todo2.txt`).
 
 ## How firms decide
 
