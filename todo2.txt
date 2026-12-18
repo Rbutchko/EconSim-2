@@ -304,6 +304,13 @@ first test: one shared world with a few friends, on a simple server without acco
     > masters' savings stay about 37 upkeeps of food in every version, because a family that gets truly wealthy spends it on a child and a new shop. their wealth shows in arms (16-18% own them, others 4-6%) and books (18-20%, others 7%)
     > tried the test for all firms (not in the game): households 458 -> 446 (453 with the guild margin), money held by firms 65% -> 68%. a little hoarding, nothing better. left out. the author was torn: maybe later, with something for a blocked firm to do with its money (rent, or an owner who buys luxuries)
     > the author decided: no busy-shop test for anyone (artisans do fine without it, and more of them is interesting). the 25% guild margin goes in (GUILD_MARGIN in pricing.js), and a master's family still only grows with a full set of arms
+- a bigger reserve for masters' shops (tried, not in the game): the shop keeps 2 or 3 times what a new shop starts with before paying its master, instead of 1
+    > 6 worlds, years 3 to 8, keeping 1 / 2 / 3: masters a village 38 / 38 / 38, households 473 / 456 / 440, masters' savings 35 / 30 / 27 upkeeps of food, masters with arms 16 / 12 / 11%, money held by firms 65 / 67 / 70%
+    > it doesn't slow expansion: a new shop waits for the master's family to be wealthy, and a bigger reserve only makes the family poorer, so it takes longer, but there's still the same room for shops. the money just sits in the shop
+    > and shops are rarely in trouble anyway: a master's shop is broke (can't afford its upkeep) 2.7% of the time
+    > if shops ever need a cushion: the master's family could bail out its own shop from its savings
+    > the author agreed: the reserve stays as it is
+- STORY (for the author to write): explain masters and guilds when the story starts to reveal artisans and the player trades artisan goods. things to cover: a workshop belongs to a master's family and its profit goes home; masters are better off, and own arms and books; a family opens a new shop only once it has truly made it (savings, the cost of a shop, a full set of arms); the guild sets a living, so fine goods don't sell below a quarter over their cost (except when a shop is desperate); a master may leave the shop to serve a noble, and the shop passes to another family. ties in with the note on explaining guilds for the contact in the town
 
 IDEAS
 for later, not planned yet
