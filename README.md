@@ -112,8 +112,9 @@ Farms, mints, hunters, mines and ranches are capped, so they can't put their pro
 would have spent on a new firm is *rent* (`js/nobles.js`). 40% goes to the king and leaves the village for good. That is the money
 sink: whatever the noble spends goes back to the people selling, and without the king's share prices keep rising.
 
-Each village has two noble houses (`NOBLE_HOUSES`), Riverside three. Each capped firm pays the rest of its rent to one
-of them, so some houses are richer than others. They compete for the same fine goods. A noble spends on a household (food, meat, clothes, shoes, armor and books) and on men
+Each village has one noble house (`NOBLE_HOUSES`), Riverside three: the smaller villages can't support two and still keep
+men at arms. In Riverside each capped firm pays the rest of its rent to one of them, so some houses are richer than others,
+and they compete for the same fine goods. A noble spends on a household (food, meat, clothes, shoes, armor and books) and on men
 at arms.
 
 **Living in style.** A noble with money to spare beyond the soldiers' pay also buys luxuries (`NOBLE_LUXURIES`), more the
@@ -186,12 +187,16 @@ to the page's address.
 - **Your own things.** Besides 200 for goods, the cart has a corner for food (8) and a set of tools, 210 in all (`SUPPLIES` in `js/player.js`). Every trip
   takes some food, and without any it takes 3 ticks longer. This starts once the story has introduced it.
 - **People** (`js/people.js`, made to be edited). At the top of the Village tab you can visit the people the story has introduced, while you're in their village.
-  What they say about their trade is true, and what they sell comes out of the village's real stock.
+  What they say about their trade is true, and what they sell comes out of the village's real stock. Jones also helps out:
+  visit him with almost no money left, and he offers up to 100 wheat from Riverside's farms, once a year at most (`spots`).
 - **Disasters** (`js/disasters.js`, made to be edited). Now and then a blight strikes a village in summer, by itself, whatever the story is doing.
   The farmers don't see it coming, so they keep hiring, but most of the harvest fails and much of the stored grain, flour and bread rots.
   Jones hears about it at the end of the summer before, and you can say you'll help: then it's a side quest in the Letters tab. While it lasts the village's page
   shows a warning, and the families in need are among the people to visit, where you can give them the food in your cart.
-  When it's over you get a message, which depends on whether you gave, sold or neither. None strikes before year 4,
+  A player who's there when it strikes, or arrives while it lasts, gets a message about it at once, even in a quiet time;
+  elsewhere they only hear of it from Jones. While it lasts, Jones urges a
+  player who said they'd help to hurry; afterwards he says once how it went: gave food, sold food there (wheat, flour, bread
+  or meat), or neither. When it's over you also get a message, which depends on the same. None strikes before year 12 (`DISASTER_FIRST`), when a player has usually met Jones,
   a village has none for a year after its last, and after that it gets likelier each year: 25%, 50%, 75%, then certain (`DISASTER_CHANCES`). To try it now, type `startDisaster(villages[2], 'blight', 20)`
   in the browser's console: Red Ridge, with 20 ticks of warning.
 - **Saving.** Households keep money for 50 upkeeps of food (`RAINY_DAY_UPKEEPS` in `js/firms.js`) before they buy luxuries, arms or books, or
@@ -215,7 +220,7 @@ to the page's address.
 ## Who feeds whom
 
 Land is the limit: a village can have at most 40 farms, 8 mines and 8 ranches, with more of each where the land suits it
-(Riverside, the best land, 48 farms, 16 mines and 14 ranches; Woodside 14 ranches; Red Ridge 14 mines).
+(Riverside, the best land, 48 farms, 16 mines, 14 ranches and 24 mints; Woodside 37 farms and 14 ranches; Red Ridge 14 mines).
 Each village also has a specialty: Riverside the best farmland, so it exports grain; Woodside's tailors, cobblers and
 bookmakers, and Red Ridge's smiths and armorers, make half again as much (`SPECIALTY` in `js/villages.js`), so those goods
 are cheaper there. Tailors, cobblers, bookmakers and armorers each have a master: a household that

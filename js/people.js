@@ -10,6 +10,8 @@
 // season: what they say about the time of year. Leave it out for nothing
 // rumors: true for someone who hears of disasters, and asks the player to help (disasters.js)
 // sells: 'food' or 'tools', for the player's own corner of the cart
+// spots: helps a player who has almost no money left with some of what they make, once a year at most. It comes out of
+//   the village's real stock. {good, amount, offer: what they say then, take: the button}
 // goods, firms: the descriptions to read on with. Leave out what there isn't
 //
 // later: staying with Jones to rest
@@ -19,6 +21,11 @@ const PEOPLE = [
 		name: 'Jones', village: 'Riverside', trade: 'farm',
 		about: 'A farmer, and a friend',
 		rumors: true, // tells the player of disasters, see disasters.js
+		spots: {
+			good: 'wheat', amount: 100,
+			offer: '"You look like someone who\'s been counting the same coins twice. Take a cartload of wheat, and pay me back when the road\'s been kinder. Or don\'t. It\'s only wheat." (WIP)',
+			take: 'Take the wheat Jones offers (WIP)'
+		},
 		text: `
 Jones is leaning on the gate as if it were the one holding still. There's a chair for you in the kitchen, as always, and a question about the road before you've sat down in it. (WIP)
 `,
@@ -73,7 +80,36 @@ const peopleIn = (player, village)=> PEOPLE.filter(person => person.village == v
 // the text of a visit, with what they have to say today
 function visitText(person, village) {
 	let made = tradeReport(village, person.trade).makes[0];
-	return [person.text, made && person.stock[made.level], person.season && person.season[getSeasonName(currentSeason)] ].filter(part => part).join('\n\n');
+	return [person.text, spotOffer(player, person) > 0 && person.spots.offer, made && person.stock[made.level],
+		person.season && person.season[getSeasonName(currentSeason)] ].filter(part => part).join('\n\n');
+}
+
+// ---- a friend's help, for a player who's almost out of money ----
+const SPOT_EVERY = YEAR_LENGTH; // at most this often
+const ALMOST_BROKE = 10;        // they help a player with less money than this many of the good cost here
+
+// how much they'd give now: 0, or as much as there's room for in the cart and in the village's stock, up to the amount
+function spotOffer(player, person) {
+	let spots = person.spots;
+	if(!spots || !player.spotted || ticks - (player.spotted[person.name] || -SPOT_EVERY) < SPOT_EVERY) return 0;
+	let price = Math.max(player.village.marketPrices[spots.good] || 0, MIN_PRICE);
+	if(player.inventory.money >= ALMOST_BROKE * price) return 0;
+	let stock = supplySellers(player.village, spots.good).reduce( (sum, firm)=> sum + firm.inventory[spots.good], 0);
+	return Math.max(0, Math.floor(Math.min(spots.amount, player.roomFor(spots.good), stock) ) );
+}
+
+// from the farms (or whoever makes it) here, the ones with the most first. Free: it costs the cart nothing
+function takeSpot(player, person) {
+	let good = person.spots.good, left = spotOffer(player, person);
+	if(left <= 0) return;
+	player.spotted[person.name] = ticks;
+	loadCargo(player, good, left, 0);
+	for(let firm of supplySellers(player.village, good).sort( (a, b)=> b.inventory[good] - a.inventory[good]) ) {
+		let share = Math.min(left, Math.floor(firm.inventory[good]) );
+		firm.give(player, good, share);
+		left -= share;
+		if(left <= 0) break;
+	}
 }
 
 // What they can sell the player now: {amount, cost}. As much as there's room and money for

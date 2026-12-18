@@ -4,6 +4,7 @@
   "description": "Econ Sim: an agent-based economy that runs in the browser or headless in Node",
   "scripts": {
     "sim": "node tools/sim.js",
-    "test": "node tools/sim.js --runs 5 --ticks 3000 --check"
+    "test": "node tools/sim.js --runs 5 --ticks 3000 --check",
+    "check": "node tools/check.js"
   }
 }

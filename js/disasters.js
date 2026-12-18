@@ -8,8 +8,12 @@
 // spoils: the share of the stored wheat, flour and bread that rots when it strikes
 // In the texts {village} becomes the village's name.
 //   rumor: what Jones says, about another village or his own (home), before it strikes (coming) and after (now)
+//   news: the message a player gets when they're there as it strikes, or arrive while it lasts, even in a quiet time.
+//   Elsewhere they only hear of it from Jones
 //   sign: what the player sees on the village's pages. help: what they see when they visit the families in need
 //   thanks: the message when it's over, for a player who helped. gave: they gave food, sold: they only sold it there, none: neither
+//   jones: what Jones says the next time a player who said they'd help visits him. hurry: it's still going on; gave, sold
+//   and none: once, after it's over
 //
 // How bad it is was found by simulating it: see todo2.txt. Without seasons it's about the same as the famines there
 
@@ -27,6 +31,11 @@ const DISASTERS = {
 			homeComing: '"Have you seen the black spots on the stubble? On every field. I don\'t like it. Next summer will tell." (WIP)',
 			homeNow: '"The blight took most of the harvest, and the barns are rotting. It\'ll be a hungry year here." (WIP)'
 		},
+		news: `
+Word comes up the road with every cart: blight in {village}. The wheat came up spotted and grey, and most of it won't be worth cutting. The barns are rotting too.
+
+Bread there will be dear for a while, and some won't be able to pay for it at all. (WIP)
+`,
 		sign: {
 			coming: 'Jones fears a blight in {village} next summer. Nobody there seems worried yet. (WIP)',
 			now: 'Blight in {village}. Much of the harvest failed, and the stored grain is rotting. Food is getting dear, and the poorest can\'t afford it. (WIP)'
@@ -36,6 +45,12 @@ There are people queuing at the bakery, and most of them walk away with nothing.
 
 A woman with two children asks if you have anything to spare. (WIP)
 `,
+		jones: {
+			hurry: '"Have you been to {village}? Every day it lasts, more of them go hungry. Don\'t wait on my account. Go." (WIP)',
+			none: '"{village} came through. It was over quicker than any of us feared, and the new wheat looks clean. Don\'t eat yourself up about it. There\'s only one of you, and a lot of road." (WIP)',
+			sold: '"I hear you took food to {village} while the blight was on. Every cartload that turned up there brought the price down a little, and that\'s food on someone\'s table. Good on you." (WIP)',
+			gave: '"They\'re still talking about you in {village}. When the harvest fails there\'s no work for the farm hands, so there\'s nothing to pay with, whatever bread costs. Bread for free makes all the difference to a place like that." (WIP)'
+		},
 		thanks: {
 			gave: `
 The blight in {village} is over, and the new wheat is coming up clean. People there remember who came with bread when they couldn't pay for it. More than once, someone waves at your cart before you've even stopped. (WIP)
@@ -50,9 +65,11 @@ The blight in {village} is over. You meant to help, but the road had other plans
 	}
 };
 
-const DISASTER_FIRST = 3 * YEAR_LENGTH;   // none strikes before this tick, the start of year 4, so a new player has time to settle in
+const DISASTER_FIRST = 11 * YEAR_LENGTH;  // none strikes before this tick, the start of year 12, so a player has met Jones the farmer
+                                         // first (around year 10), and Jones can warn them the summer before
 const DISASTER_CALM = YEAR_LENGTH;        // a village has none for at least this long after the last one
 const DISASTER_CHANCES = [0.25, 0.5, 0.75, 1]; // the chance in the first season it can come, the next year's, and so on. Players don't see this
+const FOOD_GOODS = ['wheat', 'flour', 'bread', 'meat']; // what counts as bringing food, when it's sold there
 const GIFT = 20;                           // what one household gets, when the player gives food away
 
 let disasters = []; // every one so far, the latest last
@@ -126,21 +143,29 @@ function luckOf(village, resource) {
 }
 
 // ---- what the player knows, and does about it ----
-// they know if Jones told them, or if they've been there while it went on
+// they know if Jones told them, or if they've been there while it went on (seeDisaster, below)
 const knowsOf = (player, disaster)=> !!player.heard && player.heard.includes(disaster);
 
+// a player who's there when it strikes, or arrives while it lasts, sees it for themselves: a message, at once, that doesn't
+// wait for a quiet time like a scene. Once for each disaster
 function seeDisaster(player, village) {
 	let disaster = disasterIn(village);
-	if(player.heard && disaster && isOpen(player, 'people', 'Jones') && phaseOf(disaster) == 'now' && !player.heard.includes(disaster) )
+	if(!disaster || phaseOf(disaster) != 'now' || !player.unread || player.seen.includes(disaster) ) return;
+	player.seen.push(disaster);
+	if(!player.heard.includes(disaster) )
 		player.heard.push(disaster);
+	let message = {title: textFor(DISASTERS[disaster.kind].name + ' in {village}', disaster) + ' (WIP)', text: textFor(DISASTERS[disaster.kind].news, disaster)};
+	player.scenesSeen.push(message);
+	player.unread.push(message);
 }
 
-// what Jones tells them: every disaster that's coming or going on, anywhere
+// what Jones tells them: about the ones they said they'd help with, and then every disaster that's coming or going on, anywhere
 function hearRumors(player, village) {
-	let lines = [];
+	let lines = jonesOnRelief(player);
 	for(let disaster of disasters) {
 		let phase = phaseOf(disaster);
 		if(phase == 'over') continue;
+		if(reliefFor(player, disaster) && phase == 'now') continue; // he's already told them to hurry
 		let rumor = DISASTERS[disaster.kind].rumor;
 		lines.push(textFor(disaster.village == village ? (phase == 'coming' ? rumor.homeComing : rumor.homeNow) : rumor[phase], disaster) );
 		if(player.heard && !player.heard.includes(disaster) )
@@ -171,9 +196,19 @@ function takeOnRelief(player, disaster) {
 	player.reliefs.push({disaster, given: 0, since: ticks});
 }
 
+// what Jones says about the ones the player said they'd help with: hurry while it lasts, and once it's over, how it went.
+// That's said only once
+function jonesOnRelief(player) {
+	let said = (relief, how)=> textFor(DISASTERS[relief.disaster.kind].jones[how], relief.disaster);
+	let lines = player.reliefs.filter(relief => phaseOf(relief.disaster) == 'now').map(relief => said(relief, 'hurry') );
+	lines = lines.concat( (player.reliefsOver || []).map(relief => said(relief, relief.given > 0 ? 'gave' : relief.sold > 0 ? 'sold' : 'none') ) );
+	player.reliefsOver = [];
+	return lines;
+}
+
 // food sold in the village while it needed it
 function soldDuring(player, disaster) {
-	return player.trades.filter(trade => trade.village == disaster.village && ['bread', 'meat'].includes(trade.good) && trade.tick >= disaster.starts && trade.tick <= disaster.ends)
+	return player.trades.filter(trade => trade.village == disaster.village && FOOD_GOODS.includes(trade.good) && trade.tick >= disaster.starts && trade.tick <= disaster.ends)
 		.reduce( (sum, trade)=> sum + trade.amount, 0);
 }
 
@@ -206,8 +241,10 @@ function endRelief(player, disaster) {
 	if(!relief || !player.unread) return;
 	player.reliefs = player.reliefs.filter(other => other != relief);
 	let thanks = DISASTERS[disaster.kind].thanks;
+	relief.sold = soldDuring(player, disaster);
+	player.reliefsOver = (player.reliefsOver || []).concat(relief); // for Jones, the next time they visit
 	let message = {title: textFor('{village} Recovers', disaster) + ' (WIP)',
-		text: textFor(relief.given > 0 ? thanks.gave : soldDuring(player, disaster) > 0 ? thanks.sold : thanks.none, disaster)};
+		text: textFor(relief.given > 0 ? thanks.gave : relief.sold > 0 ? thanks.sold : thanks.none, disaster)};
 	player.scenesSeen.push(message);
 	player.unread.push(message);
 	player.helped = (player.helped || 0) + relief.given;

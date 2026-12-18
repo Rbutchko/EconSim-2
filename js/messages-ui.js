@@ -106,6 +106,11 @@ function drawChoices(message) {
 				openMessage(visitTo(message.person) );
 			}, offer.amount > 0);
 	}
+	if(message.person && spotOffer(player, message.person) > 0)
+		add(message.person.spots.take + ': ' + spotOffer(player, message.person), ()=> {
+			takeSpot(player, message.person);
+			openMessage(visitTo(message.person) );
+		});
 	if(message.person && message.person.rumors)
 		for(let disaster of canHelpWith(player) )
 			add('Say you\'ll help ' + disaster.village.name + ' (WIP)', ()=> {

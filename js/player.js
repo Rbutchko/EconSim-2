@@ -47,7 +47,10 @@ class Player extends Firm {
 		this.log = [];          // latest first: {tick, side, good, amount, price}
 		this.news = {};         // village name -> {tick, prices, households, soldiers}: what the player last saw there
 		this.heard = [];        // disasters they know of, see disasters.js
+		this.seen = [];         // of those, the ones they've been to while they went on
 		this.reliefs = [];      // the ones they said they'd help with: {disaster, given, since}
+		this.reliefsOver = [];  // of those, the ones that are over that Jones hasn't talked about yet
+		this.spotted = {};      // person's name -> the tick they last helped out with goods, see people.js
 
 		this.name = '';         // signs their letters
 		this.unlocked = false;  // everything opened by the button for testing, see village-ui.js
