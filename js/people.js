@@ -12,6 +12,9 @@
 // sells: 'food' or 'tools', for the player's own corner of the cart
 // spots: helps a player who has almost no money left with some of what they make, once a year at most. It comes out of
 //   the village's real stock. {good, amount, offer: what they say then, take: the button}
+// tells: what they have to tell the player once, in the story, at the start of a visit. {name: {ifSeen: [moments, see
+//   road.js: after one of these], text}}. A letter's quest can ask the player to come and hear it: {talk, tells}
+// news: true for someone who tells the player when a trade has died out in a village they know, see TRADE_GONE
 // goods, firms: the descriptions to read on with. Leave out what there isn't
 //
 // later: staying with Jones to rest
@@ -21,6 +24,18 @@ const PEOPLE = [
 		name: 'Jones', village: 'Riverside', trade: 'farm',
 		about: 'A farmer, and a friend',
 		rumors: true, // tells the player of disasters, see disasters.js
+		news: true,
+		tells: {
+			strange: {ifSeen: ['advice', 'afterStranger'], text: `
+You put the cut pin on the kitchen table. Jones picks it up, turns it over twice, and puts it down very carefully, as if it might go off.
+
+"That's no accident. Somebody stood there with a saw." For a while there is only the clock. "I'll tell you something. It's not only the road. Things have been strange here too, since the spring. The steward buys up every bar of metal that comes in, and nobody's ever seen any of it again. There are men at the market who don't buy anything, they just watch who's selling. And last week someone asked me which carts go up to Red Ridge, and when. Nicely. Too nicely."
+
+Jones pours you something warm, and doesn't pour one for himself.
+
+"Keep your eyes open, and maybe don't tell the whole market when you're leaving. Whatever's going on, it started here, in Riverside. I'd stake the farm on it." (WIP)
+`}
+		},
 		spots: {
 			good: 'wheat', amount: 100,
 			offer: '"You look like someone who\'s been counting the same coins twice. Take a cartload of wheat, and pay me back when the road\'s been kinder. Or don\'t. It\'s only wheat." (WIP)',
@@ -71,16 +86,50 @@ It's hot in the smithy, and the smith doesn't look up until the piece on the anv
 			'running low': '"Everyone wants tools at once. They could have thought of it last month." (WIP)',
 			'almost none': '"I can hardly keep a hammer for myself." (WIP)'
 		}
+	},
+
+	{
+		name: 'The mine lodge', village: 'Red Ridge', trade: 'mine',
+		about: 'Where the miners eat, and argue (WIP)',
+		text: `
+The lodge is long and low and smells of smoke and wet wool. Somebody shouts your name before you're through the door, and a dozen dusty hands wave you over to the long table. The foreman makes room on the bench beside him. (WIP)
+`,
+		goods: ['ore'], firms: ['mine']
 	}
 ];
+
+// What news-tellers say when a village has none of a trade left: {trade}, {village} and {good} are filled in
+const TRADE_GONE = '"Heard it from a carter: there isn\'t a single {trade} left in {village}. Whoever brings {good} there now can name their price, for a while." (WIP)';
+
+// a line for each trade with nobody left in a village the player knows
+function tradeNews(player) {
+	let lines = [];
+	for(let village of villages) {
+		if(!isOpen(player, 'villages', village.name) ) continue;
+		for(let type in RECIPES) {
+			let good = Object.keys(RECIPES[type].producedGoods).find(good => good != 'money');
+			if(type == 'pop' || type == 'noble' || !good || village.count(type) > 0 || village.isAtCap(type) ) continue;
+			lines.push(TRADE_GONE.replace('{trade}', type).replace('{village}', village.name).replace('{good}', good) );
+		}
+	}
+	return lines.join('\n\n');
+}
 
 // ---- how it works. No DOM in here; village-ui.js lists them, and messages-ui.js shows a visit ----
 const peopleIn = (player, village)=> PEOPLE.filter(person => person.village == village.name && isOpen(player, 'people', person.name) );
 
-// the text of a visit, with what they have to say today
+// something to tell, that the player has seen the moment for and not heard yet
+const mayTell = (player, tells)=> !player.momentsSeen || tells.ifSeen.some(moment => player.momentsSeen.includes(moment) );
+function toTell(player, person) {
+	return Object.keys(person.tells || {}).filter(name => player.told && !player.told.includes(name) && mayTell(player, person.tells[name]) );
+}
+
+// the text of a visit, with what they have to say today. What they tell the player in the story comes after the greeting, once
 function visitText(person, village) {
-	let made = tradeReport(village, person.trade).makes[0];
-	return [person.text, spotOffer(player, person) > 0 && person.spots.offer, made && person.stock[made.level],
+	let made = tradeReport(village, person.trade).makes[0], tells = toTell(player, person);
+	for(let name of tells)
+		player.told.push(name);
+	return [person.text, person.tells && tells.map(name => person.tells[name].text.trim() ).join('\n\n'), person.news && tradeNews(player), spotOffer(player, person) > 0 && person.spots.offer, made && person.stock && person.stock[made.level],
 		person.season && person.season[getSeasonName(currentSeason)] ].filter(part => part).join('\n\n');
 }
 

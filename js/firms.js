@@ -120,7 +120,7 @@ class Ranch extends Firm {
 		this.upkeepCost = {'tools': 1};
 		this.upkeepInterval = random(0, UPKEEP_PERIOD-1);
 
-		this.produceCost = {'wheat': 20, 'labor': 5};
+		this.produceCost = {'wheat': 16, 'labor': 5}; // little enough feed that a ranch can last a while when one of its goods won't sell
 		this.producedGoods = {'wool': 8, 'skins': 2, 'meat': 3};
 		this.variance = 2;
 

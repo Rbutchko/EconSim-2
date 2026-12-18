@@ -23,6 +23,8 @@
 //   {travel: 'Red Ridge'}   they have to go there after this letter is sent
 //   {sell: 100, good: 'ore', from: 'Red Ridge', to: 'Woodside'}   counted from when this letter is sent. from can be left out. Without to, anywhere but where it's from
 //   {bring: 400, good: 'metal', to: 'Riverside'}   the same, but it may come from anywhere except the village itself
+//   {talk: 'Jones', tells: 'strange'}   visit them, to hear what they have to tell (tells in people.js). It only shows up
+//     once the player has seen one of the moments there in ifSeen, but the next letter waits for it all the same
 // hint: some advice. Leave it out for none
 
 const EVERYTHING = 'everything';
@@ -159,7 +161,7 @@ Love,
 		title: 'Something in the Air (WIP)',
 		price: 900,
 		keep: 3300,
-		quests: [{travel: 'Red Ridge'}],
+		quests: [{travel: 'Red Ridge'}, {talk: 'Jones', tells: 'strange'}],
 		onRoad: {to: 'Red Ridge', after: 5, moment: 'wheel', arrival: [{to: 'afterStranger', ifSeen: 'stranger'}, {to: 'advice'}]},
 		hint: 'Nobody in Riverside has heard from Red Ridge in a while. Don\'t go with an empty cart. (WIP)',
 		opens: {
@@ -190,6 +192,11 @@ function checkQuest(player, quest, since) {
 		return {text: 'Visit ' + quest.visit, done: player.visited.has(quest.visit)};
 	if(quest.travel)
 		return {text: 'Travel to ' + quest.travel, done: player.arrivals[quest.travel] > since};
+	if(quest.talk) {
+		let person = PEOPLE.find(person => person.name == quest.talk), tells = person.tells[quest.tells];
+		return {text: 'Talk to ' + person.name + ' in ' + person.village + ' (WIP)', done: player.told.includes(quest.tells),
+			hidden: !mayTell(player, tells)};
+	}
 
 	let amount = quest.bring || quest.sell;
 	let sold = player.trades
@@ -215,6 +222,7 @@ function beginStory(player) {
 	player.begun = false;    // has the player read the opening?
 	player.lettersSent = []; // the tick each letter went out
 	player.scenesSeen = [];  // see scenes.js
+	player.told = [];        // what people have told the player, see tells in people.js
 	player.quietUntil = 0;   // no new scenes before this tick, see scenes.js
 	player.newTabs = [];     // opened, but not looked at yet
 	player.unread = [];      // letters and scenes the player hasn't opened yet, oldest first

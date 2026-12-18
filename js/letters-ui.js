@@ -4,7 +4,7 @@ let listHTML = '';   // the list of letters on the page now, so it's only redraw
 
 const UNSIGNED = 'Your merchant (WIP)'; // for a player who gives no name
 
-const describeQuests = (quests)=> quests.map(quest =>
+const describeQuests = (quests)=> quests.filter(quest => !quest.hidden).map(quest =>
 	'<div class="' + (quest.done ? 'text-success' : '') + '"><i class="far ' + (quest.done ? 'fa-check-square' : 'fa-square') + '"></i> ' + quest.text + '</div>').join('');
 
 function setupLetters() {
@@ -66,7 +66,7 @@ function drawLetters() {
 	let side = sideQuests(player);
 	$('#side-quests').toggle(side.length > 0).html('<div class="small text-muted mt-2">On the side (WIP)</div>' + describeQuests(side) );
 	// the opening has no quests, so its hint stays until the first letter
-	$('#letter-hint').html( (last < 0 ? OPENING.hint : !questsDone && LETTERS[last].hint) || '');
+	$('#letter-hint').html( (last < 0 ? OPENING.hint : !quests.some(quest => quest.done) && LETTERS[last].hint) || '');
 	$('#letter-after').toggle(!questsDone && !!nextLetter(player) );
 	$('#letter-money').toggle(!!letter);
 	$('#send-letter').toggle(!!letter);

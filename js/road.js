@@ -74,31 +74,31 @@ The shadows are long when somebody finally comes along, leading a mule. They loo
 
 	// in Red Ridge afterwards
 	advice: {
-		title: 'What the Smith Said',
+		title: 'What the Foreman Said',
 		gives: {food: 2},
 		opens: {
-			people: ['Jones', 'The baker', 'The smith'],
+			people: ['Jones', 'The baker', 'The smith', 'The mine lodge'],
 			tabs: ['village'],
-			inWords: 'You can now visit people: look at the top of the Village tab. There is a corner in your cart for your own things, so they take no room from your goods. Every trip you eat some food, and without any you travel slower. The smith here sells tools, and the baker in Riverside sells food. (WIP)'
+			inWords: 'You can now visit people: look at the top of the Village tab. There is a corner in your cart for your own things, so they take no room from your goods. Every trip you eat some food, and without any you travel slower. The smith here sells tools, the baker in Riverside sells food, and the miners have a lodge where you are welcome now. (WIP)'
 		},
 		text: `
-The smith in Red Ridge turns the cut pin over in her hand, and then she looks at you as if you were the one who did it.
+The foreman is the first to see your cart come in. He turns the cut pin over in his enormous hand, and then he looks at you as if you were the one who did it.
 
-"You got lucky. Next time there may be nothing in that cart to help you. What you sell is for other people. Keep some tools in there for yourself, and something to eat." She finds you a proper pin, and then, shaking her head, two loaves of bread. "I sell tools. When you're back in Riverside, go and see the baker." (WIP)
+"You got lucky. Next time there may be nothing in that cart to help you. What you sell is for other people. Keep some tools in there for yourself, and something to eat." He finds you a proper pin, and then, shaking his head, two loaves of bread from the lodge. "The smith down the row sells tools. When you're back in Riverside, go and see the baker. And come by the lodge, next time. The men will want to hear about this." (WIP)
 `
 	},
 	afterStranger: {
 		title: 'A Proper Pin',
 		gives: {food: 2},
 		opens: {
-			people: ['Jones', 'The baker', 'The smith'],
+			people: ['Jones', 'The baker', 'The smith', 'The mine lodge'],
 			tabs: ['village'],
-			inWords: 'You can now visit people: look at the top of the Village tab. There is a corner in your cart for your own things, so they take no room from your goods. Every trip you eat some food, and without any you travel slower. The smith here sells tools, and the baker in Riverside sells food. (WIP)'
+			inWords: 'You can now visit people: look at the top of the Village tab. There is a corner in your cart for your own things, so they take no room from your goods. Every trip you eat some food, and without any you travel slower. The smith here sells tools, the baker in Riverside sells food, and the miners have a lodge where you are welcome now. (WIP)'
 		},
 		text: `
-The smith in Red Ridge listens to your story while she makes you a proper pin. She doesn't know anyone with a mule. "But they were right," she says. "I sell tools, and the baker in Riverside will pack you something to eat."
+The foreman listens to your story with his arms folded, and fetches you a proper pin from the smith down the row. He doesn't know anyone with a mule. "But they were right," he says. "The smith sells tools, and the baker in Riverside will pack you something to eat."
 
-She gives you two loaves of bread to begin with, and won't hear of money. (WIP)
+He gives you two loaves of bread from the lodge to begin with, and won't hear of money. "Come by the lodge, next time. The men will want to hear about this." (WIP)
 `
 	}
 };

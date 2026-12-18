@@ -40,7 +40,9 @@ const RECRUITS = 1;            // most a noble takes on in one upkeep period. Fe
 // Founding a trade that's gone: when no firm of a trade is left in the village, but its goods would sell for well over
 // what its inputs cost there, the noble founds one and gives it its start. Firms only ever duplicate themselves, so without
 // this a trade that dies out never comes back. At most one a year for each trade in a village
+// The noble waits a while first, so that a player who hears of it has a chance to bring the goods
 const FOUND_MARGIN = 0.25;
+const FOUND_WAIT_SEASONS = 3;
 const FOUND_EVERY_YEARS = 1;
 const PAY_IN_RESERVE = 10;     // take on another only with this many upkeep periods' pay for all of them in the purse
 
@@ -135,7 +137,15 @@ class Noble extends Firm {
 	foundMissingTrade(pay) {
 		let village = this.village, reserve = pay * PAY_IN_RESERVE * (this.soldiers.length + 1);
 		for(let type in RECIPES) {
-			if(type == 'pop' || type == 'noble' || village.count(type) > 0 || village.isAtCap(type) ) continue;
+			if(type == 'pop' || type == 'noble') continue;
+			if(village.count(type) > 0) {
+				delete village.goneSince[type];
+				continue;
+			}
+			if(village.isAtCap(type) ) continue;
+			if(!(type in village.goneSince) )
+				village.goneSince[type] = ticks;
+			if(ticks - village.goneSince[type] < FOUND_WAIT_SEASONS * SEASON_LENGTH) continue;
 			let every = FOUND_EVERY_YEARS * YEAR_LENGTH;
 			if(ticks - (village.founded[type] || -every) < every) continue;
 			let {cost, revenue} = lotValue(type, village);

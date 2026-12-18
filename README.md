@@ -146,7 +146,8 @@ depends on the noble's rents and on how many households can afford arms.
 
 **Founding a trade that's gone.** Firms only duplicate themselves, so a trade with no firms left in a village would never
 come back. When that happens and its goods would sell for at least 25% more than its inputs cost there, the noble founds
-a new firm and pays its start, from money beyond its men's pay; at most one a year for each trade (`FOUND_MARGIN`).
+a new firm and pays its start, from money beyond its men's pay; at most one a year for each trade (`FOUND_MARGIN`). It
+waits three seasons first (`FOUND_WAIT_SEASONS`), so a player who hears of it from Jones has a chance to bring the goods.
 
 ## Villages
 
