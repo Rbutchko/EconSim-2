@@ -57,12 +57,12 @@ class Firm {
 		if(this.expanding && this.hasAll(this.expandReady) )
 			this.expand();
 	}
-	// start a new firm of the same type, paid for by this one
+	// start a new firm of the same type, paid for by this one. Returns it, or null
 	expand() {
 		this.expanding = false;
 		let money = startupMoney(this);
 		// check the cap before paying: another firm may have taken the last place
-		if(this.village.isAtCap(this.type()) || !this.has('money', money) ) return;
+		if(this.village.isAtCap(this.type()) || !this.has('money', money) ) return null;
 
 		this.payAll(this.expandCost);
 		let child = newFirm(this.type(), this.village);
@@ -70,6 +70,11 @@ class Firm {
 		this.inventory.money = roundMoney(this.inventory.money - money);
 		child.inventory.money = money;
 		this.timesExpanded++;
+		return child;
+	}
+	// may it start new firms of its own? A workshop with a master grows through the master's family instead, see masters.js
+	mayGrow() {
+		return !hasMaster(this);
 	}
 	payUpkeep() {
 		if(this.hasUpkeep() ) {
@@ -119,6 +124,8 @@ class Firm {
 			adjustPrice(this, resource);
 		this.expanding = wantsToExpand(this);
 		collectRent(this);
+		if(hasMaster(this) )
+			payMaster(this);
 	}
 	// a trading round: spend money on what it needs (see buy.js)
 	buy(purchaseCosts) {
@@ -227,6 +234,9 @@ function start(numFirms=startFirms, villageSetup=VILLAGE_SETUP) {
 				}
 			}
 		}
+		for(let firm of village.firms() )
+			if(hasMaster(firm) )
+				findMaster(firm);
 		for(let i = 0; i < village.houses; i++) {
 			let noble = newFirm('noble', village);
 			noble.inventory.money /= village.houses; // the village's nobility starts as rich as one noble did

@@ -282,6 +282,28 @@ first test: one shared world with a few friends, on a simple server without acco
     > so the next limit is how much there is to buy and to sell. ideas: workshops keep more stock to sell, ordering ahead (the noble or a workshop), selling bit by bit, the town with its big market
     > knownFor on the map now names the specialties (WIP)
     > still looking for a larger market for these goods: villages buy too few of them for a cart to pay. the town could be it
+- guild margins (tried in the simulation, not in the game): tailors, cobblers, bookmakers and armorers sell for at least 25% (or 50%) more than their inputs cost, instead of 5%. not smiths: tools are used by every trade (the author). they only open a new workshop with 15% on top of that
+    > it backfired. the higher margin draws in more workshops, not richer ones: riverside went from 16 cobblers to 41 (82 at 50%), and every craft stood idle 75 to 88% of the time. each workshop sold less, so they were no richer (still 5 to 17% of what opening a new one takes)
+    > prices rose only a little (books 32 -> 35 in riverside), and the specialty gaps got smaller, so trips paid less. households fell: 432 -> 401 (380 at 50%), because clothes and shoes got dearer and households without them work less
+    > what a real guild did is two things together: a set price, and a limit on how many masters there are. a margin without the limit doesn't work. next to try: guild trades capped per village, like farms
+    > deeper: in the game a workshop's profit doesn't go to anyone. it only pays for new workshops. so "richer artisans" can only mean more workshops. if a master's household got the profit, it would spend it (on food, clothes, books), and that's also more money in the hands of common people. a bigger change, for later
+- masters (built, js/masters.js): each tailor's, cobbler's, bookmaker's and armorer's workshop has a master household, linked like a man at arms to a noble. the workshop still hires labor; the master works in the shop, not for wages, and can't be a man at arms. after each market the workshop keeps what a new one starts with, and the rest goes to the master. workshops don't open new ones: a master's family grows only when truly wealthy (savings, the cost of a new workshop, and a full set of arms, the author's marker of wealth), and the child opens its own shop if the trade is doing well. when a master dies, the richest free household takes the shop
+    > 6 worlds, years 3 to 8: masters save 42 upkeeps of food (others 21), 13% own arms (others 5%), 20% a book (others 7%)
+    > households 431 -> 459 (red ridge 91 -> 103), bread 19 -> 23 coins by year 8. men at arms 16 -> 10 (masters can't serve, and nobles have less to spare?)
+    > fewer, busier workshops (idle 25-39% instead of 34-56%). meat and shoes sold more, armor less (104k -> 86k bread a year)
+    > trips: no clear change, still noisy. the margin is still 5%: a guild margin may work now that a good margin can't draw in new workshops on its own
+- masters can serve (built): a master with arms volunteers if a man at arms' living (pay less the gear) beats what its shop pays it. the shop goes to the richest free household. a dismissed master doesn't get the shop back
+    > about 1.7 masters a village a year leave to serve. men at arms 10 -> 11. households 460 -> 445 (red ridge 103 -> 93, maybe noise)
+- guild margin 25% with masters (tried in the simulation, not in the game)
+    > no longer a disaster: households 463 (without masters it was 401). prices up a little (riverside books 33 -> 39, armor 74 -> 86)
+    > but still more shops instead of richer masters: 26 -> 37 masters a village, idle 56-65% of the time, masters' savings the same (35 upkeeps of food). 2.6 masters a village a year leave to serve
+    > why: a master's child opens a shop if the trade "is doing well", tested by its margin. at 25% that's always true. better test: the parent's shop sells most of what it makes (isn't overstocked)
+- a master's child only opens a shop if the parent's shop sells most of what it makes (built: sellsItsOutput in pricing.js, holds less than half the stock that would stop it). the author: that's what justifies a new shop
+    > 6 worlds, years 3 to 8. masters at 5%: households 458, 25 masters a village, men at arms 13. about the same as before
+    > with a 25% guild margin: households 466, 33 masters a village (37 without the test), shops idle 60-71%, prices up a little. the test only helped a little: a shop's stock goes up and down, and a wealthy family tries again each time it grows, so sooner or later it passes
+    > masters' savings stay about 37 upkeeps of food in every version, because a family that gets truly wealthy spends it on a child and a new shop. their wealth shows in arms (16-18% own them, others 4-6%) and books (18-20%, others 7%)
+    > tried the test for all firms (not in the game): households 458 -> 446 (453 with the guild margin), money held by firms 65% -> 68%. a little hoarding, nothing better. left out. the author was torn: maybe later, with something for a blocked firm to do with its money (rent, or an owner who buys luxuries)
+    > the author decided: no busy-shop test for anyone (artisans do fine without it, and more of them is interesting). the 25% guild margin goes in (GUILD_MARGIN in pricing.js), and a master's family still only grows with a full set of arms
 
 IDEAS
 for later, not planned yet

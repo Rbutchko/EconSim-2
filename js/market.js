@@ -59,7 +59,7 @@ function whatStops(firm) {
 		if(firm.has(input, firm.produceCost[input] + (firm.upkeepCost[input] || 0) ) ) continue;
 		if(firm.lotCost === null) return "they can't get enough " + input;
 		let dearest = mainInput(firm);
-		return isProfitable(firm, firm.lotCost, MIN_MARGIN) ? "they can't afford " + dearest : dearest + ' costs them too much';
+		return isProfitable(firm, firm.lotCost, marginOf(firm) ) ? "they can't afford " + dearest : dearest + ' costs them too much';
 	}
 	return null;
 }

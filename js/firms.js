@@ -26,12 +26,13 @@ class Pop extends Firm {
 		this.lacking = Object.keys(this.comfortCost); // what it went without this period
 
 		this.isSoldier = false; // a man at arms, see nobles.js: paid by the noble, so it does no other work
+		this.workshop = null;   // the workshop it's master of, see masters.js: it works there, so not for wages
 		this.earned = 0;        // from work since the last upkeep, less the food that work took
 		this.upkeepsPaid = 0;
 		this.usualEarnings = null; // running average of that, null until the first upkeep
 	}
 	doProduction() {
-		if(this.isSoldier || !super.doProduction() ) return false;
+		if(this.isSoldier || this.workshop || !super.doProduction() ) return false;
 		for(let resource in this.produceCost)
 			this.earned -= this.produceCost[resource] * this.village.priceOf(resource);
 		return true;
@@ -46,6 +47,17 @@ class Pop extends Firm {
 			buyResources(this, purchaseCosts, SOLDIER_KIT);
 		if(this.wantsBook() )
 			buyResources(this, purchaseCosts, {'books': 1});
+	}
+	// a master's family only grows once it's truly wealthy, see masters.js
+	mayGrow() {
+		return !this.workshop || isWealthyMaster(this);
+	}
+	// and a child of a master may open a workshop of its own
+	expand() {
+		let child = super.expand();
+		if(child && this.workshop)
+			foundWorkshop(this, child);
+		return child;
 	}
 	// well off enough to own arms? Only the richer households are, so the better a village does, the more it has
 	wantsToArm() {
@@ -65,6 +77,8 @@ class Pop extends Firm {
 	payUpkeep() {
 		super.payUpkeep();
 		if(this.bankrupt) return;
+		if(this.workshop && this.workshop.bankrupt)
+			this.workshop = null;
 		if(!this.isSoldier)
 			this.usualEarnings = this.usualEarnings === null ? this.earned
 				: this.usualEarnings + EARNINGS_MEMORY * (this.earned - this.usualEarnings);

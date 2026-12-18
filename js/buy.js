@@ -125,7 +125,7 @@ function buyInputs(firm, purchaseCosts) {
 					noteShortage(firm.village, input, firm.produceCost[input]);
 			}
 		}
-		if(!isProfitable(firm, lotCost, MIN_MARGIN) || lotCost > spendableMoney(firm) ) return;
+		if(!isProfitable(firm, lotCost, marginOf(firm) ) || lotCost > spendableMoney(firm) ) return;
 		buyResources(firm, purchaseCosts, needed);
 	}
 }

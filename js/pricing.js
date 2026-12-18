@@ -10,6 +10,14 @@ const TARGET_STOCK_LOTS = 8;  // unsold output a firm is comfortable with; more 
 const MAX_STOCK_LOTS = 16;    // stop producing once this much output is unsold
 const MIN_MARGIN = 0.05;      // only buy inputs if output should sell for 5% more than they cost
 const EXPAND_MARGIN = 0.2;    // profit margin needed before investing in a new firm
+// The guilds: tailors, cobblers, bookmakers and armorers (the trades with masters, see masters.js) won't sell for less than
+// a living. Not smiths: every trade uses tools
+const GUILD_MARGIN = 0.25;
+
+// the least a firm sells for, over what its inputs cost
+function marginOf(firm) {
+	return hasMaster(firm) ? GUILD_MARGIN : MIN_MARGIN;
+}
 const EXPAND_SAVINGS = 2;      // and enough money to pay for this many new firms
 const STARTUP_LOTS = 20;       // a new firm starts with cash for this many lots of inputs
 const UPKEEP_PAYMENTS_HELD = 2;  // upkeep payments a firm keeps in stock
@@ -44,7 +52,7 @@ function costPrice(firm, resource) {
 	if(firm.lastLotCost === null) return MIN_PRICE;
 	let output = expectedOutput(firm, resource);
 	let fromOthers = Object.keys(firm.sell).length > 1 ? lotRevenue(firm) - output * firm.sell[resource] : 0;
-	return (firm.lastLotCost * (1 + MIN_MARGIN) - fromOthers) / output;
+	return (firm.lastLotCost * (1 + marginOf(firm) ) - fromOthers) / output;
 }
 
 // Called once per trading round, after trading.
@@ -125,5 +133,5 @@ function hasMoneyToInvest(firm) {
 }
 
 function wantsToExpand(firm) {
-	return !firm.village.isAtCap(firm.type()) && hasMoneyToInvest(firm);
+	return !firm.village.isAtCap(firm.type()) && hasMoneyToInvest(firm) && firm.mayGrow();
 }

@@ -95,7 +95,7 @@ class Noble extends Firm {
 		return roundMoney(living + this.village.costOf(SOLDIER_UPKEEP) );
 	}
 	workers() {
-		return this.village.firms().filter(firm => firm.type()=='pop' && !firm.isSoldier && !firm.bankrupt);
+		return this.village.firms().filter(firm => firm.type()=='pop' && !firm.isSoldier && !firm.workshop && !firm.bankrupt);
 	}
 	payArmy(pay) {
 		this.soldiers = this.soldiers.filter(soldier => !soldier.bankrupt);
@@ -116,7 +116,9 @@ class Noble extends Firm {
 		if(this.soldiers.length > 0 && !this.has('money', reserve * this.soldiers.length / 2) )
 			this.dismiss(this.soldiers[this.soldiers.length-1]);
 
-		let volunteers = this.workers().filter(pop => pop.hasAll(SOLDIER_KIT) );
+		// masters too, if serving pays them better than their shop, see masters.js
+		let volunteers = this.village.firms().filter(pop => pop.type()=='pop' && !pop.isSoldier && !pop.bankrupt
+			&& pop.hasAll(SOLDIER_KIT) && (!pop.workshop || leavesShopFor(pop, pay) ) );
 		volunteers.sort( (a, b)=> b.inventory.money - a.inventory.money); // the richest first
 		for(let volunteer of volunteers.slice(0, RECRUITS) ) {
 			if(this.has('money', reserve * (this.soldiers.length+1) ) )
@@ -124,6 +126,8 @@ class Noble extends Firm {
 		}
 	}
 	recruit(pop) {
+		if(pop.workshop)
+			leaveShop(pop);
 		pop.isSoldier = true;
 		this.soldiers.push(pop);
 	}

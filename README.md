@@ -218,7 +218,11 @@ Land is the limit: a village can have at most 40 farms, 8 mines and 8 ranches, w
 (Riverside, the best land, 48 farms, 16 mines and 14 ranches; Woodside 14 ranches; Red Ridge 14 mines).
 Each village also has a specialty: Riverside the best farmland, so it exports grain; Woodside's tailors, cobblers and
 bookmakers, and Red Ridge's smiths and armorers, make half again as much (`SPECIALTY` in `js/villages.js`), so those goods
-are cheaper there. Mints are limited to 12 by royal licence
+are cheaper there. Tailors, cobblers, bookmakers and armorers each have a master: a household that
+gets what the workshop earns beyond what it needs, and whose family opens a new workshop only once it is truly wealthy
+(savings, the cost of a new shop and a full set of arms; `js/masters.js`). Their guilds set a living: they sell for at least
+25% more than their inputs cost (`GUILD_MARGIN` in `js/pricing.js`), where other firms take 5%. A master may leave the
+shop to serve as a man at arms if that pays better; the shop then passes to the richest free household. Mints are limited to 12 by royal licence
 (`FIRM_CAPS` in `js/villages.js`). Their excess profits go to the nobles as rent. Farms are small and many,
 mills are big and few, and bakers sit in between. Wood is fuel for refineries and an input for smiths and bakers.
 
