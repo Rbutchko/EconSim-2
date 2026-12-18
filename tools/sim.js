@@ -17,6 +17,9 @@ const path = require('path');
 const vm = require('vm');
 
 const CORE_FILES = ['main.js', 'villages.js', 'needs.js', 'events.js', 'firms.js', 'nobles.js', 'masters.js', 'pricing.js', 'trade.js', 'buy.js', 'market.js', 'village-report.js', 'trips.js', 'scenes.js', 'disasters.js', 'letters.js', 'road.js', 'people.js', 'player.js'];
+// in the order the page loads them, so that a file using something before the page has it fails here too
+const PAGE_ORDER = fs.readFileSync(path.join(__dirname, '..', 'index.html'), 'utf8').match(/js\/[\w-]+\.js/g);
+CORE_FILES.sort( (a, b)=> PAGE_ORDER.indexOf('js/' + a) - PAGE_ORDER.indexOf('js/' + b) );
 const RESOURCES = ['bread', 'ore', 'lumber', 'metal', 'wheat', 'flour', 'tools', 'labor', 'wool', 'clothes', 'skins', 'leather', 'shoes', 'meat', 'arrows', 'armor', 'books'];
 const FIRM_TYPES = ['mine', 'smith', 'forester', 'farm', 'mill', 'baker', 'refinery', 'mint', 'ranch', 'tailor', 'tanner', 'cobbler', 'hunter', 'fletcher', 'armorer', 'pop', 'noble'];
 

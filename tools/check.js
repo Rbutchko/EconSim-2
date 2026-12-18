@@ -17,6 +17,9 @@ const path = require('path');
 const vm = require('vm');
 
 const FILES = ['main', 'villages', 'needs', 'events', 'firms', 'nobles', 'masters', 'pricing', 'trade', 'buy', 'market', 'village-report', 'trips', 'scenes', 'disasters', 'letters', 'road', 'people', 'player'];
+// in the order the page loads them, so that a file using something before the page has it fails here too
+const PAGE_ORDER = fs.readFileSync(path.join(__dirname, '..', 'index.html'), 'utf8').match(/js\/[\w-]+\.js/g);
+FILES.sort( (a, b)=> PAGE_ORDER.indexOf('js/' + a + '.js') - PAGE_ORDER.indexOf('js/' + b + '.js') );
 const FROM = 2 * 300, TO = 11 * 300, EVERY = 30;
 
 // what: shown in the report. range: [lowest, highest], either may be null
