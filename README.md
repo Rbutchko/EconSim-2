@@ -106,17 +106,19 @@ const NEEDS = {
 
 To give another firm a choice, add a line there and use its name in the recipe. Nothing else has to change.
 
-## The noble and the men at arms
+## The nobles and the men at arms
 
-Farms, mints and hunters are capped, so they can't put their profits into more of their kind. What they would have spent
-on a new firm is *rent* (`js/nobles.js`). Half goes to the king and leaves the village for good. That is the money
+Farms, mints, hunters, mines and ranches are capped, so they can't put their profits into more of their kind. What they
+would have spent on a new firm is *rent* (`js/nobles.js`). 40% goes to the king and leaves the village for good. That is the money
 sink: whatever the noble spends goes back to the people selling, and without the king's share prices keep rising.
 
-The rest goes to the village's one noble, who spends it on a household (food, meat, clothes, shoes, armor and books) and on men
+Each village has two noble houses (`NOBLE_HOUSES`), Riverside three. Each capped firm pays the rest of its rent to one
+of them, so some houses are richer than others. They compete for the same fine goods. A noble spends on a household (food, meat, clothes, shoes, armor and books) and on men
 at arms.
 
-**Living in style.** A noble with money to spare beyond the soldiers' pay also buys luxuries: books, clothes, shoes, meat and
-armor (`NOBLE_LUXURIES`), more the richer it is. This keeps the rents moving. When nobles lived the same however rich they were,
+**Living in style.** A noble with money to spare beyond the soldiers' pay also buys luxuries (`NOBLE_LUXURIES`), more the
+richer it is. They come in steps: first fine clothes and shoes, up to a point, then a library of books, and after that show,
+with armor. Only fine goods, so the money goes to the craftsmen, never to bread. This keeps the rents moving. When nobles lived the same however rich they were,
 the one in the best farming village ended up with three quarters of its money, and prices there collapsed.
 
 **Who can serve.** Armor takes a lot of metal and is expensive. A pop buys a full set (5 armor and 20 arrows) once it has the
@@ -212,8 +214,9 @@ to the page's address.
 
 ## Who feeds whom
 
-Land is the limit: a village can have at most 40 farms. Mints are limited to 60 by royal licence
-(`FIRM_CAPS` in `js/villages.js`). Their excess profits go to the noble as rent. Farms are small and many,
+Land is the limit: a village can have at most 40 farms, 8 mines and 8 ranches, with more of each where the land suits it
+(Riverside, the best land, 48 farms, 16 mines and 14 ranches; Woodside 14 ranches; Red Ridge 14 mines). Mints are limited to 12 by royal licence
+(`FIRM_CAPS` in `js/villages.js`). Their excess profits go to the nobles as rent. Farms are small and many,
 mills are big and few, and bakers sit in between. Wood is fuel for refineries and an input for smiths and bakers.
 
 Pops are households, and they work like any other firm: food in, labor out.

@@ -192,7 +192,7 @@ let currentFirmNum = 0;
 // start(100) gives these numbers, other sizes scale them all
 const START_MIX = {
 	'farm': 35, 'mill': 10, 'baker': 22, 'forester': 9, 'mine': 7, 'refinery': 16, 'smith': 8, 'mint': 11,
-	'ranch': 8, 'tailor': 7, 'tanner': 7, 'cobbler': 7, 'hunter': 4, 'fletcher': 3, 'armorer': 3, 'bookmaker': 3,
+	'ranch': 8, 'tailor': 7, 'tanner': 7, 'cobbler': 7, 'hunter': 4, 'fletcher': 3, 'armorer': 5, 'bookmaker': 5,
 	'pop': 100
 };
 const startFirms = 100;
@@ -227,7 +227,11 @@ function start(numFirms=startFirms, villageSetup=VILLAGE_SETUP) {
 				}
 			}
 		}
-		village.noble = newFirm('noble', village);
+		for(let i = 0; i < village.houses; i++) {
+			let noble = newFirm('noble', village);
+			noble.inventory.money /= village.houses; // the village's nobility starts as rich as one noble did
+			village.nobles.push(noble);
+		}
 	}
 }
 

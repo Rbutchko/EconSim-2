@@ -104,7 +104,7 @@ const hasSeen = (village)=> player.visited.has(village.name) || seesEverything()
 function describePlace(village) {
 	let here = village == player.village, news = player.news[village.name];
 	let current = here || seesEverything();
-	let households = current ? village.count('pop') : news && news.households, soldiers = current ? village.noble.soldiers.length : news && news.soldiers;
+	let households = current ? village.count('pop') : news && news.households, soldiers = current ? village.menAtArms() : news && news.soldiers;
 	let ago = news ? ticks - news.tick : 0;
 	drawPlaceArt(village);
 	$('#place-name').html(village.name);

@@ -128,7 +128,7 @@ class Player extends Firm {
 	}
 	hearNews(village) {
 		if(Object.keys(village.marketPrices).length > 0)
-			this.news[village.name] = {tick: ticks, prices: Object.assign({}, village.marketPrices), households: village.count('pop'), soldiers: village.noble.soldiers.length};
+			this.news[village.name] = {tick: ticks, prices: Object.assign({}, village.marketPrices), households: village.count('pop'), soldiers: village.menAtArms()};
 	}
 
 	// ---- trading ----

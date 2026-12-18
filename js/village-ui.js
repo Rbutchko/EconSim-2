@@ -2,7 +2,7 @@
 // A line runs from each trade to the ones that need what it makes, and is thicker the more of it is left to sell.
 // The records are only written up now and then, so there's time to read them. For testing, it also shows where all goods and money are.
 
-const NAMES = {'pop': 'Households', 'noble': 'The noble', 'soldier': 'Men at arms', 'all': 'Every trade'};
+const NAMES = {'pop': 'Households', 'noble': 'The nobles', 'soldier': 'Men at arms', 'all': 'Every trade'};
 const tradeName = (type)=> NAMES[type] || capitalize(plural(type) );
 const whole = (amount)=> Math.round(amount).toLocaleString('en-US');
 
@@ -185,7 +185,7 @@ function whatStandsOut(trades) {
 function describeTrade(type) {
 	let report = records.trades[type];
 	if(!report)
-		return type == 'all' ? '<b>Every trade</b> wears out tools, so when they get dear, everything does.' : '<b>The noble</b> lives on rents, and buys books and armor with them.';
+		return type == 'all' ? '<b>Every trade</b> wears out tools, so when they get dear, everything does.' : '<b>The nobles</b> live on rents, and buy fine clothes, books and armor with them.';
 	let goods = Object.keys(report.holds).filter(good => report.holds[good] >= 1);
 	let states = [];
 	if(report.stopped) states.push(report.stopped + ' stopped' + (report.reason ? ' (mostly because ' + report.reason + ')' : '') );

@@ -98,8 +98,8 @@ function display(village, canSee=true) {
 	tmpHTML += '<br>Rents collected: ';
 	for(let type in village.rentsCollected)
 		tmpHTML += getSprite(type) + capitalize(type) + ': ' + Math.round(village.rentsCollected[type]) + ' | ';
-	tmpHTML += 'Paid to the king: ' + Math.round(village.paidToKing) + ' | Noble\'s purse: ' + Math.round(village.noble.inventory.money) +
-		' | ' + getSprite('soldier') + 'Men at arms: ' + village.noble.soldiers.length;
+	tmpHTML += 'Paid to the king: ' + Math.round(village.paidToKing) + ' | Nobles\' purses: ' + village.nobles.map(noble => Math.round(noble.inventory.money) ).join(', ') +
+		' | ' + getSprite('soldier') + 'Men at arms: ' + village.menAtArms();
 	if(!canSee)
 		tmpHTML = 'You\'d have to be in ' + village.name + ' to know what\'s in its stores.';
 	$('.total-resources').html(tmpHTML);

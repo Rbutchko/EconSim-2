@@ -1,19 +1,28 @@
-// The noble: one per village, living off its rents. Not a business: a noble sells nothing, never duplicates
+// The nobles: a few houses per village (NOBLE_HOUSES), living off their rents, and competing for the same fine goods. Not a business: a noble sells nothing, never duplicates
 // and can't go bankrupt. When money is short, the household simply goes without.
 
 // part of every rent that goes to the king and leaves the village for good.
 // This is the economy's money sink: whatever the noble spends goes straight back to the people selling,
 // so without it prices keep climbing for as long as the mints work
-const KINGS_SHARE = 0.5;
+const KINGS_SHARE = 0.4;
 
-// what the household uses up every upkeep period, as far as it has it
-const NOBLE_HOUSEHOLD = {'food': 40, 'meat': 30, 'clothes': 20, 'shoes': 8, 'armor': 2, 'books': 5};
+// What a noble spends on, in order. Each step only gets money once the ones before it are paid for:
+//   1. the household, every upkeep period, as far as it has it (NOBLE_HOUSEHOLD)
+//   2. its men at arms: their pay, and a reserve to keep paying them (see sizeArmy)
+//   3. luxuries, with what's left: NOBLE_LUXURIES, one step after the other
+const NOBLE_HOUSEHOLD = {'food': 20, 'meat': 30, 'clothes': 20, 'shoes': 8, 'armor': 2, 'books': 5};
 
-// A rich noble lives in style: on top of that, as many sets of these as its wealth allows.
-// Without it the rents of a good village pile up in the purse, and the village runs short of money
-const NOBLE_LUXURIES = {'books': 2, 'clothes': 10, 'shoes': 5, 'meat': 15, 'armor': 1};
-const LUXURY_SPENDING = 0.1; // share of its spare money a noble means to spend on them each upkeep period
-const LUXURY_GROWTH = 3;    // most sets it adds in one period, so the trades that make them can keep up
+// A rich noble lives in style. Each step is a set of goods, used up every upkeep period: the noble takes up to `most` sets
+// of the first, and only then turns to the next. The last has no limit. Only fine goods, so the money goes to the craftsmen
+// who make them, and never to bread. Without luxuries the rents of a good village pile up in the purse, and the village runs
+// short of money
+const NOBLE_LUXURIES = [
+	{name: 'fine clothes', goods: {'clothes': 10, 'shoes': 5}, most: 6},
+	{name: 'a library', goods: {'books': 2}, most: 6},
+	{name: 'show', goods: {'armor': 1, 'books': 1, 'clothes': 5, 'shoes': 3} }
+];
+const LUXURY_SPENDING = 0.3; // share of its spare money a noble means to spend on luxuries each upkeep period
+const LUXURY_GROWTH = 6;    // most sets of each it adds in one period, so the trades that make them can keep up
 
 // share of its purse a noble is willing to spend in one trading round, so it buys steadily
 // instead of clearing out the market whenever the rents come in
@@ -41,7 +50,7 @@ class Noble extends Firm {
 		this.expandReady = {};
 		this.expandCost = {};
 
-		this.luxury = 0;    // sets of luxuries it uses each period
+		this.luxury = NOBLE_LUXURIES.map(()=> 0); // sets of each step of luxuries it uses each period
 		this.soldiers = []; // the pops serving as men at arms
 	}
 	tick() {
@@ -61,15 +70,21 @@ class Noble extends Firm {
 	}
 	householdNeeds() {
 		let needs = Object.assign({}, NOBLE_HOUSEHOLD);
-		for(let resource in NOBLE_LUXURIES)
-			needs[resource] = (needs[resource] || 0) + NOBLE_LUXURIES[resource] * this.luxury;
+		NOBLE_LUXURIES.forEach( (step, i)=> {
+			for(let resource in step.goods)
+				needs[resource] = (needs[resource] || 0) + step.goods[resource] * this.luxury[i];
+		});
 		return needs;
 	}
-	// spare money is what it doesn't need to keep for its men's pay
+	// spare money is what it doesn't need to keep for its men's pay. A share of it goes to the luxuries, step by step
 	chooseLuxury(pay) {
-		let spare = this.inventory.money - pay * PAY_IN_RESERVE * (this.soldiers.length + 1);
-		let affordable = Math.floor(LUXURY_SPENDING * spare / this.village.costOf(NOBLE_LUXURIES) );
-		this.luxury = Math.max(0, Math.min(affordable || 0, this.luxury + LUXURY_GROWTH) );
+		let budget = LUXURY_SPENDING * (this.inventory.money - pay * PAY_IN_RESERVE * (this.soldiers.length + 1) );
+		this.luxury = NOBLE_LUXURIES.map( (step, i)=> {
+			let cost = this.village.costOf(step.goods);
+			let sets = Math.max(0, Math.min(Math.floor(budget / cost) || 0, step.most || Infinity, this.luxury[i] + LUXURY_GROWTH) );
+			budget -= sets * cost;
+			return sets;
+		});
 	}
 	// what a man at arms is paid each upkeep period: the gear they wear out, plus the living they expect.
 	// Never less than food, however little others earn
@@ -129,14 +144,16 @@ class Noble extends Firm {
 FIRM_CLASSES['noble'] = Noble;
 
 // A capped firm (farms by land, mints by licence, hunters by game) can't invest its profits in more of its kind.
-// What it would have spent on a new firm is rent instead: the king takes his share, the noble gets the rest.
+// What it would have spent on a new firm is rent instead: the king takes his share, and the rest goes to the noble house
+// whose land it is. Each firm belongs to one house, so some houses are richer than others.
 function collectRent(firm) {
 	let village = firm.village;
 	if(!village.isAtCap(firm.type()) || !hasMoneyToInvest(firm) ) return;
 	let rent = roundMoney(expansionCost(firm) );
 	let kingsPart = roundMoney(rent * KINGS_SHARE);
 	firm.inventory.money = roundMoney(firm.inventory.money - rent);
-	village.noble.inventory.money = roundMoney(village.noble.inventory.money + rent - kingsPart);
+	let house = village.nobles[firm.firmNum % village.nobles.length];
+	house.inventory.money = roundMoney(house.inventory.money + rent - kingsPart);
 	village.paidToKing = roundMoney(village.paidToKing + kingsPart);
 	village.rentsCollected[firm.type()] = roundMoney((village.rentsCollected[firm.type()] || 0) + rent);
 }
