@@ -3,8 +3,10 @@
 
 // what the cart can hold, in weight. Money weighs nothing
 const CART_SIZE = 200;
-// goods not listed weigh 1. Dearer goods are bulkier, so no single one is always the best thing to carry
-const WEIGHT = {'metal': 2, 'tools': 2, 'meat': 2, 'wool': 3, 'skins': 4, 'leather': 4, 'shoes': 5, 'clothes': 5, 'books': 10, 'armor': 40};
+// goods not listed weigh 1. The more work has gone into a good, the more of its worth fits in a cart, so carrying finished goods pays
+// better than raw ones, like in history. Metal is the exception: it's dense, and the metal quest in letters.js counts on 100 a cart.
+// Fine goods go up slowly, because villages buy only a few of them (see todo2.txt)
+const WEIGHT = {'metal': 2, 'meat': 2, 'wool': 2, 'skins': 2, 'leather': 2, 'arrows': 0.5, 'tools': 1, 'clothes': 3, 'shoes': 4, 'books': 10, 'armor': 30};
 const weightOf = (good)=> WEIGHT[good] || 1;
 
 // The player's own things ride along in a corner of the cart that isn't for trading, so buying and selling stay in round numbers.

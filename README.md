@@ -206,8 +206,9 @@ to the page's address.
 - **Marks.** A tab the player hasn't looked at yet says "new". Letters carry a wax seal, as can any scene with `important: true`.
 - **Records.** The Letters tab also lists your ten latest, ten best and ten worst trades, and totals such as what you've earned and sent home. They last
   as long as the game does: refreshing the page starts over.
-- **The cart** holds a weight of 200 (`CART_SIZE`). Most goods weigh 1; metal, tools and meat 2, wool 3, skins and leather 4,
-  shoes and clothes 5, a book 10, and a piece of armor 40 (`WEIGHT`). Money weighs nothing.
+- **The cart** holds a weight of 200 (`CART_SIZE`). Most goods weigh 1, arrows half; metal, meat, wool, skins and leather 2,
+  clothes 3, shoes 4, a book 10, and a piece of armor 30 (`WEIGHT`). Money weighs nothing. The more work has gone into a good,
+  the more of its worth fits in a cart, so finished goods pay better per trip. Metal is the exception: it's dense.
 
 ## Who feeds whom
 

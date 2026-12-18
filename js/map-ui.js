@@ -48,7 +48,7 @@ function drawStatus() {
 	let art = player.village && artOf(player.village), pin = '<i class="fas fa-map-marker-alt"></i> ';
 	$('#banner-art').toggle(!!art).css('background-image', artImage(art) ).html(art ? '<b>' + pin + player.village.name + '</b>' : '');
 	$('#cart-status').html( (art ? '' : '<b class="mr-3">' + pin + (player.village ? 'In ' + player.village.name : player.stuck ? 'Stuck on the road to ' + player.destination.name : 'On the road to ' + player.destination.name + ', ' + ticksToGo() ) + '</b>') +
-		'<span><i class="fas fa-shopping-cart"></i> Cart ' + player.load() + ' / ' + CART_SIZE + '</span>' +
+		'<span><i class="fas fa-shopping-cart"></i> Cart ' + Math.ceil(player.load() ) + ' / ' + CART_SIZE + '</span>' +
 		(player.needsFood() ? '<span class="ml-3 supplies" title="Your own things, in a corner of the cart"><span' + (player.supplies.food == 0 ? ' class="loss"' : '') + '>Food ' + player.supplies.food + ' / ' + SUPPLIES.food.room +
 			'</span> &middot; Tools ' + player.supplies.tools + ' / ' + SUPPLIES.tools.room + '</span>' : '') +
 		'<span class="ml-3">' + getSprite('money', 'xs') + ' ' + Math.floor(player.inventory.money) + '</span>');

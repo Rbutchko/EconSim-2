@@ -206,6 +206,13 @@ money
     > metal already weighs twice as much as wheat. flour and wheat weigh the same for now (WEIGHT in js/player.js). lighter flour makes milling near the farms worth it
     > the author's rule: the more a good has been worked, the easier it should be to carry a lot of it, for what it's worth. today the finished goods weigh the most (clothes and shoes 5, books 10, armor 40). keep it in mind when weights change, but the metal quest is planned around metal weighing 2 (100 a cart, 200 metal in two trips)
     > done: the scene when you first buy metal now says how heavy it is: a cart holds half as many bars as sacks of wheat
+    > done: new weights. wool, skins, leather 3-4 -> 2, arrows 1 -> 0.5, tools 2 -> 1, clothes 5 -> 3, shoes 5 -> 4, armor 40 -> 30. wheat, flour, bread, ore, metal (2), meat and books (10) unchanged. fine goods go up slowly on purpose
+    > tested (4 worlds, about 14 trips per good, a trader buys a full cart where it's cheapest and sells it where it's dearest, like a player with easy orders). noisy: the same wheat trip came out 618 and 382
+      tools pay about twice as much a trip (165 -> 359 bread), clothes half again (146 -> 229), wool and ore a bit more
+      wheat, flour and bread are still by far the best trips (400 to 800 bread), because their prices differ most between villages and seasons. weight alone can't make finished goods pay best
+      the fine goods hit other limits first: a village only has about 50 shoes, 20 books and 5 or 6 pieces of armor to sell, so the cart is never full of them. and where they're sold, only half to three quarters goes in 30 ticks, and the price drops 15 to 25%
+      skins and leather hardly pay at all, with any weight
+    > so for finished goods to pay best, they need bigger price gaps between villages (what each village is good at), and villages that make and buy more of them. cart upgrades will make the same problem bigger
 
 
 MULTIPLAYER
