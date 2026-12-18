@@ -67,6 +67,7 @@ function foundWorkshop(parent, child) {
 		|| !parent.has('money', money) ) return;
 	let shop = newFirm(workshop.type(), workshop.village);
 	Object.assign(shop.sell, workshop.sell); // at the parent's prices
+	shop.parent = workshop;
 	parent.give(shop, 'money', money);
 	appoint(child, shop);
 }

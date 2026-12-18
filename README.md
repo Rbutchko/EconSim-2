@@ -99,6 +99,9 @@ zero and everyone starves.
 Nothing depends on a fixed number of coins. Costs are measured at today's prices, so the rules work the same whatever
 money is worth.
 
+**When a firm closes,** its money and goods go to the firm that started it, if that is still open, or else to the village's
+noble (`liquidate()` in `js/main.js`). The noble keeps what it can't use in its stores.
+
 **At the start** every firm gets the price and stock its goods normally settle at, and each village gets about the mix of firms it
 settles at (`STARTING_PRICES` and `START_MIX` in `js/main.js`). Otherwise the first year is a famine.
 

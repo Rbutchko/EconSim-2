@@ -371,6 +371,9 @@ first test: one shared world with a few friends, on a simple server without acco
     > a collapse in riverside at tick 600 (seeds 1, 2): 16 mines -> 4, ore 2.5 to 3.9 bread at its peak against 1.4 to 1.7 without, metal 5 to 7 against 3.4 to 3.8. the mines are back within one or two seasons; households dip a little
     > a stronger blight (30% harvest, 70% spoiled) was too much: red ridge fell to 44 households against 63 with today's. kept as it is; it's already the harshest
     > testing: startDisaster(village, kind, 0) starts one at once. after one ends, the next can come a year later even before year 12 (DISASTER_FIRST only counts for the first)
+- liquidation: a firm that closes leaves its money and goods to the firm that started it (firm.parent), if that's still open, or else to the village's noble (liquidate() in main.js). only when a firm closes, so it costs nothing to speak of. 12 worlds against without: a little bigger villages (riverside 289-291 households against 280-285, woodside 143-147 against 139-141)
+    > tried: the noble selling what it can't use at 90% of the going price. much worse: it dumped piles (1266 flour, 291 wool in red ridge) under the firms that make them, and whole trades died (ranches, tanners, cobblers, a tailor); woodside down to 3 men at arms. taken out: those goods stay in the noble's stores
+    > TODO (the author): a story interaction to help nobles clear their stores once they've piled up past some point, e.g. the steward asks the player to take a load off their hands, cheap, and sell it elsewhere. that also spreads it over other villages instead of flooding one
 
 IDEAS
 - mills that choose what to work on: grain, or fulling wool cloth for the tailors (the author's idea, for later). history: spinning made thread, at home by hand; fulling mills beat woven cloth in water to clean and thicken it, one of the first uses of water power besides grain. could be simplified to "the mill fulls cloth"

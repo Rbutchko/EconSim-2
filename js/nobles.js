@@ -180,7 +180,8 @@ class Noble extends Firm {
 			wanted[resource] *= UPKEEP_PAYMENTS_HELD;
 		buyResources(this, purchaseCosts, wanted);
 	}
-	// no prices to set and no expansion to plan
+	// no prices to set and no expansion to plan. What closed firms leave it (see liquidate() in main.js) that its household
+	// doesn't use stays in its stores: selling it off flooded the market and killed trades, see todo2.txt
 	adjust() {}
 }
 FIRM_CLASSES['noble'] = Noble;

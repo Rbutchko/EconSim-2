@@ -34,6 +34,7 @@ class Firm {
 
 		this.ticks = 0;
 		this.bankrupt = false;
+		this.parent = null; // the firm that started this one, if any: it gets what's left when this one closes, see liquidate()
 
 		this.sold = {};          // resource -> amount sold in the last trading round
 		this.offered = {};       // resource -> amount put up for sale in the last trading round
@@ -67,6 +68,7 @@ class Firm {
 		this.payAll(this.expandCost);
 		let child = newFirm(this.type(), this.village);
 		Object.assign(child.sell, this.sell); // start at the parent's prices
+		child.parent = this;
 		this.inventory.money = roundMoney(this.inventory.money - money);
 		child.inventory.money = money;
 		this.timesExpanded++;
@@ -266,6 +268,18 @@ const TRADE_INTERVAL = 3;
 
 const RECIPES = {}; // firm type -> a firm of that type
 
+// A firm that closes leaves what it has, money and goods, to its parent if that's still open, or else to the village's noble.
+// Only when one closes, so it costs next to nothing
+function liquidate(firm) {
+	let nobles = firm.village.nobles;
+	let heir = firm.parent && !firm.parent.bankrupt ? firm.parent : nobles[firm.firmNum % nobles.length];
+	firm.parent = null; // so a closed firm doesn't keep its parents in memory
+	if(!heir) return;
+	for(let resource in firm.inventory)
+		if(firm.inventory[resource] > 0)
+			heir.inventory[resource] += firm.inventory[resource];
+}
+
 // advance the simulation by one tick (no display)
 function step() {
 	for(let i=0; i<AIs.length; i++) {
@@ -277,6 +291,7 @@ function step() {
 		if(AIs[i] && AIs[i].bankrupt) {
 			print('removed bankrupt ' + AIs[i].str() + ', ' + numBankrupt + ' bankrupt firms so far');
 			AIs[i].village.counts[AIs[i].type()]--;
+			liquidate(AIs[i]);
 			AIs[i] = undefined;
 		}
 	}
