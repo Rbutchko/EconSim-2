@@ -29,6 +29,7 @@ getting by should be easy and relaxing, with an open sky above that for anyone w
 
 - trip report after selling: what you paid, what you hoped for, what you got, and why (done, js/trips.js)
 - delivery contracts: "bring 100 wheat in 40 ticks and i'll pay 9 each", so the player has to predict the price
+    > a good option for the next new kind of play (2026-12-18): it fits the aim of getting better at predicting. needs a story introduction from the author, so plan it together first
 - unlock things one at a time, so each one is something new to understand. this also makes the start less overwhelming
     1. two villages, five goods, a small cart: buy cheap, sell dear
     2. a bigger cart and more goods: your own trading moves the price
