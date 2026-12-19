@@ -4,6 +4,7 @@
 //   npm run check                  4 worlds, the three villages, years 3 to 11. Takes a few minutes
 //   node tools/check.js --worlds 8 more worlds: slower, less noisy
 //   node tools/check.js --seed 7     worlds from seed 7 on (the default is 1), to look at others
+// The worlds run side by side, one process each (see parallel.js).
 //
 // Each line is something that should hold in a healthy game, with the range it should be in. It prints every value and
 // whether it's in range, and exits 1 if any isn't. The ranges are in EXPECTED below: when a change is meant to move
@@ -15,6 +16,7 @@
 const fs = require('fs');
 const path = require('path');
 const vm = require('vm');
+const {inParallel, serveWorker} = require('./parallel');
 
 const FILES = ['main', 'villages', 'needs', 'events', 'firms', 'nobles', 'masters', 'pricing', 'trade', 'buy', 'market', 'village-report', 'trips', 'scenes', 'disasters', 'letters', 'road', 'people', 'player'];
 // in the order the page loads them, so that a file using something before the page has it fails here too
@@ -56,8 +58,6 @@ const EXPECTED = [
 	{what: 'errors in the console', range: [0, 0]}
 ];
 
-const MISSING = new Set(); // 'type in village', for the report
-
 const PRICE_GAPS = [['wheat', 'Red Ridge', 'Riverside'], ['bread', 'Red Ridge', 'Riverside'], ['ore', 'Riverside', 'Red Ridge'], ['metal', 'Riverside', 'Red Ridge'], ['tools', 'Riverside', 'Red Ridge'],
 	['armor', 'Riverside', 'Red Ridge'], ['shoes', 'Riverside', 'Woodside'], ['books', 'Riverside', 'Woodside']];
 
@@ -71,8 +71,9 @@ function parseArgs(argv) {
 	return opts;
 }
 
-// one world, from the start to year 11: every value it measured, as lists to average
+// one world, from the start to year 11: {values: every value it measured, as lists to average, missing: ['type in village']}
 function runWorld(seed) {
+	const MISSING = new Set(); // trades missing at some point, for the report
 	const errors = [];
 	const sandbox = {console: {log() {}, error: (...a)=> errors.push(a.join(' ') )}};
 	const code = FILES.map(file => fs.readFileSync(path.join(__dirname, '..', 'js', file + '.js'), 'utf8') ).join('\n');
@@ -115,16 +116,17 @@ function runWorld(seed) {
 		add('other households with a full set of arms', share(others, x => x.p.hasAll(KIT) ) );
 	}
 	add('errors in the console', errors.length);
-	return values;
+	return {values, missing: [...MISSING]};
 }
 
-function main() {
+async function main() {
 	const opts = parseArgs(process.argv.slice(2) );
-	const all = {};
-	for(let seed = opts.seed; seed < opts.seed + opts.worlds; seed++) {
-		process.stdout.write('world ' + (seed - opts.seed + 1) + ' of ' + opts.worlds + '\r');
-		const values = runWorld(seed);
+	const seeds = [...Array(opts.worlds).keys()].map(i => opts.seed + i);
+	const worlds = await inParallel(__filename, seeds, (done)=> process.stdout.write(done + ' of ' + opts.worlds + ' worlds done\r') );
+	const all = {}, MISSING = new Set();
+	for(const {values, missing} of worlds) {
 		for(const what in values) all[what] = (all[what] || []).concat(values[what]);
+		missing.forEach(m => MISSING.add(m) );
 	}
 	const mean = (list)=> list.reduce( (a, b)=> a + b, 0) / list.length;
 	const price = (good, village)=> mean(all['price of ' + good + ' in ' + village] || []);
@@ -144,4 +146,4 @@ function main() {
 	process.exit(failed ? 1 : 0);
 }
 
-main();
+if(!serveWorker(runWorld) ) main();

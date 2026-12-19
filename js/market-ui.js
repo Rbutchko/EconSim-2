@@ -103,7 +103,7 @@ function likelyGain(good, side, price) {
 // With a mouse, moving over the chart: side to side is a time (a vertical line), up and down a price (a horizontal one),
 // and a click sets it. Anywhere, also a phone: drag in from the bottom edge for a time, or from the side for a price.
 // The guide holds on to the moment and price it marks, so it moves with the chart as time goes on.
-// Selling if there's some in the cart, buying if not, like the trade button. One plan per good: a new one replaces the old
+// Each good can have a buy plan and a sell plan; which one a new line is for, see sideForNew
 let justSet = null;       // {x, y}: where the last click on the chart was, till the mouse moves off
 let lineSet = null;       // {side, until}: a line just set, shown so for a moment
 const MOVE_OFF = 20;      // pixels
@@ -229,7 +229,7 @@ function setGuide(evt) {
 
 // the next tick at that place on the chart: the same time of year, after now
 function nextTimeAt(x) {
-	let at = Math.round(chartView == 'calendar' ? Math.floor(ticks / YEAR_LENGTH) * YEAR_LENGTH + x : x + YEAR_LENGTH); // rolling: it's a year ago
+	let at = Math.round(x + YEAR_LENGTH); // the chart shows the last year, so a place on it is a year ago
 	while(at <= ticks) at += YEAR_LENGTH;
 	return at;
 }
@@ -288,9 +288,9 @@ function planTrade(good, side, value) {
 	resetTradeTable();
 }
 
-// x on the chart for a tick: in the rolling view a plan's time is shown a year back, where that time of year was
+// x on the chart for a tick: a plan's time is shown a year back, where that time of year was
 function planX(layout, tick) {
-	return layout.getXLocation(chartView == 'calendar' ? tick % YEAR_LENGTH : tick - YEAR_LENGTH);
+	return layout.getXLocation(tick - YEAR_LENGTH);
 }
 
 // a dashed line over the chart, with its label; a label near the right edge goes on the line's left
@@ -301,18 +301,12 @@ function chartLine(into, area, classes, css, label) {
 
 // over the chart: now, the plans set, colored like the buy and sell buttons, and the edges to drag from
 function drawPlans(good) {
-	let plans = $('#chart-plans').empty(), bands = $('#chart-bands').empty();
+	let plans = $('#chart-plans').empty();
 	let here = viewed == player.village;
 	$('#chart-hint').toggle(here);
 	if(!goodChart) return;
 	let layout = goodChart.getChartLayoutInterface(), area = layout.getChartAreaBoundingBox(), chartHeight = $('#good-chart').height();
-	if(chartView == 'calendar')
-		SEASON_CLASSES.forEach( (season, i)=> {
-			let left = layout.getXLocation(i * SEASON_LENGTH), right = layout.getXLocation( (i+1) * SEASON_LENGTH);
-			$('<div class="chart-band ' + season + '">').css({left, width: right - left, top: area.top, height: area.height}).appendTo(bands);
-			$('<div class="chart-season">').html(getSprite(season, 'xs') + ' ' + capitalize(season) ).css({left, width: right - left, top: area.top + area.height + 3}).appendTo(bands);
-		});
-	chartLine(plans, area, 'plan-now', {left: layout.getXLocation(chartX(ticks) ), top: area.top, height: area.height}, 'now');
+	chartLine(plans, area, 'plan-now', {left: layout.getXLocation(ticks), top: area.top, height: area.height}, 'now');
 	if(here) {
 		// both sides: whose turn it is drawn solid, the other faint, waiting
 		let have = plansOf(good), active = activeSide(good);

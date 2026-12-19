@@ -237,6 +237,12 @@ to the page's address.
   clothes 3, shoes 4, a book 10, and a piece of armor 30 (`WEIGHT`). Money weighs nothing. The more work has gone into a good,
   the more of its worth fits in a cart, so finished goods pay better per trip. Metal is the exception: it's dense.
 
+**Planning trades on the chart** (`js/market-ui.js`): drag in from the side of a good's price chart for a price, or from the bottom
+for a time of year, or point and click with a mouse. Each good can have a buy plan and a sell plan, which become orders when their
+price or time comes. A calendar view of the chart was tried and set aside: the year from winter to winter, with last year drawn
+fainter behind this one and the seasons as colored bands. If it's wanted again, it's in the git history: `chartView` in `js/charts.js`
+and the `chart-band` styles, in commit 2459d6f.
+
 ## Who feeds whom
 
 Land is the limit: a village can have at most 40 farms, 8 mines and 8 ranches, with more of each where the land suits it

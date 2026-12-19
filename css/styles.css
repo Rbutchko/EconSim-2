@@ -790,35 +790,20 @@ hr {
 	cursor: crosshair;
 	position: relative;
 }
-#chart-plans, #chart-bands, #chart-guide {
+#chart-plans, #chart-guide {
 	inset: 0;
 	pointer-events: none; /* clicks go to the chart */
 	position: absolute;
 }
 #good-chart {
 	position: relative;
-	z-index: 1; /* above the season bands */
+	z-index: 1;
 }
 #chart-plans {
 	z-index: 2;
 }
-.chart-band {
-	opacity: 0.18;
-	position: absolute;
-}
-.chart-season {
-	align-items: center;
-	display: flex;
-	font-size: 0.8rem;
-	gap: 4px;
-	justify-content: center;
-	position: absolute;
-}
-#chart-views {
-	margin-bottom: 4px;
-}
 @media (max-width: 767px) {
-	#chart-views, #chart-hint {
+	#chart-hint {
 		margin-left: 15px;
 	}
 }

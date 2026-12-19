@@ -3,7 +3,7 @@
 //
 //   node tools/sim.js                       2000 ticks, seed 1, report every 250 ticks
 //   node tools/sim.js --ticks 5000 --every 500
-//   node tools/sim.js --runs 5 --seed 10    seeds 10..14, one summary line per run
+//   node tools/sim.js --runs 5 --seed 10    seeds 10..14, one summary line per run, side by side (see parallel.js)
 //   node tools/sim.js --villages            three villages with different land, and a row for each at the end
 //   node tools/sim.js --check               exit 1 on a broken state, or if a firm type dies out
 //   node tools/sim.js --json                final stats as JSON (for scripts / spreadsheets)
@@ -15,6 +15,7 @@
 const fs = require('fs');
 const path = require('path');
 const vm = require('vm');
+const {inParallel, serveWorker} = require('./parallel');
 
 const CORE_FILES = ['main.js', 'villages.js', 'needs.js', 'events.js', 'firms.js', 'nobles.js', 'masters.js', 'pricing.js', 'trade.js', 'buy.js', 'market.js', 'village-report.js', 'trips.js', 'scenes.js', 'disasters.js', 'letters.js', 'road.js', 'people.js', 'player.js'];
 // in the order the page loads them, so that a file using something before the page has it fails here too
@@ -150,18 +151,18 @@ function runOne(opts, seed, printRows) {
 	return { seed, peak, extinctAt, missing, final, problems: problems(sim) };
 }
 
-function main() {
+async function main() {
 	const opts = parseArgs(process.argv.slice(2));
-	const results = [];
 	const single = opts.runs == 1 && !opts.json;
+	let results;
 
-	if(single) {
+	if(single) { // one run, printed as it goes
 		console.log('seed ' + opts.seed + ', ' + opts.firms + ' starting firms, ' + opts.ticks + ' ticks\n');
 		printHeader();
+		results = [runOne(opts, opts.seed, true)];
 	}
-	for(let i = 0; i < opts.runs; i++) {
-		results.push(runOne(opts, opts.seed + i, single));
-	}
+	else
+		results = await inParallel(__filename, [...Array(opts.runs).keys()].map(i => ({opts, seed: opts.seed + i}) ) );
 
 	if(opts.json) {
 		console.log(JSON.stringify(results, null, 2));
@@ -181,4 +182,4 @@ function main() {
 	if(opts.check && results.some(r => r.problems.length || r.missing.length) ) process.exit(1);
 }
 
-main();
+if(!serveWorker( ({opts, seed})=> runOne(opts, seed, false) ) ) main();
