@@ -38,9 +38,11 @@ class Village {
 		this.disaster = null;   // going on or coming, see disasters.js
 		this.lastDisaster = 0;  // the tick the last one ended, 0 for none yet
 		this.counts = {};       // firm type -> how many there are, kept up to date by newFirm() and step()
+		this.firmList = [];     // its firms, oldest first, kept up to date the same way
 	}
+	// a copy, so adding or removing firms while going through it is safe
 	firms() {
-		return AIs.filter(AI => AI!=undefined && AI.village==this);
+		return this.firmList.slice();
 	}
 	// 0 when the next tick is a market day
 	ticksToMarket() {

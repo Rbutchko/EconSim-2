@@ -153,7 +153,10 @@ class Firm {
 	// how much it holds of a good, or of a need (counting every good that will do, see needs.js)
 	stock(resource) {
 		if(!(resource in NEEDS) ) return this.inventory[resource];
-		return waysToGet(resource).reduce( (total, [good, worth])=> total + this.inventory[good] * worth, 0);
+		let total = 0; // a plain loop: this is asked for very often
+		for(let [good, worth] of waysToGet(resource) )
+			total += this.inventory[good] * worth;
+		return total;
 	}
 	has(resource, amount) {
 		return this.stock(resource) >= amount;
@@ -261,6 +264,7 @@ function newFirm(firmType, village, sellPrice=10) {
 	AIs[idx].village = village;
 	RECIPES[firmType] = RECIPES[firmType] || AIs[idx]; // one of each, to read what the trade needs and makes, see nobles.js
 	village.counts[firmType] = village.count(firmType) + 1;
+	village.firmList.push(AIs[idx]);
 	return AIs[idx];
 }
 
@@ -295,6 +299,8 @@ function step() {
 			print('removed bankrupt ' + AIs[i].str() + ', ' + numBankrupt + ' bankrupt firms so far');
 			AIs[i].village.counts[AIs[i].type()]--;
 			liquidate(AIs[i]);
+			let list = AIs[i].village.firmList;
+			list.splice(list.indexOf(AIs[i]), 1);
 			AIs[i] = undefined;
 		}
 	}

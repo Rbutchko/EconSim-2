@@ -135,6 +135,13 @@ function quoteLot(firm, purchaseCosts) {
 	return lotCost;
 }
 
+// has it the inputs for this many lots, besides what it keeps aside?
+function hasLots(firm, lots) {
+	for(let input in firm.produceCost)
+		if(!firm.has(input, firm.reserve(input) + lots * firm.produceCost[input]) ) return false;
+	return true;
+}
+
 // Top up production inputs one lot at a time, while a lot is affordable and worth making.
 // Whole lots keep the inputs in the right ratio.
 function buyInputs(firm, purchaseCosts) {
@@ -142,10 +149,10 @@ function buyInputs(firm, purchaseCosts) {
 	if(firm.lotCost !== null) firm.lastLotCost = firm.lotCost;
 	let lotCost = firm.lotCost, known = true; // known: nothing has been bought since, so the quote still holds
 	for(let lot = 1; lot <= INPUT_STOCK_LOTS; lot++) {
+		if(hasLots(firm, lot) ) continue; // already in stock
 		let needed = {};
 		for(let input in firm.produceCost)
 			needed[input] = firm.reserve(input) + lot * firm.produceCost[input];
-		if(firm.hasAll(needed) ) continue; // already in stock
 
 		if(!known)
 			lotCost = quoteLot(firm, purchaseCosts);
