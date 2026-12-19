@@ -62,13 +62,14 @@ document.onkeydown = (evt)=> {
 	}
 };
 
-// How long a tick lasts. It only changes how fast the game is to watch, nothing in the simulation
-const ROAD_SPEED = 400; // at most this many milliseconds a tick while traveling, when there's nothing to do but wait
+// How long a tick lasts. It only changes how fast the game is to watch, nothing in the simulation.
+// The same on the road as in a village: in a shared world the clock can't run faster for one player
 let nextTick;
+// how long a tick lasts now, in milliseconds
+const tickLength = ()=> Number($('#speed').val() );
+
 function scheduleTick() {
-	let speed = Number($('#speed').val() );
-	if(player.village === null)
-		speed = Math.min(speed, ROAD_SPEED);
+	let speed = tickLength();
 	window.clearTimeout(nextTick);
 	nextTick = window.setTimeout( ()=> {
 		tick();

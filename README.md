@@ -187,10 +187,12 @@ to the page's address.
   cartful or sells all you have, at about the market price.
 - **Orders.** On the Advanced Orders tab (hidden until the story introduces it, so only in `?skipstory` for now), give an amount, and the most you'll pay or the least you'll take. An order stays open
   until it fills or you leave. The Market tab's one-click orders are also called off if the price runs away from them. You buy and sell on market day like any firm, against the same sellers and buyers.
-- **Speed.** A tick takes 3 seconds, 1, or a quarter, and goes by quickly while you're on the road. This only changes how fast the page
-  runs, not the simulation.
+- **Speed.** A tick takes 3 seconds, 1, or a quarter, the same on the road as in a village. This only changes how fast the page
+  runs, not the simulation. In a shared world there will be one speed for everyone.
 - **Trip reports** (`js/trips.js`). On the road you see what you paid and the profit to expect from the last prices you heard. After
   selling, the report shows what you really got, the profit or loss, and how the price changed since your last visit.
+- **The Holdings tab**, opened by the fourth letter, will hold the player's own firms. For now it only shows the fallow field by the
+  canal in Riverside, which the Howards might lease one day. The second letter first notices the field; the steward explains it in the fourth.
 - **The Village tab** (`js/village-report.js` works it out, `village-ui.js` draws it) shows the trades as a web of who supplies whom, with
   the few things that stand out above it. Click a trade for its details. It's written up every 15 ticks (`RECORDS_EVERY`), so there's time to read it. The story opens it for Riverside only, and only while you're there. When testing it also shows where all goods and money are.
 - **Testing.** The button at the bottom of the page unlocks everything and lets the story go on. `?skipstory` starts without the story.
@@ -209,7 +211,7 @@ to the page's address.
   Jones is there from the start: when he has nothing particular to tell, he says one thing that fits the moment, like what the coming season
   will do to wheat, or something about a good in your cart (`idle` in `js/people.js`).
   What they say about their trade is true, and what they sell comes out of the village's real stock. Jones also helps out:
-  visit him with almost no money left, and he offers up to 100 wheat from Riverside's farms, once a year at most (`spots`).
+  visit him when your money and goods together are worth no more than 25 wheat, and he offers 25 wheat from Riverside's farms, once a year at most (`spots`).
 - **Disasters** (`js/disasters.js`, made to be edited). Now and then a blight strikes a village in summer, by itself, whatever the story is doing.
   There are two more: a mine collapse in Riverside in spring, which takes three quarters of its mines and some households and leaves
   families in need (bringing food, ore or metal helps, and the foreman at the mine lodge in Red Ridge asks you to bring ore), and a
@@ -241,8 +243,8 @@ to the page's address.
   clothes 3, shoes 4, a book 10, and a piece of armor 30 (`WEIGHT`). Money weighs nothing. The more work has gone into a good,
   the more of its worth fits in a cart, so finished goods pay better per trip. Metal is the exception: it's dense.
 
-**Planning trades on the chart** (`js/market-ui.js`): drag in from the side of a good's price chart for a price, or from the bottom
-for a time of year, or point and click with a mouse. Each good can have a buy plan and a sell plan, which become orders when their
+**Planning trades on the chart** (`js/market-ui.js`), opened by the first letter (`abilities: ['plans']`), together with the Map:
+drag in from the side of a good's price chart for a price, or from the bottom for a time of year, or point and click with a mouse. Each good can have a buy plan and a sell plan, which become orders when their
 price or time comes. A calendar view of the chart was tried and set aside: the year from winter to winter, with last year drawn
 fainter behind this one and the seasons as colored bands. If it's wanted again, it's in the git history: `chartView` in `js/charts.js`
 and the `chart-band` styles, in commit 2459d6f.

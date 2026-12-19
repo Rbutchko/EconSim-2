@@ -1,4 +1,24 @@
 <svg xmlns="http://www.w3.org/2000/svg" width="380" height="300" viewBox="0 0 380 300">
+<style>
+/* Slow movement, so the places feel alive. Nothing moves for players who ask for less motion */
+.sway { transform-box: fill-box; transform-origin: 50% 100%; animation: sway 11s ease-in-out infinite alternate; }
+.sway.b { animation-duration: 14s; animation-delay: -5s; } .sway.c { animation-duration: 12s; animation-delay: -9s; }
+@keyframes sway { from { transform: rotate(-4deg); } to { transform: rotate(4deg); } }
+.drift { animation: drift 70s ease-in-out infinite alternate; } .drift.b { animation-duration: 90s; animation-delay: -40s; }
+@keyframes drift { from { transform: translateX(-30px); } to { transform: translateX(40px); } }
+.puff { transform-box: fill-box; transform-origin: 50% 50%; animation: puff 8s linear infinite; opacity: 0; }
+@keyframes puff { 0% { transform: translate(0, 10px) scale(0.6); opacity: 0; } 25% { opacity: 0.9; } 100% { transform: translate(28px, -44px) scale(1.5); opacity: 0; } }
+
+.flame { transform-box: fill-box; transform-origin: 50% 100%; animation: flame 1.8s ease-in-out infinite alternate; }
+.flame.b { animation-duration: 1.3s; }
+@keyframes flame { from { transform: scale(0.92, 0.85); } to { transform: scale(1.05, 1.12); } }
+/* the horses: now and then one lowers its head to graze, or tosses it */
+.head-l { transform-origin: 316px 176px; animation: graze-l 13s ease-in-out infinite; }
+.head-r { transform-origin: 348px 178px; animation: graze-r 17s ease-in-out infinite; animation-delay: -6s; }
+@keyframes graze-l { 0%, 50%, 100% { transform: rotate(0); } 62%, 80% { transform: rotate(-92deg); } 88% { transform: rotate(4deg); } }
+@keyframes graze-r { 0%, 40%, 100% { transform: rotate(0); } 46% { transform: rotate(-8deg); } 52% { transform: rotate(3deg); } 70%, 84% { transform: rotate(92deg); } }
+@media (prefers-reduced-motion: reduce) { * { animation: none !important; } .puff { opacity: 0.8; } }
+</style>
 <!-- The bandits' hideout: an abandoned charcoal burners' camp in the hills, at dusk. Cones of stacked logs for burning
      charcoal, old tents mostly rotted, and two patched up again. Placeholder art by Claude (WIP) -->
 <rect x="0" y="0" width="380" height="300" fill="#d9b89a"/>
@@ -7,10 +27,10 @@
 <path d="M0 110 L40 80 L90 92 L130 64 L190 84 L240 60 L300 82 L340 70 L380 88 L380 300 L0 300Z" fill="#7d7a63"/>
 <path d="M0 138 L50 110 L110 122 L160 102 L220 118 L280 100 L330 114 L380 106 L380 300 L0 300Z" fill="#5f6a4e"/>
 <g fill="#33483a">
-<polygon points="10,160 24,108 38,160"/><polygon points="30,164 46,100 62,164"/><polygon points="56,160 70,116 84,160"/>
-<polygon points="300,158 316,104 332,158"/><polygon points="324,162 342,96 360,162"/><polygon points="350,160 366,112 382,160"/>
+<polygon class="sway" points="10,160 24,108 38,160"/><polygon class="sway b" points="30,164 46,100 62,164"/><polygon class="sway c" points="56,160 70,116 84,160"/>
+<polygon class="sway" points="300,158 316,104 332,158"/><polygon class="sway b" points="324,162 342,96 360,162"/><polygon class="sway c" points="350,160 366,112 382,160"/>
 </g>
-<g fill="#2a3b30"><polygon points="0,176 14,130 28,176"/><polygon points="340,178 356,128 372,178"/></g>
+<g fill="#2a3b30"><polygon class="sway" points="0,176 14,130 28,176"/><polygon class="sway b" points="340,178 356,128 372,178"/></g>
 <path d="M0 168 Q100 156 190 162 Q290 156 380 166 L380 300 L0 300Z" fill="#8a7a52"/>
 <path d="M150 300 Q170 240 196 206 Q210 188 224 178 L240 178 Q226 192 218 208 Q198 248 194 300Z" fill="#a08a5e"/>
 
@@ -23,11 +43,11 @@
 <line x1="306" y1="170" x2="350" y2="170" stroke="#5c3d28" stroke-width="3"/>
 <g stroke="#5c3d28" stroke-width="3"><line x1="308" y1="170" x2="308" y2="182"/><line x1="348" y1="170" x2="348" y2="182"/></g>
 <g fill="#5a3a26">
-<ellipse cx="322" cy="178" rx="12" ry="6"/><polygon points="312,176 306,164 310,162 318,174"/><ellipse cx="306" cy="164" rx="5" ry="3"/>
+<ellipse cx="322" cy="178" rx="12" ry="6"/><g class="head-l"><polygon points="312,176 306,164 310,162 318,174"/><ellipse cx="306" cy="164" rx="5" ry="3"/></g>
 <rect x="313" y="181" width="3" height="10"/><rect x="329" y="181" width="3" height="10"/>
 </g>
 <g fill="#3e2a1c">
-<ellipse cx="342" cy="180" rx="12" ry="6"/><polygon points="352,178 358,166 354,164 346,176"/><ellipse cx="358" cy="166" rx="5" ry="3"/>
+<ellipse cx="342" cy="180" rx="12" ry="6"/><g class="head-r"><polygon points="352,178 358,166 354,164 346,176"/><ellipse cx="358" cy="166" rx="5" ry="3"/></g>
 <rect x="334" y="183" width="3" height="10"/><rect x="349" y="183" width="3" height="10"/>
 </g>
 
@@ -44,10 +64,10 @@
 <polygon points="254,184 260,168 266,184" fill="#3a2a1c"/>
 
 <!-- the fire between them -->
-<g fill="#b8b2aa"><circle cx="222" cy="176" r="5"/><circle cx="228" cy="162" r="7"/><circle cx="236" cy="146" r="8"/><circle cx="246" cy="130" r="7"/></g>
+<g fill="#b8b2aa"><circle class="puff" style="animation-delay:-0.0s" cx="224" cy="172" r="6"/><circle class="puff" style="animation-delay:-1.6s" cx="224" cy="172" r="7"/><circle class="puff" style="animation-delay:-3.2s" cx="224" cy="172" r="8"/><circle class="puff" style="animation-delay:-4.8s" cx="224" cy="172" r="7"/><circle class="puff" style="animation-delay:-6.4s" cx="224" cy="172" r="6"/></g>
 <g fill="#6e6a66"><circle cx="212" cy="196" r="3"/><circle cx="220" cy="198" r="3"/><circle cx="228" cy="196" r="3"/></g>
-<polygon points="212,194 218,180 222,188 226,178 230,194" fill="#e8833a"/>
-<polygon points="216,194 220,186 224,194" fill="#f2c46a"/>
+<polygon class="flame" points="212,194 218,180 222,188 226,178 230,194" fill="#e8833a"/>
+<polygon class="flame b" points="216,194 220,186 224,194" fill="#f2c46a"/>
 
 <!-- charcoal kilns: cones of logs stood on end. This one still whole, blackened -->
 <polygon points="34,226 70,148 106,226" fill="#6e4a2e"/>

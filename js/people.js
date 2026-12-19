@@ -47,8 +47,8 @@ Jones waits until the door is shut before he says anything.
 `}
 		},
 		spots: {
-			good: 'wheat', amount: 100,
-			offer: '"You look like someone who\'s been counting the same coins twice. Take a cartload of wheat, and pay me back when the road\'s been kinder. Or don\'t. It\'s only wheat." (WIP)',
+			good: 'wheat', amount: 25, // a start, not a living: the story starts the player with about 50 wheat's worth
+			offer: '"You look like someone who\'s been counting the same coins twice. Take a few sacks of wheat, and pay me back when the road\'s been kinder. Or don\'t. It\'s only wheat." (WIP)',
 			take: 'Take the wheat Jones offers (WIP)'
 		},
 		text: `
@@ -217,14 +217,14 @@ function idleSaying(player, person, lines) {
 
 // ---- a friend's help, for a player who's almost out of money ----
 const SPOT_EVERY = YEAR_LENGTH; // at most this often
-const ALMOST_BROKE = 10;        // they help a player with less money than this many of the good cost here
+// they help a player whose money and goods together are worth no more than the amount they'd give, at the prices here
 
 // how much they'd give now: 0, or as much as there's room for in the cart and in the village's stock, up to the amount
 function spotOffer(player, person) {
 	let spots = person.spots;
 	if(!spots || !player.spotted || ticks - (player.spotted[person.name] || -SPOT_EVERY) < SPOT_EVERY) return 0;
 	let price = Math.max(player.village.marketPrices[spots.good] || 0, MIN_PRICE);
-	if(player.inventory.money >= ALMOST_BROKE * price) return 0;
+	if(player.worth(player.village) > spots.amount * price) return 0;
 	let stock = supplySellers(player.village, spots.good).reduce( (sum, firm)=> sum + firm.inventory[spots.good], 0);
 	return Math.max(0, Math.floor(Math.min(spots.amount, player.roomFor(spots.good), stock) ) );
 }

@@ -62,7 +62,6 @@ function setupMap() {
 	$('#travel-btn').click( ()=> {
 		if(!player.travelTo(chosenPlace) ) return;
 		resetTradeTable();
-		scheduleTick(); // the road goes by faster
 		drawAll();
 	});
 }
@@ -100,8 +99,10 @@ function drawMap() {
 	let to = mapPoint(player.destination || here);
 	let done = here ? 0 : 1 - (player.arrivesAt - ticks) / player.tripTime;
 	let cart = {x: from.x + (to.x - from.x) * done, y: from.y + (to.y - from.y) * done};
-	$('#map-cart').css(placeAt(cart.x, cart.y) ).toggleClass('resting', !!here);
-	$('#road-done').attr({x1: from.x, y1: from.y, x2: to.x, y2: to.y}).css('stroke-dashoffset', 100 - done*100); // rolls along with the cart
+	// on the road, the cart rolls to where it will be at the next tick over the whole tick, so it never stops; the road behind it too
+	let glide = here ? 300 : tickLength();
+	$('#map-cart').css(placeAt(cart.x, cart.y) ).css('transition-duration', glide + 'ms, ' + glide + 'ms, 0.6s').toggleClass('resting', !!here);
+	$('#road-done').attr({x1: from.x, y1: from.y, x2: to.x, y2: to.y}).css({'stroke-dashoffset': 100 - done*100, 'transition-duration': glide + 'ms'});
 
 	if(player.destination)
 		chosenPlace = player.destination;

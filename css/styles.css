@@ -308,16 +308,17 @@ hr {
 	opacity: 0.4;
 }
 #map-cart {
+	align-items: center; /* the cart in the middle of the dot */
 	background: #333;
 	border-radius: 50%;
 	color: #fff;
+	display: flex;
 	height: 34px;
-	line-height: 34px;
+	justify-content: center;
 	pointer-events: none;
 	position: absolute;
-	text-align: center;
 	transform: translate(-50%, -50%);
-	transition: left 0.3s linear, top 0.3s linear;
+	transition: left 0.3s linear, top 0.3s linear, transform 0.6s ease-in-out; /* durations set in drawMap */
 	width: 34px;
 }
 #map-cart.resting {
@@ -1082,7 +1083,7 @@ hr {
 }
 #map-cart .cart-icon {
 	height: 18px;
-	vertical-align: middle;
+	transform: translateX(1px); /* the drawing leans left, with its shaft */
 	width: 24px;
 }
 /* the cart with what's in it: the goods' icons just above the cart */

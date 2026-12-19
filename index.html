@@ -53,6 +53,7 @@
 	<script src="js/map-ui.js"></script>
 	<script src="js/player-ui.js"></script>
 	<script src="js/player.js"></script>
+	<script src="js/music.js"></script>
 	<script src="js/ui.js"></script>
 
 </head>
@@ -97,6 +98,7 @@
 				<option value="1000" selected>Normal</option>
 				<option value="250">Fast</option>
 			</select>
+			<button id="music-btn" class="btn btn-outline-dark btn-sm mr-3" title="Music off: click to turn it on" aria-label="Music"><i class="fas fa-music"></i></button>
 			<span class="mr-3">Year <span class="year"></span>, <span class="time-of-year"></span></span>
 			<span id="cart-status"></span>
 			<div id="banner-right">
@@ -135,6 +137,9 @@
 		</li>
 		<li class="nav-item">
 			<a class="nav-link text-secondary" id="village-tab" data-toggle="tab" href="#village" role="tab" aria-controls="village" aria-selected="false">Village</a>
+		</li>
+		<li class="nav-item">
+			<a class="nav-link text-secondary" id="holdings-tab" data-toggle="tab" href="#holdings" role="tab" aria-controls="holdings" aria-selected="false">Holdings</a>
 		</li>
 		<li class="nav-item">
 			<a class="nav-link text-secondary" id="trading-tab" data-toggle="tab" href="#trading" role="tab" aria-controls="trading" aria-selected="false">Advanced Orders</a>
@@ -220,6 +225,11 @@
 				<h5>Who holds the money</h5>
 				<div class="table-responsive"><table id="money-held" class="table table-sm info-table"></table></div>
 			</div>
+		</div>
+		<div class="tab-pane fade" id="holdings" role="tabpanel" aria-labelledby="holdings-tab">
+			<!-- opened by the fourth letter. For now only the field the Howards might lease; later the player's own firms -->
+			<h5>The fallow field by the canal (WIP)</h5>
+			<p>This empty field features a few stones and some curious chipmunks.</p>
 		</div>
 		<div class="tab-pane fade" id="trading" role="tabpanel" aria-labelledby="trading-tab">
 			<h5>Trade in <span class="viewed-name"></span></h5>

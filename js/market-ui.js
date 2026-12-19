@@ -197,7 +197,8 @@ function removePlan(good, side) {
 	drawAll();
 }
 
-const canPlan = ()=> goodChart && viewed == player.village;
+const plansOpen = ()=> isOpen(player, 'abilities', 'plans'); // the first letter opens them
+const canPlan = ()=> goodChart && viewed == player.village && plansOpen();
 const chartLayout = ()=> goodChart.getChartLayoutInterface();
 
 // (jQuery 1.12 leaves pointerType and pointerId on evt.originalEvent)
@@ -342,7 +343,7 @@ const loading = (side)=> '<span title="' + (side == 'buy' ? 'Loading the cart' :
 function drawPlans(good) {
 	let plans = $('#chart-plans').empty();
 	let here = viewed == player.village;
-	$('#chart-hint').toggle(here);
+	$('#chart-hint').toggle(here && plansOpen() );
 	$('#chart-others').toggle(here);
 	if(!goodChart) return;
 	let layout = goodChart.getChartLayoutInterface(), area = layout.getChartAreaBoundingBox(), chartHeight = $('#good-chart').height();
@@ -367,6 +368,7 @@ function drawPlans(good) {
 		}
 		drawOtherPlans(plans, layout, area, good);
 		drawFlashes(plans, layout, area, good);
+		if(!plansOpen() ) return drawGuide(); // no edges to drag from yet
 		$('<div class="chart-edge edge-time" data-kind="time" title="Drag to plan a time"><b>&#8660;</b></div>')
 			.css({left: area.left, width: area.width, top: area.top + area.height, height: chartHeight - area.top - area.height}).appendTo(plans);
 		$('<div class="chart-edge edge-price" data-kind="price" title="Drag to plan a price"><b>&#8661;</b></div>')

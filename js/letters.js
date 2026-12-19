@@ -17,6 +17,7 @@
 //   records: the villages whose trades the player may look into, on the Village tab, while they're there
 //   people: names of who the player can visit, see people.js
 //   places: places on the map that aren't villages, see SPOTS in map-ui.js
+//   abilities: things the player can do, like 'plans' (planning trades on a good's chart)
 //   inWords: how the game tells the player about it. '' for nothing
 // onRoad: something happens on the next trip to a village, see road.js. {to: the village, after: ticks on the road, moment: its name,
 //   arrival: what comes when they get there, the first one that fits}. Leave it out for nothing
@@ -46,7 +47,8 @@ const STORY_START = {
 	tabs: ['market', 'letters', 'village'], // the village tab for Jones: the records come later, from the steward
 	records: [],
 	people: ['Jones'],
-	places: []
+	places: [],
+	abilities: []
 };
 
 // What the game opens with, before the player can do anything. Not a letter: nothing is sent or signed
@@ -78,7 +80,10 @@ const LETTERS = [
 		opens: {
 			villages: ['Woodside', 'Red Ridge'],
 			tabs: ['map'],
-			inWords: 'The roads to Woodside and Red Ridge are open to you. There is a new tab, Map: click a village there to view it, and travel if you like. Wheat may be dearer there, or cheaper. (WIP)'
+			abilities: ['plans'],
+			inWords: 'The roads to Woodside and Red Ridge are open to you. There is a new tab, Map: click a village there to view it, and travel if you like. Wheat may be dearer there, or cheaper. (WIP)<br><br>' +
+				'On the Market tab, you can click and drag in from the side of a good\'s chart to plan a price, or from the bottom to plan a time of year. ' +
+				'The trade goes through by itself when its price or time comes. You can also click on the map to leave town, or set a plan to leave town when your trades are done.'
 		},
 		text: `
 Dear Mom and Dad,
@@ -86,6 +91,8 @@ Dear Mom and Dad,
 I have managed to settle in here in Riverside. As I was told, it is a bustling little town with an extremely opulent noble house, and I am happy for them. As promised, my contact in the wheat trade from back home set me up just fine. I hope I can eventually prove myself enough that he will introduce me to some more people in different industries here.
 
 You both would really like it here. Prosperous farmland makes sure everyone has more or less enough to eat. The same might not be true of the other villages in this little valley, and I wonder if I can do something about it. Everyone has been nice here since I arrived, but maybe it's time to get back on the road.
+
+To free up time to explore, I have realized I can write down orders for certain times or certain prices, and just leave them at the market. I plan to check out the village with all my new time.
 
 I hope you got to read the last letter, and appreciated the money. I hope this amount will help even more.
 
@@ -110,6 +117,8 @@ Dear Mom and Dad,
 Life as a wheat merchant isn't bad, you know? I had the chance to see the rest of the valley a little: very blue skies, and green grass everywhere. Not as green as Riverside, where the little canals they ingeniously built allow some impressive farming (all that belongs to the local nobles), but plenty green. Red Ridge is a little more dusty, and plenty of people work in the mines there.
 
 It seems like there's a lot of opportunity in the food trade. Already the farmer I got to meet in Riverside, Jones is the name, heard about where I was coming from and introduced me to a local baker and miller. I don't quite like the miller, but it seems like it'll open up new opportunities for business. I really think the wheat trade might be ideal.
+
+On my way out of town I passed a field along one of the canals that nobody seems to work. Just stones and weeds, in the middle of all that good land. I wonder whose it is. (WIP)
 
 I wonder how you feel about me going on like this, talking about these little intricacies of business life. Hopefully I will be reporting much more exciting and grand news soon.
 
@@ -152,7 +161,9 @@ Love,
 		hint: 'The steward didn\'t say when. Riverside has refineries of its own: see in his records how much metal they have left to sell, and bring yours when it\'s wanted. (WIP)',
 		opens: {
 			records: ['Riverside'],
-			inWords: 'The steward lets you look at his records: they are on the Village tab now, while you are in Riverside. It shows what each business makes, who needs it, and what is holding them up. If the bakers can\'t afford flour, what will happen to the price of bread? (WIP)'
+			tabs: ['holdings'],
+			inWords: 'The steward lets you look at his records: they are on the Village tab now, while you are in Riverside. It shows what each business makes, who needs it, and what is holding them up. If the bakers can\'t afford flour, what will happen to the price of bread? (WIP)<br><br>' +
+				'There is a new tab, Holdings. For now it holds only the fallow field by the canal, which isn\'t yours. Not yet. (WIP)'
 		},
 		text: `
 Dear Mom and Dad,
@@ -160,6 +171,8 @@ Dear Mom and Dad,
 I am sure you remember when I was a kid how I would go and stare at the ants when people were talking to me. I found it so fascinating to watch them, and see them carrying things to and fro, although I know it must have been annoying as well.
 
 Well, it was good training for this. I managed to get an in with a steward for the noble family in Riverside - they are called the Howards - through Jones the farmer. He apparently, for rent and military purposes, keeps stock of all the businesses operating in town. It isn't that many, so it is simple enough to keep track of. I don't need to tell you how useful that might be - I can look beyond the prices to the underlying reasons the prices change. In any case, he said when I am in town I can examine his records - I just have to promise to bring some more metal into Riverside. I wonder why he wants it.
+
+I asked him about the field by the canal, the one I wrote to you about. It belongs to the Howards, like nearly everything here, and it has lain fallow since the last tenant left. He said they might lease it one day, to someone they had come to trust. I think he meant that I am not that someone yet. (WIP)
 
 Love,
 
@@ -197,7 +210,7 @@ Love,
 		trips: 5,
 		keepTrips: 3,
 		quests: [{sell: 500, from: 'Woodside', to: 'Woodside', name: 'woodside'}, {talk: 'Jones', tells: 'hideout', wait: YEAR_LENGTH}],
-		hint: 'Buy in Woodside when something is cheap there, keep it in the cart, and sell it there again when it\'s dear. (WIP)',
+		hint: 'Buy in Woodside when something is cheap there, keep it in the cart, and sell it there again when it\'s dear. You can plan both on the chart ahead of time: drag in from the bottom for a time of year. (WIP)',
 		inserts: {
 			road: [
 				{ifSeen: 'stranger', text: 'On the way to Red Ridge my wheel came off. Somebody had cut the pin. I waited most of a day, and then a stranger with a mule came along, fixed it without a word, and was gone before I could even thank them. So if you ever meet someone with a mule and a hammer, thank them for me. (WIP)'},
@@ -214,6 +227,8 @@ You know that people have always loved to help me, for some reason. Perhaps it's
 {road}
 
 We don't know what caused it, but Jones thinks something is up in Riverside. I think I will leave town for a little while and trade within Woodside, to get to know it a little better. I can keep the goods on my wagon and wait for the right moment, like I did when I first arrived in Riverside. I wonder what changes there with the seasons.
+
+Jones's trick should help with that. I can tell the market in spring what I mean to do in autumn, and get on with other things in the meantime. (WIP)
 
 Love,
 
@@ -292,7 +307,7 @@ function beginStory(player) {
 	player.quietUntil = 0;   // no new scenes before this tick, see scenes.js
 	player.newTabs = [];     // opened, but not looked at yet
 	player.unread = [];      // letters and scenes the player hasn't opened yet, oldest first
-	player.open = {villages: STORY_START.villages, goods: STORY_START.goods, tabs: STORY_START.tabs, records: STORY_START.records, people: STORY_START.people, places: STORY_START.places};
+	player.open = {villages: STORY_START.villages, goods: STORY_START.goods, tabs: STORY_START.tabs, records: STORY_START.records, people: STORY_START.people, places: STORY_START.places, abilities: STORY_START.abilities};
 	for(let kind in player.supplies)
 		player.supplies[kind] = 0;
 }
@@ -303,7 +318,7 @@ function startTrading(player) {
 	keepQuiet(player, QUIET_AT_START);
 }
 
-// kind is 'villages', 'goods', 'tabs', 'records', 'people' or 'places'
+// kind is 'villages', 'goods', 'tabs', 'records', 'people', 'places' or 'abilities'
 function isOpen(player, kind, name) {
 	return !player.open || player.open[kind] == EVERYTHING || player.open[kind].includes(name);
 }
@@ -380,7 +395,7 @@ function sendLetter(player) {
 
 // what a letter or a moment on the road opens
 function openUp(player, opens={}) {
-	for(let kind of ['villages', 'goods', 'tabs', 'records', 'people', 'places']) {
+	for(let kind of ['villages', 'goods', 'tabs', 'records', 'people', 'places', 'abilities']) {
 		if(opens[kind] == EVERYTHING || player.open[kind] == EVERYTHING)
 			player.open[kind] = EVERYTHING;
 		else if(opens[kind])

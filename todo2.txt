@@ -57,9 +57,13 @@ getting by should be easy and relaxing, with an open sky above that for anyone w
     letters 1 to 5 are in (js/letters.js, the story's own file)
     the opening, on merchants: not a letter. only wheat, only riverside. look at it later: is it too long, or should it go?
     letter 1, dear mom and dad: the player signs it. money was already sent before the game starts. opens the roads to woodside and red ridge (used to be called hillside)
-    letter 2, blue skies and green grass: first visit red ridge. opens flour and bread
+        > also: the player writes down orders and leaves them at the market, to free up time to explore (the author's text). opens plans on the chart (price and time together), and 'go once your trades here are done' on the map is pointed out with them
+        > decided (the author, 2026-12-19): plans come with letter 1, with the map: buying and selling ahead are too basic and essential to wait. but opened by a letter, not there from the start: with a mouse one click on the chart sets a plan, so a new player would set them by accident without knowing what happened
+        > to think about: a plan can only be set in the village the cart is in, so the sale at the other end can't be planned before leaving. planning a sale in the village you're heading to would make the whole trip one plan
+    letter 2, blue skies and green grass: first visit red ridge. opens flour and bread. first sight of the fallow field by the canal (WIP paragraph)
     letter 3, a different breed: first sell 100 bread in red ridge. opens ore, metal, tools. ends with a quest: buy 100 ore in red ridge, sell it in any other village (woodside usually pays best)
     letter 4, watching the ants (claude's title): first sell 100 ore from red ridge elsewhere. opens the village tab for riverside. ends with a quest: bring 200 metal to riverside from anywhere else, two carts (was 400, four carts: too much early on). riverside is usually the cheapest place for metal, so it tends to lose money. timing matters: the records give a hint
+        > also (WIP): the steward says the fallow field belongs to the howards and they might lease it to someone they trust. opens the holdings tab, which only shows the field for now. this is where the player's firms will go
     letter 5, something in the air (claude's text): first bring the metal. something is wrong in red ridge. starts the broken wheel, and after it the people to visit
     ideas for after that: woodside (lumber, wool) with a reply from mom and dad, a bigger cart or warehouse, then the miller and your first firm
     saving waits: the game will be always online
@@ -74,10 +78,14 @@ getting by should be easy and relaxing, with an open sky above that for anyone w
     > to think about: other villages need a voice too (the foreman in red ridge?), or the player only hears about riverside. and quests that send the player to talk to him need to still stand out from idle talk
 - messages: letters and most scenes wait at the top until the player opens them. what happens to the player right now (a new place, later an event on the road) opens by itself (now: true in js/scenes.js)
     idea: events on the road with a dilemma to answer. they need choices and consequences, which messages don't have yet
+- a chime when there's nothing left pending (the author, 2026-12-19): all the player's orders and plans here are done, so it's their turn to set more. not one for every trade that goes through, or players learn to ignore it
+    > also chime for the two other moments that need the player: a plan that couldn't run and moved to next year, and arriving somewhere after 'go once your trades here are done'
+    > needs a mute switch. browsers only play sound after the player has clicked something on the page, which is fine here
 - scenes: short vignettes the first time you arrive somewhere or buy something (js/scenes.js). the texts there are placeholders to rewrite
 - an inventory tab (the author's idea), now that the player keeps things for other reasons than selling them
     > what it could show: goods in the cart with what was paid, your own corner (food, tools), and things from the story that aren't for sale. later a warehouse
     > the old, hidden resources tab already lists everything the player has, so it could become this one. it needs an introduction in the story, like every tab
+    > or it could live in the holdings tab (opened by letter 4, only the fallow field so far), so that tab has something useful in it before the first firm
 - wip idea: a page for each commodity, as the permanent home for the descriptions (they were under 'about' on the market page). could also hold its price graph, who makes it and who needs it
 - map: try real distances between villages (every road takes 10 ticks now), so a small profit nearby can beat a big one far away. changes how much trading earns, so balance it then. a new village needs a place on the map (PLACES in js/map-ui.js)
 - letter amounts were raised so letters 2 and 3 take about two sales or trips each (it was one). letters 4 and 5 mostly wait for their quests
@@ -250,7 +258,14 @@ technical
 - accounts: use an existing sign-in service, don't store passwords. starting money tempts people to make extra accounts and pass it along
 
 design
-- pace, the biggest question: settle it before building firms and automatic trading. no more pausing, speeds or fast roads, and reading a letter can't stop the world. at 3 seconds a tick a year is 10 minutes, so a night's sleep is about 48 years. needs much slower ticks, and automatic trading that goes on while people sleep
+- pace, the biggest question: settle it before building firms and automatic trading. no more pausing, speeds or fast roads, and reading a letter can't stop the world. at 3 seconds a tick a year is 15 minutes (300 ticks), so a night's sleep is about 32 years; at 1 second, about 96. needs automatic trading that goes on while people sleep
+    > decided (the author, 2026-12-19): no slower tick. the world just keeps moving while you sleep. time may still need rebalancing later
+    > the author (2026-12-19): idea, more time to react and less time waiting. players wait a lot for the right moment, then it passes quickly. a longer week between market days (4 or more ticks, was 3), with a slightly faster tick and perhaps a longer year. every tick without a market also leaves room to shard the work once there are more villages
+    > ruled out: running the clock faster or slower for one player (fast while waiting, a market day that lingers). it can't work in a shared world, and every tick is already some village's market day
+    > the sums: seconds a year = seconds a market day x market days a year. the economy mostly cares about market days a year and a season (now 100 and 25: prices move up to 15% each one) and what's made each market day. so more time to react and a shorter year means fewer market days a year, and that's the real rebalance
+    > a longer week with the same market days a year is mostly scaling: year, seasons, upkeep (14), trips (10) and production per tick all by 4/3 for a 4-tick week. compare npm run check before and after
+    > done (2026-12-19): the fast roads are gone (ROAD_SPEED was in js/ui.js). a trip is now 10 seconds at normal speed, not 4, and a dedicated player's 12 years take about an hour instead of about 35 minutes. still to go before a shared world: pausing, the speed menu and the t key
+    > now that the road takes longer, it needs something to do or see (the author, 2026-12-19). ideas: the inventory screen (see the inventory tab above, or in holdings), things to discover along the way, events and choices on the road (robbers, wolves, the broken wheel is the first), travelers with news and prices from where they came from (fits the rule that news only moves with travelers), reading letters and scenes while the cart rolls, the trip report as it is now. keep the rule that new things are spread out, so the road doesn't turn into a stream of popups
 - story beats when nothing can pause: now the whole game waits while a message is open. idea: only the player stops, say on the road, until they've read it and answered, while the world keeps moving. so don't let waiting cost them much, and never let a message expire
 - new players arrive in any season. the opening's hint counts on winter being close
 - letters destroy money, and the mints only make a limited amount. with many players that could slowly push all prices down
@@ -347,7 +362,7 @@ first test: one shared world with a few friends, on a simple server without acco
     > tried (6 worlds, years 3 to 11, with woodside at 37 farms): riverside with 20 or 24 mints. coin gaps, riverside over red ridge or woodside, now / 20 / 24: ore 0.96 / 1.40 / 1.58, metal 0.67 / 0.95 / 1.07, tools 0.84 / 1.20 / 1.36, armor 0.94 / 1.33 / 1.48, shoes 0.76 / 1.45 / 1.48, books 0.76 / 1.28 / 1.36; wheat and bread the other way 2.5 / 1.7 / 1.5. riverside households 303 / 289 / 279, men at arms 33 / 23 / 20
     > built: riverside 24 mints, woodside 37 farms (was 35). woodside's ranches survived in all 6 worlds, households there 128 -> 140, men at arms 8 -> 10. metal still hardly pays (1.07, and it weighs 2): the metal quest trip is close to even
     > men at arms: the author saw none in both small villages at year 10. the map shows what you saw when you last left ("then"), and in years 1 and 2 the small villages have almost none, so an early visit would explain it. in 6 worlds both were never at 0 at once after year 2
-- jones spots you wheat (built, the author's idea): visit him with less money than 10 wheat costs, and he offers 100 wheat (as much as fits the cart), once a year at most. it comes from riverside's farms, free
+- jones spots you wheat (built, the author's idea): visit him when your money and goods together are worth no more than 25 wheat, and he offers 25 wheat (was 100, for anyone with less money than 10 wheat: too much now that the story starts you with about 50 wheat's worth, the author 2026-12-19), once a year at most. it comes from riverside's farms, free
 - trips after 24 mints and 37 farms (4 worlds, years 3 to 8, cheapest village to dearest, profit as a share of what the cargo cost), before / now: wheat 296% / 57%, flour 236% / 74%, bread 335% / 71%, meat 284% / 49%, ore 87% / 49%, metal 174% / 14%, tools 157% / 49%, clothes 514% / 58%, shoes 29% / 24%, books 60% / 27%, armor 114% / 23%, wool 216% / 308%
     > the big gaps before came from money being worth so much more in the small villages. now every trade pays something, and none pays hugely. food still pays best. the author said trading is "a bit easy for now", so this may be about right, but letters that ask for money may now take longer: play it and see
     > finished goods are still held back by thin markets: about 50 shoes, 20 books or 6 armor for sale at a time, and half to three quarters sold within 30 ticks
