@@ -98,7 +98,8 @@ function drawVillageTab() {
 	$('#village-testing').toggle(canSee && seesEverything() );
 	if(!canSee) {
 		records = null;
-		$('#village-note').html('You can only look at the records in ' + villages.filter(village => isOpen(player, 'records', village.name) ).map(village => village.name).join(' or ') + ', while you\'re there.');
+		let open = villages.filter(village => isOpen(player, 'records', village.name) ).map(village => village.name);
+		$('#village-note').html(open.length ? 'You can only look at the records in ' + open.join(' or ') + ', while you\'re there.' : '');
 		return;
 	}
 	if(!records || records.village != viewed || ticks - records.tick >= RECORDS_EVERY) {
@@ -106,7 +107,7 @@ function drawVillageTab() {
 		for(let type of TRADES)
 			records.trades[type] = tradeReport(viewed, type);
 	}
-	$('#village-note').html('Written up at tick ' + records.tick + ', and again every ' + RECORDS_EVERY + ' ticks.');
+	$('#village-note').html('Written up in ' + dateOf(records.tick) + ', and again every ' + RECORDS_EVERY + ' ticks.');
 	drawHealth();
 	drawWeb();
 	if(seesEverything() )
@@ -244,11 +245,11 @@ function drawTestingTables() {
 			'<td class="num">' + (held.marketDays === null ? '&ndash;' : round(held.marketDays, 1) + ' market days') + '</td></tr>').join('') );
 	$('#money-held').html('<tr><th>Who</th><th class="num">How many</th><th class="num">Money</th><th class="num">Each</th><th>Share</th></tr>' +
 		records.money.map(group => '<tr><td>' + getSprite(group.name, 'xs') + ' ' + tradeName(group.name) + '</td><td class="num">' + group.count + '</td>' +
-			'<td class="num">' + whole(group.money) + '</td><td class="num">' + whole(group.money / group.count) + '</td>' +
+			'<td class="num">' + coins(group.money, 2) + '</td><td class="num">' + coins(group.money / group.count, 2) + '</td>' +
 			'<td><div class="share-bar" style="width: ' + Math.round(group.share * 150) + 'px"></div> ' + Math.round(group.share * 100) + '%</td></tr>').join('') );
 }
 
-// for testing: opens all villages, goods and tabs. The story goes on as usual
+// for testing: opens all villages, goods and tabs (the story goes on as usual), or gives the player 10 gold, to get through quests quickly
 function setupUnlockButton() {
 	$('#testing-bar').toggle(!!player.open);
 	$('#unlock-all').click( ()=> {
@@ -256,7 +257,11 @@ function setupUnlockButton() {
 		for(let kind in SUPPLIES)
 			player.supplies[kind] = SUPPLIES[kind].room;
 		player.unlocked = true;
-		$('#testing-bar').hide();
+		$('#unlock-all').hide();
+		drawAll();
+	});
+	$('#test-money').click( ()=> {
+		player.inventory.money += 10 * 1000 / COPPER_IN; // 10 gold
 		drawAll();
 	});
 }

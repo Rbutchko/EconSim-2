@@ -104,21 +104,22 @@ function drawGoodChart(good, seenUntil) {
 		data.addColumn({type: 'string', role: 'tooltip'}); // only the price: the tick is on the axis
 	}
 	// each village has its own market days, so a row only has a price for one or some of them
-	let rows = {}, columns = known.length;
+	let rows = {}, columns = known.length, highest = 0;
 	known.forEach( (village, i)=> {
 		for(let entry of village.priceLog) {
 			if(entry.tick > seenUntil(village) || entry.tick <= ticks - YEAR_LENGTH || !(good in entry.prices) ) continue;
 			let x = entry.tick, column = i * 2 + 1;
 			let row = rows[x] = rows[x] || [x].concat(...Array(columns).fill(null).map(()=> [null, null]) );
 			row[column] = round(entry.prices[good], 2);
-			row[column+1] = village.name + ': ' + round(entry.prices[good], 2);
+			row[column+1] = village.name + ': ' + coinsText(entry.prices[good]);
+			highest = Math.max(highest, entry.prices[good]);
 		}
 	});
 	data.addRows(Object.values(rows) );
 	let onPhone = window.innerWidth < 768; // there, every bit of width goes to the graph
 	let axisTicks = []; // a line and a name where each season begins
 	for(let tick = Math.ceil(Math.max(0, ticks - YEAR_LENGTH) / SEASON_LENGTH) * SEASON_LENGTH; tick <= ticks; tick += SEASON_LENGTH)
-		axisTicks.push({v: tick, f: capitalize(getSeasonName(tick / SEASON_LENGTH % 4 + 1) ) + (onPhone ? '' : ' (' + tick + ')')});
+		axisTicks.push({v: tick, f: capitalize(getSeasonName(tick / SEASON_LENGTH % 4 + 1) ) + (onPhone ? '' : ', year ' + yearOf(tick) )});
 	let colors = known.map(village => VILLAGE_COLORS[villages.indexOf(village)]);
 	goodChart = new google.visualization.LineChart(document.getElementById('good-chart') );
 	google.visualization.events.addListener(goodChart, 'ready', ()=> drawPlans(good) );
@@ -130,8 +131,17 @@ function drawGoodChart(good, seenUntil) {
 		legend: {position: 'top'},
 		chartArea: onPhone ? {left: 34, right: 10, top: 34, bottom: 28} : {left: 60, right: 20, top: 40, bottom: 40},
 		hAxis: {ticks: axisTicks, gridlines: {color: '#ccc'}, viewWindow: {min: ticks - YEAR_LENGTH, max: ticks}},
-		vAxis: {minValue: 0, gridlines: {color: '#ddd'}, minorGridlines: {count: 0}}
+		vAxis: {ticks: priceTicks(highest), gridlines: {color: '#ddd'}, minorGridlines: {count: 0}}
 	});
+}
+
+// lines across the chart at round prices, named in coins: about four of them, from 0 to above the highest price
+function priceTicks(highest) {
+	let step = 1 / COPPER_IN; // a copper
+	for(let i = 0; highest / step > 4; i++) step *= [2, 2.5, 2][i % 3]; // 1, 2, 5, 10, 20, 50 ... copper
+	let lines = [];
+	for(let price = 0; price < highest + step; price += step) lines.push({v: round(price, 2), f: price ? coinsText(price) : '0'});
+	return lines;
 }
 
 // a small line of recent prices, as SVG

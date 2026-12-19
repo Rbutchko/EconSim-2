@@ -7,9 +7,10 @@
 // (WIP) marks text Claude wrote, for the author to rewrite or approve. Search for it before releasing the game.
 // To add a letter, copy a whole { ... }, block below the last one. They go out in order.
 //
-// price: the coins sent home with it
+// trips: what's sent home with it, counted in good trips (see goodTrip below), so it keeps up with how much trading pays
+// keepTrips: what the player must still have left to trade with, so that sending a letter can't ruin them, counted the same way
+//   (or price and keep, in coins: for the first letter, before the player knows the roads)
 // sign: the player reads this one before it goes out, and signs it with their name
-// keep: the coins the player must still have left to trade with, so that sending a letter can't ruin them
 //
 // opens: what the player can do after sending it. Leave out a line that doesn't change anything.
 //   villages, goods, tabs: lists of names, like ['Woodside', 'Red Ridge'], or EVERYTHING
@@ -42,9 +43,9 @@ const STORY_START = {
 	money: 300,
 	villages: ['Riverside'],
 	goods: ['wheat'],
-	tabs: ['market', 'letters'],
+	tabs: ['market', 'letters', 'village'], // the village tab for Jones: the records come later, from the steward
 	records: [],
-	people: [],
+	people: ['Jones'],
 	places: []
 };
 
@@ -52,7 +53,7 @@ const STORY_START = {
 const OPENING = {
 	title: 'On Merchants (WIP)',
 	hint: 'Winter is coming, and farms grow less wheat in winter. What do you think that will do to the price? (WIP)',
-	inWords: 'You have a cart, and a contact in the wheat trade. Buy when it\'s cheap, and sell when it\'s dear. (WIP)',
+	inWords: 'You have a cart, and a contact in the wheat trade: Jones, a farmer in Riverside. You can visit him on the Village tab. Buy when it\'s cheap, and sell when it\'s dear. (WIP)',
 	text: `
 Merchants have often been looked down on by their communities. Honorable work was making things, or harvesting them from the ground. Not working at all was something the nobility was entitled to, since they owned the land and the fruits it produced. Merchants walked an uneasy, untrustworthy third path. They didn't make anything themselves, so it seemed they contributed nothing, and yet they accumulated money, which had a power of its own.
 
@@ -95,8 +96,8 @@ Love,
 	},
 	{
 		title: 'Blue Skies and Green Grass (WIP)',
-		price: 300,
-		keep: 1900,
+		trips: 1,
+		keepTrips: 3,
 		quests: [{sell: 100, good: 'bread', to: 'Red Ridge'}],
 		hint: 'Miners work up an appetite, and not much grows around Red Ridge. (WIP)',
 		opens: {
@@ -119,8 +120,8 @@ Love,
 	},
 	{
 		title: 'A Different Breed (WIP)',
-		price: 500,
-		keep: 2500,
+		trips: 2,
+		keepTrips: 3,
 		quests: [{sell: 100, good: 'ore', from: 'Red Ridge'}, {stopBy: 'Riverside'}], // the next letter tells of the steward there
 		hint: 'Anywhere will do, as long as it leaves Red Ridge. The miners say Woodside usually pays the most for ore. (WIP)',
 		opens: {
@@ -145,14 +146,13 @@ Love,
 	},
 	{
 		title: 'Watching the Ants (WIP)',
-		price: 800,
-		keep: 3200,
+		trips: 3,
+		keepTrips: 3,
 		quests: [{bring: 200, good: 'metal', to: 'Riverside'}],
 		hint: 'The steward didn\'t say when. Riverside has refineries of its own: see in his records how much metal they have left to sell, and bring yours when it\'s wanted. (WIP)',
 		opens: {
-			tabs: ['village'],
 			records: ['Riverside'],
-			inWords: 'The steward lets you look at his records: there is a new tab, Village, which works while you are in Riverside. It shows what each business makes, who needs it, and what is holding them up. If the bakers can\'t afford flour, what will happen to the price of bread? (WIP)'
+			inWords: 'The steward lets you look at his records: they are on the Village tab now, while you are in Riverside. It shows what each business makes, who needs it, and what is holding them up. If the bakers can\'t afford flour, what will happen to the price of bread? (WIP)'
 		},
 		text: `
 Dear Mom and Dad,
@@ -168,8 +168,8 @@ Love,
 	},
 	{
 		title: 'Something in the Air (WIP)',
-		price: 900,
-		keep: 3300,
+		trips: 4,
+		keepTrips: 3,
 		quests: [{travel: 'Red Ridge'}, {talk: 'Jones', tells: 'strange'}],
 		onRoad: {to: 'Red Ridge', after: 5, moment: 'wheel', arrival: [{to: 'afterStranger', ifSeen: 'stranger'}, {to: 'advice'}]},
 		hint: 'Nobody in Riverside has heard from Red Ridge in a while. Don\'t go with an empty cart. (WIP)',
@@ -194,8 +194,8 @@ Love,
 	},
 	{
 		title: 'Providence (WIP)',
-		price: 1200,
-		keep: 4000,
+		trips: 5,
+		keepTrips: 3,
 		quests: [{sell: 500, from: 'Woodside', to: 'Woodside', name: 'woodside'}, {talk: 'Jones', tells: 'hideout', wait: YEAR_LENGTH}],
 		hint: 'Buy in Woodside when something is cheap there, keep it in the cart, and sell it there again when it\'s dear. (WIP)',
 		inserts: {
@@ -286,6 +286,7 @@ function beginStory(player) {
 	player.inventory.money = STORY_START.money;
 	player.begun = false;    // has the player read the opening?
 	player.lettersSent = []; // the tick each letter went out
+	player.letterCosts = []; // what each letter costs, worked out when the one before it went out
 	player.scenesSeen = [];  // see scenes.js
 	player.told = [];        // what people have told the player, see tells in people.js
 	player.quietUntil = 0;   // no new scenes before this tick, see scenes.js
@@ -309,22 +310,71 @@ function isOpen(player, kind, name) {
 
 // the next one to send, or undefined
 const nextLetter = (player)=> player.open ? LETTERS[player.lettersSent.length] : undefined;
-const moneyNeeded = (letter)=> letter.price + letter.keep;
+
+// ---- what the next letter costs ----
+// Counted in good trips: what a full cart earned on the best route between two villages, at a typical time in the last
+// year, with the goods the player has open. So a letter keeps up with what money is worth, and with how much trading pays:
+// less once other traders narrow the gaps between villages. It's worked out once, when the letter before it goes out, so it
+// doesn't change while the player works towards it. {price, keep}, rounded to round coins: whole gold from 10 gold, else 10 silver from 1 gold, else whole silver
+function letterCost(player) {
+	let i = player.lettersSent.length, letter = LETTERS[i];
+	if(!letter) return null;
+	if(!player.letterCosts[i]) {
+		let trip = letter.trips ? goodTrip(player) : 0;
+		player.letterCosts[i] = letter.trips ? {price: roundCoins(letter.trips * trip), keep: roundCoins(letter.keepTrips * trip)} : {price: letter.price, keep: letter.keep};
+	}
+	return player.letterCosts[i];
+}
+const roundCoins = (amount)=> { let step = amount >= 1000 ? 100 : amount >= 100 ? 10 : 1; return Math.max(step, Math.round(amount / step) * step); };
+const moneyNeeded = (player)=> letterCost(player).price + letterCost(player).keep;
+
+const TRIP_WINDOW = 15;     // ticks: the year is looked at in parts this long
+const LEAST_TRIP = 100;     // a good trip is never counted as less than this many of the cheapest open good's price, in case there are no gaps at all
+// what a full cart of the best open good would have earned, carried from the cheapest village to the dearest:
+// in each part of the last year, the best of all the goods. The typical part (the median) is the good trip
+function goodTrip(player) {
+	let goods = Object.keys(villages[0].marketPrices).filter(good => !CANT_CARRY.includes(good) && isOpen(player, 'goods', good) );
+	let gains = [], cheapest = Infinity;
+	for(let from = ticks - YEAR_LENGTH; from < ticks; from += TRIP_WINDOW) {
+		let best = 0;
+		for(let good of goods) {
+			let prices = villages.map(village => averagePrice(village, good, from, from + TRIP_WINDOW) ).filter(price => price > 0);
+			if(prices.length < 2) continue;
+			cheapest = Math.min(cheapest, ...prices);
+			best = Math.max(best, (Math.max(...prices) * EASY_SELL - Math.min(...prices) ) * CART_SIZE / weightOf(good) );
+		}
+		gains.push(best);
+	}
+	gains.sort( (a, b)=> a - b);
+	return Math.max(gains[Math.floor(gains.length / 2)] || 0, LEAST_TRIP * (isFinite(cheapest) ? cheapest : 1) );
+}
+// a village's average price for a good between two ticks, or 0 if it had none
+function averagePrice(village, good, from, to) {
+	let total = 0, count = 0;
+	for(let entry of village.priceLog)
+		if(entry.tick >= from && entry.tick < to && entry.prices[good] > 0) {
+			total += entry.prices[good];
+			count++;
+		}
+	return count ? total / count : 0;
+}
 
 // the next letter waits for the quests of the last one
-const canSend = (player, letter)=> player.inventory.money >= moneyNeeded(letter)
+const canSend = (player, letter)=> player.inventory.money >= moneyNeeded(player)
 	&& questsOf(player, player.lettersSent.length-1).every(quest => quest.done);
 
 function sendLetter(player) {
 	let letter = nextLetter(player);
 	if(!letter || !canSend(player, letter) ) return null;
-	player.inventory.money -= letter.price;
-	player.sentHome += letter.price;
+	let price = letterCost(player).price;
+	player.inventory.money -= price;
+	player.sentHome += price;
 	player.lettersSent.push(ticks);
 	if(!letter.sign) // that one is read before it's sent
 		player.unread.push(letter);
 	keepQuiet(player);
 	openUp(player, letter.opens);
+	letterCost(player); // the next one's, now that its quests are given
 	return letter;
 }
 
@@ -334,7 +384,7 @@ function openUp(player, opens={}) {
 		if(opens[kind] == EVERYTHING || player.open[kind] == EVERYTHING)
 			player.open[kind] = EVERYTHING;
 		else if(opens[kind])
-			player.open[kind] = player.open[kind].concat(opens[kind]);
+			player.open[kind] = player.open[kind].concat(opens[kind].filter(name => !player.open[kind].includes(name) ) ); // each once: a scene and a letter may both open it
 		if(kind == 'tabs' && Array.isArray(opens[kind]) )
 			player.newTabs = player.newTabs.concat(opens[kind]);
 	}

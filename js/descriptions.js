@@ -1,4 +1,5 @@
-// What the player can read about each good, and about the people who make it. They're read under the scenes in scenes.js.
+// What the player can read about each good, and about the people who make it. They're read under the scenes in scenes.js,
+// and on a visit they're what the person tells when the player asks about it (the goods and firms in people.js).
 // To change one, edit the text between the backticks (`). An empty line starts a new paragraph.
 // To add one, copy a block and change its name. It only shows up once a scene uses it.
 //
@@ -25,6 +26,16 @@ In the ancient world the wilderness and forest were associated with primeval cha
 Most metals that exist naturally in and near the Earth’s surface come mixed with the rock around them. Some kinds of rocks, due to the factors that formed them countless years ago, sometimes deep within the molten earth, often occur with valuable resources. A skilled prospector finds a location with this kind of promising rock, or someone happens upon some metal or ore, and they set up a mine to take this raw material, currently but temporarily useless, out of the Earth.
 `
 };
+
+// more to ask about on a visit, that isn't a good or a trade: a saying's topics in people.js. The button says "Ask about coins"
+const TOPIC_DESCRIPTIONS = {
+	coins: `
+(For the author to write: Jones, or the player's own thoughts, on the history of coins and the odd ways they have worked. Some ideas: paying in grain or cattle before coins; clipped and shaved coins, and why coins got milled edges; the lord who calls in the coins and pays them out again lighter; money that was worth what the metal in it was, and money that isn't; tally sticks. (WIP))
+`
+};
+
+// how a trade is named on a visit's button, "Ask about farming". A trade not here is asked about by its own name
+const ASK_ABOUT = {farm: 'farming', mill: 'milling', baker: 'baking', mine: 'mining', smith: 'smithing', armorer: 'armor making'};
 
 const FIRM_DESCRIPTIONS = {
 	baker: `

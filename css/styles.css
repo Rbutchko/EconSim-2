@@ -810,7 +810,7 @@ hr {
 .plan-line {
 	position: absolute;
 }
-.plan-line span {
+.plan-line > span {
 	background: rgba(255, 255, 255, 0.9);
 	border-radius: 4px;
 	font-size: 0.8rem;
@@ -822,22 +822,22 @@ hr {
 .plan-price {
 	border-top: 2px dashed;
 }
-.plan-price span {
+.plan-price > span {
 	right: 0;
 	top: -20px;
 }
 .plan-time, .plan-now {
 	border-left: 2px dashed;
 }
-.plan-time span, .plan-now span {
+.plan-time > span, .plan-now > span {
 	left: 4px;
 	top: 0;
 }
-.plan-time span {
+.plan-time > span {
 	bottom: 2px; /* "now" is at the top */
 	top: auto;
 }
-.label-left span {
+.label-left > span {
 	left: auto;
 	right: 4px;
 }
@@ -900,13 +900,13 @@ hr {
 .plan-line.waiting:hover {
 	opacity: 1;
 }
-.plan-line span {
+.plan-line > span {
 	pointer-events: auto; /* its buttons */
 }
-.plan-now span {
+.plan-now > span {
 	pointer-events: none;
 }
-.plan-line span button {
+.plan-line > span button {
 	background: none;
 	border: 0;
 	color: inherit;
@@ -915,7 +915,7 @@ hr {
 	line-height: 1;
 	padding: 0 3px;
 }
-.plan-line span button:hover {
+.plan-line > span button:hover {
 	background: rgba(0, 0, 0, 0.1);
 	border-radius: 3px;
 }
@@ -951,7 +951,7 @@ hr {
 .plan-guide.removing {
 	opacity: 0.9;
 }
-.plan-guide.removing span {
+.plan-guide.removing > span {
 	text-decoration: underline;
 }
 /* a line just set, for a moment */
@@ -959,11 +959,171 @@ hr {
 	border-width: 3px;
 	opacity: 1;
 }
-.plan-line.just-set span {
+.plan-line.just-set > span {
 	box-shadow: 0 0 0 2px currentColor;
 }
 /* a plan that couldn't happen: grey, saying why */
 .plan-cant {
 	border-color: #999;
 	color: #666;
+}
+
+/* money as the player sees it: each number followed by its coin, biggest first */
+.coins {
+	white-space: nowrap;
+}
+.coin {
+	border-radius: 50%;
+	box-shadow: inset 0 0 0 1px rgba(0, 0, 0, 0.25);
+	color: rgba(0, 0, 0, 0.6);
+	display: inline-block;
+	font-size: 0.6em;
+	font-style: normal;
+	font-weight: bold;
+	height: 1.6em;
+	line-height: 1.6em;
+	margin-left: 1px;
+	text-align: center;
+	vertical-align: 0.15em;
+	width: 1.6em;
+}
+.coin.gold {
+	background: radial-gradient(circle at 35% 35%, #fff3b0, #e0b228 70%);
+}
+.coin.silver {
+	background: radial-gradient(circle at 35% 35%, #ffffff, #b9bec6 70%);
+}
+.coin.copper {
+	background: radial-gradient(circle at 35% 35%, #f6c9a4, #c27342 70%);
+	color: rgba(255, 255, 255, 0.85);
+}
+
+/* another good's planned time, on this good's chart: a plain mark, its label at the top so it's clear of this good's */
+.plan-time.plan-other {
+	border-left: 2px dotted #8a6d3b;
+	color: #8a6d3b;
+}
+.plan-time.plan-other > span {
+	bottom: auto;
+	font-size: 0.75rem;
+	pointer-events: none;
+	top: 0;
+}
+#chart-others {
+	color: #8a6d3b;
+}
+/* what selling would gain or lose, under the trade button's text */
+.trade-btn .likely {
+	font-weight: bold;
+}
+.trade-btn .likely.gain {
+	color: #b8f5c8;
+}
+.trade-btn .likely.loss {
+	color: #ffc9c9;
+}
+.trade-btn.btn-warning .likely.gain {
+	color: #155724;
+}
+.trade-btn.btn-warning .likely.loss {
+	color: #a71d2a;
+}
+
+/* a plan that just started, finished or moved: it pulses for a few seconds */
+.plan-line.plan-flash {
+	animation: plan-pulse 1.2s ease-in-out infinite alternate;
+	border-width: 3px;
+	opacity: 1;
+	z-index: 1;
+}
+.plan-line.plan-flash > span {
+	bottom: auto;
+	box-shadow: 0 0 0 1px currentColor;
+	font-weight: bold;
+	top: 40%;
+}
+@keyframes plan-pulse {
+	from { box-shadow: 0 0 0 0 transparent; }
+	to { box-shadow: 0 0 5px 1px currentColor; }
+}
+
+/* on a visit, an answer to what the player asked, under what was said */
+.asked {
+	border-left: 3px solid #d8c9a3;
+	margin: 12px 0;
+	padding-left: 12px;
+}
+.asked-about {
+	color: #6c757d;
+	font-style: italic;
+}
+
+/* the cart, as a few lines (cartIcon in display.js) */
+.cart-icon {
+	height: 1.15em;
+	vertical-align: -0.2em;
+	width: 1.6em;
+}
+.cart-icon.cart-in, .cart-icon.cart-out {
+	height: 1.6em;
+	vertical-align: -0.35em;
+	width: 1.6em;
+}
+.cart-lines {
+	fill: none;
+	stroke: currentColor;
+	stroke-linecap: round;
+	stroke-linejoin: round;
+	stroke-width: 1.6;
+}
+.cart-load {
+	fill: currentColor;
+	opacity: 0.55;
+}
+#map-cart .cart-icon {
+	height: 18px;
+	vertical-align: middle;
+	width: 24px;
+}
+/* the cart with what's in it: the goods' icons just above the cart */
+.cart-with {
+	align-items: center;
+	display: inline-flex;
+	flex-direction: column;
+	vertical-align: middle;
+}
+.cart-with .cart-goods {
+	line-height: 1;
+	order: -1; /* above the cart */
+	margin-bottom: 3px;
+	white-space: nowrap;
+}
+.cart-with .cart-goods img {
+	margin: 0 1px;
+	width: 24px;
+}
+/* at "now" on the chart, bigger */
+.plan-now .cart-with {
+	color: #444;
+	display: flex;
+	margin-top: 4px;
+}
+.plan-now .cart-with .cart-icon {
+	display: block;
+	height: 26px;
+	width: 36px;
+}
+.plan-now .cart-with .cart-goods {
+	font-size: 0.75rem;
+}
+.cart-empty {
+	display: block;
+	font-size: 0.7rem;
+	text-align: center;
+}
+.cart-where {
+	display: block;
+	font-size: 0.7rem;
+	text-align: center;
+	white-space: nowrap;
 }

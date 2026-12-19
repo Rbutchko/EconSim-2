@@ -2,7 +2,13 @@ todo2
 
 implement player working. update player display every tick (call from display.js, remove old displayPlayer func)
 
-player firms must be able to trade from other firms (but eventually according to values in trading tab)
+player firms must be able to trade from other firms (but eventually according to values in trading tab) (i
+
+envision a web of in and outs between firms, and an out to an internal storage, and an out to the
+
+market, where we can set the same automated buy sell system that we use in the )
+
+    > carts in the web (the author, 2026-12-19, adding to the above): a cart of the player's own as one more firm in the web. it's set, much as the map lets the cart go once everything here is done, to take goods to a village, sell them by a plan on that village's chart, and come back. so the player's firms, storage and markets are joined by roads too, not only within one village. see also the hired carter below
 
 player firms must share a pool of resources, player resources. extend firm class and add functionality for pooled resources... oh boy...
 
@@ -30,6 +36,7 @@ getting by should be easy and relaxing, with an open sky above that for anyone w
 - trip report after selling: what you paid, what you hoped for, what you got, and why (done, js/trips.js)
 - delivery contracts: "bring 100 wheat in 40 ticks and i'll pay 9 each", so the player has to predict the price
     > a good option for the next new kind of play (2026-12-18): it fits the aim of getting better at predicting. needs a story introduction from the author, so plan it together first
+    > decided (the author): this will be added at some point. it has to pay well, clearly better than ordinary trading over the same time, or nobody will take a contract
 - unlock things one at a time, so each one is something new to understand. this also makes the start less overwhelming
     1. two villages, five goods, a small cart: buy cheap, sell dear
     2. a bigger cart and more goods: your own trading moves the price
@@ -61,6 +68,10 @@ getting by should be easy and relaxing, with an open sky above that for anyone w
     a player who keeps trading at a loss before the first letter can end up nearly broke. maybe odd jobs for a few coins, or a kind letter
     later letters should cost more than the early game can earn quickly, so balance trading profits first
 - seasons: 75 ticks (was 50). 100 made prices swing wildly, and much stronger seasons for mills and bakers starved a quarter of the people. bread still follows flour closely, because flour is most of what it costs. to pull them apart further, bread needs a second ingredient (firewood for the ovens?)
+- jones as the voice of the village (the author's idea, done 2026-12-18): the village tab is open from the start, with jones to visit, so there's something to explore while a planned trade waits. the steward's records come later, as before
+    > jones took over the season scenes and the first-purchase ones (wheat, flour, bread, ore, metal): on a visit with nothing particular to tell, he opens with the household in an uproar (the author's text), then says one thing that fits now (a saying not heard yet first, then any at random, or nothing). sayings in js/people.js. arriving somewhere new stays a message
+    > idea, set aside for now: mark the village tab when jones has something new to say. decided against it for now (the author): players can find out for themselves
+    > to think about: other villages need a voice too (the foreman in red ridge?), or the player only hears about riverside. and quests that send the player to talk to him need to still stand out from idle talk
 - messages: letters and most scenes wait at the top until the player opens them. what happens to the player right now (a new place, later an event on the road) opens by itself (now: true in js/scenes.js)
     idea: events on the road with a dilemma to answer. they need choices and consequences, which messages don't have yet
 - scenes: short vignettes the first time you arrive somewhere or buy something (js/scenes.js). the texts there are placeholders to rewrite
@@ -82,6 +93,14 @@ getting by should be easy and relaxing, with an open sky above that for anyone w
     > mills are at their best in spring, just when wheat is scarcest, so they only bid wheat up. tried: best in fall instead (flour 1.4 in fall, 1 in spring). a bigger flour glut, and wheat swings 12x instead of 16x
     > decided: mills keep their best season in spring, and the seasons stay as they are for now
 - balance, watch later: holding goods from one season to the next is very powerful. it shouldn't beat going from town to town
+    > measured again 2026-12-18, after the food stores (simulated trader starting with the story's 30g, 8 worlds, 3 years, sends each letter as soon as it can, quests ignored):
+      going from town to town with the early goods (wheat, flour, bread, ore, metal, tools): about 460g after a year, 1560g after two, 2440g after three. all six letters paid for within the first year (letter 6 around day 300)
+      with every good open: about 790g, 2740g, 6000g. a rare world earns far more, from a good whose trade died out somewhere
+      holding goods in one village for the seasons now earns little: 100-270g after three years. the food stores calmed the seasons, so going from town to town wins by far
+    > done: letters 2 on cost good trips (goodTrip in js/letters.js), worked out when the letter before goes out. letter n costs n-1 trips and keeps 3.
+      the world now runs two years before the player arrives: in the first, prices swing wildly while the start shakes out, and letter 2 was priced at 3-5 times a settled trip
+      pace with the early goods (simulated trader, quests ignored): letters on days 28, 136, 186, 378, 465, and letter 6 mostly after 3 years. it makes about 6 good trips' worth a year: a real trip earns less than the best route at full price, since selling a cartload lowers the price
+      a year is 5 minutes at normal speed. tune with trips: in js/letters.js
     > measured with a simulated player (1000 coins, one cart, 6 worlds): a year of going from town to town earned about 12500, one cart of wheat or wool held for the season about 6300. so travelling wins for now, because a cart only holds so much. a warehouse would turn that around
     > the towns' advantages stay as they are. for later: stronger ones (farm 1.5, forester 2, ranch 1.4, mine 2) raised travelling to about 17000, and no trade died out
 - why prices swing so much with the seasons (4 worlds, 8 years each, one rule changed at a time; dearest against cheapest wheat within a year, normally about 18x)
@@ -397,8 +416,19 @@ IDEAS
 - a poorer village (2026-12-18, the author, revisit later): one village should really be poorer than the others, in people and in how well they live. today red ridge is the smallest but its ordinary households have the most savings: a small village with good mines pays well. levers that fit a hard mining town: worse farmland (dearer food), less of a mining advantage, or a greedy lord (higher rents from the mines)
 - seasons for ranches (2026-12-18, the author liked it, maybe too complicated): a strong fall slaughter (lots of meat and skins in fall, little in spring), spring shearing and lambing (a wool peak, cheap wool in summer), and feed by season: animals graze free in summer and need fodder in winter, a seasonal cost like the farms' harvest hands ({season: WINTER, cost: {wheat: 8}}, compulsory, no extra goods). would give wool, meat and skins rhythms of their own. watch: if a player ever owns a ranch, it may be too much to manage
 - stores are mostly a household thing (the author, 2026-12-18, leaning): households lay in food for the dear season; businesses mostly don't. ranches have a feed store for now (160 wheat, see Ranch in firms.js) because it stopped them dying out in Woodside, but it didn't make there be more of them. revisit whether ranches keep it, or get through spring another way
-- money and dates as the player sees them (the author, 2026-12-18): show money as gold, silver and copper (gold 1000, silver 10, copper 1: "3 silver 4 copper" for a loaf) and dates as the time of year ("year 2, early spring") instead of ticks. display only: the simulation keeps its fractional prices, which move by percentages and have to stay sound whatever money is worth
+- money and dates as the player sees them (the author, 2026-12-18): show money as gold, silver and copper (done: 10 copper a silver, 100 silver a gold, a copper being 0.1 of the simulation's money, so the player never sees tiny coins. Jones explains the odd gold) and dates as the time of year ("year 2, early spring") instead of ticks. display only: the simulation keeps its fractional prices, which move by percentages and have to stay sound whatever money is worth
 - rotting stores (the author, 2026-12-18): households will keep a season of food in store (see the storage tests). eventually blight should spoil part of what's in homes too, not only shops and barns, so a blight keeps its bite. and look into stores rotting in general: grain keeps, bread doesn't, so maybe households store wheat or flour, or a store loses a little each day
+- CARTS AND LOADS (the author and Claude, 2026-12-19, soon: maybe a second cart with the next letter)
+    > one good per cart: a cart carries one thing at a time. mixed carts are given up on purpose: it's how people play already (the buy button fills the cart with one good), and it makes plans simple: "can I buy ore after selling wheat?" becomes "is this cart empty by then?" (today's goodsStaying and room checks in market-ui.js go away)
+    > loads: trade in whole loads, a load being what fits in a cart: 200 wheat, 100 metal (metal weighs 2). the player thinks "a load of wheat", not units. a load that couldn't be filled (no money, or the market ran out) still uses the whole cart. selling may take a few market days, as now; the cart is in use until it's empty
+    > prices: the chart stays per unit, since that's what villagers pay. the buttons and plans speak in loads: "Buy a load (200) for about 6g 80s", "up 2g on this load"
+    > several carts, a caravan: all the player's carts always travel together, with the player. each has its own load and its own plans ("cart 1: buy wheat in fall, sell in spring"; cart 2 holds ore meanwhile), so more carts mean more strategies at once, not only more room. carts in different places need a driver: that's the carts in the web and the hired carter, later
+    > on the chart: all the carts at "now", each with its good's icon above it. clicking one picks it, shown highlighted (the others darker), and the chart's plans and buttons are for that cart. the other carts' plans show as the other goods' do now
+    > the personal inventory, apart from the carts: food, tools and armor (today "a corner of the cart"), and later letters, trade records, personal stats, reputation
+    > a second cart: a story reward, perhaps with the next letter. it needs a story introduction from the author
+    > build in steps: 1) one cart, one good, shown in loads (display and plan logic; the simulation doesn't change). 2) a second cart in the caravan, with the picker at now. 3) the personal inventory
+    > small, dear goods (books, tools, armor) are harder to trade a whole cart of. ideas for when it matters: a strongbox in the personal inventory for a few valuable things; a small cart or pack animal, cheaper than a cart, for a small load; or a part load is simply fine for them, since the money is the limit there, not the room
+- tell the player when a plan is all done (the author, 2026-12-19): a notification from the browser (the player has to allow them first) when the last step of a plan finishes. today a plan can have three steps, a sale, then a buy, then the trip once everything is done, and there may be more later. no dark patterns: only when the player asks for it, and only for the whole plan, not every step
 - a hired carter (later, as a story reward): a second cart, or someone trusted to drive, follows a route by itself: buy here, go there, sell. not for the player's own cart, since the road is where the story happens and choosing where to go is the exploring
 
 for later, not planned yet

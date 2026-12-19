@@ -162,16 +162,18 @@ village with normal land (`VILLAGE_SETUP`), or all three with `--villages`.
 
 ## The player
 
-You're a trader with a cart (`js/player.js`; the page is in `player-ui.js`). The simulation runs for 285 ticks (most
-of a year) before you arrive, so there are usual prices to compare with.
+You're a trader with a cart (`js/player.js`; the page is in `player-ui.js`). The simulation runs for 585 ticks (almost
+two years) before you arrive: the first year is unsettled while the start shakes out, and the second gives usual prices to compare with.
 
 **The story** is told in letters you send home, each with some of the money you've earned. The game opens with a short text about
-merchants, which isn't a letter (`OPENING` in `js/letters.js`). You start with 300 money, and only wheat in Riverside to trade, 15 ticks
+merchants, which isn't a letter (`OPENING` in `js/letters.js`). You start with 3 gold (money is shown as gold, silver and copper: 10 copper a silver, 100 silver a gold; see `coins` in `js/display.js`), and only wheat in Riverside to trade, 15 ticks
 before winter makes it dearer. You sign the first letter with your name before it goes out. Each letter opens up more: the first the roads
 to the other villages, the second flour and bread, the third ore, metal and tools, the fourth the steward's records of Riverside, and the fifth starts
 the story of the broken wheel. A
 letter can end with quests, like visiting a village or selling goods in one, to be done before the next letter can go out. You can only send one if you keep enough money to go on trading, so it can't ruin
-you. The letters, what they need and what they open are in `js/letters.js`, and the descriptions of goods and firms in
+you. After the first, a letter costs a number of good trips: what a full cart earned on the best route between villages at a typical time in the
+last year, with the goods you have open (`goodTrip` in `js/letters.js`). It's worked out when the letter before it goes out, so it doesn't move
+while you work towards it, and it keeps up with what money is worth and how much trading pays. `node tools/trader.js` runs simulated traders to see the pace. The letters, what they need and what they open are in `js/letters.js`, and the descriptions of goods and firms in
 `js/descriptions.js`. Both are made to be edited. To play with everything open from the start (and 1000 money), add `?skipstory`
 to the page's address.
 
@@ -193,7 +195,7 @@ to the page's address.
   the few things that stand out above it. Click a trade for its details. It's written up every 15 ticks (`RECORDS_EVERY`), so there's time to read it. The story opens it for Riverside only, and only while you're there. When testing it also shows where all goods and money are.
 - **Testing.** The button at the bottom of the page unlocks everything and lets the story go on. `?skipstory` starts without the story.
 - **Messages** (`js/messages-ui.js`). Letters you've sent, and scenes (`js/scenes.js`, made to be edited) about what you see the first time you
-  arrive somewhere or buy something. They wait at the top of the page until you open them, with an arrow to the next one. A scene
+  arrive somewhere. They wait at the top of the page until you open them, with an arrow to the next one. A scene
   marked `now: true`, like reaching a new village, opens right away. They're all kept on the Letters tab.
   Reading should be a reward, not a chore: only one scene waits at a time, and it's quiet for `QUIET_TICKS` (in `js/scenes.js`) after each message. A scene that
   misses its moment comes the next time it fits.
@@ -204,6 +206,8 @@ to the page's address.
 - **Your own things.** Besides 200 for goods, the cart has a corner for food (8) and a set of tools, 210 in all (`SUPPLIES` in `js/player.js`). Every trip
   takes some food, and without any it takes 3 ticks longer. This starts once the story has introduced it.
 - **People** (`js/people.js`, made to be edited). At the top of the Village tab you can visit the people the story has introduced, while you're in their village.
+  Jones is there from the start: when he has nothing particular to tell, he says one thing that fits the moment, like what the coming season
+  will do to wheat, or something about a good in your cart (`idle` in `js/people.js`).
   What they say about their trade is true, and what they sell comes out of the village's real stock. Jones also helps out:
   visit him with almost no money left, and he offers up to 100 wheat from Riverside's farms, once a year at most (`spots`).
 - **Disasters** (`js/disasters.js`, made to be edited). Now and then a blight strikes a village in summer, by itself, whatever the story is doing.
@@ -224,7 +228,7 @@ to the page's address.
 - **Years.** Next to the tick count at the top is the year. A year is 300 ticks, and the player arrives at the end of year 1.
 - **Seasons.** The box at the top shows the season, when the next one starts, and how far along the year is. The graph marks where each began.
   A season lasts 75 ticks (`js/events.js`), about three round trips. It changes not only what grows, but also milling, baking and forging, so
-  the gap between wheat and flour moves through the year. The first time each season comes near, a scene says what to expect.
+  the gap between wheat and flour moves through the year. Jones says what to expect when a season comes near.
 - **Folding.** A group of goods in the Market tab folds away with a click on its name. What's in the cart still shows.
 - **Placeholder art.** Pictures in `img/places` with WIP in their name are placeholders, and say so on the page. To replace one, add the final
   picture without WIP in its name and change the `art` line in `js/scenes.js`.

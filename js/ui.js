@@ -11,7 +11,7 @@ window.onload = ()=> {
 function warmUp() {
 	for(let i=0; i<20 && ticks < PLAYER_ARRIVES; i++)
 		step();
-	$('#loading').html('A year passes before you arrive&hellip; ' + Math.round(ticks / PLAYER_ARRIVES * 100) + '%');
+	$('#loading').html('Two years pass before you arrive&hellip; ' + Math.round(ticks / PLAYER_ARRIVES * 100) + '%');
 	if(ticks < PLAYER_ARRIVES)
 		window.setTimeout(warmUp, 0);
 	else

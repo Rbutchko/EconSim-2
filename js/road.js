@@ -80,9 +80,8 @@ The shadows are long when somebody finally comes along, leading a mule. They loo
 		title: 'What the Foreman Said',
 		gives: {food: 2},
 		opens: {
-			people: ['Jones', 'The baker', 'The smith', 'The mine lodge'],
-			tabs: ['village'],
-			inWords: 'You can now visit people: look at the top of the Village tab. There is a corner in your cart for your own things, so they take no room from your goods. Every trip you eat some food, and without any you travel slower. The smith here sells tools, the baker in Riverside sells food, and the miners have a lodge where you are welcome now. (WIP)'
+			people: ['The baker', 'The smith', 'The mine lodge'],
+			inWords: 'You can now visit more people: look at the top of the Village tab. There is a corner in your cart for your own things, so they take no room from your goods. Every trip you eat some food, and without any you travel slower. The smith here sells tools, the baker in Riverside sells food, and the miners have a lodge where you are welcome now. (WIP)'
 		},
 		text: `
 The foreman is the first to see your cart come in. He turns the cut pin over in his enormous hand, and then he looks at you as if you were the one who did it.
@@ -94,9 +93,8 @@ The foreman is the first to see your cart come in. He turns the cut pin over in 
 		title: 'A Proper Pin',
 		gives: {food: 2},
 		opens: {
-			people: ['Jones', 'The baker', 'The smith', 'The mine lodge'],
-			tabs: ['village'],
-			inWords: 'You can now visit people: look at the top of the Village tab. There is a corner in your cart for your own things, so they take no room from your goods. Every trip you eat some food, and without any you travel slower. The smith here sells tools, the baker in Riverside sells food, and the miners have a lodge where you are welcome now. (WIP)'
+			people: ['The baker', 'The smith', 'The mine lodge'],
+			inWords: 'You can now visit more people: look at the top of the Village tab. There is a corner in your cart for your own things, so they take no room from your goods. Every trip you eat some food, and without any you travel slower. The smith here sells tools, the baker in Riverside sells food, and the miners have a lodge where you are welcome now. (WIP)'
 		},
 		text: `
 The foreman listens to your story with his arms folded, and fetches you a proper pin from the smith down the row. He doesn't know anyone with a mule. "But they were right," he says. "The smith sells tools, and the baker in Riverside will pack you something to eat."

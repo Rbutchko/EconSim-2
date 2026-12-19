@@ -17,6 +17,10 @@
 //   A letter's quest can ask the player to come and hear it: {talk, tells}
 // news: true for someone who tells the player when a trade has died out in a village they know, see TRADE_GONE
 // goods, firms: the descriptions to read on with. Leave out what there isn't
+// idle: for a visit when they have nothing particular to tell (nothing above, and no rumors): an opening, and then one
+//   of the sayings that fits now, or nothing. A saying not heard yet comes first; after that any that fits, at random.
+//   {when, text, goods, firms, topics}: topics are more to ask about, from TOPIC_DESCRIPTIONS in descriptions.js. when as in scenes.js, like {has: 'wheat'} or {season: 'fall', before: 20, after: 40}.
+//   Their stock and season lines above are idle talk too
 //
 // later: staying with Jones to rest
 
@@ -62,7 +66,44 @@ Jones is leaning on the gate as if it were the one holding still. There's a chai
 			'summer': '"Best time of the year. If my back holds, there\'ll be wheat for everyone." (WIP)',
 			'fall': '"The harvest is in. Smart people buy now, and don\'t tell anyone." (WIP)'
 		},
-		firms: ['farm']
+		firms: ['farm'],
+		idle: {
+			opening: `
+The Jones household is in an uproar as usual as young ones scamper in and out with muddy feet, but Jones motions you over to the table.
+`,
+			sayings: [
+				{when: {has: 'wheat'}, goods: ['wheat'], text: `
+He takes a handful from your sacks and lets it run through his fingers. "Only the seed of a grass, really. Every farmer since the first one kept the best of the harvest to sow again, for thousands of years. Cathedrals have been built on this stuff." (WIP)
+`},
+				{when: {has: 'flour'}, goods: ['flour'], firms: ['mill'], text: `
+"Been to the mill, then?" He laughs. "One stone turning over another, all day long, and the miller weighs everything twice and explains nothing. My mother ground her own with a hand stone, every morning. We pay him for it now, and I don't miss that stone." (WIP)
+`},
+				{when: {has: 'bread'}, goods: ['bread'], firms: ['baker'], text: `
+He sniffs at your cart. "Bread. Somebody cut that wheat, somebody threshed it, somebody ground it, and the baker was up in the middle of the night to bring it all together. It's best warm. I won't tell anyone if a loaf goes missing on the road." (WIP)
+`},
+				{when: {has: 'ore'}, goods: ['ore'], text: `
+He picks a lump of ore out of your cart and turns it over. "Looks like any other rock. I'd have thrown it at a crow. But there's a smith somewhere who'll make a plough out of it, so they tell me." (WIP)
+`},
+				{when: {has: 'metal'}, goods: ['metal'], text: `
+He tries to lift one of your bars, and puts it straight back. "Heavier than it looks! Your axle will feel that. Nobody throws metal away, you know. Old hinges, broken blades, it all goes back in the fire and comes out as something else." (WIP)
+`},
+				{topics: ['coins'], text: `
+He is sorting coins on the table into little towers: copper, silver, and one lonely gold. "Ten coppers make a silver, same as anywhere. But a gold is a hundred silver here, not ten like over the border. Some king decided that long ago, and nobody's dared change it since." He knocks the gold tower over. "Confusing, isn't it? You'll see a lot of copper and silver, and not much of this." (WIP)
+`},
+				{when: {season: 'winter', before: 20, after: 45}, text: `
+"There was ice along the river this morning. The millwheels will turn slow now, and not much grows before spring. Behind every door in this village, somebody's counting sacks." (WIP)
+`},
+				{when: {season: 'spring', before: 20, after: 40}, text: `
+"Hear the river? The snow's melting, and soon the millwheels will race. But the barns are nearly empty, and the new wheat's still only green. Nobody's hungrier than a village in spring." (WIP)
+`},
+				{when: {season: 'summer', before: 20, after: 40}, text: `
+"The fields are turning gold. Soon everyone who can hold a sickle will be out there, and there'll be more wheat than anyone knows what to do with. The river's getting low, though, and a millwheel needs water." (WIP)
+`},
+				{when: {season: 'fall', before: 20, after: 40}, text: `
+"The barns are full, and wheat's hardly worth the carrying. Nobody's worried about winter yet." He looks at you over his cup. "Somebody probably should be." (WIP)
+`}
+			]
+		}
 	},
 	{
 		name: 'The armorer', village: 'Riverside', trade: 'armorer',
@@ -144,15 +185,34 @@ function toTell(player, person) {
 	return Object.keys(person.tells || {}).filter(name => player.told && !player.told.includes(name) && mayTell(player, person.tells[name]) );
 }
 
-// the text of a visit, with what they have to say today. What they tell the player in the story comes after the greeting, once
-function visitText(person, village) {
+// A visit: {text, goods, firms}, what they say today and the descriptions to read on with. What they tell the player in the
+// story, news and rumors come after the greeting. With none of that, it's idle talk (see idle above)
+function visitOf(player, person, village) {
 	let made = tradeReport(village, person.trade).makes[0], tells = toTell(player, person);
 	for(let name of tells) {
 		player.told.push(name);
 		openUp(player, person.tells[name].opens || {});
 	}
-	return [person.text, person.tells && tells.map(name => person.tells[name].text.trim() + (person.tells[name].opens && person.tells[name].opens.inWords ? '\n\n' + person.tells[name].opens.inWords : '') ).join('\n\n'), person.news && tradeNews(player), askFrom(player, person) && textFor(DISASTERS[askFrom(player, person).kind].asks.offer, askFrom(player, person) ), spotOffer(player, person) > 0 && person.spots.offer, made && person.stock && person.stock[made.level],
-		person.season && person.season[getSeasonName(currentSeason)] ].filter(part => part).join('\n\n');
+	let stock = made && person.stock && person.stock[made.level], season = person.season && person.season[getSeasonName(currentSeason)];
+	let particular = [person.tells && tells.map(name => person.tells[name].text.trim() + (person.tells[name].opens && person.tells[name].opens.inWords ? '\n\n' + person.tells[name].opens.inWords : '') ).join('\n\n'),
+		person.news && tradeNews(player), askFrom(player, person) && textFor(DISASTERS[askFrom(player, person).kind].asks.offer, askFrom(player, person) ), spotOffer(player, person) > 0 && person.spots.offer]
+		.concat(person.rumors ? hearRumors(player, village) : []).filter(part => part);
+	if(particular.length || !person.idle)
+		return {text: [person.text].concat(particular, stock, season).filter(part => part).join('\n\n'), goods: person.goods, firms: person.firms};
+	let saying = idleSaying(player, person, [stock, season].filter(line => line).map(text => ({text}) ) );
+	return {text: [person.idle.opening].concat(saying ? saying.text : []).join('\n\n'), goods: (saying && saying.goods) || person.goods, firms: (saying && saying.firms) || person.firms, topics: saying && saying.topics};
+}
+// one of their sayings that fits now, or of the lines given, or nothing: one not heard yet first, then any at random
+function idleSaying(player, person, lines) {
+	player.sayingsHeard = player.sayingsHeard || [];
+	let fits = person.idle.sayings.filter(saying => fitsNow(player, saying.when) && (saying.goods || []).every(good => isOpen(player, 'goods', good) ) );
+	let fresh = fits.find(saying => !player.sayingsHeard.includes(saying) );
+	if(fresh) {
+		player.sayingsHeard.push(fresh);
+		return fresh;
+	}
+	let any = fits.concat(lines, [null]); // null: nothing in particular today
+	return any[Math.floor(Math.random() * any.length)]; // not the simulation's rng, so watching the people doesn't change the world
 }
 
 // ---- a friend's help, for a player who's almost out of money ----

@@ -80,13 +80,13 @@ function openMessage(message) {
 	$('#message-title').html(sealOf(message) + message.title);
 	$('#message-art').html(!message.art ? '' : '<img src="img/places/' + message.art + '" alt="">' + (message.art.includes('WIP') ? '<small>Placeholder art (WIP)</small>' : '') );
 	showText(message);
-	let more = isLetter(message) ? '' : descriptionsOf(message).map(paragraphs).join('');
+	let more = isLetter(message) || message.person ? '' : descriptionsOf(message).map(paragraphs).join(''); // on a visit, asked for instead
 	$('#message-more').html(more ? '<details><summary>Read more</summary>' + more + '</details>' : '');
 	let signing = describeLetterEnd(message);
 	let choosing = drawChoices(message);
 	let next = message.person || isHappening(message) ? null : nextUnread();
 	$('#next-message').toggle(!!next && !signing).html(next ? 'Next: ' + next.title + ' <i class="fas fa-arrow-right"></i>' : '');
-	$('#close-message').html(signing ? 'Send it home with ' + message.price + ' coins' : message == OPENING && !player.begun ? 'Arrive in ' + player.village.name : 'Continue');
+	$('#close-message').html(signing ? 'Send it home with ' + coins(letterCost(player).price) : message == OPENING && !player.begun ? 'Arrive in ' + player.village.name : 'Continue');
 	$('#close-message').toggle(!choosing);
 	$('#message-reader .modal-footer').toggle(!choosing);
 	$('#message-reader .modal-body').scrollTop(0);
@@ -101,7 +101,7 @@ function drawChoices(message) {
 	if(message.person && message.person.sells) {
 		let kind = message.person.sells, supply = SUPPLIES[kind], has = player.supplies[kind], offer = supplyOffer(player, kind);
 		add(has >= supply.room ? 'You have all the ' + kind + ' you need' : offer.amount == 0 ? 'You can\'t afford any ' + kind
-			: 'Buy ' + (kind == 'food' ? 'food for ' + offer.amount + (offer.amount == 1 ? ' trip' : ' trips') : kind == 'armor' ? 'a piece of armor to wear' : 'a set of tools') + ' for ' + round(offer.cost, 2) + ' coins', ()=> {
+			: 'Buy ' + (kind == 'food' ? 'food for ' + offer.amount + (offer.amount == 1 ? ' trip' : ' trips') : kind == 'armor' ? 'a piece of armor to wear' : 'a set of tools') + ' for ' + coins(offer.cost), ()=> {
 				buySupplies(player, kind);
 				openMessage(visitTo(message.person) );
 			}, offer.amount > 0);
@@ -137,6 +137,20 @@ function drawChoices(message) {
 		if(relief && relief.given > 0)
 			$('<div class="small text-muted w-100">').html('You\'ve given ' + relief.given + ' so far. (WIP)').appendTo(buttons);
 	}
+	if(message.person) {
+		// what they can be asked about, one answer at a time, in any order; then goodbye. Each answer stays on the page below what was said
+		let topics = (message.goods || []).filter(good => GOOD_DESCRIPTIONS[good]).map(good => ({about: good, text: GOOD_DESCRIPTIONS[good]}) )
+			.concat( (message.firms || []).filter(type => FIRM_DESCRIPTIONS[type]).map(type => ({about: ASK_ABOUT[type] || type, text: FIRM_DESCRIPTIONS[type]}) ),
+				(message.topics || []).filter(topic => TOPIC_DESCRIPTIONS[topic]).map(topic => ({about: topic, text: TOPIC_DESCRIPTIONS[topic]}) ) );
+		for(let topic of topics) {
+			let ask = add('Ask about ' + topic.about, ()=> {
+				$('<div class="asked">').html('<p class="asked-about">You ask about ' + topic.about + '.</p>' + paragraphs(topic.text) ).appendTo('#message-more');
+				ask.remove();
+			});
+		}
+		add('Say goodbye', ()=> $('#message-reader').modal('hide') );
+		return true;
+	}
 	let choices = isHappening(message) ? choicesOf(player, message) : [];
 	for(let choice of choices)
 		add(choice.say, ()=> {
@@ -150,6 +164,5 @@ function drawChoices(message) {
 }
 
 // a visit to someone, as a message
-const visitTo = (person)=> ({person, title: getSprite(person.trade, 'md') + ' ' + person.name, goods: person.goods, firms: person.firms,
-	text: person.families ? DISASTERS[familiesIn(player, player.village).kind].help
-		: [visitText(person, player.village)].concat(person.rumors ? hearRumors(player, player.village) : []).join('\n\n')});
+const visitTo = (person)=> Object.assign({person, title: getSprite(person.trade, 'md') + ' ' + person.name},
+	person.families ? {text: DISASTERS[familiesIn(player, player.village).kind].help} : visitOf(player, person, player.village) );

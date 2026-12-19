@@ -25,7 +25,7 @@ const EASY_BUY = 1.15;        // an easy order pays up to this much of the marke
 const EASY_SELL = 0.9;        // or asks this much of it, so it goes through quickly
 const EASY_LIMIT = 1.5;       // it follows the market, but is called off past this many times the price it started at (or that much below)
 const STARTING_MONEY = 1000; // without the story. With it, see STORY_START in letters.js
-const PLAYER_ARRIVES = YEAR_LENGTH - 15;  // the page runs most of a year on its own, so there are usual prices to compare with.
+const PLAYER_ARRIVES = 2 * YEAR_LENGTH - 15;  // the page runs almost two years on its own: the first is unsettled while the start shakes out, and the second gives usual prices to compare with, and a fair price for the letters
                              // Winter starts at 200, when wheat gets dearer: time to buy some first
 const CANT_CARRY = ['money', 'labor']; // not for sale to players
 
@@ -166,19 +166,36 @@ class Player extends Firm {
 		if(this.travelTo(place) )
 			this.finished.push({note: 'Your trades are done: setting off for ' + placeName(place) + '.'});
 	}
+	// the player called off a trade or a plan themselves: a trip set for once the trades are done is called off with it, since it was meant to follow them
+	calledOff() {
+		if(!this.leaveAfter) return;
+		this.finished.push({note: 'Your trip to ' + placeName(this.leaveAfter) + ' is called off too, since the trades it was waiting for are. You can set it again on the Map tab.'});
+		this.leaveAfter = null;
+	}
 	busy() { // a trade going on or planned
 		return Object.keys(this.orders).length > 0 || Object.keys(this.plans).length > 0;
 	}
 	// trades planned on the chart take their turn when no other trade of that good is going on: buying with none in the cart,
-	// selling with some. A price becomes an order right away; a time, a one-click order once it comes. Each plan is used once
+	// selling with some. A price becomes an order right away; a time, a one-click order once it comes. Each plan is used once.
+	// A time that comes when it isn't that side's turn waits for the same time next year: selling wheat in spring, with none bought yet
 	runPlans() {
 		for(let good in this.plans) {
 			let side = this.inventory[good] > 0 ? 'sell' : 'buy', plan = this.plans[good][side];
+			for(let missed of ['buy', 'sell']) {
+				let waiting = this.plans[good][missed];
+				if(!waiting || !waiting.at || waiting.at > ticks || (missed == side && !this.orders[good]) ) continue;
+				while(waiting.at <= ticks) waiting.at += YEAR_LENGTH;
+				this.finished.push({note: 'The time you planned to ' + missed + ' ' + good + ' came while ' + (this.orders[good] ? 'you were still ' + this.orders[good].side + 'ing it'
+					: missed == 'sell' ? 'there was none in the cart' : 'there was still some in the cart') + ', so it waits for the same time next year.', plan: {good, side: missed, at: waiting.at, moved: true} });
+			}
 			if(this.orders[good] || !plan || ticks < (plan.at || 0) ) continue;
 			delete this.plans[good][side];
 			if(plan.at) {
-				if(this.easyOrder(good, side) )
-					this.finished.push({note: 'The time you planned has come: ' + (side == 'sell' ? 'selling' : 'buying') + ' ' + good + ' at the market price.'});
+				let started = this.easyOrder(good, side);
+				if(started) this.orders[good].fromPlan = {at: plan.at};
+				this.finished.push({note: started ? 'The time you planned has come: ' + (side == 'sell' ? 'selling' : 'buying') + ' ' + good + ' at the market price.'
+					: 'The time you planned to ' + side + ' ' + good + ' has come, but there\'s ' + (side == 'sell' ? 'none to sell.' : this.roomFor(good) == 0 ? 'no room for it in the cart.' : 'no money for any.'),
+					plan: {good, side, at: plan.at, started} });
 			}
 			else if(this.setOrder(good, side, side == 'sell' ? this.inventory[good] : this.canBuy(good, plan.price), plan.price) )
 				this.orders[good].planned = true;
@@ -258,7 +275,7 @@ class Player extends Firm {
 			if(!order.startPrice) continue;
 			// with no money or room left to buy more, it's done
 			if(order.side == 'buy' && this.canBuy(good, order.price) == 0) {
-				if(order.sold > 0) this.finished.push({side: 'buy', good, amount: order.sold, money: order.got});
+				if(order.sold > 0) this.finished.push({side: 'buy', good, amount: order.sold, money: order.got, plan: planBehind(good, order)});
 				this.setOrder(good, 'buy', 0);
 			}
 			else if(this.ranAway(good) ) {
@@ -281,10 +298,11 @@ class Player extends Firm {
 		if(this.setOrder(good, order.side, order.amount - amount, order.price) ) {
 			if(order.startPrice) this.orders[good].startPrice = order.startPrice;
 			if(order.planned) this.orders[good].planned = true; // set on the chart
+			if(order.fromPlan) this.orders[good].fromPlan = order.fromPlan;
 			Object.assign(this.orders[good], {sold: sold.amount, got: sold.money});
 		}
 		else {
-			this.finished.push({side: order.side, good, amount: sold.amount, money: sold.money});
+			this.finished.push({side: order.side, good, amount: sold.amount, money: sold.money, plan: planBehind(good, order)});
 			if(order.side == 'sell')
 				this.soldAll[good] = {amount: sold.amount, money: sold.money, tick: ticks};
 		}
@@ -299,6 +317,12 @@ class Player extends Firm {
 
 // Villages all have roads between them. A place that isn't a village has roads only to the ones it lists, and is there only
 // while the story has opened it
+// the plan on the chart an order came from, for the chart to show it done: {good, side, at or price, done}, or nothing
+function planBehind(good, order) {
+	if(order.planned) return {good, side: order.side, price: order.price, done: true};
+	if(order.fromPlan) return {good, side: order.side, at: order.fromPlan.at, done: true};
+}
+
 function canGo(player, from, to) {
 	if(to == from) return false;
 	if(to.spot) return isOpen(player, 'places', to.name) && !player.momentsSeen.includes(to.moment) && to.roads.includes(from.name);

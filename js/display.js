@@ -13,6 +13,7 @@ function display(village, canSee=true) {
 	$('.viewed-name').html(village.name);
 	$('.ticks').html(ticks);
 	$('.year').html(yearOf(ticks) );
+	$('.time-of-year').html(timeOfYear(ticks) );
 	drawSeason();
 	$('.season').html(capitalize(getSeasonName(currentSeason) ) + ' ' + getSprite(getSeasonName(currentSeason), 'xs') );
 	// the rest is slow to draw, so only do it when it's on screen (changing tabs draws it again, see ui.js)
@@ -112,6 +113,44 @@ function display(village, canSee=true) {
 
 const round = (num, places=3) => Number( (num).toFixed(places) );
 
+// ---- money and dates as the player sees them ----
+// The simulation counts money in plain numbers with fractions, so prices can move by a few percent whatever money is worth.
+// The player sees coins: a copper is a hundredth of that, a silver ten copper, and a gold a hundred silver
+const COPPER_IN = 10; // coppers in one of the simulation's money: a silver is 1 of it, a gold 100 (the kingdom's odd coins, see Jones)
+const COIN_KINDS = [['gold', 1000], ['silver', 10], ['copper', 1]];
+
+// an amount of money in coins, biggest first, leaving out any there are none of: [[count, 'gold'], ...]
+// most: how many kinds of coin to show at most, the rest rounded off (prices show all three, sums are rounder).
+// down: rounded down, for what the player has, so it never looks like more than it is
+function coinParts(amount, most=3, down=false) {
+	let copper = Math.round(Math.abs(amount) * COPPER_IN), big = COIN_KINDS.findIndex( ([kind, worth])=> copper >= worth);
+	if(big < 0) big = COIN_KINDS.length - 1;
+	let smallest = COIN_KINDS[Math.min(big + most - 1, COIN_KINDS.length - 1)][1];
+	copper = (down ? Math.floor(copper / smallest) : Math.round(copper / smallest) ) * smallest;
+	let parts = [];
+	for(let [kind, worth] of COIN_KINDS) {
+		let count = Math.floor(copper / worth);
+		copper -= count * worth;
+		if(count || (kind == 'copper' && !parts.length) ) parts.push([count, kind]);
+	}
+	return parts;
+}
+// as HTML, each number with its coin: "2 (gold coin) 5 (silver coin)"
+function coins(amount, most=3, down=false) {
+	return '<span class="coins">' + (amount < 0 ? '&minus;' : '') + coinParts(amount, most, down).map( ([count, kind])=>
+		count.toLocaleString('en-US') + '<i class="coin ' + kind + '" title="' + kind + '">' + kind[0] + '</i>').join(' ') + '</span>';
+}
+// as plain text, where HTML can't go (the chart): "2g 5s"
+const coinsText = (amount, most=3)=> (amount < 0 ? '-' : '') + coinParts(amount, most).map( ([count, kind])=> count.toLocaleString('en-US') + kind[0]).join(' ');
+
+// a time of year in words: "late spring"
+function timeOfYear(tick) {
+	let inYear = tick % YEAR_LENGTH, season = Math.floor(inYear / SEASON_LENGTH), third = Math.floor(inYear % SEASON_LENGTH / (SEASON_LENGTH / 3) );
+	return ['early ', 'mid ', 'late '][third] + SEASON_CLASSES[season];
+}
+// a date: "late spring, year 2"
+const dateOf = (tick)=> timeOfYear(tick) + ', year ' + yearOf(tick);
+
 const capitalizeEach = (str)=> {
 	let rtn = '';
 	str = str.split(' ');
@@ -122,3 +161,25 @@ const capitalizeEach = (str)=> {
 const capitalize = (str) => str.charAt(0).toUpperCase() + str.slice(1).toLowerCase();
 
 const formatBool = (bool)=> bool ? 'Yes' : 'No';
+
+
+// The player's cart, drawn as a few lines: a box on two wheels with a shaft. In the color of the text around it.
+// full: how full it is, 0 to 1, shown as a load inside the box. arrow: 'in' (loading, a buy) or 'out' (unloading, a sale), above it
+let cartIcons = 0; // each drawing's clip needs its own id
+function cartIcon(full=0, arrow='') {
+	let id = 'cart-load-' + cartIcons++, level = 14 - 9 * Math.min(Math.max(full, 0), 1);
+	let arrows = {in: '<path d="M17 -7 V1 M13.5 -2.5 L17 1 L20.5 -2.5"/>', out: '<path d="M17 1 V-7 M13.5 -3.5 L17 -7 L20.5 -3.5"/>'};
+	return '<svg class="cart-icon' + (arrow ? ' cart-' + arrow : '') + '" viewBox="0 ' + (arrow ? -8 : 2) + ' 32 ' + (arrow ? 30 : 20) + '" aria-hidden="true">' +
+		'<clipPath id="' + id + '"><path d="M6 5 H28 L26 14 H8 Z"/></clipPath>' +
+		(full > 0 ? '<rect class="cart-load" clip-path="url(#' + id + ')" x="5" y="' + level + '" width="24" height="' + (15 - level) + '"/>' : '') +
+		'<g class="cart-lines"><path d="M6 5 H28 L26 14 H8 Z"/><path d="M7 9 L1 11.5"/>' +
+		'<circle cx="12" cy="16.5" r="3.5"/><circle cx="22" cy="16.5" r="3.5"/><path d="M12 13 V20 M8.5 16.5 H15.5 M22 13 V20 M18.5 16.5 H25.5"/>' +
+		(arrow ? arrows[arrow] : '') + '</g></svg>';
+}
+// the cart and what's in it: up to two goods' icons just above it, and how many more. empty: words for an empty cart, under it
+function cartWithGoods(player, empty='') {
+	let carried = player.goods().filter(good => player.inventory[good] > 0);
+	return '<span class="cart-with">' + cartIcon(player.load() / CART_SIZE) +
+		(carried.length ? '<span class="cart-goods">' + carried.slice(0, 2).map(good => getSprite(good, 'xs') ).join('') + (carried.length > 2 ? '+' + (carried.length - 2) : '') + '</span>'
+			: empty ? '<span class="cart-empty">' + empty + '</span>' : '') + '</span>';
+}

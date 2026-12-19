@@ -41,7 +41,7 @@ function setupMap() {
 		'<path class="river" d="M 0 88 C 40 78, 60 98, 100 91 S 160 82, 200 94"></path>' + roads + '<line id="road-done" pathLength="100"></line></svg>' +
 		villages.map( (village, i)=> '<button class="place" id="place-' + i + '">' + getSprite(PLACES[village.name].icon, 'md') + '<i class="fas fa-question unknown-icon"></i><span></span></button>').join('') +
 		Object.keys(SPOTS).map( (name, i)=> '<button class="place spot" id="spot-' + i + '">' + getSprite(SPOTS[name].icon, 'md') + '<span>' + name + '</span></button>').join('') +
-		'<div id="map-cart" title="Your cart"><i class="fas fa-shopping-cart"></i></div>');
+		'<div id="map-cart" title="Your cart">' + cartIcon() + '</div>');
 	villages.forEach( (village, i)=> {
 		$('#place-' + i).css(placeAt(PLACES[village.name].x, PLACES[village.name].y) ).click( ()=> {
 			if(!isOpen(player, 'villages', village.name) ) return;
@@ -78,11 +78,11 @@ function drawStatus() {
 	$('body').toggleClass('in-village', !!backdrop); // the chain mail only before there's a picture
 	$('#banner-art').toggle(!!art).css('background-image', artImage(art) ).html(art ? '<b>' + pin + place.name + '</b>' : '');
 	$('#cart-status').html( (art ? '' : '<b class="mr-3">' + pin + (place ? (player.at ? 'At ' : 'In ') + placeName(place) : player.stuck ? 'Stuck on the road to ' + tripName() : 'On the road to ' + tripName() + ', ' + ticksToGo() ) + '</b>') +
-		'<span><i class="fas fa-shopping-cart"></i> Cart ' + Math.ceil(player.load() ) + ' / ' + CART_SIZE + '</span>' +
+		'<span>' + cartWithGoods(player) + ' Cart ' + Math.ceil(player.load() ) + ' / ' + CART_SIZE + '</span>' +
 		(player.needsFood() ? '<span class="ml-3 supplies" title="Your own things, in a corner of the cart"><span' + (player.supplies.food == 0 ? ' class="loss"' : '') + '>Food ' + player.supplies.food + ' / ' + SUPPLIES.food.room +
 			'</span> &middot; Tools ' + player.supplies.tools + ' / ' + SUPPLIES.tools.room +
 			(isOpen(player, 'people', 'The armorer') ? ' &middot; Armor ' + player.supplies.armor + ' / ' + SUPPLIES.armor.room : '') + '</span>' : '') +
-		'<span class="ml-3">' + getSprite('money', 'xs') + ' ' + Math.floor(player.inventory.money) + '</span>');
+		'<span class="ml-3" title="Your money">' + coins(player.inventory.money, 2, true) + '</span>');
 }
 
 // where the cart is headed

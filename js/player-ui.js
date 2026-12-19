@@ -4,10 +4,11 @@ function tellFinished() {
 	let idle = !player.busy() && player.village; // so the player knows nothing more will happen by itself
 	for(let trade of player.finished.splice(0) ) {
 		let note = $('<div class="trade-toast trade-toast-' + (trade.side || 'note') + '" role="status">').html(trade.note ? trade.note : '<i class="fas fa-check"></i> ' +
-			(trade.side == 'sell' ? 'Sold ' : 'Bought ') + trade.amount + ' ' + trade.good + ' for ' + Math.round(trade.money).toLocaleString() + ' coins' +
+			(trade.side == 'sell' ? 'Sold ' : 'Bought ') + trade.amount + ' ' + trade.good + ' for ' + coins(trade.money, 2) +
 			(idle ? '<br><small>No other trades are planned or going on.</small>' : '') )
 			.appendTo('#trade-toasts').click( ()=> note.remove() );
-		setTimeout( ()=> note.fadeOut(600, ()=> note.remove() ), 6000);
+		setTimeout( ()=> note.fadeOut(600, ()=> note.remove() ), trade.plan ? 10000 : 6000); // what the plans did stays longer
+		if(trade.plan) flashPlan(trade.plan);
 	}
 }
 
@@ -49,8 +50,7 @@ let closedTrip = null; // the report the player has put away. It comes back if t
 let closedAfter = 0;   // how many sales it had then
 let tripHTML = '';     // what's on the page now, so it's only redrawn when something changed
 
-const coins = (amount)=> Math.round(Math.abs(amount) ).toLocaleString('en-US');
-const gainOrLoss = (amount)=> '<span class="' + (amount < 0 ? 'loss' : 'gain') + '">' + (amount < 0 ? '&minus;' : '+') + coins(amount) + '</span>';
+const gainOrLoss = (amount)=> '<span class="' + (amount < 0 ? 'loss' : 'gain') + '">' + (amount < 0 ? '&minus;' : '+') + coins(Math.abs(amount), 2) + '</span>';
 
 function drawTripReport() {
 	let trip = player.trips[0];
@@ -78,8 +78,8 @@ function describeHopes() {
 		let hope = cargo.hopedFor ? (cargo.hopedFor - paid) * cargo.amount : null;
 		if(hope === null) known = false;
 		else total += hope;
-		rows += '<tr><td>' + getSprite(good, 'xs') + ' ' + cargo.amount + ' ' + good + '</td><td>' + round(paid, 2) + '</td><td>' +
-			(hope === null ? '?' : round(cargo.hopedFor, 2) ) + '</td><td>' + (hope === null ? '?' : gainOrLoss(hope) ) + '</td></tr>';
+		rows += '<tr><td>' + getSprite(good, 'xs') + ' ' + cargo.amount + ' ' + good + '</td><td>' + coins(paid) + '</td><td>' +
+			(hope === null ? '?' : coins(cargo.hopedFor) ) + '</td><td>' + (hope === null ? '?' : gainOrLoss(hope) ) + '</td></tr>';
 	}
 	if(rows == '') return '';
 	return '<div class="trip-card"><h5>' + (player.at ? 'At ' + placeName(player.at) : 'On the road to ' + placeName(player.destination) ) + (known ? ': ' + gainOrLoss(total) + ' at the prices of your last visit' : '') + '</h5>' +
@@ -91,8 +91,8 @@ function describeTrip(trip) {
 	for(let good in trip.sales) {
 		let sale = trip.sales[good];
 		rows += '<tr><td>' + getSprite(good, 'xs') + ' ' + sale.amount + ' ' + good + ' <small>from ' + sale.from.name + '</small></td>' +
-			'<td>' + round(sale.cost / sale.amount, 2) + '</td>' + (trip.held ? '' : '<td>' + (sale.hopedFor ? round(sale.hopedFor, 2) : '&ndash;') + '</td>') +
-			'<td><b>' + round(sale.revenue / sale.amount, 2) + '</b></td><td>' + gainOrLoss(sale.revenue - sale.cost) + '</td></tr>';
+			'<td>' + coins(sale.cost / sale.amount) + '</td>' + (trip.held ? '' : '<td>' + (sale.hopedFor ? coins(sale.hopedFor) : '&ndash;') + '</td>') +
+			'<td><b>' + coins(sale.revenue / sale.amount) + '</b></td><td>' + gainOrLoss(sale.revenue - sale.cost) + '</td></tr>';
 		let sentences = whatHappened(trip, good).join(' ');
 		if(sentences)
 			story += '<p>' + (Object.keys(trip.sales).length > 1 ? '<b>' + capitalize(good) + ':</b> ' : '') + sentences + '</p>';
@@ -116,7 +116,7 @@ function drawRecords() {
 		'Journeys': player.journeys
 	};
 	if(player.open)
-		stats['Sent home'] = coins(player.sentHome);
+		stats['Sent home'] = coins(player.sentHome, 2);
 	$('#record-stats').html(Object.keys(stats).map(name => '<div><small>' + name + '</small><br><b>' + stats[name] + '</b></div>').join('') );
 	$('#recent-trades').html(describeTrades(records.recent, 'No trades yet.', false) );
 	$('#best-trades').html(describeTrades(records.best, 'No profits yet.') );
@@ -125,12 +125,12 @@ function drawRecords() {
 
 function describeTrades(trades, none, numbered=true) {
 	if(trades.length == 0) return '<tr><td>' + none + '</td></tr>';
-	return '<tr><th></th><th>Trade</th><th>Paid</th><th>Got</th><th>Profit</th><th>Tick</th></tr>' + trades.map( (trade, i)=>
+	return '<tr><th></th><th>Trade</th><th>Paid</th><th>Got</th><th>Profit</th><th>When</th></tr>' + trades.map( (trade, i)=>
 		'<tr><td>' + (numbered ? i+1 : '') + '</td>' +
 		'<td>' + getSprite(trade.good, 'xs') + ' ' + trade.amount + ' ' + trade.good + '<br><small>' +
 			(trade.from == trade.village ? 'in ' + trade.village.name : trade.from.name + ' to ' + trade.village.name) + '</small></td>' +
-		'<td>' + round(trade.cost / trade.amount, 2) + '</td><td>' + round(trade.revenue / trade.amount, 2) + '</td>' +
-		'<td>' + gainOrLoss(tradeProfit(trade) ) + '</td><td>' + trade.tick + '</td></tr>').join('');
+		'<td>' + coins(trade.cost / trade.amount) + '</td><td>' + coins(trade.revenue / trade.amount) + '</td>' +
+		'<td>' + gainOrLoss(tradeProfit(trade) ) + '</td><td>' + dateOf(trade.tick) + '</td></tr>').join('');
 }
 
 // ---- trading ----
@@ -203,7 +203,7 @@ function drawTradeTable() {
 		let row = $('#trade-' + good);
 		row.toggle(isOpen(player, 'goods', good) );
 		let price = here ? viewed.marketPrices[good] : news && news.prices[good];
-		row.find('.market-price').html(price ? round(price, 2) : '&ndash;');
+		row.find('.market-price').html(price ? coins(price) : '&ndash;');
 		row.find('.in-cart').html(player.inventory[good]);
 		row.toggleClass('font-weight-bold', here && good in player.orders);
 		if(!here) continue;
@@ -227,7 +227,7 @@ function drawTradeTable() {
 	}
 
 	$('#trade-log').html(player.log.slice(0, 8).map(entry =>
-		'Tick ' + entry.tick + ': ' + (entry.side == 'buy' ? 'bought ' : 'sold ') + entry.amount + ' ' + entry.good + ' at ' + round(entry.price, 2)
+		capitalize(dateOf(entry.tick) ) + ': ' + (entry.side == 'buy' ? 'bought ' : 'sold ') + entry.amount + ' ' + entry.good + ' at ' + coins(entry.price)
 	).join('<br>') || 'None yet.');
 }
 
