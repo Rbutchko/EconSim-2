@@ -41,6 +41,7 @@ const icons = {
 	'noble'   : 'SGI_35',
 	'soldier' : 'SGI_63.PNG',
 	'pop'	  : 'SGI_157',
+	'camp'	  : 'camp-green.png', // the hideout on the map: SGI_133 with the sand around the tent made green
 
 	'winter':'SGI_170',
 	'spring':'SGI_64',

@@ -1,0 +1,76 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="380" height="300" viewBox="0 0 380 300">
+<!-- The bandits' hideout: an abandoned charcoal burners' camp in the hills, at dusk. Cones of stacked logs for burning
+     charcoal, old tents mostly rotted, and two patched up again. Placeholder art by Claude (WIP) -->
+<rect x="0" y="0" width="380" height="300" fill="#d9b89a"/>
+<rect x="0" y="0" width="380" height="60" fill="#c9a38a"/>
+<circle cx="300" cy="96" r="22" fill="#f0a868"/>
+<path d="M0 110 L40 80 L90 92 L130 64 L190 84 L240 60 L300 82 L340 70 L380 88 L380 300 L0 300Z" fill="#7d7a63"/>
+<path d="M0 138 L50 110 L110 122 L160 102 L220 118 L280 100 L330 114 L380 106 L380 300 L0 300Z" fill="#5f6a4e"/>
+<g fill="#33483a">
+<polygon points="10,160 24,108 38,160"/><polygon points="30,164 46,100 62,164"/><polygon points="56,160 70,116 84,160"/>
+<polygon points="300,158 316,104 332,158"/><polygon points="324,162 342,96 360,162"/><polygon points="350,160 366,112 382,160"/>
+</g>
+<g fill="#2a3b30"><polygon points="0,176 14,130 28,176"/><polygon points="340,178 356,128 372,178"/></g>
+<path d="M0 168 Q100 156 190 162 Q290 156 380 166 L380 300 L0 300Z" fill="#8a7a52"/>
+<path d="M150 300 Q170 240 196 206 Q210 188 224 178 L240 178 Q226 192 218 208 Q198 248 194 300Z" fill="#a08a5e"/>
+
+<!-- an old tent, fallen in, far left -->
+<path d="M96 180 L110 160 Q120 170 128 156 L142 180Z" fill="#a8987a"/>
+<path d="M114 172 L120 166 L124 174Z" fill="#6e6448"/>
+<line x1="128" y1="156" x2="136" y2="146" stroke="#5c3d28" stroke-width="2"/>
+
+<!-- horses, tied to a rail on the right -->
+<line x1="306" y1="170" x2="350" y2="170" stroke="#5c3d28" stroke-width="3"/>
+<g stroke="#5c3d28" stroke-width="3"><line x1="308" y1="170" x2="308" y2="182"/><line x1="348" y1="170" x2="348" y2="182"/></g>
+<g fill="#5a3a26">
+<ellipse cx="322" cy="178" rx="12" ry="6"/><polygon points="312,176 306,164 310,162 318,174"/><ellipse cx="306" cy="164" rx="5" ry="3"/>
+<rect x="313" y="181" width="3" height="10"/><rect x="329" y="181" width="3" height="10"/>
+</g>
+<g fill="#3e2a1c">
+<ellipse cx="342" cy="180" rx="12" ry="6"/><polygon points="352,178 358,166 354,164 346,176"/><ellipse cx="358" cy="166" rx="5" ry="3"/>
+<rect x="334" y="183" width="3" height="10"/><rect x="349" y="183" width="3" height="10"/>
+</g>
+
+<!-- two tents, patched and pitched again -->
+<polygon points="148,186 178,142 208,186" fill="#c2ae86"/>
+<polygon points="178,142 208,186 196,186" fill="#a89470"/>
+<rect x="156" y="166" width="10" height="9" fill="#9a8a62" transform="rotate(-12 161 170)"/>
+<polygon points="170,186 178,162 186,186" fill="#3a2a1c"/>
+<polygon points="174,186 178,174 182,186" fill="#f2c46a"/>
+<line x1="178" y1="142" x2="178" y2="136" stroke="#5c3d28" stroke-width="2"/>
+<polygon points="236,184 260,150 284,184" fill="#b8a47c"/>
+<polygon points="260,150 284,184 274,184" fill="#9c8a66"/>
+<rect x="266" y="164" width="8" height="8" fill="#c9b68e" transform="rotate(10 270 168)"/>
+<polygon points="254,184 260,168 266,184" fill="#3a2a1c"/>
+
+<!-- the fire between them -->
+<g fill="#b8b2aa"><circle cx="222" cy="176" r="5"/><circle cx="228" cy="162" r="7"/><circle cx="236" cy="146" r="8"/><circle cx="246" cy="130" r="7"/></g>
+<g fill="#6e6a66"><circle cx="212" cy="196" r="3"/><circle cx="220" cy="198" r="3"/><circle cx="228" cy="196" r="3"/></g>
+<polygon points="212,194 218,180 222,188 226,178 230,194" fill="#e8833a"/>
+<polygon points="216,194 220,186 224,194" fill="#f2c46a"/>
+
+<!-- charcoal kilns: cones of logs stood on end. This one still whole, blackened -->
+<polygon points="34,226 70,148 106,226" fill="#6e4a2e"/>
+<g stroke="#4d3a28" stroke-width="2"><line x1="70" y1="148" x2="46" y2="226"/><line x1="70" y1="148" x2="58" y2="226"/><line x1="70" y1="148" x2="70" y2="226"/><line x1="70" y1="148" x2="82" y2="226"/><line x1="70" y1="148" x2="94" y2="226"/></g>
+<path d="M44 204 Q56 196 66 206 Q60 214 48 212Z" fill="#2b2622"/><path d="M78 184 Q86 180 90 192 Q84 196 78 192Z" fill="#2b2622"/>
+<path d="M30 226 Q70 214 110 226Z" fill="#5c5040"/>
+<g stroke="#6e4a2e" stroke-width="3"><line x1="64" y1="150" x2="58" y2="138"/><line x1="76" y1="150" x2="82" y2="140"/></g>
+<!-- and this one fallen in -->
+<polygon points="262,234 280,200 296,188 304,204 320,234" fill="#4a4038"/>
+<g stroke="#5c3d28" stroke-width="3"><line x1="280" y1="234" x2="296" y2="188"/><line x1="296" y1="234" x2="300" y2="196"/><line x1="304" y1="234" x2="330" y2="212"/><line x1="268" y1="234" x2="252" y2="214"/></g>
+<path d="M284 214 Q294 208 302 218 Q294 226 284 222Z" fill="#2b2622"/>
+<path d="M256 234 Q290 224 326 234Z" fill="#5c5040"/>
+
+<!-- logs nobody stacked, and a broken wheel -->
+<g fill="#7a5233"><circle cx="122" cy="214" r="5"/><circle cx="132" cy="214" r="5"/><circle cx="127" cy="206" r="5"/></g>
+<g fill="#5c3d28"><circle cx="122" cy="214" r="2"/><circle cx="132" cy="214" r="2"/><circle cx="127" cy="206" r="2"/></g>
+<line x1="226" y1="250" x2="252" y2="262" stroke="#6e4a2e" stroke-width="5"/>
+<circle cx="110" cy="262" r="12" fill="none" stroke="#5c3d28" stroke-width="3"/>
+<g stroke="#5c3d28" stroke-width="2"><line x1="110" y1="250" x2="110" y2="274"/><line x1="98" y1="262" x2="110" y2="262"/></g>
+
+<!-- a tent nobody will pitch again, flat on the ground -->
+<path d="M14 250 Q34 240 56 248 Q70 244 84 252 L80 262 Q50 258 18 262Z" fill="#a8987a"/>
+<path d="M40 250 L48 254 L42 258Z" fill="#6e6448"/>
+
+<g fill="#6b8a4e"><circle cx="150" cy="234" r="4"/><circle cx="160" cy="240" r="3"/><circle cx="330" cy="262" r="4"/><circle cx="350" cy="274" r="3"/><circle cx="260" cy="282" r="3"/><circle cx="96" cy="236" r="3"/></g>
+</svg>

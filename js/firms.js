@@ -21,6 +21,10 @@ class Pop extends Firm {
 		this.expandReady = {'food': 300};
 		this.expandCost = {'food': 200};
 
+		// laid in while it's no dearer than usual, about a season's eating, so a dear spring costs it less. See buyStore
+		this.store = {'food': 400};
+		this.storeCost = {}; // resource -> what its stock cost, on average
+
 		// worn out every upkeep period. Going without isn't deadly, but the household works less
 		this.comfortCost = {'clothes': 5, 'shoes': 2, 'meat': 4};
 		this.lacking = Object.keys(this.comfortCost); // what it went without this period
@@ -122,6 +126,9 @@ class Ranch extends Firm {
 
 		this.produceCost = {'wheat': 16, 'labor': 5}; // little enough feed that a ranch can last a while when one of its goods won't sell
 		this.producedGoods = {'wool': 8, 'skins': 2, 'meat': 3};
+		// feed laid in while grain is cheap, about ten lots' worth, so a dear spring doesn't starve the herd. See buyStore
+		this.store = {'wheat': 160};
+		this.storeCost = {};
 		this.variance = 2;
 
 		this.expandReady = {'wheat': 200, 'labor': 80, 'tools': 25, 'lumber': 30};
@@ -333,6 +340,8 @@ class Farm extends Firm {
 		this.produceCost = {'labor': 10, 'tools': 1};
 		this.producedGoods = {'wheat': 30};
 		this.variance = 10;
+		// at harvest more hands bring in more: in summer, this much more labor for this much more wheat
+		this.harvest = {season: SUMMER, cost: {'labor': 10}, goods: {'wheat': 40}};
 
 		this.expandReady = {'labor': 80, 'tools': 25, 'lumber': 15};
 		this.expandCost = {'labor': 45, 'tools': 12, 'lumber': 15};

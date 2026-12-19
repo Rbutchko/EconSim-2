@@ -2,6 +2,8 @@
 // and opens up more of the game.
 // To change the story, edit the text between the backticks (`). An empty line starts a new paragraph.
 // {name} becomes the player's name.
+// inserts: parts that depend on what happened to the player, like {road} below: {road: [{ifSeen: a moment in road.js, text}, ...]}.
+//   The first that fits is used; one without ifSeen always fits
 // (WIP) marks text Claude wrote, for the author to rewrite or approve. Search for it before releasing the game.
 // To add a letter, copy a whole { ... }, block below the last one. They go out in order.
 //
@@ -13,6 +15,7 @@
 //   villages, goods, tabs: lists of names, like ['Woodside', 'Red Ridge'], or EVERYTHING
 //   records: the villages whose trades the player may look into, on the Village tab, while they're there
 //   people: names of who the player can visit, see people.js
+//   places: places on the map that aren't villages, see SPOTS in map-ui.js
 //   inWords: how the game tells the player about it. '' for nothing
 // onRoad: something happens on the next trip to a village, see road.js. {to: the village, after: ticks on the road, moment: its name,
 //   arrival: what comes when they get there, the first one that fits}. Leave it out for nothing
@@ -21,10 +24,15 @@
 // quests: what has to be done before the next letter can be sent. Leave it out for none. The kinds there are:
 //   {visit: 'Red Ridge'}   done if they've ever been there
 //   {travel: 'Red Ridge'}   they have to go there after this letter is sent
+//   {stopBy: 'Riverside'}   they have to be there at some point after doing the quests above it (a sale counts from when it's all sold),
+//     because the next letter is about what happened there
 //   {sell: 100, good: 'ore', from: 'Red Ridge', to: 'Woodside'}   counted from when this letter is sent. from can be left out. Without to, anywhere but where it's from
 //   {bring: 400, good: 'metal', to: 'Riverside'}   the same, but it may come from anywhere except the village itself
+//   leave out good for any goods: {sell: 200, from: 'Woodside', to: 'Woodside'} is trading within Woodside
+//   name: for a quest that something else waits for, like what Jones tells in people.js
 //   {talk: 'Jones', tells: 'strange'}   visit them, to hear what they have to tell (tells in people.js). It only shows up
-//     once the player has seen one of the moments there in ifSeen, but the next letter waits for it all the same
+//     once the player may hear it (see tells in people.js), but the next letter waits for it all the same.
+//     wait: it shows up only this many ticks after the letter, so the player can go by themselves first
 // hint: some advice. Leave it out for none
 
 const EVERYTHING = 'everything';
@@ -36,7 +44,8 @@ const STORY_START = {
 	goods: ['wheat'],
 	tabs: ['market', 'letters'],
 	records: [],
-	people: []
+	people: [],
+	places: []
 };
 
 // What the game opens with, before the player can do anything. Not a letter: nothing is sent or signed
@@ -112,7 +121,7 @@ Love,
 		title: 'A Different Breed (WIP)',
 		price: 500,
 		keep: 2500,
-		quests: [{sell: 100, good: 'ore', from: 'Red Ridge'}],
+		quests: [{sell: 100, good: 'ore', from: 'Red Ridge'}, {stopBy: 'Riverside'}], // the next letter tells of the steward there
 		hint: 'Anywhere will do, as long as it leaves Red Ridge. The miners say Woodside usually pays the most for ore. (WIP)',
 		opens: {
 			goods: ['ore', 'metal', 'tools'],
@@ -182,38 +191,94 @@ Love,
 
 {name}
 `
+	},
+	{
+		title: 'Providence (WIP)',
+		price: 1200,
+		keep: 4000,
+		quests: [{sell: 500, from: 'Woodside', to: 'Woodside', name: 'woodside'}, {talk: 'Jones', tells: 'hideout', wait: YEAR_LENGTH}],
+		hint: 'Buy in Woodside when something is cheap there, keep it in the cart, and sell it there again when it\'s dear. (WIP)',
+		inserts: {
+			road: [
+				{ifSeen: 'stranger', text: 'On the way to Red Ridge my wheel came off. Somebody had cut the pin. I waited most of a day, and then a stranger with a mule came along, fixed it without a word, and was gone before I could even thank them. So if you ever meet someone with a mule and a hammer, thank them for me. (WIP)'},
+				{ifSeen: 'critter', text: 'On the way to Red Ridge my wheel came off. Somebody had cut the pin. While I sat eating my bread, a little thief ran off with a loaf, and led me straight to a bag of tools somebody had left by the road. And in Red Ridge the foreman found me a proper pin, and sent me off with bread besides. I owe him. (WIP)'},
+				{ifSeen: 'juryRigged', text: 'On the way to Red Ridge my wheel came off. Somebody had cut the pin. I beat a new one out of a piece of metal between two stones. It was the ugliest thing I have ever made, and it held all the way to Red Ridge, where the foreman gave me a proper one and wouldn\'t take a coin for it. I owe him. (WIP)'},
+				{text: 'On the way to Red Ridge my wheel came off. Somebody had cut the pin. Luckily I had tools in the cart, and had it back on in no time. Still, the foreman in Red Ridge found me a proper pin, and wouldn\'t take a coin for it. I owe him. (WIP)'}
+			]
+		},
+		text: `
+Dear Mom and Dad,
+
+You know that people have always loved to help me, for some reason. Perhaps it's providence: no matter what happens, someone is there.
+
+{road}
+
+We don't know what caused it, but Jones thinks something is up in Riverside. I think I will leave town for a little while and trade within Woodside, to get to know it a little better. I can keep the goods on my wagon and wait for the right moment, like I did when I first arrived in Riverside. I wonder what changes there with the seasons.
+
+Love,
+
+{name}
+`
 	}
 ];
 
+// what a letter says for this player: its inserts filled in
+function fillIn(player, letter) {
+	let text = letter.text;
+	for(let key in letter.inserts || {}) {
+		let insert = letter.inserts[key].find(option => !option.ifSeen || player.momentsSeen.includes(option.ifSeen) );
+		text = text.replace('{' + key + '}', insert ? insert.text : '');
+	}
+	return text;
+}
+
 // ---- how it works. No DOM in here; letters-ui.js shows the letters ----
 // What a quest asks, and whether the player has done it: {text, done}. since: the tick the letter with the quest was sent
-function checkQuest(player, quest, since) {
+// before: how the quests above it in the letter stand, for stopBy
+function checkQuest(player, quest, since, before=[]) {
 	if(quest.visit)
 		return {text: 'Visit ' + quest.visit, done: player.visited.has(quest.visit)};
+	if(quest.stopBy) {
+		let after = before.every(other => other.done) ? Math.max(since, ...before.map(other => other.doneAt || since) ) : Infinity, name = quest.stopBy;
+		let there = after < Infinity && ( (player.village && player.village.name == name) || player.arrivals[name] >= after || player.left[name] >= after);
+		return {text: (before.length ? 'Then stop by ' : 'Stop by ') + name + ' (WIP)', done: !!there};
+	}
 	if(quest.travel)
 		return {text: 'Travel to ' + quest.travel, done: player.arrivals[quest.travel] > since};
 	if(quest.talk) {
-		let person = PEOPLE.find(person => person.name == quest.talk), tells = person.tells[quest.tells];
-		return {text: 'Talk to ' + person.name + ' in ' + person.village + ' (WIP)', done: player.told.includes(quest.tells),
-			hidden: !mayTell(player, tells)};
+		let person = PEOPLE.find(person => person.name == quest.talk), tells = person.tells[quest.tells], done = player.told.includes(quest.tells);
+		return {text: 'Talk to ' + person.name + ' in ' + person.village + ' (WIP)', done,
+			hidden: !done && (!mayTell(player, tells) || ticks - since < (quest.wait || 0) )};
 	}
 
-	let amount = quest.bring || quest.sell;
-	let sold = player.trades
-		.filter(trade => trade.good == quest.good && (quest.to ? trade.village.name == quest.to : trade.village.name != quest.from) && trade.tick >= since
-			&& (quest.bring ? trade.from != trade.village : !quest.from || trade.from.name == quest.from) )
-		.reduce( (sum, trade)=> sum + trade.amount, 0);
+	let amount = quest.bring || quest.sell, sold = 0, doneAt;
+	for(let trade of player.trades) // oldest first
+		if( (!quest.good || trade.good == quest.good) && (quest.to ? trade.village.name == quest.to : trade.village.name != quest.from) && trade.tick >= since
+			&& (quest.bring ? trade.from != trade.village : !quest.from || trade.from.name == quest.from) ) {
+			sold += trade.amount;
+			if(sold >= amount && doneAt === undefined) doneAt = trade.tick; // when the last of it went
+		}
+	let good = quest.good || 'goods', it = quest.good ? 'it' : 'them';
 	return {
-		text: (quest.bring ? 'Bring ' + amount + ' ' + quest.good + ' from elsewhere and sell it in ' : quest.from ? 'Buy ' + quest.sell + ' ' + quest.good + ' in ' + quest.from + ' and sell it ' + (quest.to ? 'in ' : '') : 'Sell ' + quest.sell + ' ' + quest.good + ' in ') + (quest.to || 'in another village') +
+		text: (quest.bring ? 'Bring ' + amount + ' ' + good + ' from elsewhere and sell ' + it + ' in ' : quest.from ? 'Buy ' + quest.sell + ' ' + good + ' in ' + quest.from + ' and sell ' + it + ' ' + (quest.to == quest.from ? '' : quest.to ? 'in ' : '') : 'Sell ' + quest.sell + ' ' + good + ' in ') + (quest.to == quest.from ? 'there too' : quest.to || 'in another village') +
 			(sold > 0 && sold < amount ? ' (' + sold + ' so far)' : ''),
-		done: sold >= amount
+		done: sold >= amount, doneAt
 	};
+}
+
+// has the player done the quest with this name, in a letter they've sent?
+function questDone(player, name) {
+	let i = LETTERS.findIndex(letter => (letter.quests || []).some(quest => quest.name == name) );
+	return i >= 0 && i in player.lettersSent && checkQuest(player, LETTERS[i].quests.find(quest => quest.name == name), player.lettersSent[i]).done;
 }
 
 // the quests at the bottom of the player's i-th letter. None for one that isn't sent yet
 function questsOf(player, i) {
 	if(!(i in player.lettersSent) ) return [];
-	return (LETTERS[i].quests || []).map(quest => checkQuest(player, quest, player.lettersSent[i]) );
+	let results = [];
+	for(let quest of LETTERS[i].quests || [])
+		results.push(checkQuest(player, quest, player.lettersSent[i], results.slice() ) );
+	return results;
 }
 
 // Without this a player can do everything from the start, like the test players in Node
@@ -226,7 +291,7 @@ function beginStory(player) {
 	player.quietUntil = 0;   // no new scenes before this tick, see scenes.js
 	player.newTabs = [];     // opened, but not looked at yet
 	player.unread = [];      // letters and scenes the player hasn't opened yet, oldest first
-	player.open = {villages: STORY_START.villages, goods: STORY_START.goods, tabs: STORY_START.tabs, records: STORY_START.records, people: STORY_START.people};
+	player.open = {villages: STORY_START.villages, goods: STORY_START.goods, tabs: STORY_START.tabs, records: STORY_START.records, people: STORY_START.people, places: STORY_START.places};
 	for(let kind in player.supplies)
 		player.supplies[kind] = 0;
 }
@@ -237,7 +302,7 @@ function startTrading(player) {
 	keepQuiet(player, QUIET_AT_START);
 }
 
-// kind is 'villages', 'goods', 'tabs', 'records' or 'people'
+// kind is 'villages', 'goods', 'tabs', 'records', 'people' or 'places'
 function isOpen(player, kind, name) {
 	return !player.open || player.open[kind] == EVERYTHING || player.open[kind].includes(name);
 }
@@ -264,8 +329,8 @@ function sendLetter(player) {
 }
 
 // what a letter or a moment on the road opens
-function openUp(player, opens) {
-	for(let kind of ['villages', 'goods', 'tabs', 'records', 'people']) {
+function openUp(player, opens={}) {
+	for(let kind of ['villages', 'goods', 'tabs', 'records', 'people', 'places']) {
 		if(opens[kind] == EVERYTHING || player.open[kind] == EVERYTHING)
 			player.open[kind] = EVERYTHING;
 		else if(opens[kind])

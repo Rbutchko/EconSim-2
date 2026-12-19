@@ -13,8 +13,11 @@ const weightOf = (good)=> WEIGHT[good] || 1;
 // good: what they're made of, and what sets their price. Together with the cart that makes 210
 const SUPPLIES = {
 	food:  {good: 'bread', room: 8}, // one is eaten on every trip
-	tools: {good: 'tools', room: 1}
+	tools: {good: 'tools', room: 1},
+	armor: {good: 'armor', room: 5, start: 0, perBuy: 1} // worn, not traded: see the hideout in road.js. Dear, so one piece at a time
 };
+// a place on the road (see SPOTS in map-ui.js) says so mid-sentence: "on the road to the hideout"
+const placeName = (place)=> place.spot ? place.name.toLowerCase() : place.name;
 
 const TRAVEL_TIME = 10;      // ticks between any two villages
 const HUNGRY_DELAY = 3;      // and this much longer without food
@@ -37,10 +40,14 @@ class Player extends Firm {
 		                        // came from, the price the player expects where they're taking it, and when they heard that. See trips.js
 		this.supplies = {};     // the player's own food and tools, see SUPPLIES
 		for(let kind in SUPPLIES)
-			this.supplies[kind] = SUPPLIES[kind].room;
+			this.supplies[kind] = 'start' in SUPPLIES[kind] ? SUPPLIES[kind].start : SUPPLIES[kind].room;
 		this.visit = null;      // the stay in this village, with what was sold there
 		this.trips = [];        // reports of what was sold, the latest sale first. See trips.js
 		this.notice = '';       // something the player should know about an order
+		this.soldAll = {};      // good -> {amount, money, tick}: a sell order that's just been filled, to show it went through
+		this.leaveAfter = null; // a place to set off for once no trade is going on or planned here
+		this.finished = [];     // trades that have just gone through, {side, good, amount, money}, for the page to tell of wherever the player is
+		this.plans = {};        // good -> {buy, sell}: trades planned on the chart, each {at: a tick} or {price}, waiting their turn
 		this.trades = [];       // every cargo sold, oldest first: {good, from, village, tick, amount, cost, revenue}. See trips.js
 		this.journeys = 0;      // times on the road
 		this.sentHome = 0;      // money sent with letters
@@ -56,6 +63,7 @@ class Player extends Firm {
 		this.unlocked = false;  // everything opened by the button for testing, see village-ui.js
 		this.visited = new Set(); // names of the villages they've been to
 		this.arrivals = {};     // village name -> the tick they last arrived there
+		this.left = {};         // and the tick they last left it
 
 		this.momentsSeen = [];  // names of what happened on the road, see road.js
 		this.happening = null;  // the one waiting for the player's answer
@@ -65,6 +73,9 @@ class Player extends Firm {
 
 		this.village = null;    // where the cart is, null on the road
 		this.destination = null;
+		this.at = null;         // a place that isn't a village, where the cart stands (SPOTS in map-ui.js). There's no market there
+		this.from = null;       // the place they last set out from, a village or one of those
+		this.slowedBy = 0;      // ticks the next trip takes longer, with the cart in a bad way, until they reach a village
 		this.arrivesAt = 0;
 		this.tripTime = TRAVEL_TIME;
 		travelers.push(this);
@@ -87,20 +98,27 @@ class Player extends Firm {
 
 	// ---- travel ----
 	// heard: {tick, prices}, what the player knows of the prices there. Normally from their last visit
-	travelTo(village, heard=this.news[village.name] || {tick: ticks, prices: {}}) {
-		if(this.village === null || village == this.village || !isOpen(this, 'villages', village.name) ) return false;
+	// place: a village, or a place that isn't one (SPOTS in map-ui.js), like the hideout
+	travelTo(place, heard=this.news[place.name] || {tick: ticks, prices: {}}) {
+		let here = this.village || this.at;
+		if(!here || !canGo(this, here, place) ) return false;
 		for(let good in this.cargo)
 			Object.assign(this.cargo[good], {hopedFor: heard.prices[good], heardAt: heard.tick});
-		this.village.visitors = this.village.visitors.filter(visitor => visitor != this);
-		this.village = null;
+		if(this.village) {
+			this.village.visitors = this.village.visitors.filter(visitor => visitor != this);
+			this.left[this.village.name] = ticks;
+		}
+		this.from = here;
+		this.leaveAfter = null;
+		this.village = this.at = null;
 		this.journeys++;
-		this.destination = village;
+		this.destination = place;
 		this.tripTime = this.timeToTravel();
 		this.arrivesAt = ticks + this.tripTime;
 		if(this.needsFood() )
 			this.supplies.food = Math.max(0, this.supplies.food - 1);
 		this.clearOrders();
-		setOut(this, village);
+		setOut(this, place);
 		return true;
 	}
 	// only once the story has told them about it
@@ -108,11 +126,12 @@ class Player extends Firm {
 		return isOpen(this, 'people', 'The baker');
 	}
 	timeToTravel() {
-		return TRAVEL_TIME + (this.needsFood() && this.supplies.food == 0 ? HUNGRY_DELAY : 0);
+		return TRAVEL_TIME + (this.needsFood() && this.supplies.food == 0 ? HUNGRY_DELAY : 0) + this.slowedBy;
 	}
 	arrive(village) {
 		this.village = village;
-		this.destination = null;
+		this.destination = this.at = null;
+		this.slowedBy = 0;
 		village.visitors.push(this);
 		this.visited.add(village.name);
 		this.arrivals[village.name] = ticks;
@@ -121,13 +140,53 @@ class Player extends Firm {
 		seeDisaster(this, village);
 		arriveAfterStory(this);
 	}
+	// at a place that isn't a village, its moment (road.js) happens at once
+	arriveAt(spot) {
+		this.at = spot;
+		this.destination = null;
+		if(!this.momentsSeen.includes(spot.moment) )
+			this.happening = spot.moment;
+	}
 	tick() {
 		if(this.destination && waitOnRoad(this) )
 			this.arrivesAt++;
 		else if(this.destination && ticks >= this.arrivesAt)
-			this.arrive(this.destination);
-		if(this.village)
+			this.destination.spot ? this.arriveAt(this.destination) : this.arrive(this.destination);
+		if(this.village) {
 			this.hearNews(this.village);
+			this.runPlans();
+			this.leaveWhenDone();
+		}
+	}
+	// set off once the trades here are done, as the player asked
+	leaveWhenDone() {
+		if(!this.leaveAfter || this.busy() ) return;
+		let place = this.leaveAfter;
+		this.leaveAfter = null;
+		if(this.travelTo(place) )
+			this.finished.push({note: 'Your trades are done: setting off for ' + placeName(place) + '.'});
+	}
+	busy() { // a trade going on or planned
+		return Object.keys(this.orders).length > 0 || Object.keys(this.plans).length > 0;
+	}
+	// trades planned on the chart take their turn when no other trade of that good is going on: buying with none in the cart,
+	// selling with some. A price becomes an order right away; a time, a one-click order once it comes. Each plan is used once
+	runPlans() {
+		for(let good in this.plans) {
+			let side = this.inventory[good] > 0 ? 'sell' : 'buy', plan = this.plans[good][side];
+			if(this.orders[good] || !plan || ticks < (plan.at || 0) ) continue;
+			delete this.plans[good][side];
+			if(plan.at) {
+				if(this.easyOrder(good, side) )
+					this.finished.push({note: 'The time you planned has come: ' + (side == 'sell' ? 'selling' : 'buying') + ' ' + good + ' at the market price.'});
+			}
+			else if(this.setOrder(good, side, side == 'sell' ? this.inventory[good] : this.canBuy(good, plan.price), plan.price) )
+				this.orders[good].planned = true;
+			else
+				this.finished.push({note: 'You couldn\'t buy any ' + good + ' at ' + plan.price.toFixed(2) + ': no money or no room.'});
+			if(!this.plans[good].buy && !this.plans[good].sell)
+				delete this.plans[good];
+		}
 	}
 	hearNews(village) {
 		if(Object.keys(village.marketPrices).length > 0)
@@ -176,6 +235,8 @@ class Player extends Firm {
 	clearOrders() {
 		this.orders = {};
 		this.sell = {};
+		this.soldAll = {};
+		this.plans = {};
 	}
 	forSale(good) {
 		return Math.min(this.orders[good].amount, this.inventory[good]);
@@ -196,8 +257,10 @@ class Player extends Firm {
 			let order = this.orders[good];
 			if(!order.startPrice) continue;
 			// with no money or room left to buy more, it's done
-			if(order.side == 'buy' && this.canBuy(good, order.price) == 0)
+			if(order.side == 'buy' && this.canBuy(good, order.price) == 0) {
+				if(order.sold > 0) this.finished.push({side: 'buy', good, amount: order.sold, money: order.got});
 				this.setOrder(good, 'buy', 0);
+			}
 			else if(this.ranAway(good) ) {
 				this.notice = 'You stopped ' + order.side + 'ing ' + good + ': the price has ' + (order.side == 'buy' ? 'gone up' : 'fallen') + ' a lot since you asked.';
 				this.setOrder(good, order.side, 0);
@@ -214,8 +277,17 @@ class Player extends Firm {
 			loadCargo(this, good, amount, money);
 		else
 			recordSale(this, good, amount, money);
-		if(this.setOrder(good, order.side, order.amount - amount, order.price) && order.startPrice)
-			this.orders[good].startPrice = order.startPrice;
+		let sold = {amount: (order.sold || 0) + amount, money: (order.got || 0) + money}; // all of this order so far (bought, for a buy)
+		if(this.setOrder(good, order.side, order.amount - amount, order.price) ) {
+			if(order.startPrice) this.orders[good].startPrice = order.startPrice;
+			if(order.planned) this.orders[good].planned = true; // set on the chart
+			Object.assign(this.orders[good], {sold: sold.amount, got: sold.money});
+		}
+		else {
+			this.finished.push({side: order.side, good, amount: sold.amount, money: sold.money});
+			if(order.side == 'sell')
+				this.soldAll[good] = {amount: sold.amount, money: sold.money, tick: ticks};
+		}
 	}
 
 	// what everything is worth at the prices last seen in a village
@@ -223,6 +295,14 @@ class Player extends Firm {
 		let prices = (this.news[village.name] || {prices: {}}).prices;
 		return this.goods().reduce( (total, good)=> total + this.inventory[good] * (prices[good] || 0), this.inventory.money);
 	}
+}
+
+// Villages all have roads between them. A place that isn't a village has roads only to the ones it lists, and is there only
+// while the story has opened it
+function canGo(player, from, to) {
+	if(to == from) return false;
+	if(to.spot) return isOpen(player, 'places', to.name) && !player.momentsSeen.includes(to.moment) && to.roads.includes(from.name);
+	return isOpen(player, 'villages', to.name) && (!from.spot || from.roads.includes(to.name) );
 }
 
 const FIRMS = 'mine smith forester farm mill baker refinery mint ranch tailor tanner cobbler hunter fletcher armorer bookmaker'.split(' ');

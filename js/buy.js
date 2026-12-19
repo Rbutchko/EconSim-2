@@ -38,6 +38,7 @@ function buyFromSellers(firm, purchaseCosts, resource, amount, maxPrice=Infinity
 			purchaseCosts[good].shift(); // seller can't deliver; stop offering it
 			continue;
 		}
+		if(firm.store) noteBought(firm, good, toBuy, seller[PRICE] * toBuy);
 		amount -= toBuy * worth;
 		seller[AVAILABLE] -= toBuy;
 		if(seller[AVAILABLE] == 0)
@@ -78,6 +79,7 @@ function doBuy(firm, purchaseCosts) {
 	buyResources(firm, purchaseCosts, upkeep);
 
 	buyInputs(firm, purchaseCosts);
+	if(firm.store) buyStore(firm, purchaseCosts);
 
 	if(firm.comfortCost) {
 		// nice to have: only with money left after keeping enough to run a while
@@ -96,11 +98,37 @@ function doBuy(firm, purchaseCosts) {
 	}
 }
 
-// cost of the inputs for one lot, or null if not enough is for sale
+// ---- stores (households' food) ----
+// Laid in while no dearer than usual, from what's left after a few lots of work, and before comforts.
+// What's in store is reckoned at what it cost, so a household that laid in food in fall needn't charge
+// spring's prices for its work. One that didn't must
+function buyStore(firm, purchaseCosts) {
+	firm.moneyToSave = COMFORT_SAVINGS_LOTS * (firm.lastLotCost || 0);
+	for(let resource in firm.store) {
+		let usual = firm.village.usualPriceOf(resource);
+		if(usual > 0 && bestOffer(purchaseCosts, resource) )
+			buyFromSellers(firm, purchaseCosts, resource, firm.store[resource] - firm.stock(resource), usual);
+	}
+	firm.moneyToSave = 0;
+}
+// keeps the average cost of what's in store, as more is bought
+function noteBought(firm, good, amount, cost) {
+	for(let resource in firm.store) {
+		let way = waysToGet(resource).find( ([g])=> g == good);
+		if(!way) continue;
+		let added = amount * way[1], had = firm.stock(resource) - added, before = firm.storeCost[resource];
+		firm.storeCost[resource] = had > 0 && before ? (had * before + cost) / (had + added) : cost / added;
+	}
+}
+// enough in store for a lot? Then it's reckoned at what the store cost
+const fromStore = (firm, input, amount)=> firm.store && firm.storeCost[input] && firm.has(input, amount);
+
+// cost of the inputs for one lot, or null if not enough is for sale (unless it's in store)
 function quoteLot(firm, purchaseCosts) {
 	let lotCost = 0;
 	for(let input in firm.produceCost) {
-		let cost = quote(purchaseCosts, input, firm.produceCost[input]);
+		let amount = firm.produceCost[input];
+		let cost = fromStore(firm, input, amount) ? amount * firm.storeCost[input] : quote(purchaseCosts, input, amount);
 		if(cost === null) return null;
 		lotCost += cost;
 	}

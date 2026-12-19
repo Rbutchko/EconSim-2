@@ -163,7 +163,9 @@
 					</div>
 					<div id="good-season" class="season-box"></div>
 				</div>
-				<div id="good-chart"></div>
+				<div id="chart-views" class="btn-group btn-group-sm d-none" role="group" aria-label="How the chart shows the year"><button class="btn btn-outline-dark chart-view" data-view="calendar">Calendar</button><button class="btn btn-outline-dark chart-view" data-view="rolling">Last 300 ticks</button></div>
+				<div id="chart-wrap"><div id="chart-bands"></div><div id="good-chart"></div><div id="chart-plans"></div><div id="chart-guide"></div></div>
+				<p id="chart-hint" class="small mb-0">Plan a trade: drag from the side of the chart for a price, or from the bottom for a time of year. With a mouse, you can also point and click.</p>
 			</div>
 			<p id="market-note" class="mt-3 mb-2"></p>
 			<div class="table-responsive"><table id="market-table" class="table table-sm"></table></div>
@@ -177,6 +179,7 @@
 					<h5 id="place-name"></h5>
 					<p id="place-info"></p>
 					<button id="travel-btn" class="btn btn-dark"></button>
+					<button id="travel-later-btn" class="btn btn-outline-dark mt-2"></button>
 				</div></div>
 			</div>
 		</div>
@@ -204,6 +207,7 @@
 			<h5 id="village-title"></h5>
 			<p id="village-note" class="small mb-2"></p>
 			<div id="village-records">
+				<div id="village-health"></div>
 				<ul id="village-news"></ul>
 				<div id="web-frame"><div id="trade-web"></div></div>
 				<p id="web-key" class="small">Lines lead from a trade to those who need what it makes. How much is left to sell:
@@ -292,5 +296,6 @@
 	pie charts in economy overview, firms, and rsources of how many firms and resource in either economy or personal inventory
 	 -->
 
+<div id="trade-toasts" aria-live="polite"></div>
 </body>
 </html>

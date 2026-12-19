@@ -32,6 +32,7 @@ function startPlaying() {
 	setupUnlockButton();
 	setupMap();
 	setupMarketTable();
+	setupChartPlans();
 	setupTradeTable();
 	$('a[data-toggle="tab"]').on('shown.bs.tab', drawAll); // charts can't size themselves on a hidden tab
 	drawAll();
@@ -76,15 +77,21 @@ function scheduleTick() {
 }
 
 function tick(overridePause=false) {
-	if(!player || reading || (paused && !overridePause) ) return;
+	if(!player || (reading && !player.begun) || (paused && !overridePause) ) return; // only the opening stops the clock
 	let wasTraveling = player.village === null;
 	step();
 	if(wasTraveling && player.village) {
 		viewed = player.village;
+		// most likely they've come to sell what they carry, so the chart shows that
+		let carried = player.goods().filter(good => player.inventory[good] > 0 && isOpen(player, 'goods', good) );
+		if(carried.length && !carried.includes(chosenGood) )
+			chosenGood = carried.sort( (a, b)=> player.inventory[b] - player.inventory[a] )[0];
 		resetTradeTable();
 		if($('#map').hasClass('active') ) // they were watching the road
 			$('#market-tab').tab('show');
 	}
+	if(!wasTraveling && player.village === null) // set off by itself, once the trades were done
+		resetTradeTable();
 	drawAll();
 }
 

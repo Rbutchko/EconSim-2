@@ -9,11 +9,12 @@
 // stock: what they say about how much their trade has left to sell. It's true: it comes from the village's real stock
 // season: what they say about the time of year. Leave it out for nothing
 // rumors: true for someone who hears of disasters, and asks the player to help (disasters.js)
-// sells: 'food' or 'tools', for the player's own corner of the cart
+// sells: 'food', 'tools' or 'armor', for the player's own corner of the cart (SUPPLIES in player.js)
 // spots: helps a player who has almost no money left with some of what they make, once a year at most. It comes out of
 //   the village's real stock. {good, amount, offer: what they say then, take: the button}
 // tells: what they have to tell the player once, in the story, at the start of a visit. {name: {ifSeen: [moments, see
-//   road.js: after one of these], text}}. A letter's quest can ask the player to come and hear it: {talk, tells}
+//   road.js: after one of these], or ifDone: the name of a letter's quest, opens: like a letter's (leave it out for nothing), text}}.
+//   A letter's quest can ask the player to come and hear it: {talk, tells}
 // news: true for someone who tells the player when a trade has died out in a village they know, see TRADE_GONE
 // goods, firms: the descriptions to read on with. Leave out what there isn't
 //
@@ -34,6 +35,11 @@ You put the cut pin on the kitchen table. Jones picks it up, turns it over twice
 Jones pours you something warm, and doesn't pour one for himself.
 
 "Keep your eyes open, and maybe don't tell the whole market when you're leaving. Whatever's going on, it started here, in Riverside. I'd stake the farm on it." (WIP)
+`},
+			hideout: {ifDone: 'woodside', opens: {places: ['The hideout'], people: ['The armorer'], inWords: 'There is a new place on the Map tab: the old camp Jones told you about. The roads there go from Red Ridge and Riverside. You can also visit the armorer in Riverside now. (WIP)'}, text: `
+Jones waits until the door is shut before he says anything.
+
+"Remember what I said about the road? A carter told me something last week, and he made me promise not to say where I heard it. There's an old charcoal burners' camp up in the hills, off the Red Ridge road. Nobody's burned charcoal there in twenty years. But there've been fires there at night, and horses, and men who don't buy anything at the market." He looks at you for a long moment. "If it were me, I'd leave it alone. But you won't. So if you go, be careful." (WIP)
 `}
 		},
 		spots: {
@@ -57,6 +63,21 @@ Jones is leaning on the gate as if it were the one holding still. There's a chai
 			'fall': '"The harvest is in. Smart people buy now, and don\'t tell anyone." (WIP)'
 		},
 		firms: ['farm']
+	},
+	{
+		name: 'The armorer', village: 'Riverside', trade: 'armorer',
+		about: 'Sells armor to wear on the road',
+		sells: 'armor',
+		text: `
+The armorer is a small, cheerful woman who talks with a mouthful of rivets. "Going somewhere you'd rather not get hit? Most people who come in here are. Nobody wants a fight, love. Not even the ones who start them. They just want to be sure they'll win." (WIP)
+`,
+		stock: {
+			'plenty': '"I\'ve more than the soldiers can wear out. Have a look round." (WIP)',
+			'enough': '"There\'s a good piece or two on the rack, if you\'re quick." (WIP)',
+			'running low': '"The steward\'s men have been in again. There isn\'t much left." (WIP)',
+			'almost none': '"Next week, maybe. Metal\'s hard to come by." (WIP)'
+		},
+		goods: ['armor'], firms: ['armorer']
 	},
 	{
 		name: 'The baker', village: 'Riverside', trade: 'baker',
@@ -106,9 +127,8 @@ function tradeNews(player) {
 	let lines = [];
 	for(let village of villages) {
 		if(!isOpen(player, 'villages', village.name) ) continue;
-		for(let type in RECIPES) {
+		for(let type of village.missingTrades() ) {
 			let good = Object.keys(RECIPES[type].producedGoods).find(good => good != 'money');
-			if(type == 'pop' || type == 'noble' || !good || village.count(type) > 0 || village.isAtCap(type) ) continue;
 			lines.push(TRADE_GONE.replace('{trade}', type).replace('{village}', village.name).replace('{good}', good) );
 		}
 	}
@@ -119,7 +139,7 @@ function tradeNews(player) {
 const peopleIn = (player, village)=> PEOPLE.filter(person => person.village == village.name && isOpen(player, 'people', person.name) );
 
 // something to tell, that the player has seen the moment for and not heard yet
-const mayTell = (player, tells)=> !player.momentsSeen || tells.ifSeen.some(moment => player.momentsSeen.includes(moment) );
+const mayTell = (player, tells)=> !player.momentsSeen || (tells.ifSeen ? tells.ifSeen.some(moment => player.momentsSeen.includes(moment) ) : questDone(player, tells.ifDone) );
 function toTell(player, person) {
 	return Object.keys(person.tells || {}).filter(name => player.told && !player.told.includes(name) && mayTell(player, person.tells[name]) );
 }
@@ -127,9 +147,11 @@ function toTell(player, person) {
 // the text of a visit, with what they have to say today. What they tell the player in the story comes after the greeting, once
 function visitText(person, village) {
 	let made = tradeReport(village, person.trade).makes[0], tells = toTell(player, person);
-	for(let name of tells)
+	for(let name of tells) {
 		player.told.push(name);
-	return [person.text, person.tells && tells.map(name => person.tells[name].text.trim() ).join('\n\n'), person.news && tradeNews(player), askFrom(player, person) && textFor(DISASTERS[askFrom(player, person).kind].asks.offer, askFrom(player, person) ), spotOffer(player, person) > 0 && person.spots.offer, made && person.stock && person.stock[made.level],
+		openUp(player, person.tells[name].opens || {});
+	}
+	return [person.text, person.tells && tells.map(name => person.tells[name].text.trim() + (person.tells[name].opens && person.tells[name].opens.inWords ? '\n\n' + person.tells[name].opens.inWords : '') ).join('\n\n'), person.news && tradeNews(player), askFrom(player, person) && textFor(DISASTERS[askFrom(player, person).kind].asks.offer, askFrom(player, person) ), spotOffer(player, person) > 0 && person.spots.offer, made && person.stock && person.stock[made.level],
 		person.season && person.season[getSeasonName(currentSeason)] ].filter(part => part).join('\n\n');
 }
 
@@ -165,7 +187,7 @@ function takeSpot(player, person) {
 function supplyOffer(player, kind) {
 	let supply = SUPPLIES[kind], price = Math.max(player.village.marketPrices[supply.good] || 0, MIN_PRICE);
 	let stock = supplySellers(player.village, supply.good).reduce( (sum, firm)=> sum + firm.inventory[supply.good], 0);
-	let amount = Math.max(0, Math.floor(Math.min(supply.room - player.supplies[kind], player.inventory.money / price, stock) ) );
+	let amount = Math.max(0, Math.floor(Math.min(supply.room - player.supplies[kind], player.inventory.money / price, stock, supply.perBuy || Infinity) ) );
 	return {amount, cost: roundMoney(amount * price)};
 }
 const supplySellers = (village, good)=> village.firms().filter(firm => firm.producedGoods[good] && firm.inventory[good] >= 1);

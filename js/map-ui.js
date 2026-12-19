@@ -8,6 +8,21 @@ const PLACES = {
 	'Woodside':  {x: 67,  y: 15, icon: 'forester'},
 	'Red Ridge': {x: 133, y: 15, icon: 'mine'}
 };
+// Places that aren't villages, for as long as the story needs them. One is on the map once the story opens it (places in
+// letters.js), and the cart can stop there, but there's no market. Its moment (road.js) happens on arrival. roads: the villages
+// it has roads to. Once the player has been and gone on to somewhere else, it's gone from the map
+const SPOTS = {
+	'The hideout': {x: 167, y: 70, icon: 'camp', moment: 'hideout', roads: ['Red Ridge', 'Riverside'], art: 'hideout-WIP.svg',
+		about: 'An old charcoal burners\' camp in the hills, between Red Ridge and Riverside. Jones says there have been fires there at night. (WIP)'}
+};
+const spotsOpen = ()=> Object.keys(SPOTS).filter(name => {
+	let spot = SPOTS[name];
+	return isOpen(player, 'places', name) && (!player.momentsSeen.includes(spot.moment) || player.at == spot || (!!player.destination && player.from == spot) );
+});
+// where a place is drawn: a village's, or one of those
+const mapPoint = (place)=> place.spot ? place : PLACES[place.name];
+for(let name in SPOTS) Object.assign(SPOTS[name], {name, spot: true});
+
 const MAP_WIDTH = 200, MAP_HEIGHT = 100;
 
 let chosenPlace; // the village described next to the map
@@ -20,18 +35,29 @@ function setupMap() {
 		for(let j=0; j<i; j++)
 			roads += roadHTML(PLACES[village.name], PLACES[villages[j].name], 'id="road-' + j + '-' + i + '" class="road"');
 	});
+	for(let name in SPOTS)
+		roads += SPOTS[name].roads.map( (village, j)=> roadHTML(SPOTS[name], PLACES[village], 'class="road spot-road-' + Object.keys(SPOTS).indexOf(name) + '"') ).join('');
 	$('#map-drawing').html('<svg viewBox="0 0 ' + MAP_WIDTH + ' ' + MAP_HEIGHT + '" aria-hidden="true">' +
 		'<path class="river" d="M 0 88 C 40 78, 60 98, 100 91 S 160 82, 200 94"></path>' + roads + '<line id="road-done" pathLength="100"></line></svg>' +
 		villages.map( (village, i)=> '<button class="place" id="place-' + i + '">' + getSprite(PLACES[village.name].icon, 'md') + '<i class="fas fa-question unknown-icon"></i><span></span></button>').join('') +
+		Object.keys(SPOTS).map( (name, i)=> '<button class="place spot" id="spot-' + i + '">' + getSprite(SPOTS[name].icon, 'md') + '<span>' + name + '</span></button>').join('') +
 		'<div id="map-cart" title="Your cart"><i class="fas fa-shopping-cart"></i></div>');
 	villages.forEach( (village, i)=> {
 		$('#place-' + i).css(placeAt(PLACES[village.name].x, PLACES[village.name].y) ).click( ()=> {
 			if(!isOpen(player, 'villages', village.name) ) return;
-			chosenPlace = village;
-			if(seesEverything() )
-				viewed = village;
+			chosenPlace = village; // the market shown stays the one the cart is at
 			drawAll();
 		});
+	});
+	Object.keys(SPOTS).forEach( (name, i)=> {
+		$('#spot-' + i).css(placeAt(SPOTS[name].x, SPOTS[name].y) ).click( ()=> {
+			chosenPlace = SPOTS[name];
+			drawAll();
+		});
+	});
+	$('#travel-later-btn').click( ()=> {
+		player.leaveAfter = player.leaveAfter == chosenPlace ? null : chosenPlace; // a second click cancels
+		drawAll();
 	});
 	$('#travel-btn').click( ()=> {
 		if(!player.travelTo(chosenPlace) ) return;
@@ -45,16 +71,22 @@ const roadHTML = (from, to, attributes)=> '<line ' + attributes + ' x1="' + from
 
 // where the player is, shown above all tabs: the village's name on its picture. On the road there's no picture, only words
 function drawStatus() {
-	let art = player.village && artOf(player.village), pin = '<i class="fas fa-map-marker-alt"></i> ';
-	$('#page-art').css('background-image', artImage(art) );
-	$('body').toggleClass('in-village', !!art); // on the road, the chain mail shows again
-	$('#banner-art').toggle(!!art).css('background-image', artImage(art) ).html(art ? '<b>' + pin + player.village.name + '</b>' : '');
-	$('#cart-status').html( (art ? '' : '<b class="mr-3">' + pin + (player.village ? 'In ' + player.village.name : player.stuck ? 'Stuck on the road to ' + player.destination.name : 'On the road to ' + player.destination.name + ', ' + ticksToGo() ) + '</b>') +
+	let place = player.village || player.at, art = place && artOf(place), pin = '<i class="fas fa-map-marker-alt"></i> ';
+	// behind the page: the place they're in, or on the road the one they left, until they get to the next
+	let behind = place || player.from, backdrop = behind && artOf(behind);
+	$('#page-art').css('background-image', artImage(backdrop) ).toggleClass('faint', !!behind && !!behind.spot); // the hideout's picture is darker, so it's fainter
+	$('body').toggleClass('in-village', !!backdrop); // the chain mail only before there's a picture
+	$('#banner-art').toggle(!!art).css('background-image', artImage(art) ).html(art ? '<b>' + pin + place.name + '</b>' : '');
+	$('#cart-status').html( (art ? '' : '<b class="mr-3">' + pin + (place ? (player.at ? 'At ' : 'In ') + placeName(place) : player.stuck ? 'Stuck on the road to ' + tripName() : 'On the road to ' + tripName() + ', ' + ticksToGo() ) + '</b>') +
 		'<span><i class="fas fa-shopping-cart"></i> Cart ' + Math.ceil(player.load() ) + ' / ' + CART_SIZE + '</span>' +
 		(player.needsFood() ? '<span class="ml-3 supplies" title="Your own things, in a corner of the cart"><span' + (player.supplies.food == 0 ? ' class="loss"' : '') + '>Food ' + player.supplies.food + ' / ' + SUPPLIES.food.room +
-			'</span> &middot; Tools ' + player.supplies.tools + ' / ' + SUPPLIES.tools.room + '</span>' : '') +
+			'</span> &middot; Tools ' + player.supplies.tools + ' / ' + SUPPLIES.tools.room +
+			(isOpen(player, 'people', 'The armorer') ? ' &middot; Armor ' + player.supplies.armor + ' / ' + SUPPLIES.armor.room : '') + '</span>' : '') +
 		'<span class="ml-3">' + getSprite('money', 'xs') + ' ' + Math.floor(player.inventory.money) + '</span>');
 }
+
+// where the cart is headed
+const tripName = ()=> placeName(player.destination);
 
 function ticksToGo() {
 	let left = player.arrivesAt - ticks;
@@ -63,17 +95,18 @@ function ticksToGo() {
 
 function drawMap() {
 	if(!$('#map').hasClass('active') ) return;
-	let from = PLACES[player.visit.village.name]; // the place they're in, or left last
-	let to = PLACES[(player.destination || player.visit.village).name];
-	let done = player.village ? 0 : 1 - (player.arrivesAt - ticks) / player.tripTime;
+	let here = player.village || player.at;
+	let from = mapPoint(here || player.from); // the place they're in, or left last
+	let to = mapPoint(player.destination || here);
+	let done = here ? 0 : 1 - (player.arrivesAt - ticks) / player.tripTime;
 	let cart = {x: from.x + (to.x - from.x) * done, y: from.y + (to.y - from.y) * done};
-	$('#map-cart').css(placeAt(cart.x, cart.y) ).toggleClass('resting', player.village !== null);
+	$('#map-cart').css(placeAt(cart.x, cart.y) ).toggleClass('resting', !!here);
 	$('#road-done').attr({x1: from.x, y1: from.y, x2: to.x, y2: to.y}).css('stroke-dashoffset', 100 - done*100); // rolls along with the cart
 
 	if(player.destination)
 		chosenPlace = player.destination;
-	else if(!chosenPlace)
-		chosenPlace = player.village;
+	else if(!chosenPlace || (chosenPlace.spot && !spotsOpen().includes(chosenPlace.name) ) )
+		chosenPlace = here;
 
 	villages.forEach( (village, i)=> {
 		let open = isOpen(player, 'villages', village.name);
@@ -82,11 +115,17 @@ function drawMap() {
 		for(let j=0; j<i; j++)
 			$('#road-' + j + '-' + i).toggle(open && isOpen(player, 'villages', villages[j].name) );
 	});
+	Object.keys(SPOTS).forEach( (name, i)=> {
+		$('#spot-' + i).toggle(spotsOpen().includes(name) ).toggleClass('chosen', chosenPlace == SPOTS[name]);
+		$('.spot-road-' + i).toggle(spotsOpen().includes(name) );
+	});
 	describePlace(chosenPlace);
 }
 
 // the picture from the scene of arriving there. A place the player hasn't seen has none yet
 function artOf(village) {
+	if(village.spot) // once they've been
+		return player.at == village || player.momentsSeen.includes(village.moment) ? village.art : null;
 	let scene = SCENES.find(scene => scene.art && scene.when.arrive == village.name);
 	return scene && hasSeen(village) ? scene.art : null;
 }
@@ -100,10 +139,32 @@ function drawPlaceArt(village) {
 	$('#place-art-note').toggle(!!art && art.includes('WIP') );
 }
 
+function describeSpot(spot) {
+	drawPlaceArt(spot);
+	$('#place-name').html(spot.name);
+	$('#place-info').html(spot.about + '<br>' + (player.at == spot ? 'You are here. Click a village to go on.' : 'Roads go there from ' + spot.roads.join(' and ') + '.') );
+	drawTravelButton(spot);
+}
+
+// to go to the place described, if there's a road from here
+function drawTravelButton(place) {
+	let here = player.village || player.at;
+	$('#travel-btn').toggle(place != here).prop('disabled', !here || !canGo(player, here, place) )
+		.html(!here ? (player.stuck ? 'Stuck on the road' : 'On your way, ' + ticksToGo() )
+			: !canGo(player, here, place) ? 'No road there from ' + placeName(here)
+			: (player.busy() ? 'Go now' : 'Travel here') + ' (' + player.timeToTravel() + ' ticks' + (player.slowedBy ? ', slowly: the cart is in a bad way' : player.timeToTravel() > TRAVEL_TIME ? ', slowly: you have no food' : '') + ')');
+	// or once the trades going on and planned here are done
+	let later = player.village && place != here && canGo(player, here, place) && (player.busy() || player.leaveAfter == place);
+	$('#travel-later-btn').toggle(!!later).toggleClass('btn-warning', player.leaveAfter == place).toggleClass('btn-outline-dark', player.leaveAfter != place)
+		.html(player.leaveAfter == place ? 'Leaving once your trades are done. Click to stay' : 'Go once your trades here are done');
+}
+
 // what a place is like, the player only knows after going there
 const hasSeen = (village)=> player.visited.has(village.name) || seesEverything();
 
 function describePlace(village) {
+	if(village.spot)
+		return describeSpot(village);
 	let here = village == player.village, news = player.news[village.name];
 	let current = here || seesEverything();
 	let households = current ? village.count('pop') : news && news.households, soldiers = current ? village.menAtArms() : news && news.soldiers;
@@ -114,6 +175,5 @@ function describePlace(village) {
 		(here ? 'You are here. Click another village to view it.' : news ? 'You left ' + ago + (ago == 1 ? ' tick' : ' ticks') + ' ago.' : '') + '<br>' +
 		households + ' households, ' + soldiers + (soldiers == 1 ? ' man' : ' men') + ' at arms' + (current ? '' : ' then') +
 		(signOf(player, village) ? '<div class="village-trouble mt-2"><i class="fas fa-exclamation-triangle"></i> ' + signOf(player, village) + '</div>' : '') );
-	$('#travel-btn').toggle(!here).prop('disabled', player.village === null)
-		.html(player.village ? 'Travel here (' + player.timeToTravel() + ' ticks' + (player.timeToTravel() > TRAVEL_TIME ? ', slowly: you have no food' : '') + ')' : player.stuck ? 'Stuck on the road' : 'On your way, ' + ticksToGo() );
+	drawTravelButton(village);
 }

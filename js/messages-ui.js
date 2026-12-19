@@ -2,7 +2,7 @@
 // and how the player gets to read them.
 // Most wait at the top of the page until the player clicks them. A scene marked now opens by itself when it happens.
 
-let reading = false;  // the game waits while a message is open
+let reading = false;  // is a message open? Time goes on all the same (the game will be shared one day), except for the opening
 let lastOpened = null;
 let cardHTML = '';    // what's at the top of the page now, so it's only redrawn when something changed
 let scenesListed = 0; // how many are in the list on the Letters tab
@@ -18,7 +18,7 @@ const nextUnread = ()=> player.unread.find(sealOf) || player.unread[0];
 function setupMessages() {
 	$('#message').on('click', '.message-card', ()=> openMessage(nextUnread()) );
 	$('#next-message').click( ()=> openMessage(nextUnread()) );
-	$('#scene-list').on('click', '.read-scene', (evt)=> openMessage(player.scenesSeen[$(evt.target).data('scene')]) );
+	$('#scene-list').on('click', '.read-scene', (evt)=> openMessage(player.scenesSeen[$(evt.currentTarget).data('scene')]) ); // anywhere on the row
 	$('#message-reader').on('hidden.bs.modal', ()=> {
 		reading = false;
 		if(isHappening(lastOpened) )
@@ -44,7 +44,7 @@ function drawMessages() {
 	let first = nextUnread(), more = player.unread.length - 1;
 	let tmpHTML = !first ? '' : '<button class="message-card' + (sealOf(first) ? ' important' : '') + '">' + (sealOf(first) || '<i class="fas fa-eye message-icon"></i>') +
 		'<span class="flex-grow-1"><b>' + first.title + '</b>' + (isLetter(first) ? ' <small>Sent home. Read it to see what\'s new</small>' : '') + '<br>' + blurb(first) + '</span>' +
-		'<span class="message-read">Read' + (more > 0 ? '<br><small>and ' + more + ' more' + '</small>' : '') + '</span></button>';
+		'<span class="message-open">' + (more > 0 ? '<small>and ' + more + ' more</small>' : '') + '<i class="fas fa-chevron-right"></i></span></button>'; // the whole card opens it
 	if(tmpHTML != cardHTML) {
 		cardHTML = tmpHTML;
 		$('#message').html(tmpHTML);
@@ -53,7 +53,7 @@ function drawMessages() {
 	let read = player.scenesSeen.filter(scene => !player.unread.includes(scene) );
 	if(read.length != scenesListed) {
 		scenesListed = read.length;
-		$('#scene-list').html(read.map(scene => '<div class="mb-2"><button class="btn btn-sm btn-dark read-scene mr-2" data-scene="' + player.scenesSeen.indexOf(scene) + '">Read</button> <b>' + scene.title + '</b></div>').reverse().join('') );
+		$('#scene-list').html(read.map(scene => '<button class="read-row read-scene" data-scene="' + player.scenesSeen.indexOf(scene) + '"><b>' + scene.title + '</b><i class="fas fa-chevron-right"></i></button>').reverse().join('') );
 	}
 }
 
@@ -65,7 +65,7 @@ function blurb(message, length=110) {
 
 function showText(message) {
 	let name = player.name || $('#player-name').val().trim() || UNSIGNED;
-	$('#message-text').html(paragraphs(message.text) );
+	$('#message-text').html(paragraphs(message.inserts ? fillIn(player, message) : message.text) );
 	$('#message-text p').each( (i, paragraph)=> $(paragraph).text($(paragraph).text().replace('{name}', name) ) ); // as text, so a name can't be HTML
 }
 
@@ -101,7 +101,7 @@ function drawChoices(message) {
 	if(message.person && message.person.sells) {
 		let kind = message.person.sells, supply = SUPPLIES[kind], has = player.supplies[kind], offer = supplyOffer(player, kind);
 		add(has >= supply.room ? 'You have all the ' + kind + ' you need' : offer.amount == 0 ? 'You can\'t afford any ' + kind
-			: 'Buy ' + (kind == 'food' ? 'food for ' + offer.amount + (offer.amount == 1 ? ' trip' : ' trips') : 'a set of tools') + ' for ' + round(offer.cost, 2) + ' coins', ()=> {
+			: 'Buy ' + (kind == 'food' ? 'food for ' + offer.amount + (offer.amount == 1 ? ' trip' : ' trips') : kind == 'armor' ? 'a piece of armor to wear' : 'a set of tools') + ' for ' + round(offer.cost, 2) + ' coins', ()=> {
 				buySupplies(player, kind);
 				openMessage(visitTo(message.person) );
 			}, offer.amount > 0);

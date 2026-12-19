@@ -106,6 +106,7 @@ class Firm {
 			let amountProduced = this.producedGoods[resource] + random(0, this.variance);
 			amountProduced *= (0.95 + 0.1*this.efficiency) * this.productivity() * this.village.outputOf(this.type() );
 			amountProduced *= SEASONS[currentSeason][resource]; // season affect
+			amountProduced += harvestExtra(this, resource);
 			amountProduced *= luckOf(this.village, resource); // a disaster, see disasters.js
 			this.get(resource, Math.round(amountProduced) );
 		}
@@ -131,6 +132,7 @@ class Firm {
 	}
 	// a trading round: spend money on what it needs (see buy.js)
 	buy(purchaseCosts) {
+		if(this.harvest) chooseHarvest(this);
 		doBuy(this, purchaseCosts);
 	}
 	// how much of a product the firm is willing to sell right now
@@ -228,6 +230,7 @@ function start(numFirms=startFirms, villageSetup=VILLAGE_SETUP) {
 			let count = Math.max(1, Math.round(START_MIX[type] * numFirms/100) );
 			for(let i=0; i<count; i++) {
 				let firm = newFirm(type, village);
+				if(!firm) break; // the village has no room for more
 				for(let resource in firm.sell) {
 					if(resource == 'money') continue; // the mint
 					firm.sell[resource] = STARTING_PRICES[resource];

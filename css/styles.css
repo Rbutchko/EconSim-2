@@ -19,6 +19,9 @@ body.in-village {
 	transform: scale(1.03); /* no faded edge from the blur */
 	z-index: -1;
 }
+#page-art.faint {
+	opacity: 0.25;
+}
 ::-moz-selection {
 	background: #ccc;
 }
@@ -342,7 +345,7 @@ hr {
 .has-art #place-name, .has-art #place-info {
 	text-shadow: 0 0 4px #fdf6e3, 0 0 4px #fdf6e3, 0 0 8px #fdf6e3, 0 0 8px #fdf6e3; /* readable on any picture */
 }
-.has-art #travel-btn {
+.has-art #travel-btn, .has-art #travel-later-btn {
 	align-self: flex-start;
 }
 .has-art #place-art {
@@ -386,23 +389,34 @@ hr {
 	text-align: left;
 	width: 100%;
 }
+.message-card {
+	box-shadow: 0 2px 4px rgba(0, 0, 0, 0.15);
+	cursor: pointer;
+	text-align: left;
+	transition: box-shadow 0.15s, transform 0.15s;
+	width: 100%;
+}
 .message-card:hover, .message-card:focus {
 	background: #fff6df;
+	box-shadow: 0 4px 10px rgba(0, 0, 0, 0.2);
+	transform: translateY(-1px);
 }
 .message-icon {
 	color: #8a6d3b;
 	font-size: 1.6em;
 	margin-right: 16px;
 }
-.message-read {
-	background: #8a6d3b;
-	border-radius: 6px;
-	color: #fff;
-	line-height: 1.2;
+/* the card itself is what to tap, so only an arrow shows it opens */
+.message-open {
+	align-items: center;
+	color: #8a6d3b;
+	display: flex;
+	gap: 10px;
 	margin-left: 16px;
-	padding: 6px 14px;
-	text-align: center;
 	white-space: nowrap;
+}
+.message-open i {
+	font-size: 1.4em;
 }
 #place-banner {
 	background: #fdf6e3;
@@ -724,4 +738,247 @@ hr {
 /* the tabs that aren't open, readable over the village's picture */
 .nav-tabs .nav-link:not(.active) {
 	background: rgba(255, 255, 255, 0.7);
+}
+/* a place on the map that isn't a village, like the hideout */
+.place.spot span {
+	white-space: nowrap;
+}
+
+/* a sell order that went through: green, and not greyed out though there is nothing to click */
+.trade-btn.sold:disabled {
+	opacity: 1;
+}
+
+/* how the village is doing, at the top of its records */
+#village-health {
+	background: rgba(255, 255, 255, 0.96);
+	border-radius: 10px;
+	margin-bottom: 12px;
+	padding: 10px 16px 2px;
+}
+#village-health ul {
+	margin: 4px 0 8px;
+}
+#village-health .sign-good::marker { color: #28a745; }
+#village-health .sign-bad::marker { color: #c0392b; }
+
+/* something to read again on the Letters tab: the whole row opens it, which is easier on a phone than a small button */
+.read-row {
+	background: none;
+	border: 0;
+	border-radius: 8px;
+	color: inherit;
+	display: block;
+	margin-bottom: 6px;
+	padding: 6px 8px;
+	text-align: left;
+	width: 100%;
+}
+.read-row:hover, .read-row:focus {
+	background: rgba(255, 246, 223, 0.9);
+}
+.read-row > i {
+	color: #8a6d3b;
+	margin-right: 8px;
+}
+.read-row.read-scene > i {
+	margin: 0 0 0 8px;
+}
+
+/* trades planned on the price chart: dashed lines over it, colored like the buy and sell buttons */
+#chart-wrap {
+	cursor: crosshair;
+	position: relative;
+}
+#chart-plans, #chart-bands, #chart-guide {
+	inset: 0;
+	pointer-events: none; /* clicks go to the chart */
+	position: absolute;
+}
+#good-chart {
+	position: relative;
+	z-index: 1; /* above the season bands */
+}
+#chart-plans {
+	z-index: 2;
+}
+.chart-band {
+	opacity: 0.18;
+	position: absolute;
+}
+.chart-season {
+	align-items: center;
+	display: flex;
+	font-size: 0.8rem;
+	gap: 4px;
+	justify-content: center;
+	position: absolute;
+}
+#chart-views {
+	margin-bottom: 4px;
+}
+@media (max-width: 767px) {
+	#chart-views, #chart-hint {
+		margin-left: 15px;
+	}
+}
+.plan-line {
+	position: absolute;
+}
+.plan-line span {
+	background: rgba(255, 255, 255, 0.9);
+	border-radius: 4px;
+	font-size: 0.8rem;
+	font-weight: bold;
+	padding: 0 4px;
+	position: absolute;
+	white-space: nowrap;
+}
+.plan-price {
+	border-top: 2px dashed;
+}
+.plan-price span {
+	right: 0;
+	top: -20px;
+}
+.plan-time, .plan-now {
+	border-left: 2px dashed;
+}
+.plan-time span, .plan-now span {
+	left: 4px;
+	top: 0;
+}
+.plan-time span {
+	bottom: 2px; /* "now" is at the top */
+	top: auto;
+}
+.label-left span {
+	left: auto;
+	right: 4px;
+}
+.plan-now {
+	border-left: 1px solid #999;
+	color: #777;
+}
+.plan-sell {
+	border-color: #28a745;
+	color: #1e7e34;
+}
+.plan-buy {
+	border-color: #343a40;
+	color: #343a40;
+}
+
+#chart-guide {
+	z-index: 3;
+}
+.plan-guide {
+	opacity: 0.45;
+}
+.plan-guide.dragging {
+	opacity: 0.9;
+}
+.plan-guide.out {
+	opacity: 0.3;
+}
+/* the edges of the chart, to drag a plan from. A finger on them doesn't scroll the page */
+.chart-edge {
+	cursor: grab;
+	pointer-events: auto;
+	position: absolute;
+	touch-action: none;
+}
+.chart-edge b {
+	background: #fdf6e3;
+	border: 1px dashed #8a6d3b;
+	border-radius: 6px;
+	color: #8a6d3b;
+	line-height: 1;
+	padding: 2px 5px;
+	position: absolute;
+}
+.edge-time b {
+	right: 0;
+	top: 50%;
+	transform: translateY(-50%);
+}
+.edge-price b {
+	left: 50%;
+	top: 0;
+	transform: translateX(-50%);
+}
+
+/* a plan waiting its turn */
+.plan-line.waiting {
+	opacity: 0.45;
+}
+.plan-line.waiting:hover {
+	opacity: 1;
+}
+.plan-line span {
+	pointer-events: auto; /* its buttons */
+}
+.plan-now span {
+	pointer-events: none;
+}
+.plan-line span button {
+	background: none;
+	border: 0;
+	color: inherit;
+	cursor: pointer;
+	font-weight: bold;
+	line-height: 1;
+	padding: 0 3px;
+}
+.plan-line span button:hover {
+	background: rgba(0, 0, 0, 0.1);
+	border-radius: 3px;
+}
+
+/* a trade that has gone through, told of at the bottom of the page wherever the player is */
+#trade-toasts {
+	bottom: 16px;
+	display: flex;
+	flex-direction: column;
+	gap: 6px;
+	left: 50%;
+	position: fixed;
+	transform: translateX(-50%);
+	z-index: 1060; /* above an open letter */
+}
+.trade-toast {
+	border-radius: 8px;
+	box-shadow: 0 2px 8px rgba(0, 0, 0, 0.3);
+	color: #fff;
+	cursor: pointer;
+	padding: 8px 16px;
+	white-space: nowrap;
+}
+.trade-toast-sell {
+	background: #28a745;
+}
+.trade-toast-buy {
+	background: #343a40;
+}
+.trade-toast-note {
+	background: #8a6d3b;
+}
+.plan-guide.removing {
+	opacity: 0.9;
+}
+.plan-guide.removing span {
+	text-decoration: underline;
+}
+/* a line just set, for a moment */
+.plan-line.just-set {
+	border-width: 3px;
+	opacity: 1;
+}
+.plan-line.just-set span {
+	box-shadow: 0 0 0 2px currentColor;
+}
+/* a plan that couldn't happen: grey, saying why */
+.plan-cant {
+	border-color: #999;
+	color: #666;
 }

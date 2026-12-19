@@ -22,6 +22,7 @@ class Village {
 		this.caps = Object.assign({}, FIRM_CAPS, caps);
 
 		this.marketPrices = {}; // resource -> average price paid in the last round it was traded
+		this.usualPrices = {};  // resource -> what it has usually sold for over about the last year, see logPrices
 		this.roundTrades = {};  // this round: resource -> {amount, cost}
 		this.ledger = {};       // this round: what was offered and what ran short, see market.js
 		this.priceLog = [];     // [{tick, prices}], oldest first, see market.js
@@ -51,19 +52,21 @@ class Village {
 	count(firmType) {
 		return this.counts[firmType] || 0;
 	}
+	// trades there's none of here, though there's room for them. Not households or nobles, nor the mint, which makes only money
+	missingTrades() {
+		return Object.keys(RECIPES).filter(type => type != 'pop' && type != 'noble' && Object.keys(RECIPES[type].producedGoods).some(good => good != 'money')
+			&& this.count(type) == 0 && !this.isAtCap(type) );
+	}
 	isAtCap(firmType) {
 		return firmType in this.caps && this.count(firmType) >= this.caps[firmType];
 	}
 	// what a good last sold for here. For a need, what it costs to cover one unit of it the cheapest way
 	priceOf(resource) {
-		let lowest = 0, found = false; // a plain loop: this is asked for very often
-		for(let [good, worth] of waysToGet(resource) ) {
-			if(!(good in this.marketPrices) ) continue;
-			let price = this.marketPrices[good] / worth;
-			lowest = found ? Math.min(lowest, price) : price;
-			found = true;
-		}
-		return lowest;
+		return cheapestIn(this.marketPrices, resource);
+	}
+	// the same, at what goods have usually sold for over about the last year
+	usualPriceOf(resource) {
+		return cheapestIn(this.usualPrices, resource);
 	}
 	// what a list of goods costs at today's prices
 	costOf(resources) {
@@ -94,9 +97,21 @@ const SPECIALTY = 1.5;
 // village, but the ordinary trades work. Woodside has 37 farms, so its ranches get grain and its noble can afford meat
 const THREE_VILLAGES = [
 	{name: 'Riverside', knownFor: 'wheat', output: {'farm': 1.25, 'forester': 0.8, 'mine': 0.7}, caps: {'farm': 48, 'mine': 16, 'ranch': 14, 'mint': 24}, nobles: 3},
-	{name: 'Woodside', knownFor: 'lumber and wool, and its clothes, shoes and books (WIP)', output: {'farm': 0.85, 'ranch': 1.1, 'forester': 1.5, 'mine': 0.8,
+	{name: 'Woodside', knownFor: 'lumber and wool, and its clothes, shoes and books (WIP)', output: {'farm': 0.85, 'ranch': 1.4, 'forester': 1.5, 'mine': 0.8,
 		'tailor': SPECIALTY, 'cobbler': SPECIALTY, 'bookmaker': SPECIALTY}, caps: {'farm': 37, 'ranch': 14} },
-	{name: 'Red Ridge', knownFor: 'ore, and its tools and armor (WIP)', output: {'farm': 0.8, 'forester': 0.9, 'mine': 1.5, 'smith': SPECIALTY, 'armorer': SPECIALTY}, caps: {'farm': 35, 'mine': 14} }
+	{name: 'Red Ridge', knownFor: 'ore, and its tools and armor (WIP)', output: {'farm': 0.8, 'forester': 0.9, 'mine': 1.5, 'smith': SPECIALTY, 'armorer': SPECIALTY}, caps: {'farm': 27, 'mine': 14} }
 ];
 
 let villages = [];
+
+// what one unit of a resource costs at these prices, the cheapest way to get it. 0 if none of its goods has a price
+function cheapestIn(prices, resource) {
+	let lowest = 0, found = false; // a plain loop: this is asked for very often
+	for(let [good, worth] of waysToGet(resource) ) {
+		if(!(good in prices) ) continue;
+		let price = prices[good] / worth;
+		lowest = found ? Math.min(lowest, price) : price;
+		found = true;
+	}
+	return lowest;
+}

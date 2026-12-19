@@ -46,6 +46,45 @@ function setupVillageTab() {
 	});
 }
 
+// How a village is doing, from what anyone there can see: each sign counts for or against it. Compared with the village itself
+// (a year ago, its usual prices, its size), so it means the same in a big village or a small one, whatever money is worth
+const HEALTH_LEVELS = ['In trouble', 'Struggling', 'Getting by', 'Doing well', 'Thriving']; // from a score of -2 or less to 2 or more
+const GROWTH = 0.05;        // households up or down this much in a year counts
+const WELL_GUARDED = 0.05;  // men at arms for each household, to count as well guarded
+
+function villageHealth(village) {
+	let signs = []; // {score, text}
+	let households = village.count('pop'), log = village.priceLog.filter(entry => entry.households);
+	let then = log.filter(entry => entry.tick <= ticks - YEAR_LENGTH).pop(); // none in the world's first year, while it settles
+	if(then) {
+		let growth = households / then.households - 1, since = 'a year';
+		signs.push(growth >= GROWTH ? {score: 1, text: households + ' households, up ' + Math.round(growth*100) + '% in ' + since}
+			: growth <= -GROWTH ? {score: -1, text: households + ' households, down ' + Math.round(-growth*100) + '% in ' + since}
+			: {score: 0, text: households + ' households, about as many as ' + since + ' ago'});
+	}
+	let soldiers = village.menAtArms();
+	signs.push(soldiers == 0 ? {score: -1, text: 'No men at arms: the noble can\'t afford any'}
+		: soldiers >= households * WELL_GUARDED ? {score: 1, text: soldiers + ' men at arms: the noble has money to spare'}
+		: {score: 0, text: soldiers + (soldiers == 1 ? ' man' : ' men') + ' at arms'});
+	let missing = village.missingTrades();
+	signs.push(missing.length == 0 ? {score: 0, text: 'Every trade is still working'}
+		: {score: -Math.min(2, missing.length), text: 'No ' + missing.join(' or ') + ' left'});
+	let disaster = disasterIn(village);
+	if(disaster && phaseOf(disaster) == 'now')
+		signs.push({score: -2, text: 'Struck by a ' + DISASTERS[disaster.kind].name.toLowerCase()});
+	let bread = priceReport(village, 'bread');
+	if(bread && bread.level != 'normal')
+		signs.push(bread.level == 'cheap' ? {score: 1, text: 'Bread is cheap, so families eat well'} : {score: -1, text: 'Bread is dear, so families go short'});
+	let score = signs.reduce( (sum, sign)=> sum + sign.score, 0);
+	return {level: HEALTH_LEVELS[Math.max(0, Math.min(4, score + 2) )], signs};
+}
+
+function drawHealth() {
+	let health = villageHealth(viewed);
+	$('#village-health').html('<b>How ' + viewed.name + ' is doing: ' + health.level + '</b> (WIP)<ul>' +
+		health.signs.map(sign => '<li class="sign-' + (sign.score > 0 ? 'good' : sign.score < 0 ? 'bad' : 'even') + '">' + sign.text + '</li>').join('') + '</ul>');
+}
+
 function canSeeRecords() {
 	return seesEverything() || (viewed == player.village && isOpen(player, 'records', viewed.name) );
 }
@@ -68,6 +107,7 @@ function drawVillageTab() {
 			records.trades[type] = tradeReport(viewed, type);
 	}
 	$('#village-note').html('Written up at tick ' + records.tick + ', and again every ' + RECORDS_EVERY + ' ticks.');
+	drawHealth();
 	drawWeb();
 	if(seesEverything() )
 		drawTestingTables();
@@ -212,7 +252,7 @@ function drawTestingTables() {
 function setupUnlockButton() {
 	$('#testing-bar').toggle(!!player.open);
 	$('#unlock-all').click( ()=> {
-		player.open = {villages: EVERYTHING, goods: EVERYTHING, tabs: EVERYTHING, records: EVERYTHING, people: EVERYTHING};
+		player.open = {villages: EVERYTHING, goods: EVERYTHING, tabs: EVERYTHING, records: EVERYTHING, people: EVERYTHING, places: EVERYTHING};
 		for(let kind in SUPPLIES)
 			player.supplies[kind] = SUPPLIES[kind].room;
 		player.unlocked = true;

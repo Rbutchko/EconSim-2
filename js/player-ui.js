@@ -1,7 +1,20 @@
 // The player's side of the page: the trip reports, records, and the Advanced Orders, Firms and Resources tabs.
+// A trade that goes through is told of in a small note at the bottom of the page, on any tab; it goes away by itself.
+function tellFinished() {
+	let idle = !player.busy() && player.village; // so the player knows nothing more will happen by itself
+	for(let trade of player.finished.splice(0) ) {
+		let note = $('<div class="trade-toast trade-toast-' + (trade.side || 'note') + '" role="status">').html(trade.note ? trade.note : '<i class="fas fa-check"></i> ' +
+			(trade.side == 'sell' ? 'Sold ' : 'Bought ') + trade.amount + ' ' + trade.good + ' for ' + Math.round(trade.money).toLocaleString() + ' coins' +
+			(idle ? '<br><small>No other trades are planned or going on.</small>' : '') )
+			.appendTo('#trade-toasts').click( ()=> note.remove() );
+		setTimeout( ()=> note.fadeOut(600, ()=> note.remove() ), 6000);
+	}
+}
+
 // The trade table is built once and then only updated, so clicks and typing aren't lost when a tick passes.
 
 function drawPlayerUI() {
+	tellFinished();
 	drawLetters();
 	drawMessages();
 	drawStatus();
@@ -69,7 +82,7 @@ function describeHopes() {
 			(hope === null ? '?' : round(cargo.hopedFor, 2) ) + '</td><td>' + (hope === null ? '?' : gainOrLoss(hope) ) + '</td></tr>';
 	}
 	if(rows == '') return '';
-	return '<div class="trip-card"><h5>On the road to ' + player.destination.name + (known ? ': ' + gainOrLoss(total) + ' at the prices of your last visit' : '') + '</h5>' +
+	return '<div class="trip-card"><h5>' + (player.at ? 'At ' + placeName(player.at) : 'On the road to ' + placeName(player.destination) ) + (known ? ': ' + gainOrLoss(total) + ' at the prices of your last visit' : '') + '</h5>' +
 		'<table><tr><th></th><th>Paid</th><th>Last visit</th><th>Profit</th></tr>' + rows + '</table></div>';
 }
 
@@ -183,7 +196,7 @@ function drawTradeTable() {
 	let news = player.news[viewed.name];
 	$('#trade-note').html(here ? 'An order stays open until it fills or you leave. The market is open every ' + TRADE_INTERVAL + ' ticks.'
 		: player.village ? 'Your cart is in ' + player.village.name + '. Travel to ' + viewed.name + ' to trade here.'
-		: 'You\'re on the road to ' + player.destination.name + '.');
+		: whereIsCart() );
 	$('#trade-table input, #trade-table button').prop('disabled', !here);
 
 	for(let good of player.goods() ) {
@@ -216,4 +229,9 @@ function drawTradeTable() {
 	$('#trade-log').html(player.log.slice(0, 8).map(entry =>
 		'Tick ' + entry.tick + ': ' + (entry.side == 'buy' ? 'bought ' : 'sold ') + entry.amount + ' ' + entry.good + ' at ' + round(entry.price, 2)
 	).join('<br>') || 'None yet.');
+}
+
+// in a sentence, for when the player can't trade where they're looking
+function whereIsCart() {
+	return player.village ? 'Your cart is in ' + player.village.name + '.' : player.at ? 'Your cart is at ' + placeName(player.at) + '.' : 'You\'re on the road to ' + placeName(player.destination) + '.';
 }

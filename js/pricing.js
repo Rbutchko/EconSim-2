@@ -28,7 +28,31 @@ const roundMoney = (amount)=> Math.round(amount * 1e6) / 1e6;
 // average amount of a product one lot makes this season
 function expectedOutput(firm, resource) {
 	return (firm.producedGoods[resource] + firm.variance/2)
-		* (0.95 + 0.1*firm.efficiency) * firm.productivity() * firm.village.outputOf(firm.type() ) * SEASONS[currentSeason][resource];
+		* (0.95 + 0.1*firm.efficiency) * firm.productivity() * firm.village.outputOf(firm.type() ) * SEASONS[currentSeason][resource]
+		+ harvestExtra(firm, resource);
+}
+
+// ---- harvest ----
+// A firm with a harvest (farms) takes on more hands in its harvest season, when what they'd bring in
+// sells for more than they cost
+function chooseHarvest(firm) {
+	firm.usualCost = firm.usualCost || firm.produceCost;
+	if(!firm.harvestCost) {
+		firm.harvestCost = Object.assign({}, firm.usualCost);
+		for(let resource in firm.harvest.cost)
+			firm.harvestCost[resource] = (firm.harvestCost[resource] || 0) + firm.harvest.cost[resource];
+	}
+	firm.harvesting = true;
+	let worth = 0;
+	for(let good in firm.harvest.goods)
+		worth += harvestExtra(firm, good) * firm.sell[good];
+	firm.harvesting = worth > 0 && worth >= firm.village.costOf(firm.harvest.cost) * (1 + marginOf(firm) );
+	firm.produceCost = firm.harvesting ? firm.harvestCost : firm.usualCost;
+}
+// what the extra hands bring in, on average, this season
+function harvestExtra(firm, resource) {
+	if(!firm.harvesting || currentSeason != firm.harvest.season || !firm.harvest.goods[resource]) return 0;
+	return firm.harvest.goods[resource] * (0.95 + 0.1*firm.efficiency) * firm.productivity() * firm.village.outputOf(firm.type() );
 }
 
 // what one lot should earn at the firm's current prices, all its products together

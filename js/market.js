@@ -27,7 +27,12 @@ function noteShortage(village, resource, amount) {
 	ledgerOf(village, good).short += amount;
 }
 function logPrices(village) {
-	village.priceLog.push({tick: ticks, prices: Object.assign({}, village.marketPrices)});
+	let days = YEAR_LENGTH / TRADE_INTERVAL; // how far back a usual price looks: about a year of market days
+	for(let good in village.marketPrices) {
+		let usual = village.usualPrices[good], price = village.marketPrices[good];
+		village.usualPrices[good] = usual === undefined ? price : usual + (price - usual) / days;
+	}
+	village.priceLog.push({tick: ticks, prices: Object.assign({}, village.marketPrices), households: village.count('pop')}); // households: how it's grown, see the Village tab
 	while(village.priceLog[0].tick < ticks - PRICE_LOG_TICKS)
 		village.priceLog.shift();
 }

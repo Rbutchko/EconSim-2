@@ -43,6 +43,8 @@ function setupMarketTable() {
 			evt.stopPropagation();
 			if(player.orders[good])
 				player.setOrder(good, 'buy', 0); // cancel
+			else if(player.plans[good])
+				delete player.plans[good]; // cancel the plans
 			else
 				player.easyOrder(good, player.inventory[good] > 0 ? 'sell' : 'buy');
 			resetTradeTable();
@@ -59,7 +61,7 @@ function drawMarketTable() {
 	let wait = viewed.ticksToMarket() + 1;
 	$('#market-note').html( (player.notice ? '<b>' + player.notice + '</b><br>' : '') + (here ? 'Market in ' + viewed.name + ' in ' + wait + (wait == 1 ? ' tick' : ' ticks') + '. Click a good to see more about it.'
 		: 'Prices in ' + viewed.name + (seenUntil(viewed) == ticks ? ' today. ' : ' from ' + (ticks - seenUntil(viewed) ) + (ticks - seenUntil(viewed) == 1 ? ' tick ago. ' : ' ticks ago. ') ) +
-			(player.village ? 'Your cart is in ' + player.village.name + '.' : 'You\'re on the road to ' + player.destination.name + '.') ) );
+			whereIsCart() ) );
 
 	Object.keys(GOOD_GROUPS).forEach( (group, i)=> {
 		let goods = GOOD_GROUPS[group].filter(good => isOpen(player, 'goods', good) ), folded = foldedGroups.has(group);
@@ -97,17 +99,293 @@ function likelyGain(good, side, price) {
 	return gain < 0 ? ' (lose ' + -gain + ')' : ' (gain ' + gain + ')';
 }
 
+// ---- trades planned on the chart: a faint dashed guide line shows the plan before it's set.
+// With a mouse, moving over the chart: side to side is a time (a vertical line), up and down a price (a horizontal one),
+// and a click sets it. Anywhere, also a phone: drag in from the bottom edge for a time, or from the side for a price.
+// The guide holds on to the moment and price it marks, so it moves with the chart as time goes on.
+// Selling if there's some in the cart, buying if not, like the trade button. One plan per good: a new one replaces the old
+let justSet = null;       // {x, y}: where the last click on the chart was, till the mouse moves off
+let lineSet = null;       // {side, until}: a line just set, shown so for a moment
+const MOVE_OFF = 20;      // pixels
+const SHOW_SET = 1500;    // milliseconds
+let guide = null; // {kind: 'time' or 'price', tick, price, dragging}: shown, not set yet
+let mouseDrift = {x: 0, y: 0, last: null}; // how the mouse has been moving lately, to tell which line it means
+
+function setupChartPlans() {
+	let wrap = $('#chart-wrap');
+	wrap.on('pointermove', (evt)=> {
+		if(evt.originalEvent.pointerType != 'mouse' || (guide && guide.dragging) || !canPlan() ) return;
+		let point = chartPoint(evt), last = mouseDrift.last;
+		mouseDrift.last = point;
+		if(!point.inside) return clearGuide();
+		// just after a click, no guide until the mouse has moved off: the line set there shows instead, and a second click
+		// right away doesn't take it back
+		if(justSet && Math.abs(point.x - justSet.x) + Math.abs(point.y - justSet.y) < MOVE_OFF) return;
+		justSet = null;
+		if(last) { // how it's been moving for a while, not just this instant
+			mouseDrift.x = mouseDrift.x * 0.85 + Math.abs(point.x - last.x);
+			mouseDrift.y = mouseDrift.y * 0.85 + Math.abs(point.y - last.y);
+		}
+		// it changes its mind only on a clear turn: one way twice as much as the other
+		let kind = guide ? guide.kind : mouseDrift.x > mouseDrift.y ? 'time' : 'price';
+		if(mouseDrift.x > 2 * mouseDrift.y + 3) kind = 'time';
+		if(mouseDrift.y > 2 * mouseDrift.x + 3) kind = 'price';
+		guide = {kind, tick: point.tick, price: point.price};
+		drawGuide();
+	});
+	wrap.on('pointerleave', (evt)=> { if(evt.originalEvent.pointerType == 'mouse' && !(guide && guide.dragging) ) clearGuide(); });
+	// a click, made of pressing and letting go. Not the browser's click: the chart is drawn anew every tick, and a click whose
+	// press and release land on different drawings never comes, which at a fast speed is most of them
+	let pressedAt = null;
+	wrap.on('pointerdown', (evt)=> {
+		pressedAt = evt.originalEvent.pointerType == 'mouse' && !$(evt.target).closest('.chart-edge, .plan-line span').length ? {x: evt.clientX, y: evt.clientY} : null;
+	});
+	wrap.on('pointerup', (evt)=> {
+		let press = pressedAt;
+		pressedAt = null;
+		if(!press || Math.abs(evt.clientX - press.x) + Math.abs(evt.clientY - press.y) > 8 || !guide || guide.dragging || !canPlan() ) return;
+		setGuide(evt);
+	});
+	// the edges: pulled from like a ruler
+	wrap.on('pointerdown', '.chart-edge', (evt)=> {
+		if(!canPlan() ) return;
+		evt.preventDefault();
+		evt.currentTarget.setPointerCapture(evt.originalEvent.pointerId);
+		let point = chartPoint(evt);
+		guide = {kind: $(evt.currentTarget).data('kind'), tick: point.tick, price: point.price, dragging: true};
+		drawGuide();
+	});
+	wrap.on('pointermove', '.chart-edge', (evt)=> {
+		if(!guide || !guide.dragging) return;
+		let point = chartPoint(evt);
+		Object.assign(guide, {tick: point.tick, price: point.price, out: !point.inside});
+		drawGuide();
+	});
+	wrap.on('pointerup', '.chart-edge', (evt)=> {
+		if(!guide || !guide.dragging) return;
+		if(guide.out) clearGuide(); // let go off the chart: nothing
+		else setGuide(evt);
+	});
+	wrap.on('pointercancel', '.chart-edge', clearGuide);
+	// on a plan's label: swap it to the other side, or remove it
+	wrap.on('pointerup', '.plan-swap, .plan-remove', (evt)=> { // pointerup, not click, for the same reason
+		let side = $(evt.currentTarget).data('side'), plans = player.plans[chosenGood] || {};
+		if($(evt.currentTarget).hasClass('plan-remove') )
+			return removePlan(chosenGood, side);
+		[plans.buy, plans.sell] = [plans.sell, plans.buy]; // a waiting plan on the other side trades places with it
+		for(let other of SIDES) if(!plans[other]) delete plans[other];
+		if(!Object.keys(plans).length) delete player.plans[chosenGood];
+		player.runPlans();
+		resetTradeTable();
+		drawAll();
+	});
+}
+
+// a plan taken away, or the order it has become
+function removePlan(good, side) {
+	let plans = player.plans[good] || {};
+	if(player.orders[good] && player.orders[good].side == side) player.setOrder(good, side, 0);
+	else delete plans[side];
+	if(!Object.keys(plans).length) delete player.plans[good];
+	player.runPlans();
+	resetTradeTable();
+	drawAll();
+}
+
+const canPlan = ()=> goodChart && viewed == player.village;
+const chartLayout = ()=> goodChart.getChartLayoutInterface();
+
+// (jQuery 1.12 leaves pointerType and pointerId on evt.originalEvent)
+// where a pointer is on the chart, as a tick and a price, kept inside the chart's area
+function chartPoint(evt) {
+	let layout = goodChart.getChartLayoutInterface(), area = layout.getChartAreaBoundingBox();
+	let box = document.getElementById('good-chart').getBoundingClientRect();
+	let x = evt.clientX - box.left, y = evt.clientY - box.top;
+	let inside = x >= area.left && x <= area.left + area.width && y >= area.top && y <= area.top + area.height;
+	x = Math.min(Math.max(x, area.left), area.left + area.width);
+	y = Math.min(Math.max(y, area.top), area.top + area.height);
+	return {x, y, inside, tick: layout.getHAxisValue(x), price: Math.max(round(layout.getVAxisValue(y), 2), MIN_PRICE)};
+}
+
+function clearGuide() {
+	guide = null;
+	mouseDrift = {x: 0, y: 0, last: null};
+	drawGuide();
+}
+
+function setGuide(evt) {
+	let plan = guide, value = plan.kind == 'time' ? {at: nextTimeAt(plan.tick)} : {price: plan.price};
+	clearGuide();
+	justSet = chartPoint(evt); // where it was let go
+	let near = nearLine(chosenGood, value);
+	if(near) return removePlan(chosenGood, near); // a click on a line takes it away
+	let side = sideForNew(chosenGood, value);
+	if(cantPlan(chosenGood, side, value) ) return drawAll(); // the guide said why
+	planTrade(chosenGood, side, value);
+	lineSet = {side, until: Date.now() + SHOW_SET};
+	setTimeout( ()=> drawPlans(chosenGood), SHOW_SET + 50); // back to how it looks
+	drawAll();
+}
+
+// the next tick at that place on the chart: the same time of year, after now
+function nextTimeAt(x) {
+	let at = Math.round(chartView == 'calendar' ? Math.floor(ticks / YEAR_LENGTH) * YEAR_LENGTH + x : x + YEAR_LENGTH); // rolling: it's a year ago
+	while(at <= ticks) at += YEAR_LENGTH;
+	return at;
+}
+
+// a time of year in words: "late spring"
+function timeOfYear(tick) {
+	let inYear = tick % YEAR_LENGTH, season = Math.floor(inYear / SEASON_LENGTH), third = Math.floor(inYear % SEASON_LENGTH / (SEASON_LENGTH / 3) );
+	return ['early ', 'mid ', 'late '][third] + SEASON_CLASSES[season];
+}
+
+const SIDES = ['buy', 'sell'];
+const otherSide = (side)=> side == 'buy' ? 'sell' : 'buy';
+// the good is named, so it's plain which one the chart is for. No count of ticks: where the line is says when
+const priceWords = (side, price, good)=> (side == 'sell' ? 'Sell ' : 'Buy ') + good + ' at ' + round(price, 2) + (side == 'sell' ? ' or more' : ' or less');
+const timeWords = (side, at, good)=> (side == 'sell' ? 'Sell ' : 'Buy ') + good + ' in ' + timeOfYear(at);
+
+// why a buying plan couldn't happen, or nothing if it could: no room in the cart, or no money for even one
+function cantPlan(good, side, value) {
+	if(side != 'buy') return '';
+	if(player.roomFor(good) == 0) {
+		let carried = player.goods().filter(other => player.inventory[other] > 0);
+		return 'No room for ' + good + ': your cart is full' + (carried.length ? ' of ' + carried.join(' and ') : '');
+	}
+	let price = value.price || viewed.marketPrices[good];
+	return player.inventory.money < price ? 'No money for any ' + good + (value.price ? ' at ' + round(price, 2) : ' now') : '';
+}
+
+// a good's plans on each side, with the trade going on now, if any: {at} or {price}, and order: true for the trade going on
+// (a one-click trade has neither a time nor a price to show)
+function plansOf(good) {
+	let have = Object.assign({}, player.plans[good]), order = player.orders[good];
+	if(order) have[order.side] = order.planned ? {price: order.price, order: true} : {order: true};
+	return have;
+}
+
+// whose turn it is: the trade going on, or else buying with none in the cart and selling with some
+const activeSide = (good)=> player.orders[good] ? player.orders[good].side : player.inventory[good] > 0 ? 'sell' : 'buy';
+
+// which side a new line is for: buy first and sell later, buy low and sell high. With no plans, as the cart says;
+// with one, the other side; with both, it moves the one of the same kind nearest to it
+function sideForNew(good, value) {
+	let have = plansOf(good), sides = SIDES.filter(side => have[side]);
+	if(sides.length == 0) return activeSide(good);
+	if(sides.length == 1) return otherSide(sides[0]);
+	let kind = value.at ? 'at' : 'price', same = sides.filter(side => have[side][kind]);
+	if(same.length == 0) return sides.find(side => !have[side].order) || activeSide(good);
+	return same.sort( (a, b)=> Math.abs(have[a][kind] - value[kind]) - Math.abs(have[b][kind] - value[kind]) )[0];
+}
+
+// a plan on one side, in place of what was there. A trade going on on the other side goes on: buying now, to sell in spring
+function planTrade(good, side, value) {
+	if(player.orders[good] && player.orders[good].side == side)
+		player.setOrder(good, side, 0);
+	player.plans[good] = Object.assign(player.plans[good] || {}, {[side]: value});
+	player.runPlans();
+	resetTradeTable();
+}
+
+// x on the chart for a tick: in the rolling view a plan's time is shown a year back, where that time of year was
+function planX(layout, tick) {
+	return layout.getXLocation(chartView == 'calendar' ? tick % YEAR_LENGTH : tick - YEAR_LENGTH);
+}
+
+// a dashed line over the chart, with its label; a label near the right edge goes on the line's left
+function chartLine(into, area, classes, css, label) {
+	return $('<div class="plan-line ' + classes + '">').css(css).append(label ? $('<span>').html(label) : null).appendTo(into)
+		.toggleClass('label-left', css.left > area.left + area.width * 0.6);
+}
+
+// over the chart: now, the plans set, colored like the buy and sell buttons, and the edges to drag from
+function drawPlans(good) {
+	let plans = $('#chart-plans').empty(), bands = $('#chart-bands').empty();
+	let here = viewed == player.village;
+	$('#chart-hint').toggle(here);
+	if(!goodChart) return;
+	let layout = goodChart.getChartLayoutInterface(), area = layout.getChartAreaBoundingBox(), chartHeight = $('#good-chart').height();
+	if(chartView == 'calendar')
+		SEASON_CLASSES.forEach( (season, i)=> {
+			let left = layout.getXLocation(i * SEASON_LENGTH), right = layout.getXLocation( (i+1) * SEASON_LENGTH);
+			$('<div class="chart-band ' + season + '">').css({left, width: right - left, top: area.top, height: area.height}).appendTo(bands);
+			$('<div class="chart-season">').html(getSprite(season, 'xs') + ' ' + capitalize(season) ).css({left, width: right - left, top: area.top + area.height + 3}).appendTo(bands);
+		});
+	chartLine(plans, area, 'plan-now', {left: layout.getXLocation(chartX(ticks) ), top: area.top, height: area.height}, 'now');
+	if(here) {
+		// both sides: whose turn it is drawn solid, the other faint, waiting
+		let have = plansOf(good), active = activeSide(good);
+		for(let side of SIDES) {
+			let plan = have[side];
+			if(!plan || !(plan.at || plan.price) ) continue;
+			let set = lineSet && lineSet.side == side && Date.now() < lineSet.until; // just set: bold, with a check
+			let classes = 'plan-' + side + (side == active ? '' : ' waiting') + (set ? ' just-set' : '');
+			let label = (set ? '<i class="fas fa-check"></i> Set: ' : '') + (plan.at ? timeWords(side, plan.at, good) : priceWords(side, plan.price, good) ) +
+				(plan.order || (have[otherSide(side)] && have[otherSide(side)].order) ? '' : ' <button class="plan-swap" data-side="' + side + '" title="Make it a ' + otherSide(side) + '">&#8644;</button>') +
+				' <button class="plan-remove" data-side="' + side + '" title="Remove it">&times;</button>';
+			if(plan.at)
+				chartLine(plans, area, 'plan-time ' + classes, {left: planX(layout, plan.at), top: area.top, height: area.height}, label);
+			else
+				chartLine(plans, area, 'plan-price ' + classes, {top: layout.getYLocation(plan.price), left: area.left, width: area.width}, label);
+		}
+		$('<div class="chart-edge edge-time" data-kind="time" title="Drag to plan a time"><b>&#8660;</b></div>')
+			.css({left: area.left, width: area.width, top: area.top + area.height, height: chartHeight - area.top - area.height}).appendTo(plans);
+		$('<div class="chart-edge edge-price" data-kind="price" title="Drag to plan a price"><b>&#8661;</b></div>')
+			.css({left: 0, width: area.left, top: area.top, height: area.height}).appendTo(plans);
+	}
+	drawGuide();
+}
+
+// the guide line, not set yet: faint while hovering, stronger while dragged
+function drawGuide() {
+	let into = $('#chart-guide').empty();
+	if(!guide || !goodChart || viewed != player.village) return;
+	let layout = goodChart.getChartLayoutInterface(), area = layout.getChartAreaBoundingBox();
+	let value = guide.kind == 'time' ? {at: nextTimeAt(guide.tick)} : {price: guide.price}, near = nearLine(chosenGood, value);
+	let side = near || sideForNew(chosenGood, value); // its color says which
+	let cant = near ? '' : cantPlan(chosenGood, side, value);
+	let classes = 'plan-guide plan-' + (cant ? 'cant' : side) + (guide.dragging ? ' dragging' : '') + (guide.out ? ' out' : '') + (near ? ' removing' : '');
+	let label = guide.out ? 'Let go here to cancel' : near ? (guide.dragging ? 'Let go to remove this plan' : 'Click to remove this plan')
+		: cant || (value.at ? timeWords(side, value.at, chosenGood) : priceWords(side, value.price, chosenGood) );
+	if(value.at)
+		chartLine(into, area, classes + ' plan-time', {left: planX(layout, value.at), top: area.top, height: area.height}, label);
+	else
+		chartLine(into, area, classes + ' plan-price', {top: layout.getYLocation(value.price), left: area.left, width: area.width}, label);
+}
+
+// a line of the same kind this close to a place on the chart is taken to be clicked on: the side it's for, or undefined.
+// So two lines never sit on top of each other: to move one, take it away and put a new one
+const NEAR_A_LINE = 12; // pixels
+function nearLine(good, value) {
+	let have = plansOf(good), layout = chartLayout();
+	return SIDES.find(side => have[side] && (have[side].at && value.at ? Math.abs(planX(layout, have[side].at) - planX(layout, value.at) ) < NEAR_A_LINE
+		: have[side].price && value.price ? Math.abs(layout.getYLocation(have[side].price) - layout.getYLocation(value.price) ) < NEAR_A_LINE : false) );
+}
+
 // one button per good: sell it if it's in the cart, otherwise buy as much as fits; or cancel an order that's still open
 function drawTradeButton(button, good, here) {
 	let order = player.orders[good], price = viewed.marketPrices[good];
+	// a sell order that went through shows so until the next market, unless there's more of it in the cart by then
+	let sold = here && !order && player.soldAll[good] && ticks - player.soldAll[good].tick <= TRADE_INTERVAL && !(player.inventory[good] > 0) ? player.soldAll[good] : null;
+	if(sold)
+		return button.html('<i class="fas fa-check"></i> Sold ' + sold.amount + ' for ' + Math.round(sold.money) ).prop('disabled', true)
+			.removeClass('btn-dark btn-outline-dark btn-warning').addClass('btn-success sold');
+	if(!here) // looking at another village's market: trade happens only where the cart is
+		return button.html(player.village ? 'Cart in ' + player.village.name : 'On the road').prop('disabled', true)
+			.removeClass('btn-dark btn-success btn-warning sold').addClass('btn-outline-dark');
 	let side = player.inventory[good] > 0 ? 'sell' : 'buy';
 	let amount = !here || !price ? 0 : side == 'sell' ? player.inventory[good] : player.canBuy(good, Math.max(price, MIN_PRICE) );
-	let text = order ? 'Cancel ' + (order.side == 'sell' ? 'selling ' : 'buying ') + order.amount
+	if(here && !order && player.plans[good])
+		return button.html('Cancel the plans').prop('disabled', false)
+			.removeClass('btn-dark btn-outline-dark btn-success sold').addClass('btn-warning');
+	let text = order ? 'Cancel ' + (order.side == 'sell' ? 'selling ' : 'buying ') + order.amount + (order.planned ? ' at ' + round(order.price, 2) + (order.side == 'sell' ? ' or more' : ' or less') : '')
 		: !here ? '&ndash;' : amount > 0 ? (side == 'sell' ? 'Sell ' : 'Buy ') + amount + ' for about ' + Math.round(amount * price * (side == 'sell' ? EASY_SELL : 1) ) + likelyGain(good, side, price)
 		: player.roomFor(good) == 0 ? 'Cart is full' : 'Can\'t afford it';
 	button.html(text)
 		.prop('disabled', !order && amount == 0)
-		.toggleClass('btn-dark', !order && side == 'buy').toggleClass('btn-success', !order && side == 'sell').toggleClass('btn-outline-dark', !!order);
+		.toggleClass('btn-dark', !order && side == 'buy').toggleClass('btn-success', !order && side == 'sell').toggleClass('btn-warning', !!order) // yellow while it's going on
+		.removeClass('btn-outline-dark sold');
 }
 
 function drawGoodDetail() {

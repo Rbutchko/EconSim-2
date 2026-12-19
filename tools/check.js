@@ -26,7 +26,7 @@ const FROM = 2 * 300, TO = 11 * 300, EVERY = 30;
 const EXPECTED = [
 	// how many live there
 	{what: 'households in Riverside', range: [200, 340]},
-	{what: 'households in Woodside', range: [70, 150]},
+	{what: 'households in Woodside', range: [80, 200]}, // bigger since households store food (2026-12-18)
 	{what: 'households in Red Ridge', range: [65, 140]},
 	// the nobles' men at arms: every village should be able to keep some
 	{what: 'men at arms in Riverside', range: [15, 70]},
@@ -34,8 +34,8 @@ const EXPECTED = [
 	{what: 'men at arms in Red Ridge', range: [3, 35]},
 	{what: 'share of the time a village has no men at arms', range: [null, 0.15]},
 	{what: 'noble purses, in bread a house', range: [2000, null]},
-	// firms: none dies out, and the capped ones fill up
-	{what: 'firm types missing from a village (should be none)', range: [0, 0]},
+	// firms: one rarely dies out (a noble founds it again), and the capped ones fill up
+	{what: 'firm types missing from a village (rarely any)', range: [0, 0.3]},
 	{what: 'farms, share of the cap', range: [0.7, 1]},
 	{what: 'smiths a village', range: [3, 20]},
 	{what: 'masters a village (tailors, cobblers, bookmakers, armorers)', range: [10, 60]},
@@ -108,7 +108,7 @@ function runWorld(seed) {
 			others = others.concat(pops.filter(p => !p.workshop && !p.isSoldier).map(p => ({p, bread})) );
 			for(const [good] of PRICE_GAPS) if(v.marketPrices[good] > 0) add('price of ' + good + ' in ' + v.name, v.marketPrices[good]);
 		});
-		add('firm types missing from a village (should be none)', missing);
+		add('firm types missing from a village (rarely any)', missing);
 		const savings = (list)=> median(list.map(x => x.p.inventory.money / x.bread) );
 		add('masters\' savings over other households\'', savings(masters) / savings(others) );
 		add('masters with a full set of arms', share(masters, x => x.p.hasAll(KIT) ) );

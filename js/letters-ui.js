@@ -16,7 +16,7 @@ function setupLetters() {
 		drawAll();
 	});
 	$('#player-name').on('input', ()=> showText(nextLetter(player) ) ); // the name appears in the letter as it's typed
-	$('#letter-list').on('click', '.read-again', (evt)=> openMessage(LETTERS[$(evt.target).data('letter')]) );
+	$('#letter-list').on('click', '.read-again', (evt)=> openMessage(LETTERS[$(evt.currentTarget).data('letter')]) ); // anywhere on the row
 	$('#letter-list').on('click', '.read-opening', ()=> openMessage(OPENING) );
 	if(player.open)
 		openMessage(OPENING);
@@ -82,8 +82,8 @@ function drawLetters() {
 		$('#letter-offer-title').html(questsDone ? 'You\'ve done all there is to do for now. The story will go on. (WIP)' : 'What to do next');
 
 	let tmpHTML = LETTERS.slice(0, player.lettersSent.length).map( (sent, i)=>
-		'<div class="mb-3"><button class="btn btn-sm btn-dark read-again mr-2" data-letter="' + i + '">Read</button> <b>' + sent.title + '</b>' +
-		'<div class="small mt-1">' + (player.unread.includes(sent) ? '' : describeQuests(questsOf(player, i) ) ) + '</div></div>').reverse().join('') + '<div><button class="btn btn-sm btn-dark read-opening mr-2">Read</button> <b>' + OPENING.title + '</b></div>';
+		'<button class="read-row read-again" data-letter="' + i + '"><i class="fas fa-chevron-right"></i><b>' + sent.title + '</b>' +
+		'<div class="small mt-1">' + (player.unread.includes(sent) ? '' : describeQuests(questsOf(player, i) ) ) + '</div></button>').reverse().join('') + '<button class="read-row read-opening"><i class="fas fa-chevron-right"></i><b>' + OPENING.title + '</b></button>';
 	if(tmpHTML == listHTML) return;
 	listHTML = tmpHTML;
 	$('#letter-list').html(tmpHTML);
