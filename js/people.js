@@ -38,7 +38,9 @@ You put the cut pin on the kitchen table. Jones picks it up, turns it over twice
 
 Jones pours you something warm, and doesn't pour one for himself.
 
-"Keep your eyes open, and maybe don't tell the whole market when you're leaving. Whatever's going on, it started here, in Riverside. I'd stake the farm on it." (WIP)
+"Keep your eyes open, and maybe don't tell the whole market when you're leaving. Whatever's going on, it started here, in Riverside. I'd stake the farm on it."
+
+He taps the pin with one finger. "Men who cut a pin want you stopped somewhere quiet, where nobody will see. So don't stop where they'd choose. Not in a hollow, not where the trees come down close to the road, and never for a stranger waving you down. Keep moving, and be in before dark." He looks you up and down. "And get yourself some armor. A good leather coat, a cap with some iron in it. Nobody picks a fight with someone who looks ready for one. The armorer here doesn't sell to just anyone, but when the time comes, I'll put in a word." (WIP)
 `},
 			hideout: {ifDone: 'woodside', opens: {places: ['The hideout'], people: ['The armorer'], inWords: 'There is a new place on the Map tab: the old camp Jones told you about. The roads there go from Red Ridge and Riverside. You can also visit the armorer in Riverside now. (WIP)'}, text: `
 Jones waits until the door is shut before he says anything.
@@ -185,17 +187,20 @@ function toTell(player, person) {
 	return Object.keys(person.tells || {}).filter(name => player.told && !player.told.includes(name) && mayTell(player, person.tells[name]) );
 }
 
-// A visit: {text, goods, firms}, what they say today and the descriptions to read on with. What they tell the player in the
-// story, news and rumors come after the greeting. With none of that, it's idle talk (see idle above)
+// A visit: {text, goods, firms, story}, what they say today and the descriptions to read on with. What they tell the player in
+// the story comes first, and alone (story: true): news, rumors, requests and offers wait for the next visit, so it isn't lost
+// among them (the author). Without a story, news and rumors come after the greeting. With none of that, it's idle talk (see idle above)
 function visitOf(player, person, village) {
 	let made = tradeReport(village, person.trade).makes[0], tells = toTell(player, person);
 	for(let name of tells) {
 		player.told.push(name);
 		openUp(player, person.tells[name].opens || {});
 	}
+	if(tells.length)
+		return {story: true, goods: person.goods, firms: person.firms, text: [person.text].concat(tells.map(name => person.tells[name].text.trim() +
+			(person.tells[name].opens && person.tells[name].opens.inWords ? '\n\n' + person.tells[name].opens.inWords : '') ) ).join('\n\n')};
 	let stock = made && person.stock && person.stock[made.level], season = person.season && person.season[getSeasonName(currentSeason)];
-	let particular = [person.tells && tells.map(name => person.tells[name].text.trim() + (person.tells[name].opens && person.tells[name].opens.inWords ? '\n\n' + person.tells[name].opens.inWords : '') ).join('\n\n'),
-		person.news && tradeNews(player), askFrom(player, person) && textFor(DISASTERS[askFrom(player, person).kind].asks.offer, askFrom(player, person) ), spotOffer(player, person) > 0 && person.spots.offer]
+	let particular = [person.news && tradeNews(player), askFrom(player, person) && textFor(DISASTERS[askFrom(player, person).kind].asks.offer, askFrom(player, person) ), spotOffer(player, person) > 0 && person.spots.offer]
 		.concat(person.rumors ? hearRumors(player, village) : []).filter(part => part);
 	if(particular.length || !person.idle)
 		return {text: [person.text].concat(particular, stock, season).filter(part => part).join('\n\n'), goods: person.goods, firms: person.firms};

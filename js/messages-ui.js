@@ -112,18 +112,19 @@ function drawChoices(message) {
 				openMessage(visitTo(message.person) );
 			}, offer.amount > 0);
 	}
-	if(message.person && spotOffer(player, message.person) > 0)
+	let talk = message.person && !message.story; // a story told today stands alone: their offers and requests wait for the next visit
+	if(talk && spotOffer(player, message.person) > 0)
 		add(message.person.spots.take + ': ' + spotOffer(player, message.person), ()=> {
 			takeSpot(player, message.person);
 			openMessage(visitTo(message.person) );
 		});
-	if(message.person && message.person.rumors)
+	if(talk && message.person.rumors)
 		for(let disaster of canHelpWith(player) )
 			add('Say you\'ll help ' + disaster.village.name + ' (WIP)', ()=> {
 				takeOnRelief(player, disaster);
 				openMessage(visitTo(message.person) );
 			});
-	let asked = message.person && askFrom(player, message.person);
+	let asked = talk && askFrom(player, message.person);
 	if(asked)
 		add(textFor(DISASTERS[asked.kind].asks.take, asked), ()=> {
 			takeAsk(player, asked);
