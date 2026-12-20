@@ -22,14 +22,16 @@ function tellFinished() {
 	}
 }
 
-// A gentle chime when nothing is left pending: the player is in a village with no trade going on or planned, so nothing more
-// will happen by itself. Also while a letter or scene is open: then a trip set for once the trades are done is waiting only on
-// them closing it. Only when a tick brought it about, not when the player called off their own last trade
-let turnSeen = {tick: -1, waiting: true};
+// A gentle chime when a series of trades has finished and nothing is left pending: the player is in a village with no trade
+// going on or planned, so nothing more will happen by itself. Not for a single order that filled (the author): the player
+// was watching that one anyway. Also while a letter or scene is open: then a trip set for once the trades are done is
+// waiting only on them closing it. Only when a tick brought it about, not when the player called off their own last trade
+let turnSeen = {tick: -1, waiting: true, orders: new Set()};
 function noticeTurn() {
-	let waiting = !!player.village && !player.busy();
-	if(ticks != turnSeen.tick && waiting && !turnSeen.waiting) chime();
-	turnSeen = {tick: ticks, waiting};
+	let waiting = !!player.village && !player.busy(), orders = waiting ? new Set() : turnSeen.orders;
+	for(let good in player.orders) orders.add(good + ' ' + player.orders[good].side); // each order of the series, once
+	if(ticks != turnSeen.tick && waiting && !turnSeen.waiting && turnSeen.orders.size > 1) chime();
+	turnSeen = {tick: ticks, waiting, orders};
 }
 
 // The trade table is built once and then only updated, so clicks and typing aren't lost when a tick passes.

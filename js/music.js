@@ -260,7 +260,7 @@ function showMusicButton() {
 // Not for every trade that goes through, or players learn to ignore it. It has its own button, apart from the music, and plays
 // whether the music is on or not
 const CHIME_VOLUME = 0.05;
-const CHIME_NOTES = [['A5', 0], ['E6', 0.16]]; // a rising fifth: the second note a moment after the first
+const CHIME_NOTES = [['A4', 0], ['E5', 0.16]]; // a rising fifth: the second note a moment after the first. low, for a duller sound
 let chimesOff = false, chimeContext = null;
 // browsers only allow sound after the player has clicked on the page, so the sound is made ready at the first click
 const soundContext = ()=> (music && music.context) || chimeContext;
@@ -276,7 +276,7 @@ function chime() {
 		tone.frequency.value = noteFrequency(name);
 		shine.type = 'sine';
 		shine.frequency.value = noteFrequency(name) * 2.76; // a bell's bright overtone, not a whole octave
-		shineGain.gain.value = 0.12;
+		shineGain.gain.value = 0.04; // only a little: more would make it ring brighter
 		gain.gain.setValueAtTime(0.0001, at);
 		gain.gain.exponentialRampToValueAtTime(CHIME_VOLUME, at + 0.04); // a soft start, not a strike
 		gain.gain.exponentialRampToValueAtTime(0.0001, at + 1.4);

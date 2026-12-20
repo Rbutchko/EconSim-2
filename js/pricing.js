@@ -59,7 +59,7 @@ function harvestExtra(firm, resource) {
 // (the mint's output is money, at price 1)
 function lotRevenue(firm) {
 	let revenue = 0;
-	for(let resource in firm.sell)
+	for(let resource in firm.producedGoods) // not a household's grain: what a run of work brings is its wage
 		revenue += expectedOutput(firm, resource) * firm.sell[resource];
 	return revenue;
 }
@@ -75,7 +75,7 @@ function isProfitable(firm, lotCost, margin) {
 function costPrice(firm, resource) {
 	if(firm.lastLotCost === null) return MIN_PRICE;
 	let output = expectedOutput(firm, resource);
-	let fromOthers = Object.keys(firm.sell).length > 1 ? lotRevenue(firm) - output * firm.sell[resource] : 0;
+	let fromOthers = Object.keys(firm.producedGoods).length > 1 ? lotRevenue(firm) - output * firm.sell[resource] : 0;
 	return (firm.lastLotCost * (1 + marginOf(firm) ) - fromOthers) / output;
 }
 
@@ -86,10 +86,15 @@ function costPrice(firm, resource) {
 // The exception is a firm too broke for its upkeep, which sells what it has for whatever it can get.
 function adjustPrice(firm, resource) {
 	if(resource == 'money') return; // money always costs 1 money
+	if(!(resource in firm.producedGoods) ) return; // a household's grain goes at the going price (Pop.toMarket)
 
 	let change = 0;
 	let offered = firm.offered[resource] || 0, sold = firm.sold[resource] || 0;
-	if(offered > 0) {
+	// Work doesn't keep, so a household has no stock to aim for: hired for all it offered, it asks more; with work unhired,
+	// less, by the share unhired
+	if(offered > 0 && firm.type() == 'pop')
+		change = sold >= offered ? MAX_PRICE_RISE : -MAX_PRICE_CUT * (offered - sold) / offered;
+	else if(offered > 0) {
 		let target = TARGET_STOCK_LOTS * expectedOutput(firm, resource);
 		let gap = (target - (offered - sold) ) / target;
 		gap = Math.max(-1, Math.min(1, gap) );
@@ -117,7 +122,7 @@ function isBroke(firm) {
 
 // too much unsold output to bother making more? Only if that goes for everything it makes
 function isOverstocked(firm) {
-	return Object.keys(firm.sell).every(resource =>
+	return Object.keys(firm.producedGoods).every(resource =>
 		resource != 'money' && firm.inventory[resource] >= MAX_STOCK_LOTS * expectedOutput(firm, resource) );
 }
 

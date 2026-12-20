@@ -44,6 +44,9 @@ class Firm {
 		this.moneyToSave = 0;
 		this.expanding = false;
 		this.timesExpanded = 0;
+
+		this.laborHeld = 0; // labour held as the last market opened
+		this.laborUsed = 0; // and used or handed on since
 	}
 	tick() {
 		if(this.bankrupt) return;
@@ -130,6 +133,15 @@ class Firm {
 		if(hasMaster(this) )
 			payMaster(this);
 	}
+	// Work doesn't keep (the author, 2026-12-20): labour a firm held as one market opened and hasn't used by the next is
+	// lost. So nobody stores up cheap work for later, and a wage is paid for work that gets done.
+	toMarket() {
+		let lost = Math.max(0, Math.min(this.inventory.labor, this.laborHeld - this.laborUsed) );
+		this.inventory.labor -= lost;
+		this.laborHeld = this.inventory.labor;
+		this.laborUsed = 0;
+	}
+	fromMarket() {} // see Pop
 	// a trading round: spend money on what it needs (see buy.js)
 	buy(purchaseCosts) {
 		if(this.harvest) chooseHarvest(this);
@@ -147,6 +159,7 @@ class Firm {
 		return reserved;
 	}
 	give(firm, resource, amount) {
+		if(resource == 'labor') this.laborUsed += amount;
 		firm.inventory[resource] += amount;
 		this.inventory[resource] -= amount;
 	}
@@ -174,6 +187,7 @@ class Firm {
 	}
 	// assumes it has enough
 	pay(resource, amount) {
+		if(resource == 'labor') this.laborUsed += amount;
 		for(let [good, worth] of waysToGet(resource) ) {
 			let used = Math.min(Math.ceil(amount / worth), this.inventory[good]);
 			this.inventory[good] -= used;
@@ -234,7 +248,7 @@ function start(numFirms=startFirms, villageSetup=VILLAGE_SETUP) {
 			for(let i=0; i<count; i++) {
 				let firm = newFirm(type, village);
 				if(!firm) break; // the village has no room for more
-				for(let resource in firm.sell) {
+				for(let resource in firm.producedGoods) { // not a household's grain
 					if(resource == 'money') continue; // the mint
 					firm.sell[resource] = STARTING_PRICES[resource];
 					// and a normal stock to sell: it's winter, when little grows, so empty shelves would mean a famine
@@ -307,9 +321,13 @@ function step() {
 
 	for(let village of villages) {
 		if(village.ticksToMarket() > 0) continue;
-		doTrades(village);
 		for(let firm of village.firms() )
+			firm.toMarket();
+		doTrades(village);
+		for(let firm of village.firms() ) {
+			firm.fromMarket();
 			firm.adjust();
+		}
 		for(let visitor of village.visitors)
 			visitor.afterMarket();
 	}

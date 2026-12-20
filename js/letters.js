@@ -27,7 +27,6 @@
 //   {visit: 'Red Ridge'}   done if they've ever been there
 //   {travel: 'Red Ridge'}   they have to go there after this letter is sent
 //   {planned: 'buy', good: 'wheat', in: 'Riverside'}   a trade planned on the chart went through there (in part is enough), after this letter. good and in can be left out
-//   {setOff: 'Red Ridge'}   they set off for there with "Go once your trades here are done" on the Map, after this letter, and got there
 //   {stopBy: 'Riverside'}   they have to be there at some point after doing the quests above it (a sale counts from when it's all sold),
 //     because the next letter is about what happened there
 //   {sell: 100, good: 'ore', from: 'Red Ridge', to: 'Woodside'}   counted from when this letter is sent. from can be left out. Without to, anywhere but where it's from
@@ -102,7 +101,7 @@ Love,
 		title: 'Back on the Road (WIP)',
 		price: 100,
 		keep: 400,
-		quests: [{setOff: 'Red Ridge'}],
+		quests: [{travel: 'Red Ridge'}], // however they get there: planning the trip is offered, not required (the author)
 		hint: 'Farms do poorly around Red Ridge. What would people there pay for wheat? (WIP)',
 		opens: {
 			villages: ['Woodside', 'Red Ridge'],
@@ -282,10 +281,6 @@ function checkQuest(player, quest, since, before=[]) {
 	if(quest.planned) {
 		let done = player.plansDone.some(plan => plan.tick >= since && plan.side == quest.planned && (!quest.good || plan.good == quest.good) && (!quest.in || plan.village == quest.in) );
 		return {text: (quest.planned == 'sell' ? 'Sell ' : 'Buy ') + (quest.good || 'goods') + (quest.in ? ' in ' + quest.in : '') + ' with a planned trade', done};
-	}
-	if(quest.setOff) {
-		let left = player.setOffAfter[quest.setOff], gone = left >= since, done = gone && player.arrivals[quest.setOff] > left;
-		return {text: 'Set a trip to ' + quest.setOff + ' for once your trades are done, and get there' + (gone && !done ? ' (on the way)' : ''), done};
 	}
 	if(quest.travel)
 		return {text: 'Travel to ' + quest.travel, done: player.arrivals[quest.travel] > since};

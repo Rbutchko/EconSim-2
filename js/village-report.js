@@ -37,7 +37,9 @@ function tradeReport(village, type) {
 		count: firms.length,
 		cap: village.caps[type],
 		makes: goods.map(good => {
-			let amount = firms.reduce( (sum, firm)=> sum + firm.forSale(good), 0);
+			// work doesn't keep between markets: what was left of it is what nobody hired at the last one
+			let left = (firm)=> good == 'labor' ? (firm.offered.labor || 0) - (firm.sold.labor || 0) : firm.forSale(good);
+			let amount = firms.reduce( (sum, firm)=> sum + left(firm), 0);
 			let comfortable = firms.reduce( (sum, firm)=> sum + TARGET_STOCK_LOTS * expectedOutput(firm, good), 0);
 			return {good, amount, level: stockLevel(amount, comfortable)};
 		}),

@@ -32,11 +32,11 @@ const SCENES = [
 		music: true, // the music starts here, the first time (music.js)
 		night: true, // and night falls, until the player sets out from where they spend it (Red Ridge, usually)
 		text: `
-Looking back on Riverside, it doesn't feel right to leave, but you're not sure you want to stay either.
+As you look back on Riverside, a soft melody reaches you on the breeze from some tavern. It doesn't feel right to leave, but you're not sure you want to stay either.
 
 The little canals and the river still glint in the fading light between the fields, still and quiet where whole families work boisterously by day: parents, grandparents, children, aunts, uncles, friends. The windmill still turns expectantly, as if ready to welcome everyone back again tomorrow when the world returns to life.
 
-Ahead the road is calling you, behind you night is falling on the sleepy town, trees swaying in the breeze still visible far away now in the fading light. You can hear a faint sound of children talking and a lute playing a soft melody. You wonder if Riverside will ever feel like home one day.
+Ahead the road is calling you, behind you night is falling on the sleepy town, trees swaying in the breeze still visible far away now in the fading light. You can hear a faint sound of children playing and a family singing grace. You wonder if Riverside will ever feel like home.
 `
 	},
 	{

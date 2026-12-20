@@ -528,9 +528,10 @@ hr {
 	display: inline-block;
 	min-width: 6.3em; /* 'early summer', the longest */
 }
-/* the cart, the supplies and the money: each kept whole, and the line breaks between them if it has to */
+/* the cart, the supplies and the money: each kept whole, and the line breaks between them if it has to. they all
+   stand on the cart's bottom line, since the cart is taller (it keeps room above it for the goods' icons) */
 #cart-status {
-	align-items: center;
+	align-items: flex-end;
 	column-gap: 1rem;
 	display: flex;
 	flex-wrap: wrap;
@@ -540,6 +541,11 @@ hr {
 }
 .status-item {
 	white-space: nowrap;
+}
+#cart-status .status-item {
+	align-items: flex-end;
+	column-gap: 0.3em;
+	display: inline-flex;
 }
 /* the cart in the top bar keeps the room for the goods' icons above it, so the bar doesn't grow when something is bought */
 #cart-status .cart-with {
