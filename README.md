@@ -167,8 +167,8 @@ two years) before you arrive: the first year is unsettled while the start shakes
 
 **The story** is told in letters you send home, each with some of the money you've earned. The game opens with a short text about
 merchants, which isn't a letter (`OPENING` in `js/letters.js`). You start with 3 gold (money is shown as gold, silver and copper: 10 copper a silver, 100 silver a gold; see `coins` in `js/display.js`), and only wheat in Riverside to trade, 15 ticks
-before winter makes it dearer. You sign the first letter with your name before it goes out. Each letter opens up more: the first the roads
-to the other villages, the second flour and bread, the third ore, metal and tools, the fourth the steward's records of Riverside, and the fifth starts
+before winter makes it dearer. You sign the first letter with your name before it goes out. Each letter opens up more: the first planned trades,
+which you try out in Riverside, the second the roads to the other villages, the third flour and bread, the fourth ore, metal and tools, the fifth the steward's records of Riverside, and the sixth starts
 the story of the broken wheel. A
 letter can end with quests, like visiting a village or selling goods in one, to be done before the next letter can go out. You can only send one if you keep enough money to go on trading, so it can't ruin
 you. After the first, a letter costs a number of good trips: what a full cart earned on the best route between villages at a typical time in the
@@ -189,10 +189,14 @@ to the page's address.
   until it fills or you leave. The Market tab's one-click orders are also called off if the price runs away from them. You buy and sell on market day like any firm, against the same sellers and buyers.
 - **Speed.** A tick takes 3 seconds, 1, or a quarter, the same on the road as in a village. This only changes how fast the page
   runs, not the simulation. In a shared world there will be one speed for everyone.
-- **Trip reports** (`js/trips.js`). On the road you see what you paid and the profit to expect from the last prices you heard. After
-  selling, the report shows what you really got, the profit or loss, and how the price changed since your last visit.
+- **Trip reports** (`js/trips.js`). On the road the status line says what to expect from the last prices you heard. After
+  selling, the sale's note at the bottom says what the trip made, and fades out like the others. Clicking it opens the whole report
+  on the Letters tab: what you paid, what you really got, the profit or loss, and how the price changed since your last visit.
 - **The Holdings tab**, opened by the fourth letter, will hold the player's own firms. For now it only shows the fallow field by the
   canal in Riverside, which the Howards might lease one day. The second letter first notices the field; the steward explains it in the fourth.
+- **Day and night** (`scenes.js`) come with the story, not the clock. Leaving Riverside the first time makes it night, and the music
+  starts. It stays night where the player arrives next (Red Ridge, usually), and turns to day when they set out from there. While it's
+  night, pictures with a night version (`NIGHT_ART`) show it everywhere: the scene, the page behind, the banner and the Map tab.
 - **The Village tab** (`js/village-report.js` works it out, `village-ui.js` draws it) shows the trades as a web of who supplies whom, with
   the few things that stand out above it. Click a trade for its details. It's written up every 15 ticks (`RECORDS_EVERY`), so there's time to read it. The story opens it for Riverside only, and only while you're there. When testing it also shows where all goods and money are.
 - **Testing.** The button at the bottom of the page unlocks everything and lets the story go on. `?skipstory` starts without the story.
@@ -243,7 +247,7 @@ to the page's address.
   clothes 3, shoes 4, a book 10, and a piece of armor 30 (`WEIGHT`). Money weighs nothing. The more work has gone into a good,
   the more of its worth fits in a cart, so finished goods pay better per trip. Metal is the exception: it's dense.
 
-**Planning trades on the chart** (`js/market-ui.js`), opened by the first letter (`abilities: ['plans']`), together with the Map:
+**Planning trades on the chart** (`js/market-ui.js`), opened by the first letter (`abilities: ['plans']`), whose quests are a planned buy and a planned sale in Riverside; the Map comes with the second:
 drag in from the side of a good's price chart for a price, or from the bottom for a time of year, or point and click with a mouse. Each good can have a buy plan and a sell plan, which become orders when their
 price or time comes. A calendar view of the chart was tried and set aside: the year from winter to winter, with last year drawn
 fainter behind this one and the seasons as colored bands. If it's wanted again, it's in the git history: `chartView` in `js/charts.js`

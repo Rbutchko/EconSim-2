@@ -20,7 +20,8 @@ function setupMessages() {
 	$('#next-message').click( ()=> openMessage(nextUnread()) );
 	$('#scene-list').on('click', '.read-scene', (evt)=> openMessage(player.scenesSeen[$(evt.currentTarget).data('scene')]) ); // anywhere on the row
 	$('#message-reader').on('hidden.bs.modal', ()=> {
-		reading = false;
+		reading = player.reading = false; // and a trip waiting on it can go (leaveWhenDone in player.js)
+		$('#trade-toasts').show(); // the notes, and any that came while it was open (tellFinished, from drawAll)
 		if(isHappening(lastOpened) )
 			finishMoment(player);
 		closeLetter(lastOpened);
@@ -65,20 +66,25 @@ function blurb(message, length=110) {
 
 function showText(message) {
 	let name = player.name || $('#player-name').val().trim() || UNSIGNED;
-	$('#message-text').html(paragraphs(message.inserts ? fillIn(player, message) : message.text) );
+	let text = message.nightText && (player.nightScenes || []).includes(message) ? message.nightText : message.text; // seen at night (scenes.js)
+	$('#message-text').html(paragraphs(message.inserts ? fillIn(player, message) : text) );
 	$('#message-text p').each( (i, paragraph)=> $(paragraph).text($(paragraph).text().replace('{name}', name) ) ); // as text, so a name can't be HTML
 }
 
 // at full size. Also for reading one again
 function openMessage(message) {
 	if(!message) return;
-	reading = true;
+	reading = player.reading = true;
+	$('#trade-toasts').hide(); // not over the text. Time goes on, so they come back when it's closed
 	lastOpened = message;
-	if(player.unread.includes(message) )
+	if(player.unread.includes(message) ) {
 		keepQuiet(player); // it may have waited a while
+		if(message.music) cueMusic(); // the first time it's read, not when read again
+	}
 	player.unread = player.unread.filter(other => other != message);
 	$('#message-title').html(sealOf(message) + message.title);
-	$('#message-art').html(!message.art ? '' : '<img src="img/places/' + message.art + '" alt="">' + (message.art.includes('WIP') ? '<small>Placeholder art (WIP)</small>' : '') );
+	let art = message.art && byNight(message.art, (player.nightScenes || []).includes(message) ); // a scene seen at night keeps its night picture
+	$('#message-art').html(!art ? '' : '<img src="img/places/' + art + '" alt="">' + (art.includes('WIP') ? '<small>Placeholder art (WIP)</small>' : '') );
 	showText(message);
 	let more = isLetter(message) || message.person ? '' : descriptionsOf(message).map(paragraphs).join(''); // on a visit, asked for instead
 	$('#message-more').html(more ? '<details><summary>Read more</summary>' + more + '</details>' : '');

@@ -1,26 +1,46 @@
-// The player's side of the page: the trip reports, records, and the Advanced Orders, Firms and Resources tabs.
+// The player's side of the page: the trade notes, trip reports, records, and the Advanced Orders, Firms and Resources tabs.
 // A trade that goes through is told of in a small note at the bottom of the page, on any tab; it goes away by itself.
+// While a letter or scene is open, the notes wait, so they don't cover its text: they come once it's closed (messages-ui.js)
 function tellFinished() {
+	if(reading) return;
 	let idle = !player.busy() && player.village; // so the player knows nothing more will happen by itself
 	for(let trade of player.finished.splice(0) ) {
 		let note = $('<div class="trade-toast trade-toast-' + (trade.side || 'note') + '" role="status">').html(trade.note ? trade.note : '<i class="fas fa-check"></i> ' +
 			(trade.side == 'sell' ? 'Sold ' : 'Bought ') + trade.amount + ' ' + trade.good + ' for ' + coins(trade.money, 2) +
+			(trade.trip ? tripInWords(trade.trip) : '') +
 			(idle ? '<br><small>No other trades are planned or going on.</small>' : '') )
-			.appendTo('#trade-toasts').click( ()=> note.remove() );
-		setTimeout( ()=> note.fadeOut(600, ()=> note.remove() ), trade.plan ? 10000 : 6000); // what the plans did stays longer
+			.appendTo('#trade-toasts').click( ()=> {
+				note.remove();
+				if(trade.letters) return $('#letters-tab').tab('show');
+				if(!trade.trip) return;
+				$('#letters-tab').tab('show'); // the whole report is there
+				setTimeout( ()=> document.getElementById('last-trip').scrollIntoView({behavior: 'smooth'}), 200);
+			});
+		if(trade.trip || trade.letters) note.attr('title', trade.letters ? 'Click to open the Letters tab' : 'Click for the whole report').append('<small class="toast-more"> &rsaquo;</small>');
+		setTimeout( ()=> note.fadeOut(600, ()=> note.remove() ), trade.letters ? 15000 : trade.plan || trade.trip ? 10000 : 6000); // what the plans did, and a trip's result, stay longer
 		if(trade.plan) flashPlan(trade.plan);
 	}
+}
+
+// A gentle chime when nothing is left pending: the player is in a village with no trade going on or planned, so nothing more
+// will happen by itself. Also while a letter or scene is open: then a trip set for once the trades are done is waiting only on
+// them closing it. Only when a tick brought it about, not when the player called off their own last trade
+let turnSeen = {tick: -1, waiting: true};
+function noticeTurn() {
+	let waiting = !!player.village && !player.busy();
+	if(ticks != turnSeen.tick && waiting && !turnSeen.waiting) chime();
+	turnSeen = {tick: ticks, waiting};
 }
 
 // The trade table is built once and then only updated, so clicks and typing aren't lost when a tick passes.
 
 function drawPlayerUI() {
+	noticeTurn();
 	tellFinished();
 	drawLetters();
 	drawMessages();
 	drawStatus();
 	drawMap();
-	drawTripReport();
 	drawMarketTable();
 	drawTradeTable();
 	drawRecords();
@@ -46,44 +66,34 @@ function drawPlayerUI() {
 }
 
 // ---- trip reports ----
-let closedTrip = null; // the report the player has put away. It comes back if they sell more there
-let closedAfter = 0;   // how many sales it had then
-let tripHTML = '';     // what's on the page now, so it's only redrawn when something changed
-
+// A sale's note at the bottom of the page says what the trip made (tellFinished). The whole report is on the Letters tab, above
+// the records, and on the road the status line says what the cargo should bring
 const gainOrLoss = (amount)=> '<span class="' + (amount < 0 ? 'loss' : 'gain') + '">' + (amount < 0 ? '&minus;' : '+') + coins(Math.abs(amount), 2) + '</span>';
 
-function drawTripReport() {
-	let trip = player.trips[0];
-	let tmpHTML = '';
-	if(player.village === null)
-		tmpHTML = describeHopes();
-	else if(trip && isFromThisStay(player, trip) && (trip != closedTrip || trip.timesSold > closedAfter))
-		tmpHTML = describeTrip(trip);
-	if(tmpHTML == tripHTML) return;
-
-	tripHTML = tmpHTML;
-	$('#trip-report').html(tmpHTML);
-	$('#close-trip').click( ()=> {
-		closedTrip = trip;
-		closedAfter = trip.timesSold;
-		drawTripReport();
-	});
+// the trip in a few words, for a sale's note
+function tripInWords(trip) {
+	let unsold = Object.keys(trip.sales).some(good => player.cargo[good]);
+	return '<br><small>' + (trip.held ? 'This deal' : 'This trip') + (unsold ? ' so far' : '') + ': </small><b class="toast-profit">' + gainOrLoss(tripProfit(trip) ) + '</b>' +
+		(isBestTrip(player.trips, trip) ? ' <i class="fas fa-star"></i> <small>your best yet</small>' : '');
 }
 
-// on the road: what the cargo cost, and what it would have brought on the last visit
-function describeHopes() {
-	let rows = '', total = 0, known = true;
+// on the road: what the cargo should bring at the prices of the last visit, in a few words for the status line
+function hopesInWords(short=false) {
+	let total = 0, any = false;
 	for(let good in player.cargo) {
-		let cargo = player.cargo[good], paid = cargo.cost / cargo.amount;
-		let hope = cargo.hopedFor ? (cargo.hopedFor - paid) * cargo.amount : null;
-		if(hope === null) known = false;
-		else total += hope;
-		rows += '<tr><td>' + getSprite(good, 'xs') + ' ' + cargo.amount + ' ' + good + '</td><td>' + coins(paid) + '</td><td>' +
-			(hope === null ? '?' : coins(cargo.hopedFor) ) + '</td><td>' + (hope === null ? '?' : gainOrLoss(hope) ) + '</td></tr>';
+		let cargo = player.cargo[good];
+		if(!cargo.hopedFor) return ''; // no prices from there to go by
+		total += (cargo.hopedFor - cargo.cost / cargo.amount) * cargo.amount;
+		any = true;
 	}
-	if(rows == '') return '';
-	return '<div class="trip-card"><h5>' + (player.at ? 'At ' + placeName(player.at) : 'On the road to ' + placeName(player.destination) ) + (known ? ': ' + gainOrLoss(total) + ' at the prices of your last visit' : '') + '</h5>' +
-		'<table><tr><th></th><th>Paid</th><th>Last visit</th><th>Profit</th></tr>' + rows + '</table></div>';
+	if(short) return any ? ' &middot; expect ' + gainOrLoss(total) : ''; // under the picture in the top bar
+	return any ? '<span class="ml-3" title="What your cargo would bring at the prices of your last visit there">Expect ' + gainOrLoss(total) + '</span>' : '';
+}
+
+// the latest trip, in full, on the Letters tab
+function drawLastTrip() {
+	let trip = player.trips[0];
+	$('#last-trip').html(trip ? '<h5>Your last ' + (trip.held ? 'deal' : 'trip') + '</h5>' + describeTrip(trip) : '');
 }
 
 function describeTrip(trip) {
@@ -98,7 +108,7 @@ function describeTrip(trip) {
 			story += '<p>' + (Object.keys(trip.sales).length > 1 ? '<b>' + capitalize(good) + ':</b> ' : '') + sentences + '</p>';
 	}
 	let trips = sameKind(player.trips, trip), all = trips.reduce( (sum, other)=> sum + tripProfit(other), 0);
-	return '<div class="trip-card"><button id="close-trip" class="close" aria-label="Close">&times;</button>' +
+	return '<div class="trip-card">' +
 		'<h5>' + (trip.held ? 'Bought and sold in ' : 'Sold in ') + trip.village.name + (unsold ? ' so far' : '') + ': <span class="trip-profit">' + gainOrLoss(profit) + '</span>' +
 			(isBestTrip(player.trips, trip) ? ' <span class="best-trip"><i class="fas fa-star"></i> Your best ' + (trip.held ? 'deal' : 'trip') + ' yet</span>' : '') + '</h5>' +
 		'<table><tr><th></th><th>Paid</th>' + (trip.held ? '' : '<th>Last visit</th>') + '<th>Got</th><th>Profit</th></tr>' + rows + '</table>' + story +
@@ -108,6 +118,7 @@ function describeTrip(trip) {
 // ---- records ----
 function drawRecords() {
 	if(!$('#letters').hasClass('active') ) return;
+	drawLastTrip();
 	let records = recordsOf(player);
 	let stats = {
 		'Trades': records.trades + (records.trades ? ' (' + Math.round(records.gains / records.trades * 100) + '% made money)' : ''),

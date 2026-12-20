@@ -117,9 +117,11 @@ function drawGoodChart(good, seenUntil) {
 	});
 	data.addRows(Object.values(rows) );
 	let onPhone = window.innerWidth < 768; // there, every bit of width goes to the graph
-	let axisTicks = []; // a line and a name where each season begins
+	// a line and a name where each season begins. No year: the chart is always the last year. The season it is now has no name
+	// here: it's written over the chart with its icon instead (drawPlans in market-ui.js)
+	let axisTicks = [], seasonStart = Math.floor(ticks / SEASON_LENGTH) * SEASON_LENGTH;
 	for(let tick = Math.ceil(Math.max(0, ticks - YEAR_LENGTH) / SEASON_LENGTH) * SEASON_LENGTH; tick <= ticks; tick += SEASON_LENGTH)
-		axisTicks.push({v: tick, f: capitalize(getSeasonName(tick / SEASON_LENGTH % 4 + 1) ) + (onPhone ? '' : ', year ' + yearOf(tick) )});
+		axisTicks.push({v: tick, f: tick == seasonStart ? ' ' : capitalize(getSeasonName(tick / SEASON_LENGTH % 4 + 1) )});
 	let colors = known.map(village => VILLAGE_COLORS[villages.indexOf(village)]);
 	goodChart = new google.visualization.LineChart(document.getElementById('good-chart') );
 	google.visualization.events.addListener(goodChart, 'ready', ()=> drawPlans(good) );
@@ -128,8 +130,9 @@ function drawGoodChart(good, seenUntil) {
 		lineWidth: 2,
 		interpolateNulls: true,
 		backgroundColor: 'transparent',
-		legend: {position: 'top'},
-		chartArea: onPhone ? {left: 34, right: 10, top: 34, bottom: 28} : {left: 60, right: 20, top: 40, bottom: 40},
+		// the legend on the left, and on a phone a little smaller: the right end of the top is for "now" and the cart (drawPlans in market-ui.js)
+		legend: {position: 'top', alignment: 'start', textStyle: {fontSize: onPhone ? 10 : 13}},
+		chartArea: onPhone ? {left: 34, right: 10, top: 44, bottom: 28} : {left: 60, right: 20, top: 48, bottom: 40},
 		hAxis: {ticks: axisTicks, gridlines: {color: '#ccc'}, viewWindow: {min: ticks - YEAR_LENGTH, max: ticks}},
 		vAxis: {ticks: priceTicks(highest), gridlines: {color: '#ddd'}, minorGridlines: {count: 0}}
 	});

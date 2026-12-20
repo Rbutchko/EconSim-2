@@ -75,13 +75,20 @@ function drawStatus() {
 	let behind = place || player.from, backdrop = behind && artOf(behind);
 	$('#page-art').css('background-image', artImage(backdrop) ).toggleClass('faint', !!behind && !!behind.spot); // the hideout's picture is darker, so it's fainter
 	$('body').toggleClass('in-village', !!backdrop); // the chain mail only before there's a picture
-	$('#banner-art').toggle(!!art).css('background-image', artImage(art) ).html(art ? '<b>' + pin + place.name + '</b>' : '');
-	$('#cart-status').html( (art ? '' : '<b class="mr-3">' + pin + (place ? (player.at ? 'At ' : 'In ') + placeName(place) : player.stuck ? 'Stuck on the road to ' + tripName() : 'On the road to ' + tripName() + ', ' + ticksToGo() ) + '</b>') +
-		'<span>' + cartWithGoods(player) + ' Cart ' + Math.ceil(player.load() ) + ' / ' + CART_SIZE + '</span>' +
-		(player.needsFood() ? '<span class="ml-3 supplies" title="Your own things, in a corner of the cart"><span' + (player.supplies.food == 0 ? ' class="loss"' : '') + '>Food ' + player.supplies.food + ' / ' + SUPPLIES.food.room +
+	// The picture stays in the top bar on the road too, dimmed: the place they left, with where they're going under it. So nothing
+	// around it moves when they set out or arrive, and the status line next to it reads the same in both
+	let onRoad = !place && !!backdrop, banner = art || (onRoad ? backdrop : null);
+	let going = !onRoad ? '' : player.stuck ? 'Stuck on the road to ' + tripName() : 'To ' + tripName();
+	$('#banner-art').toggle(!!banner).toggleClass('on-road', onRoad).css('background-image', artImage(banner) ).html(!banner ? '' : onRoad
+		? '<b><i class="fas fa-route"></i> ' + going + '<small class="road-left">' + ticksToGo() + hopesInWords(true) + '</small></b>' // what the cargo should bring there (player-ui.js)
+		: '<b>' + pin + place.name + '</b>');
+	$('#cart-status').html( (banner ? '' : '<b class="mr-3">' + pin + (place ? (player.at ? 'At ' : 'In ') + placeName(place) : player.stuck ? 'Stuck on the road to ' + tripName() : 'On the road to ' + tripName() + ', ' + ticksToGo() ) + '</b>') +
+		(place || banner ? '' : hopesInWords() ) +
+		'<span class="status-item">' + cartWithGoods(player) + ' Cart ' + Math.ceil(player.load() ) + ' / ' + CART_SIZE + '</span>' +
+		(player.needsFood() ? '<span class="ml-3 supplies status-item" title="Your own things, in a corner of the cart"><span' + (player.supplies.food == 0 ? ' class="loss"' : '') + '>Food ' + player.supplies.food + ' / ' + SUPPLIES.food.room +
 			'</span> &middot; Tools ' + player.supplies.tools + ' / ' + SUPPLIES.tools.room +
 			(isOpen(player, 'people', 'The armorer') ? ' &middot; Armor ' + player.supplies.armor + ' / ' + SUPPLIES.armor.room : '') + '</span>' : '') +
-		'<span class="ml-3" title="Your money">' + coins(player.inventory.money, 2, true) + '</span>');
+		'<span class="ml-3 status-item" title="Your money">' + coins(player.inventory.money, 2, true) + '</span>');
 }
 
 // where the cart is headed
@@ -126,9 +133,9 @@ function drawMap() {
 // the picture from the scene of arriving there. A place the player hasn't seen has none yet
 function artOf(village) {
 	if(village.spot) // once they've been
-		return player.at == village || player.momentsSeen.includes(village.moment) ? village.art : null;
-	let scene = SCENES.find(scene => scene.art && scene.when.arrive == village.name);
-	return scene && hasSeen(village) ? scene.art : null;
+		return player.at == village || player.momentsSeen.includes(village.moment) ? byNight(village.art, player.night) : null;
+	let scene = SCENES.find(scene => scene.art && (scene.when.arrive || scene.when.leave) == village.name); // Riverside's scene comes on leaving it
+	return scene && hasSeen(village) ? byNight(scene.art, player.night) : null; // the night version while it's night (scenes.js)
 }
 const artImage = (art)=> art ? 'url("img/places/' + art + '")' : '';
 

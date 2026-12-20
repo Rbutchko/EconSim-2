@@ -171,17 +171,14 @@ function setupChartPlans() {
 		else setGuide(evt);
 	});
 	wrap.on('pointercancel', '.chart-edge', clearGuide);
-	// on a plan's label: swap it to the other side, or remove it
-	wrap.on('pointerup', '.plan-swap, .plan-remove', (evt)=> { // pointerup, not click, for the same reason
-		let side = $(evt.currentTarget).data('side'), plans = player.plans[chosenGood] || {};
-		if($(evt.currentTarget).hasClass('plan-remove') )
-			return removePlan(chosenGood, side);
-		[plans.buy, plans.sell] = [plans.sell, plans.buy]; // a waiting plan on the other side trades places with it
-		for(let other of SIDES) if(!plans[other]) delete plans[other];
-		if(!Object.keys(plans).length) delete player.plans[chosenGood];
-		player.runPlans();
-		resetTradeTable();
-		drawAll();
+	// a click anywhere on a plan's label removes it (to change one, remove it and set it again). Only if it was pressed there
+	// too, so a drag let go over a label doesn't take the plan away
+	let tagPressed = null;
+	wrap.on('pointerdown', '.plan-tag', (evt)=> { tagPressed = $(evt.currentTarget).data('side'); });
+	wrap.on('pointerup', '.plan-tag', (evt)=> { // pointerup, not click, for the same reason
+		let side = $(evt.currentTarget).data('side'), pressed = tagPressed;
+		tagPressed = null;
+		if(pressed == side) removePlan(chosenGood, side);
 	});
 }
 
@@ -343,13 +340,18 @@ const loading = (side)=> '<span title="' + (side == 'buy' ? 'Loading the cart' :
 function drawPlans(good) {
 	let plans = $('#chart-plans').empty();
 	let here = viewed == player.village;
-	$('#chart-hint').toggle(here && plansOpen() );
+	$('#chart-hint').toggle(plansOpen() ).css('visibility', here ? '' : 'hidden'); // away from the cart it keeps its room, so the table below doesn't jump
 	$('#chart-others').toggle(here);
 	if(!goodChart) return;
 	let layout = goodChart.getChartLayoutInterface(), area = layout.getChartAreaBoundingBox(), chartHeight = $('#good-chart').height();
-	// now, with the cart as it is: how full, and with what. On another village's chart, also where it is
+	// the season it is now, under the chart where its name would be, with its icon. The other seasons are named by the chart itself
+	let season = getSeasonName(currentSeason), seasonStart = Math.floor(ticks / SEASON_LENGTH) * SEASON_LENGTH;
+	$('<div class="season-now">').css({left: layout.getXLocation(Math.max(seasonStart, ticks - YEAR_LENGTH) ), top: area.top + area.height + 4})
+		.html(capitalize(season) + getSprite(season, 'xs') ).appendTo(plans);
+	// now, with the cart as it is: how full, and with what. On another village's chart, also where it is. Its label sits above the
+	// chart, so it doesn't cover the latest prices
 	chartLine(plans, area, 'plan-now', {left: layout.getXLocation(ticks), top: area.top, height: area.height},
-		'now' + cartWithGoods(player, 'empty') + (here ? '' : '<small class="cart-where">' + (player.village ? 'in ' + player.village.name : 'on the road') + '</small>') );
+		'<span class="now-words"><span class="now-word">now</span>' + (here ? '' : '<small class="cart-where">' + (player.village ? 'in ' + player.village.name : 'on the road') + '</small>') + '</span>' + cartWithGoods(player, 'empty') );
 	if(here) {
 		// both sides: whose turn it is drawn solid, the other faint, waiting
 		let have = plansOf(good), active = activeSide(good);
@@ -358,13 +360,11 @@ function drawPlans(good) {
 			if(!plan || !(plan.at || plan.price) ) continue;
 			let set = lineSet && lineSet.side == side && Date.now() < lineSet.until; // just set: bold, with a check
 			let classes = 'plan-' + side + (side == active ? '' : ' waiting') + (set ? ' just-set' : '');
-			let label = (set ? '<i class="fas fa-check"></i> Set: ' : '') + loading(side) + (plan.at ? timeWords(side, plan.at, good) : priceWords(side, plan.price, good) ) +
-				(plan.order || (have[otherSide(side)] && have[otherSide(side)].order) ? '' : ' <button class="plan-swap" data-side="' + side + '" title="Make it a ' + otherSide(side) + '">&#8644;</button>') +
-				' <button class="plan-remove" data-side="' + side + '" title="Remove it">&times;</button>';
-			if(plan.at)
-				chartLine(plans, area, 'plan-time ' + classes, {left: planX(layout, plan.at), top: area.top, height: area.height}, label);
-			else
-				chartLine(plans, area, 'plan-price ' + classes, Object.assign({top: layout.getYLocation(plan.price)}, priceSpan(good, side, layout, area) ), label);
+			let label = (set ? '<i class="fas fa-check"></i> Set: ' : '') + loading(side) + (plan.at ? timeWords(side, plan.at, good) : priceWords(side, plan.price, good) );
+			let line = plan.at
+				? chartLine(plans, area, 'plan-time ' + classes, {left: planX(layout, plan.at), top: area.top, height: area.height}, label)
+				: chartLine(plans, area, 'plan-price ' + classes, Object.assign({top: layout.getYLocation(plan.price)}, priceSpan(good, side, layout, area) ), label);
+			line.children('span').addClass('plan-tag').attr({'data-side': side, title: 'Click to remove it'});
 		}
 		drawOtherPlans(plans, layout, area, good);
 		drawFlashes(plans, layout, area, good);
@@ -470,7 +470,7 @@ function drawTradeButton(button, good, here) {
 		return button.html('Cancel the plans' + likelyGain(good, price) ).prop('disabled', false)
 			.removeClass('btn-dark btn-outline-dark btn-success sold').addClass('btn-warning');
 	let text = order ? 'Cancel ' + (order.side == 'sell' ? 'selling ' : 'buying ') + order.amount + (order.planned ? ' at ' + coins(order.price) + (order.side == 'sell' ? ' or more' : ' or less') : '') + likelyGain(good, order.planned ? order.price / EASY_SELL : price)
-		: !here ? '&ndash;' : amount > 0 ? (side == 'sell' ? 'Sell ' : 'Buy ') + amount + ' for about ' + coins(amount * price * (side == 'sell' ? EASY_SELL : 1), 2) + likelyGain(good, price)
+		: !here ? '&ndash;' : amount > 0 ? (side == 'sell' ? 'Sell ' : 'Buy ') + amount + ' <span class="btn-price"><span class="btn-about">for about </span>' + coins(amount * price * (side == 'sell' ? EASY_SELL : 1), 2) + '</span>' + likelyGain(good, price)
 		: player.roomFor(good) == 0 ? 'Cart is full' : 'Can\'t afford it';
 	button.html(text)
 		.prop('disabled', !order && amount == 0)
@@ -483,7 +483,7 @@ function drawGoodDetail() {
 	let title = capitalize(chosenGood) + ' in ' + viewed.name;
 	if(report)
 		title += ': ' + (report.level == 'normal' ? 'about its usual price' : report.level) + (report.trend == 'steady' ? '' : ' and ' + report.trend) +
-			' <small>(' + coins(report.price) + ', usually about ' + coins(report.usual) + ')</small>';
+			' <small class="d-block">' + coins(report.price) + ', usually about ' + coins(report.usual) + '</small>';
 	$('#good-title').html(getSprite(chosenGood) + ' ' + title);
 	$('#good-why').html(seenUntil(viewed) == ticks ? whyPrice(viewed, chosenGood).join(' ') : 'You\'d have to be in ' + viewed.name + ' to find out why.');
 	drawGoodChart(chosenGood, seenUntil);

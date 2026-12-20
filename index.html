@@ -91,39 +91,26 @@
 	<div id="game" style="display: none">
 	<div id="top-bar">
 		<div id="place-banner" class="d-flex flex-wrap align-items-center">
-			<button id="pause-btn" class="btn btn-dark btn-sm mr-1">Pause <i class="fas fa-pause"></i></button>
-			<button id="tick-btn" class="btn btn-dark btn-sm mr-1">Tick <i class="fas fa-arrow-right"></i></button>
-			<select id="speed" class="custom-select custom-select-sm mr-3" aria-label="Speed">
-				<option value="3000">Slow</option>
-				<option value="1000" selected>Normal</option>
-				<option value="250">Fast</option>
-			</select>
-			<button id="music-btn" class="btn btn-outline-dark btn-sm mr-3" title="Music off: click to turn it on" aria-label="Music"><i class="fas fa-music"></i></button>
-			<span class="mr-3">Year <span class="year"></span>, <span class="time-of-year"></span></span>
-			<span id="cart-status"></span>
+			<!-- the controls and the cart wrap among themselves, so the picture and the season keep their place on the right -->
+			<div id="banner-left" class="d-flex flex-wrap align-items-center">
+				<button id="pause-btn" class="btn btn-dark btn-sm mr-1">Pause <i class="fas fa-pause"></i></button>
+				<button id="tick-btn" class="btn btn-dark btn-sm mr-1">Tick <i class="fas fa-arrow-right"></i></button>
+				<select id="speed" class="custom-select custom-select-sm mr-3" aria-label="Speed">
+					<option value="3000">Slow</option>
+					<option value="1000" selected>Normal</option>
+					<option value="250">Fast</option>
+				</select>
+				<button id="music-btn" class="btn btn-outline-dark btn-sm mr-1" title="Music off: click to turn it on" aria-label="Music"><i class="fas fa-music"></i></button>
+				<button id="chime-btn" class="btn btn-dark btn-sm mr-3" title="Chimes on: click to turn them off" aria-label="Chimes"><i class="fas fa-bell"></i></button>
+				<span class="mr-3">Year <span class="year"></span>, <span class="time-of-year"></span></span>
+				<span id="cart-status"></span>
+			</div>
 			<div id="banner-right">
 				<div id="banner-art"></div>
 				<div class="season-box"></div>
 			</div>
 		</div>
 		<div id="message"></div>
-		<div id="trip-report"></div>
-		<div id="letter-offer">
-			<div class="d-flex align-items-center">
-				<div class="flex-grow-1 mr-3">
-					<b><i class="fas fa-envelope"></i> <span id="letter-offer-title"></span></b>
-					<div id="letter-money">
-						<div class="progress my-1"><div id="letter-progress" class="progress-bar"></div></div>
-						<small id="letter-price"></small>
-					</div>
-					<div id="letter-quests"></div>
-					<div id="side-quests"></div>
-					<div id="letter-hint" class="font-italic"></div>
-					<small id="letter-after">When this is done, you'll have something to write home about. (WIP)</small>
-				</div>
-				<button id="send-letter" class="btn btn-dark"></button>
-			</div>
-		</div>
 	</div>
 	<ul class="nav nav-tabs" role="tablist">
 		<li class="nav-item">
@@ -166,7 +153,6 @@
 						<h5 id="good-title"></h5>
 						<p id="good-why"></p>
 					</div>
-					<div id="good-season" class="season-box"></div>
 				</div>
 				<div id="chart-wrap"><div id="good-chart"></div><div id="chart-plans"></div><div id="chart-guide"></div></div>
 				<p id="chart-hint" class="small mb-0">Plan a trade: drag from the side of the chart for a price, or from the bottom for a time of year. With a mouse, you can also point and click.</p>
@@ -189,12 +175,29 @@
 			</div>
 		</div>
 		<div class="tab-pane fade" id="letters" role="tabpanel" aria-labelledby="letters-tab">
+			<div id="letter-offer">
+				<div class="d-flex align-items-center">
+					<div class="flex-grow-1 mr-3">
+						<b><i class="fas fa-envelope"></i> <span id="letter-offer-title"></span></b>
+						<div id="letter-money">
+							<div class="progress my-1"><div id="letter-progress" class="progress-bar"></div></div>
+							<small id="letter-price"></small>
+						</div>
+						<div id="letter-quests"></div>
+						<div id="side-quests"></div>
+						<div id="letter-hint" class="font-italic"></div>
+						<small id="letter-after">When this is done, you'll have something to write home about. (WIP)</small>
+					</div>
+					<button id="send-letter" class="btn btn-dark"></button>
+				</div>
+			</div>
 			<div id="story-letters">
 				<h5>Letters you've sent home</h5>
 				<div id="letter-list"></div>
 				<h5>What you've seen</h5>
 				<div id="scene-list"></div>
 			</div>
+			<div id="last-trip"></div><!-- the latest trip, in full (player-ui.js) -->
 			<h5>Your records</h5>
 			<div id="record-stats"></div>
 			<div class="row">

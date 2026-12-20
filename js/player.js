@@ -46,6 +46,7 @@ class Player extends Firm {
 		this.notice = '';       // something the player should know about an order
 		this.soldAll = {};      // good -> {amount, money, tick}: a sell order that's just been filled, to show it went through
 		this.leaveAfter = null; // a place to set off for once no trade is going on or planned here
+		this.reading = false;   // the page has a letter, scene or talk open: a trip set for once the trades are done waits until it's closed
 		this.finished = [];     // trades that have just gone through, {side, good, amount, money}, for the page to tell of wherever the player is
 		this.plans = {};        // good -> {buy, sell}: trades planned on the chart, each {at: a tick} or {price}, waiting their turn
 		this.trades = [];       // every cargo sold, oldest first: {good, from, village, tick, amount, cost, revenue}. See trips.js
@@ -63,6 +64,8 @@ class Player extends Firm {
 		this.unlocked = false;  // everything opened by the button for testing, see village-ui.js
 		this.visited = new Set(); // names of the villages they've been to
 		this.arrivals = {};     // village name -> the tick they last arrived there
+		this.plansDone = [];    // trades planned on the chart that went through, at least in part: {tick, village (its name), side, good}. For the letters
+		this.setOffAfter = {};  // village name -> the tick they last set off for it once their trades were done, as they asked on the Map
 		this.left = {};         // and the tick they last left it
 
 		this.momentsSeen = [];  // names of what happened on the road, see road.js
@@ -135,6 +138,8 @@ class Player extends Firm {
 		village.visitors.push(this);
 		this.visited.add(village.name);
 		this.arrivals[village.name] = ticks;
+		if(this.from && this.setOffAfter[village.name] === this.left[this.from.name]) // they set off by themselves, once the trades were done
+			this.finished.push({note: '<i class="fas fa-map-marker-alt"></i> You\'ve arrived in ' + village.name + ', as planned.'});
 		this.visit = newVisit(village);
 		this.hearNews(village);
 		seeDisaster(this, village);
@@ -158,13 +163,16 @@ class Player extends Firm {
 			this.leaveWhenDone();
 		}
 	}
-	// set off once the trades here are done, as the player asked
+	// set off once the trades here are done, as the player asked. Not in the middle of a letter, a scene or a talk: the trip waits
+	// until it's closed, rather than being called off, and the road and the leaving scene don't change things behind it
 	leaveWhenDone() {
-		if(!this.leaveAfter || this.busy() ) return;
+		if(!this.leaveAfter || this.busy() || this.reading) return;
 		let place = this.leaveAfter;
 		this.leaveAfter = null;
-		if(this.travelTo(place) )
+		if(this.travelTo(place) ) {
+			this.setOffAfter[place.name] = ticks;
 			this.finished.push({note: 'Your trades are done: setting off for ' + placeName(place) + '.'});
+		}
 	}
 	// the player called off a trade or a plan themselves: a trip set for once the trades are done is called off with it, since it was meant to follow them
 	calledOff() {
@@ -290,6 +298,8 @@ class Player extends Firm {
 		let order = this.orders[good];
 		if(amount <= 0) return;
 		this.log.unshift({tick: ticks, side: order.side, good, amount, price: money / amount});
+		if(order.planned || order.fromPlan)
+			this.plansDone.push({tick: ticks, village: this.village.name, side: order.side, good});
 		if(order.side == 'buy')
 			loadCargo(this, good, amount, money);
 		else
@@ -302,7 +312,8 @@ class Player extends Firm {
 			Object.assign(this.orders[good], {sold: sold.amount, got: sold.money});
 		}
 		else {
-			this.finished.push({side: order.side, good, amount: sold.amount, money: sold.money, plan: planBehind(good, order)});
+			this.finished.push({side: order.side, good, amount: sold.amount, money: sold.money, plan: planBehind(good, order),
+				trip: order.side == 'sell' ? this.trips[0] : undefined}); // the trip this sale belongs to, for its result in the note (trips.js)
 			if(order.side == 'sell')
 				this.soldAll[good] = {amount: sold.amount, money: sold.money, tick: ticks};
 		}

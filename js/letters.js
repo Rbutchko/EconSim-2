@@ -9,7 +9,7 @@
 //
 // trips: what's sent home with it, counted in good trips (see goodTrip below), so it keeps up with how much trading pays
 // keepTrips: what the player must still have left to trade with, so that sending a letter can't ruin them, counted the same way
-//   (or price and keep, in coins: for the first letter, before the player knows the roads)
+//   (or price and keep, in coins: for the first two letters, before the player knows the roads)
 // sign: the player reads this one before it goes out, and signs it with their name
 //
 // opens: what the player can do after sending it. Leave out a line that doesn't change anything.
@@ -22,10 +22,12 @@
 // onRoad: something happens on the next trip to a village, see road.js. {to: the village, after: ticks on the road, moment: its name,
 //   arrival: what comes when they get there, the first one that fits}. Leave it out for nothing
 //
-// What to do next. It's shown at the bottom of the letter, and above the market until the next letter goes out:
+// What to do next. It's shown at the bottom of the letter, and at the top of the Letters tab until the next letter goes out (above the tabs, only a slim bar once it can be sent):
 // quests: what has to be done before the next letter can be sent. Leave it out for none. The kinds there are:
 //   {visit: 'Red Ridge'}   done if they've ever been there
 //   {travel: 'Red Ridge'}   they have to go there after this letter is sent
+//   {planned: 'buy', good: 'wheat', in: 'Riverside'}   a trade planned on the chart went through there (in part is enough), after this letter. good and in can be left out
+//   {setOff: 'Red Ridge'}   they set off for there with "Go once your trades here are done" on the Map, after this letter, and got there
 //   {stopBy: 'Riverside'}   they have to be there at some point after doing the quests above it (a sale counts from when it's all sold),
 //     because the next letter is about what happened there
 //   {sell: 100, good: 'ore', from: 'Red Ridge', to: 'Woodside'}   counted from when this letter is sent. from can be left out. Without to, anywhere but where it's from
@@ -75,26 +77,45 @@ const LETTERS = [
 		sign: true,
 		price: 100,
 		keep: 400,
-		quests: [{visit: 'Red Ridge'}],
-		hint: 'Farms do poorly around Red Ridge. What would people there pay for wheat? (WIP)',
+		quests: [{planned: 'buy', good: 'wheat', in: 'Riverside'}, {planned: 'sell', good: 'wheat', in: 'Riverside'}],
+		hint: 'Plan to buy when wheat is cheap and sell when it\'s dear: at a price, or at a time of year. Which way did the price go last winter? (WIP)',
 		opens: {
-			villages: ['Woodside', 'Red Ridge'],
-			tabs: ['map'],
 			abilities: ['plans'],
-			inWords: 'The roads to Woodside and Red Ridge are open to you. There is a new tab, Map: click a village there to view it, and travel if you like. Wheat may be dearer there, or cheaper. (WIP)<br><br>' +
-				'On the Market tab, you can click and drag in from the side of a good\'s chart to plan a price, or from the bottom to plan a time of year. ' +
-				'The trade goes through by itself when its price or time comes. You can also click on the map to leave town, or set a plan to leave town when your trades are done.'
+			inWords: 'You can now plan trades. On the Market tab, click and drag in from the side of a good\'s chart to plan a price, or from the bottom to plan a time of year. ' +
+				'The trade goes through by itself when its price or time comes, so you don\'t have to watch the market. Click a plan\'s label to take it away. (WIP)'
 		},
 		text: `
 Dear Mom and Dad,
 
 I have managed to settle in here in Riverside. As I was told, it is a bustling little town with an extremely opulent noble house, and I am happy for them. As promised, my contact in the wheat trade from back home set me up just fine. I hope I can eventually prove myself enough that he will introduce me to some more people in different industries here.
 
-You both would really like it here. Prosperous farmland makes sure everyone has more or less enough to eat. The same might not be true of the other villages in this little valley, and I wonder if I can do something about it. Everyone has been nice here since I arrived, but maybe it's time to get back on the road.
-
-To free up time to explore, I have realized I can write down orders for certain times or certain prices, and just leave them at the market. I plan to check out the village with all my new time.
+I have realized I don't have to stand at the market all day. I can write down orders for certain times or certain prices and just leave them there, and they go through by themselves. I mean to try it with the wheat before winter comes.
 
 I hope you got to read the last letter, and appreciated the money. I hope this amount will help even more.
+
+Love,
+
+{name}
+`
+	},
+	{
+		title: 'Back on the Road (WIP)',
+		price: 100,
+		keep: 400,
+		quests: [{setOff: 'Red Ridge'}],
+		hint: 'Farms do poorly around Red Ridge. What would people there pay for wheat? (WIP)',
+		opens: {
+			villages: ['Woodside', 'Red Ridge'],
+			tabs: ['map'],
+			inWords: 'The roads to Woodside and Red Ridge are open to you. There is a new tab, Map: click a village there to view it, and travel if you like. Wheat may be dearer there, or cheaper. (WIP)<br><br>' +
+				'You can plan the trip too: plan your trades, then choose "Go once your trades here are done" on the Map, and you set off when the last of them goes through.'
+		},
+		text: `
+Dear Mom and Dad,
+
+The orders work! I leave them at the market, and the wheat comes and goes while I get on with other things. (WIP)
+
+You both would really like it here. Prosperous farmland makes sure everyone has more or less enough to eat. The same might not be true of the other villages in this little valley, and I wonder if I can do something about it. Everyone has been nice here since I arrived, but maybe it's time to get back on the road.
 
 Love,
 
@@ -257,6 +278,14 @@ function checkQuest(player, quest, since, before=[]) {
 		let after = before.every(other => other.done) ? Math.max(since, ...before.map(other => other.doneAt || since) ) : Infinity, name = quest.stopBy;
 		let there = after < Infinity && ( (player.village && player.village.name == name) || player.arrivals[name] >= after || player.left[name] >= after);
 		return {text: (before.length ? 'Then stop by ' : 'Stop by ') + name + ' (WIP)', done: !!there};
+	}
+	if(quest.planned) {
+		let done = player.plansDone.some(plan => plan.tick >= since && plan.side == quest.planned && (!quest.good || plan.good == quest.good) && (!quest.in || plan.village == quest.in) );
+		return {text: (quest.planned == 'sell' ? 'Sell ' : 'Buy ') + (quest.good || 'goods') + (quest.in ? ' in ' + quest.in : '') + ' with a planned trade', done};
+	}
+	if(quest.setOff) {
+		let left = player.setOffAfter[quest.setOff], gone = left >= since, done = gone && player.arrivals[quest.setOff] > left;
+		return {text: 'Set a trip to ' + quest.setOff + ' for once your trades are done, and get there' + (gone && !done ? ' (on the way)' : ''), done};
 	}
 	if(quest.travel)
 		return {text: 'Travel to ' + quest.travel, done: player.arrivals[quest.travel] > since};

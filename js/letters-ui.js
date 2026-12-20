@@ -1,6 +1,8 @@
 // The page's side of the letters: sending the next one, what to do next, and hiding what isn't open yet. messages-ui.js shows their text.
 
 let listHTML = '';   // the list of letters on the page now, so it's only redrawn when something changed
+let sendSeen = null; // the letter the player has seen they can send, on the Letters tab, so its star goes
+let goalsSeen = null; // how many of this letter's goals were done when last drawn, to mark the Letters tab when one gets done
 
 const UNSIGNED = 'Your merchant (WIP)'; // for a player who gives no name
 
@@ -37,8 +39,11 @@ function describeLetterEnd(letter) {
 
 // closing the opening starts the game, and closing a letter that had to be signed sends it
 function closeLetter(message) {
-	if(message == OPENING && !player.begun)
+	if(message == OPENING && !player.begun) {
 		startTrading(player);
+		// once: where the story's goals and hints are from now on. The Letters tab keeps a star until it's first opened
+		player.finished.push({note: '<i class="fas fa-envelope"></i> You can find instructions and hints for the story on the Letters tab.', letters: true});
+	}
 	else if(message && message == nextLetter(player) ) {
 		player.name = $('#player-name').val().trim();
 		sendLetter(player);
@@ -62,6 +67,22 @@ function drawLetters() {
 	let last = player.lettersSent.length - 1, quests = questsOf(player, last);
 	let questsDone = quests.every(quest => quest.done);
 	let letter = questsDone ? nextLetter(player) : undefined;
+	// What to do next is on the Letters tab, and at the bottom of each letter. Nothing above the tabs: the Letters tab has a star
+	// until it's first opened, a dot when a goal is done, and a star when the next letter can be sent. (If players get lost, see
+	// the todo: what to do next above the tabs for a while after the first letter)
+	let onLetters = $('#letters').hasClass('active');
+	if(onLetters) player.sawLetters = true;
+	$('#letters-tab').toggleClass('letters-unseen', player.begun && !player.sawLetters && !onLetters);
+	let sendable = !waiting && !!letter && canSend(player, letter);
+	if(sendable && onLetters) sendSeen = letter.title;
+	$('#letters-tab').toggleClass('letter-ready', sendable && sendSeen != letter.title).attr('title', sendable ? 'You can send your next letter home' : null);
+	let done = quests.filter(quest => quest.done).length + ':' + last;
+	if(goalsSeen !== null && done != goalsSeen && quests.some(quest => quest.done) && !onLetters)
+		$('#letters-tab').addClass('goal-done');
+	if(onLetters) $('#letters-tab').removeClass('goal-done');
+	goalsSeen = done;
+	if($('#letters-tab').is('.letter-ready, .letters-unseen') ) $('#letters-tab').removeClass('goal-done'); // one mark is enough
+	if($('#letters-tab').hasClass('letter-ready') ) $('#letters-tab').removeClass('letters-unseen');
 	$('#letter-quests').html(describeQuests(quests) );
 	let side = sideQuests(player);
 	$('#side-quests').toggle(side.length > 0).html('<div class="small text-muted mt-2">On the side (WIP)</div>' + describeQuests(side) );
