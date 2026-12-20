@@ -70,6 +70,8 @@ getting by should be easy and relaxing, with an open sky above that for anyone w
     letter 5, watching the ants (claude's title): first sell 100 ore from red ridge elsewhere. opens the village tab for riverside. ends with a quest: bring 200 metal to riverside from anywhere else, two carts (was 400, four carts: too much early on). riverside is usually the cheapest place for metal, so it tends to lose money. timing matters: the records give a hint
         > also (WIP): the steward says the fallow field belongs to the howards and they might lease it to someone they trust. opens the holdings tab, which only shows the field for now. this is where the player's firms will go
     letter 6, something in the air (claude's text): first bring the metal. something is wrong in red ridge. starts the broken wheel, and after it the people to visit
+    letter 7, providence: quest to buy and sell 500 goods in woodside, then hear jones' hideout story
+        > TODO (the author, 2026-12-20): selling 500 in woodside takes a long while, so woodside needs more rpg content to fill that time: people to visit there, scenes, choices, in the way letter 2 is to get the miller's test
     ideas for after that: woodside (lumber, wool) with a reply from mom and dad, a bigger cart or warehouse, then the miller and your first firm
     saving waits: the game will be always online
     still to open in later letters: lumber, meat, wool, skins, leather, clothes, shoes, arrows, armor, books. until then they're only in ?skipstory
