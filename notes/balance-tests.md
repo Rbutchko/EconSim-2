@@ -94,3 +94,24 @@ values are forgotten. From the same state at tick 840, a small change decides it
 tools spread over Riverside's firms saved both; 20 lumber for each smith saved seed 7 but not 102; 20 tools for each
 forester saved 102 but not 7; holding upkeep at 2.85× saved 102 but not 7. So the village sits at a tipping point in
 the tools and lumber loop, and chance decides which side it falls.
+
+## Mills, the winter penalty and gradual seasons (2026-12-21, on side branches, not in js/)
+
+**Why mills are idle:** Riverside keeps about 13 mills where about 5 at full time could grind its flour. A lot (400
+wheat and 20 labor for 300 flour) usually sells for 5 to 35% less than its inputs at market prices, so mills run when
+wheat is cheap after the harvest (busy 8% of winter, 50% of summer). Idle mills hold about 15,000 in savings and their
+upkeep is small, so they don't close.
+
+| Tried (12 worlds, the world's 8th year; collapses in 48 worlds to tick 1200) | Mills busy | Households R / W / RR | Collapses |
+|---|---|---|---|
+| As it is | 28% | 336 / 258 / 152 | 1 |
+| Mills capped at 6 / 4 / 3 | 59% | 318 / 199 / 27 | 26 (Red Ridge starves) |
+| Mills capped at 8 / 6 / 6 | 42% | 340 / 235 / 129 | 1 |
+| Mill upkeep 8 tools (was 4) | 35% | 353 / 223 / 141 | 1 |
+| Winter wheat 0.75 (was 0.5) | 30% | 351 / 285 / 169 | 0 |
+| Gradual seasons | 32% | 384 / 325 / 187 | 1 |
+
+The author (2026-12-21): no caps for this, since a cap stands for a real limit (land, game), not a balancing lever.
+Farms aren't shut in winter: they work 55% of it (86% in spring and fall). A milder winter (0.75) lifts that to 65%,
+but Riverside's bread swings 1.6x a year instead of 2.5x, so the seasons matter less to traders. Gradual seasons are in
+the ideas in todo2.txt.
