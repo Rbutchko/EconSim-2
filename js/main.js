@@ -82,13 +82,20 @@ class Firm {
 		return !hasMaster(this);
 	}
 	payUpkeep() {
+		let rises = !NO_UPKEEP_RISE.includes(this.type() );
+		if(rises && !this.recipeUpkeep) this.recipeUpkeep = Object.assign({}, this.upkeepCost);
 		if(this.hasUpkeep() ) {
 			this.payAll(this.upkeepCost);
 		}
 		else {
 			this.bankrupt = true;
 			numBankrupt++;
+			return;
 		}
+		// what the next payment will be, a whole period ahead so the firm can buy for it
+		if(rises)
+			for(let resource in this.recipeUpkeep)
+				this.upkeepCost[resource] = Math.round(this.recipeUpkeep[resource] * upkeepRise(ticks + UPKEEP_PERIOD) );
 	}
 	doProduction() {
 		if(isOverstocked(this) )
@@ -225,6 +232,17 @@ const START_MIX = {
 };
 const startFirms = 100;
 const UPKEEP_PERIOD = 14; // ticks between upkeep payments; each firm pays at its own upkeepInterval (0 to UPKEEP_PERIOD-1)
+
+// Upkeep rises (the author, 2026-12-20): a firm's upkeep goes up to UPKEEP_RISE times its recipe, a little at a time from
+// tick UPKEEP_RISE_FROM over UPKEEP_RISE_OVER ticks. Heavier upkeep makes a firm that sits idle pay for it, so a trade
+// doesn't keep far more firms than it needs. Slowly, so the trades that make tools and lumber have time to make more:
+// all at once it ruined every village, firms closing for want of tools weeks before more could be made.
+// Households', the nobles' and the player's upkeep don't change. See notes/fallow-firms.md
+const UPKEEP_RISE = 3;
+const UPKEEP_RISE_FROM = 300;
+const UPKEEP_RISE_OVER = 600;
+const NO_UPKEEP_RISE = ['pop', 'noble', 'player'];
+const upkeepRise = (tick)=> 1 + (UPKEEP_RISE - 1) * Math.min(1, Math.max(0, (tick - UPKEEP_RISE_FROM) / UPKEEP_RISE_OVER) );
 
 // What goods cost at the start: roughly what they settle at in a normal village, so nobody has to find that out by trial
 // and error in a famine. Only a starting point, prices go wherever the market takes them. If recipes change much,

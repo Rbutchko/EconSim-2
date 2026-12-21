@@ -501,6 +501,12 @@ IDEAS
     > kept for later: steady wages from a running average of food prices; guilds setting prices once a year (the assize); stores by means once wages differ; a granary or the lord's grain reserve as a rival in the storage trade
 - foods that keep (the author, 2026-12-19), just an idea: bread was given storage to soften its hold over every price, but bread doesn't keep well. storage belongs to foods made to keep, like cheese or smoked meat. look into it
 - the rivers in the pictures (the author, 2026-12-19): the moving lines show which way the water flows, which works, but at night especially they look like roads. find a more wave-like way
+- MAKE THE MARKET CHEAPER TO RUN (the author, 2026-12-20): compute, and tokens when working on the code. the market day is about two thirds of a run (4.5 of 6.7 seconds over 900 ticks, measured with tools/capacity.js): each market it shuffles and sorts every good's list of offers, then every buyer walks down it (bestOffer for each purchase, quote for each lot). the price range (three batches per firm, js/trade.js) adds about 17% to a market day per firm. ideas:
+    > split stock into batches only when a firm has more than a lot or two to sell
+    > merge each firm's batches into the list (they're already in price order) instead of re-sorting it all
+    > check how often firms quote what a lot's inputs cost, and whether some quotes could be skipped (quoting is about a fifth of a market day)
+    > buy.js is the main problem. buy2.js isn't loaded (index.html) but is twice its size: delete it, or move it out of js/, so it isn't read or searched when working on the buying code
+    > measure before and after with tools/capacity.js, and check the economy comes out the same (same seed, same numbers)
 
 for later, not planned yet
 

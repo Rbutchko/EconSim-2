@@ -1,7 +1,7 @@
 // How firms spend money each trading round: upkeep first, then production inputs, then comforts (pops), then expansion.
 
 // lots of production inputs a firm tries to keep in stock
-const INPUT_STOCK_LOTS = 6;
+const INPUT_STOCK_LOTS = 3; // was 6, see TARGET_STOCK_LOTS in pricing.js
 // lots' worth of cash a household keeps for food before it buys comforts
 const COMFORT_SAVINGS_LOTS = 4;
 
@@ -34,7 +34,7 @@ function buyFromSellers(firm, purchaseCosts, resource, amount, maxPrice=Infinity
 		let toBuy = Math.min(Math.ceil(amount / worth), seller[AVAILABLE], canAfford);
 		if(toBuy <= 0) break; // out of money
 
-		if(!doTrade(seller[SELLER], firm, good, toBuy) ) {
+		if(!doTrade(seller[SELLER], firm, good, toBuy, seller[PRICE]) ) {
 			purchaseCosts[good].shift(); // seller can't deliver; stop offering it
 			continue;
 		}

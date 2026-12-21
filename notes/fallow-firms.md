@@ -577,3 +577,11 @@ Runs of work / idleness in ticks, and busy share:
 markets each instead of weeks. Busy shares hardly change. Against the game as it is (smiths 18 / 91, refineries
 27 / 90, tailors 16 / 61), firms now work a few days and rest a few days. Too small (2 / 4 / 2) and firms can't
 buy enough inputs a market to keep going: runs of two ticks, and villages die.
+
+## In the game (2026-12-20)
+
+The price range (3 batches), upkeep rising to 3× between ticks 300 and 900, and stocks of 4 / 8 / 3 are now in js/.
+Checked: tools/capacity.js gives exactly the same households, closures and firms with the game as it now is as it
+did for the variant `rr_out4_8_in3` on the old code (seeds 1 and 2, two years). From here on the tool's `base` is the
+new game, and the variants that edit the text these changes replaced (`range`, `gradient`, `stocks`, `sticky`) no
+longer apply. The player arrives at tick 585, with upkeep at about 2×; it reaches 3× about a year later.

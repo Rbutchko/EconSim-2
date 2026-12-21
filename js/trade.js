@@ -8,6 +8,14 @@ const PRICE = 0;
 const AVAILABLE = 1;
 const SELLER = 2;
 
+// A price range (the author, 2026-12-20): a firm puts what it made on sale in batches, the first a little under its price
+// and the last well over it, so the cheapest firm sells some and the next buyers move on to others. Before, the cheapest
+// firm sold everything on a market day while the rest sold nothing, and each firm worked in sprints and then waited.
+// Households sell their work, and firms anything they didn't make, at one price. See notes/fallow-firms.md
+const PRICE_BATCHES = 3;
+const PRICE_BELOW = 0.05; // the first batch, this much under the firm's price
+const PRICE_ABOVE = 0.2;  // the last, this much over it
+
 // one trading round in one village
 function doTrades(village) {
 	let firms = village.firms().concat(village.visitors);
@@ -35,11 +43,19 @@ function doTrades(village) {
 			}
 			// each resource is a key and the value is a sorted (will sort later)
 			// list of the resource's cost, amount available, and seller
-			let tmp = [];
-			tmp[PRICE] = firm.sell[resource];
-			tmp[AVAILABLE] = available;
-			tmp[SELLER] = firm;
-			purchaseCosts[resource].push(tmp);
+			let made = firm.typeName != 'pop' && firm.producedGoods && resource in firm.producedGoods;
+			let batches = made ? Math.min(PRICE_BATCHES, available) : 1;
+			for(let i = 0, left = available; i < batches; i++) {
+				let amount = i == batches - 1 ? left : Math.floor(available / batches);
+				if(amount <= 0) continue;
+				let tmp = [];
+				tmp[PRICE] = batches == 1 ? firm.sell[resource]
+					: firm.sell[resource] * (1 - PRICE_BELOW + (PRICE_BELOW + PRICE_ABOVE) * i / (batches - 1) );
+				tmp[AVAILABLE] = amount;
+				tmp[SELLER] = firm;
+				purchaseCosts[resource].push(tmp);
+				left -= amount;
+			}
 		}
 	}
 
@@ -68,8 +84,9 @@ function doTrades(village) {
 	logPrices(village);
 }
 
-function doTrade(seller, buyer, resource, amount) {
-	let cost = roundMoney(seller.sell[resource] * amount);
+// at `price` each: the price of the batch it comes from
+function doTrade(seller, buyer, resource, amount, price=seller.sell[resource]) {
+	let cost = roundMoney(price * amount);
 	if(!seller.has(resource, amount) || !buyer.has('money', cost) ) {
 		console.error('Not enough resource or money', seller.has(resource, amount), buyer.has('money', cost) );
 		return false;
@@ -84,7 +101,7 @@ function doTrade(seller, buyer, resource, amount) {
 	let roundTrades = seller.village.roundTrades;
 	let traded = roundTrades[resource] = roundTrades[resource] || {amount: 0, cost: 0};
 	traded.amount += amount;
-	traded.cost += seller.sell[resource] * amount;
+	traded.cost += price * amount;
 
 	seller.sold[resource] = (seller.sold[resource] || 0) + amount;
 	seller.village.activity += amount;

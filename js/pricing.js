@@ -5,9 +5,13 @@
 const MAX_PRICE_RISE = 0.15;  // most a price can rise in one trading round, when sold out
 const MAX_PRICE_CUT = 0.15;   // most it can fall in one trading round, when badly overstocked
 const MIN_PRICE = 0.0001;     // only there so a price can never reach zero
-const TARGET_STOCK_LOTS = 8;  // unsold output a firm is comfortable with; more than this -> cut price.
-                              // Big stocks are what let prices move slowly: they cover a shortage until the price catches up
-const MAX_STOCK_LOTS = 16;    // stop producing once this much output is unsold
+const TARGET_STOCK_LOTS = 4;  // unsold output a firm is comfortable with; more than this -> cut price.
+                              // Stocks are what let prices move slowly: they cover a shortage until the price catches up
+const MAX_STOCK_LOTS = 8;     // stop producing once this much output is unsold
+// Smaller stocks (the author, 2026-12-20): with 8 and 16, and 6 lots of inputs bought ahead (buy.js), a firm worked for
+// weeks and then sat idle for weeks. Halved, it works a few days and rests a few days, always near the point of starting
+// or stopping, so it answers sooner when things change. Halved again, firms can't buy enough in a market to keep going.
+// See notes/fallow-firms.md
 const MIN_MARGIN = 0.05;      // only buy inputs if output should sell for 5% more than they cost
 const EXPAND_MARGIN = 0.2;    // profit margin needed before investing in a new firm
 // The guilds: tailors, cobblers, bookmakers and armorers (the trades with masters, see masters.js) won't sell for less than
