@@ -1,0 +1,6 @@
+{
+ "capMB": {"capital": {"levels": 6, "life": 150, "wearLife": 900, "escalate": false, "followRise": true, "onlyFor": ["mill", "baker"]}, "busyMemory": 0.0033333},
+ "capMBsteady": {"capital": {"levels": 6, "life": 150, "wearLife": 900, "escalate": false, "followRise": true, "onlyFor": ["mill", "baker"], "lastBusy": 0.5, "lastWearX": 5}, "busyMemory": 0.0033333},
+ "capMBsteadyMill8": {"capital": {"levels": 6, "life": 150, "wearLife": 900, "escalate": false, "followRise": true, "onlyFor": ["mill", "baker"], "lastBusy": 0.5, "lastWearX": 5, "typeLevels": {"mill": 8}}, "busyMemory": 0.0033333},
+ "capAllSteady": {"capital": {"levels": 6, "life": 150, "wearLife": 900, "escalate": false, "followRise": true, "lastBusy": 0.5, "lastWearX": 5}, "busyMemory": 0.0033333}
+}

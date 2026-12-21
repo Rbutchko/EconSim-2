@@ -149,6 +149,9 @@ const CAPITAL_GOODS_ARTISAN = Object.assign({}, CAPITAL_GOODS, {
 });
 const CAPITAL_DEFAULTS = {levels: 3, life: 30, escalate: true, wearLife: 90, salvage: 0, hold: 75, laborSavedFull: 0.15, keepLots: 10,
 	startLevel: 0, upkeepX: 1, benefit: true, artisan: false, replaceLife: 0, gap: 0, followRise: false};
+// onlyFor: the trades that have capital (the rest expand as in the game). typeLevels: {trade: levels} for trades that need
+// more. lastBusy: the last level is bought only by a firm busy at least this share of the time lately (busyMemory).
+// lastWearX: a full set wears as if the last level were this many (Claude, 2026-12-21, the author's idea)
 // gap (Claude, 2026-12-21): at most one level this many ticks apart. followRise: the base upkeep follows the game's upkeep
 // rise (UPKEEP_RISE, 12-20); without it a firm with capital pays only its recipe's upkeep plus wear
 // replaceLife (the author: capital has to be replaced now and then, not only kept up): a level lasts about this many upkeep
@@ -159,7 +162,8 @@ function addCapital(r, opts) {
 	const o = Object.assign({}, CAPITAL_DEFAULTS, opts);
 	const PRICES = r('STARTING_PRICES'), Firm = r('Firm'), T = ()=> r('ticks');
 	const GOODS = o.artisan ? CAPITAL_GOODS_ARTISAN : CAPITAL_GOODS;
-	const has = (firm)=> GOODS[firm.type()] !== undefined;
+	const has = (firm)=> GOODS[firm.type()] !== undefined && (!o.onlyFor || o.onlyFor.includes(firm.type() ) );
+	const levelsOf = (firm)=> (o.typeLevels && o.typeLevels[firm.type()]) || o.levels; // a trade may need more levels
 	const UPKEEP_PERIOD = r('UPKEEP_PERIOD'), random01 = ()=> r('random')(0, 1e6) / 1e6;
 	r.wornOut = 0;
 	r.capitalLost = 0; r.salvaged = 0; r.toFull = [];
@@ -188,7 +192,7 @@ function addCapital(r, opts) {
 	};
 	// the recipe follows the level
 	const setLevel = (firm, level)=> {
-		if(level >= o.levels && !(firm.capital >= o.levels) ) firm.fullSince = T();
+		if(level >= levelsOf(firm) && !(firm.capital >= levelsOf(firm)) ) firm.fullSince = T();
 		// when each level wears out, soonest first: a level lost or handed on is the oldest
 		firm.expires = firm.expires || [];
 		while(firm.expires.length > level) firm.expires.shift();
@@ -197,7 +201,7 @@ function addCapital(r, opts) {
 		firm.capital = level;
 		setUpkeep(firm);
 		let cost = Object.assign({}, firm.baseCost);
-		if(o.benefit && cost.labor) cost.labor *= 1 - o.laborSavedFull * level / o.levels;
+		if(o.benefit && cost.labor) cost.labor *= 1 - o.laborSavedFull * level / levelsOf(firm);
 		firm.produceCost = cost;
 		if(firm.harvest) { firm.usualCost = cost; firm.harvestCost = null; } // chooseHarvest makes them again
 	};
@@ -218,7 +222,8 @@ function addCapital(r, opts) {
 	const doBuy = r('doBuy');
 	r('(w)=> { doBuy = w; }')( (firm, purchaseCosts)=> {
 		doBuy(firm, purchaseCosts);
-		if(!has(firm) || firm.capital >= o.levels || firm.lastLotCost === null) return;
+		if(!has(firm) || firm.capital >= levelsOf(firm) || firm.lastLotCost === null) return;
+		if(o.lastBusy && firm.capital + 1 >= levelsOf(firm) && (firm.busyLately || 0) < o.lastBusy) return; // the last level takes steady business
 		if(o.gap && T() - (firm.lastLevelAt === undefined ? -Infinity : firm.lastLevelAt) < o.gap) return; // one level at most this often
 		let goods = levelCost(firm, firm.capital + 1), spare = firm.inventory.money - o.keepLots * firm.lastLotCost;
 		// only when all of a level is for sale now, at a price it can spare: otherwise it would buy one good without the
@@ -241,7 +246,7 @@ function addCapital(r, opts) {
 			setLevel(firm, firm.capital + 1);
 			firm.lastLevelAt = T();
 			if(firm.capital == 1) firm.firstLevelAt = T();
-			if(firm.capital >= o.levels && firm.firstLevelAt !== undefined) r.toFull.push({type: firm.type(), ticks: T() - firm.firstLevelAt});
+			if(firm.capital >= levelsOf(firm) && firm.firstLevelAt !== undefined) r.toFull.push({type: firm.type(), ticks: T() - firm.firstLevelAt});
 		}
 	});
 
@@ -265,13 +270,14 @@ function addCapital(r, opts) {
 		if(this.bankrupt) return;
 		for(let good in goodsOf(this) ) {
 			let paidWear = due[good] - (this.baseUpkeep[good] || 0);
-			this.wear[good] = (this.wear[good] || 0) - Math.max(0, paidWear) + this.capital * goodsOf(this)[good] / o.wearLife;
+			let levels = this.capital + (o.lastWearX && this.capital >= levelsOf(this) ? o.lastWearX - 1 : 0); // a full set wears more
+			this.wear[good] = (this.wear[good] || 0) - Math.max(0, paidWear) + levels * goodsOf(this)[good] / o.wearLife;
 		}
 		setUpkeep(this);
 	};
 
 	// expand only once every level has been held a while, and the new firm takes one
-	const full = (firm)=> firm.capital >= o.levels && T() - firm.fullSince >= o.hold;
+	const full = (firm)=> firm.capital >= levelsOf(firm) && T() - firm.fullSince >= o.hold;
 	const wantsToExpand = r('wantsToExpand');
 	r('(w)=> { wantsToExpand = w; }')(firm => wantsToExpand(firm) && (!has(firm) || full(firm) ) );
 	const expand = Firm.prototype.expand;

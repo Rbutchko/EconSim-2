@@ -1,0 +1,4 @@
+{
+ "tradeMB": {"tradeBusy": 0.5, "busyMemory": 0.0033333, "onlyFor": ["mill", "baker"]},
+ "tradeMB40": {"tradeBusy": 0.4, "busyMemory": 0.0033333, "onlyFor": ["mill", "baker"]}
+}

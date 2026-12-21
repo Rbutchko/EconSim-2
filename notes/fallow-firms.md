@@ -650,3 +650,31 @@ six years; variants in `tools/capital-variants.json`:
 BOOK_LASTS upkeep periods, in `Pop.payUpkeep`). Capital wear is the same idea in fractions: a durable good that lasts so
 many upkeep periods. One helper on `Firm.payUpkeep` (durables: good → periods it lasts; wear builds up in fractions and
 whole units are used) could serve both. Clothes and shoes are different: they're used up every period, as comforts.
+
+## Capital as a test of steady business (Claude, 2026-12-21, the author's idea)
+
+The author: a full set of capital should take a certain level of business to reach, cost more to keep, and mills might
+need more levels before they expand. 12 worlds, six years (`tools/capital-variants2.json`, `capital-variants3.json`):
+
+| Variant | Mills busy | Bakers busy | New mills / bakeries a world | Closures | Households R / W / RR |
+|---|---|---|---|---|---|
+| As it is | 28% | 38% | 7 / 17 | 250 | 336 / 258 / 152 |
+| Capital for mills and bakers only | 28% | 33% | 14 / 46 | 348 | 536 / 225 / 148 |
+| Same, the last level only for a firm busy half the past year, a full set wearing 5× | 29% | 34% | 9 / 33 | 448 | 487 / 226 / 154 |
+| Same, mills needing 8 levels | 30% | 36% | 11 / 36 | 336 | 477 / 239 / 136 |
+| Same for every trade | 24% | 30% | 2 / 11 | 312 | 223 / 92 / 91 |
+| No capital: mills and bakers expand only if their trade in the village is busy half the year | 29% | 40% | 5 / 11 | 226 | 356 / 253 / 147 |
+| Lords' mills (5 at the start, at most 6 / 5 / 5) | 50% | 40% | 1 / 10 | 221 | 326 / 220 / 133 |
+
+- **Capital makes mills and bakers expand more, not less:** its labour saving makes them more profitable, and Riverside
+  ends with about 20 mills and 56 bakeries.
+- **The steady-business test doesn't hold them back:** within a trade a few firms are busy most of the time (the cheapest
+  sellers, taking the market from the rest), and those are the ones that pass it. One firm's steady success doesn't say the
+  village needs another mill; often it's at the other mills' expense.
+- **A test on the whole trade** stops most new mills and bakeries and keeps villages healthy, but the starting mills
+  never close, so mills stay about as idle. Lords' mills deal with both: fewer to begin with, and no more after.
+
+**Clothes and shoes through the same wear code:** they could be durables that last one upkeep period, used up whole each
+period, which is what they do now. One period doesn't matter in itself; it's just today's number. With one wear rule,
+clothes that last longer (a coat for four periods) would be a one-number change, so households would buy them less often.
+The clothing trades, already the weakest chain, would sell less, so that change would want its own test.
