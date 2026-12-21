@@ -102,7 +102,7 @@ Love,
 		price: 100,
 		keep: 400,
 		quests: [{travel: 'Red Ridge'}], // however they get there: planning the trip is offered, not required (the author)
-		hint: 'Farms do poorly around Red Ridge. What would people there pay for wheat? (WIP)',
+		hint: 'Farms do poorly around Red Ridge. What would people there pay for wheat? You can plan your trades here and choose "Go once your trades here are done" on the Map: you set off by yourself once they\'re done. (WIP)',
 		opens: {
 			villages: ['Woodside', 'Red Ridge'],
 			tabs: ['map'],

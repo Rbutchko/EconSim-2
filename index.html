@@ -44,6 +44,7 @@
 	<script src="js/scenes.js"></script>
 	<script src="js/messages-ui.js"></script>
 	<script src="js/market-ui.js"></script>
+	<script src="js/later-years.js"></script>
 	<script src="js/trips.js"></script>
 	<script src="js/letters.js"></script>
 	<script src="js/letters-ui.js"></script>
@@ -153,6 +154,12 @@
 						<h5 id="good-title"></h5>
 						<p id="good-why"></p>
 					</div>
+				</div>
+				<div id="year-bar" style="display: none">
+					<button id="year-back" class="btn btn-sm btn-outline-secondary" title="A year back"><i class="fas fa-chevron-left"></i></button>
+					<span id="year-label">This year</span>
+					<button id="year-forward" class="btn btn-sm btn-outline-secondary" title="A year ahead"><i class="fas fa-chevron-right"></i></button>
+					<button id="year-now" class="btn btn-sm btn-warning" style="display: none"><i class="fas fa-undo"></i> Back to this year</button>
 				</div>
 				<div id="chart-wrap"><div id="good-chart"></div><div id="chart-plans"></div><div id="chart-guide"></div></div>
 				<p id="chart-hint" class="small mb-0">Plan a trade: drag from the side of the chart for a price, or from the bottom for a time of year. With a mouse, you can also point and click.</p>

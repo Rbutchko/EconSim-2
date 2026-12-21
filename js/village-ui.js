@@ -253,7 +253,7 @@ function drawTestingTables() {
 function setupUnlockButton() {
 	$('#testing-bar').toggle(!!player.open);
 	$('#unlock-all').click( ()=> {
-		player.open = {villages: EVERYTHING, goods: EVERYTHING, tabs: EVERYTHING, records: EVERYTHING, people: EVERYTHING, places: EVERYTHING};
+		player.open = {villages: EVERYTHING, goods: EVERYTHING, tabs: EVERYTHING, records: EVERYTHING, people: EVERYTHING, places: EVERYTHING, abilities: EVERYTHING};
 		for(let kind in SUPPLIES)
 			player.supplies[kind] = SUPPLIES[kind].room;
 		player.unlocked = true;
