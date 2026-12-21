@@ -2,7 +2,7 @@
 [What each offer does, and when it can be heard, is in js/hall.js, under HALL_ASKS. All of it is Claude's placeholder text, marked (WIP).]
 [In an offer and its answers these are filled in: {name} who it is (as in the middle of a sentence: the miller), {good}, {amount}, {stake} what it takes, {start} when the trade starts (also the last moment to answer), {end} when it ends, {most} the most a short gives back (double the stake), {owed} what a loan pays back, {share} its share on top.]
 [# hall: what the player sees on arriving. ## results: the opening when they check on their decisions.]
-[A person: their offer, then ## yes (they agreed), ## no (turned it down), ## missed (they ran out of time while thinking, said on the next visit), ## gain and ## loss (with the results).]
+[A person: their offer, then ## yes (they agreed), ## no (turned it down), ## timeout (time ran out while you were talking to them), ## missed (they ran out of time while you were away thinking, said on the next visit), ## gain and ## loss (with the results).]
 
 # hall
 The merchant hall smells of wax and wet wool. Merchants talk in twos and threes under the high windows, and a clerk keeps a ledger of who has come to see whom. Here people bring plans for the market a season from now, and look for someone to put money into them. (WIP)
@@ -35,6 +35,9 @@ Jones shakes your hand twice, the way he does. "Then I'll sell when spring comes
 ## no
 "Fair enough. It's your money, and the weather's never promised anybody anything." (WIP)
 
+## timeout
+"Sorry, we ran out of time, but we'll get the chance to try again. Don't worry." (WIP)
+
 ## missed
 Jones waves from across the hall. "Spring came before we settled it, so I sold my wheat my own way. No harm done. I'll be back next winter: the harvest always worries me." (WIP)
 
@@ -57,6 +60,9 @@ The miller writes it down in his own book, then checks the clerk's. "Late winter
 
 ## no
 The miller shrugs, as if he'd expected it. "Someone else will have the share, then." (WIP)
+
+## timeout
+"Sorry, we ran out of time, but we'll get the chance to try again. Don't worry." (WIP)
 
 ## missed
 The miller doesn't look up from his book. "Winter's almost over, and I bought what I could without you. Ask me again next fall." (WIP)

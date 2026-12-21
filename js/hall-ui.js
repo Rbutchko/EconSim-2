@@ -66,8 +66,15 @@ function countdownHTML(offer) {
 function drawHallLive() {
 	if(!reading || !lastOpened || lastOpened.hall != 'offer') return;
 	let offer = lastOpened.offer;
-	if(openOffer(player, offer.ask) != offer.start) return openMessage(hallVisit(player) ); // missed, told at the hall
+	if(openOffer(player, offer.ask) != offer.start) return openMessage(timedOut(player, offer.ask) );
 	$('#hall-countdown .season-marker').css('left', ticks % YEAR_LENGTH / YEAR_LENGTH * 100 + '%');
+}
+
+// the time ran out while the offer was open: they say so, and a press goes back to the hall (the author, 2026-12-21)
+function timedOut(player, ask) {
+	let hall = hallOf(player);
+	hall.missed = hall.missed.filter(id => id != ask.id); // said now, so not again on arriving
+	return {person: HALL, hall: 'timeout', ask, title: hallTitle(ask.trade, ask.name), text: fillHall(ask.timeout, {name: midName(ask.name)}) };
 }
 
 // ---- results ----
@@ -89,7 +96,7 @@ function drawHallChoices(message, add) {
 		let offer = message.offer, ask = message.ask, values = offerValues(offer), afford = player.inventory.money >= offer.stake;
 		$('#message-more').html(countdownHTML(offer) );
 		add(fillHall(afford ? hallButton('agree', 'Agree, and put in {stake}') : hallButton('cantafford', 'You don\'t have {stake} to put in'), values), ()=> {
-			agreeTo(player, ask);
+			if(!agreeTo(player, ask) && openOffer(player, ask) === null) return again(timedOut(player, ask) ); // just too late
 			again(hallVisit(player) );
 		}, afford);
 		add(fillHall(hallButton('wait', 'Ask {name} to wait while you think it over'), values), ()=> $('#message-reader').modal('hide') ); // the offer stays, until it starts
@@ -97,6 +104,10 @@ function drawHallChoices(message, add) {
 			turnDown(player, ask);
 			again(hallVisit(player) );
 		});
+		return true;
+	}
+	if(message.hall == 'timeout') {
+		add(hallButton('back', 'Back to the hall'), ()=> again(hallVisit(player) ) );
 		return true;
 	}
 	if(message.hall == 'results') {

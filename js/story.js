@@ -206,7 +206,7 @@ const STORY_PLACES = {
 		if(!target) return 'there is nobody called "' + piece.name + '" in HALL_ASKS in js/hall.js yet';
 		let main = readBlock(piece);
 		if(main.text) target[target == HALL ? 'text' : 'offer'] = longText(main.text);
-		const PARTS = target == HALL ? ['results'] : ['yes', 'no', 'missed', 'gain', 'loss'];
+		const PARTS = target == HALL ? ['results'] : ['yes', 'no', 'timeout', 'missed', 'gain', 'loss'];
 		for(let part of piece.parts) {
 			let kind = firstOf(part.name);
 			if(PARTS.includes(kind) ) target[kind] = longText(readBlock(part).text);

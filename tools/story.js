@@ -55,7 +55,7 @@ for(const name in DISASTERS)
 need('hall.txt: # hall', HALL.text);
 for(const ask of HALL_ASKS) {
 	need('hall.txt: # ' + ask.name + ', the offer', ask.offer);
-	for(const part of ['yes', 'no', 'missed', 'gain', 'loss']) need('hall.txt: # ' + ask.name + ', ## ' + part, ask[part]);
+	for(const part of ['yes', 'no', 'timeout', 'missed', 'gain', 'loss']) need('hall.txt: # ' + ask.name + ', ## ' + part, ask[part]);
 }
 
 console.log(warnings.length ? 'Not in the game yet:\n  ' + warnings.join('\n  ') : 'Every piece in the story files is in the game.');
