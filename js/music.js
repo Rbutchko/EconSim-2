@@ -1,55 +1,53 @@
 // Background music: the author's melody, played softly in the browser itself (the Web Audio API), so there are no sound files.
-// A soft piano playing a single melody line, with a gentle shimmer, a low drone under it, and a little echo.
+// A soft piano with a gentle shimmer, a low drone under it, and a little echo.
 // It plays now and then, in quiet moments: once through, then a long silence, and only while no message is open or waiting.
 // It's off until the first time the player leaves Riverside (see cueMusic), or until they turn it on with the button in the top bar
 // (browsers don't allow sound before a click anyway, and leaving takes one).
 //
 // The tune, bar by bar: each note is "beat name length", beats counted from 0 in a bar of 4, lengths in beats. A note marked
-// "fade" after its length dies away over that length instead of being held, as the last note does.
+// "fade" after its length dies away over that length instead of being held, as the last chord does.
 // From the author's recording and its sheet music (songscription.ai). Tied notes are one long note. The author's slip in
-// bar 11 (a bar in 3/4, off the tune) is left out, and bar 12 is played as that bar goes elsewhere. The last bar, a note
-// to end on, was added. To change a note, edit it here.
-// Single notes only, one melody line (the author, 2026-12-20): the sheet music's chords and low accompaniment were taken out,
-// keeping its melody (the notes from C#4 up, and the long off-beat notes below them). Only the drone still sounds under it
+// bar 11 (a bar in 3/4, off the tune) is left out, and bar 12 is played as that bar goes elsewhere. The last bar, a D chord
+// to end on, was added. To change a note, edit it here
 const TUNE = [
 	// 1-9
-	'0.5 F#4 1.5, 2.5 F#4 1, 3.5 G3 1',
-	'0.5 D4 1.5, 2.5 D4 1.5',
-	'0.5 F#4 1.5, 2.5 F#4 1, 3.5 G3 1',
-	'0.5 D4 1.5, 2.5 D4 1.5',
-	'0.5 C#4 1.5, 2.5 C#4 1, 3.5 D3 1',
-	'0.5 D4 1.5, 2.5 D4 1.5',
-	'0.5 C#4 1.5, 2.5 C#4 1, 3.5 D3 1',
-	'0.5 D4 1, 1.5 D4 1, 2.5 D4 0.5, 3 D4 1',
-	'0.5 F#4 1, 1.5 F#4 1, 2.5 F#4 1, 3.5 G4 1',
+	'0.5 F#4 1.5, 2.5 F#4 1, 3.5 G3 1, 0 D3 1, 1 A3 1, 2 D3 1, 3 A3 1',
+	'0.5 D4 1.5, 2.5 D4 1.5, 0 G2 1, 1 B2 1, 2 G2 1, 3 B2 1',
+	'0.5 F#4 1.5, 2.5 F#4 1, 3.5 G3 1, 0 D3 1, 1 A3 1, 2 D3 1, 3 A3 1',
+	'0.5 D4 1.5, 2.5 D4 1.5, 0 G2 1, 1 B2 1, 2 G2 1, 3 B2 1',
+	'0.5 C#4 1.5, 2.5 C#4 1, 3.5 D3 1, 0 A2 1, 1 E3 1, 2 A2 1, 3 E3 1',
+	'0.5 D4 1.5, 2.5 D4 1.5, 0 G2 1, 1 B2 1, 2 G2 1, 3 B2 1',
+	'0.5 C#4 1.5, 2.5 C#4 1, 3.5 D3 1, 0 A2 1, 1 E3 1, 2 A2 1, 3 E3 1',
+	'0.5 D4 1, 1.5 D4 1, 2.5 D4 0.5, 3 D4 1, 0 G2 1, 1 G2 1, 2 G2 2',
+	'0.5 F#4 1, 1.5 F#4 1, 2.5 F#4 1, 3.5 G4 1, 0 D3 1, 1 A3 1, 2 D3 1, 3 A3 1',
 	// 10, 12-18. Bar 10 starts with a D4, as bar 12 does: the sheet music had the G4 before it held over it, so it went missing
-	'0.5 D4 1, 1.5 G4 1, 2.5 D4 1, 3.5 D4 0.5',
-	'0.5 F#4 1.5, 2.5 F#4 1, 3.5 G4 1',
-	'0.5 D4 1, 1.5 G4 1, 2.5 D4 1, 3.5 D4 0.5',
-	'0.5 C#4 1, 1.5 C#4 1, 2.5 C#4 1, 3.5 D4 1',
-	'0.5 D4 1, 1.5 D4 1, 2.5 D4 1, 3.5 D4 0.5',
-	'0.5 C#4 1, 1.5 C#4 1, 2.5 C#4 1, 3.5 D4 1',
-	'0.5 D4 1, 1.5 D4 1, 2.5 D4 0.5, 3 D4 1',
-	'0.5 F#4 1, 1.5 E4 1, 2.5 D4 1, 3.5 D4 1',
+	'0.5 D4 1, 1.5 G4 1, 2.5 D4 1, 3.5 D4 0.5, 0 G2 1, 1 B2 1, 2 G2 1, 3 B2 1',
+	'0.5 F#4 1.5, 2.5 F#4 1, 3.5 G4 1, 0 D3 1, 1 A3 1, 2 D3 1, 3 A3 1',
+	'0.5 D4 1, 1.5 G4 1, 2.5 D4 1, 3.5 D4 0.5, 0 G2 1, 1 B2 1, 2 G2 1, 3 B2 1',
+	'0.5 C#4 1, 1.5 C#4 1, 2.5 C#4 1, 3.5 D4 1, 0 A2 1, 1 E3 1, 2 A2 1, 3 E3 1',
+	'0.5 D4 1, 1.5 D4 1, 2.5 D4 1, 3.5 D4 0.5, 0 G2 1, 1 B2 1, 2 G2 1, 3 B2 1',
+	'0.5 C#4 1, 1.5 C#4 1, 2.5 C#4 1, 3.5 D4 1, 0 A2 1, 1 E3 1, 2 A2 1, 3 E3 1',
+	'0.5 D4 1, 1.5 D4 1, 2.5 D4 0.5, 3 D4 1, 0 G2 1, 1 G2 1, 2 G2 2',
+	'0.5 F#4 1, 1.5 E4 1, 2.5 D4 1, 3.5 D4 1, 0 D3 1, 1 D3 1, 2 D3 1, 3 A3 1',
 	// 19-26
-	'0.5 G4 1, 1.5 E4 1, 2.5 D4 1, 3.5 D4 1',
-	'0.5 F#4 1, 1.5 E4 1, 2.5 D4 1, 3.5 D4 1',
-	'0.5 G4 1, 1.5 E4 1, 2.5 D4 1, 3.5 D4 2',
-	'1.5 D4 2, 3.5 B3 2',
-	'1.5 C#4 2, 3.5 D4 2',
-	'1.5 D4 2, 3.5 C#4 0.5',
-	'0.5 C#4 1, 1.5 C#4 1, 2.5 C#4 0.5, 3 D4 1',
-	'0.5 F#4 1, 1.5 F#4 1, 2.5 F#4 1, 3.5 G4 1',
+	'0.5 G4 1, 1.5 E4 1, 2.5 D4 1, 3.5 D4 1, 0 G2 1, 1 G2 1, 2 G2 1, 3 G3 1',
+	'0.5 F#4 1, 1.5 E4 1, 2.5 D4 1, 3.5 D4 1, 3.5 G3 1, 0 D3 1, 1 D3 1, 2 D3 1, 3 A3 1',
+	'0.5 G4 1, 1.5 E4 1, 2.5 D4 1, 3.5 D4 2, 0 G2 1, 1 G2 1, 2 G2 1, 3 G3 1',
+	'1.5 D4 2, 3.5 B3 2, 0 B2 0.5, 0.5 D3 0.5, 1 G3 1, 2 B2 0.5, 2.5 D3 0.5, 3 G3 1',
+	'1.5 C#4 2, 3.5 D4 2, 0 A2 0.5, 0.5 E3 0.5, 1 A3 1, 2 A2 0.5, 2.5 E3 0.5, 3 A3 0.5, 3.5 C#4 0.5',
+	'1.5 D4 2, 3.5 C#4 0.5, 0 G2 0.5, 0.5 D3 0.5, 1 G3 0.5, 1.5 B3 0.5, 2 G2 0.5, 2.5 D3 0.5, 3 G3 0.5, 3.5 B3 0.5',
+	'0.5 C#4 1, 1.5 C#4 1, 2.5 C#4 0.5, 3 D4 1, 0 A2 0.5, 0.5 E3 0.5, 1 A3 1, 2 A2 2',
+	'0.5 F#4 1, 1.5 F#4 1, 2.5 F#4 1, 3.5 G4 1, 0 D3 1, 1 A3 1, 2 D3 1, 3 A3 0.5, 3.5 G3 0.5',
 	// 27-34, and the ending
-	'0.5 D4 1, 1.5 G4 1, 2.5 D4 1, 3.5 D4 1',
-	'0.5 F#4 1, 1.5 F#4 1, 2.5 F#4 1, 3.5 G4 1',
-	'0.5 D4 1, 1.5 G4 1, 2.5 D4 1, 3.5 D4 1',
-	'0.5 D4 1, 1.5 D4 1, 2.5 D4 1, 3.5 D4 1',
-	'0.5 C#4 1, 1.5 C#4 1, 2.5 C#4 1, 3.5 D4 1',
-	'0.5 D4 1, 1.5 G4 1, 2.5 D4 1, 3.5 D4 1',
-	'0.5 C#4 1, 1.5 C#4 1, 2.5 C#4 0.5, 3 D4 0.5, 3.5 D4 2.5',
-	'2.5 F#4 1, 3.5 E4 0.25, 3.75 F#4 0.25',
-	'0 F#4 2 fade'
+	'0.5 D4 1, 1.5 G4 1, 2.5 D4 1, 3.5 D4 1, 0 G2 1, 1 B2 1, 2 G2 1, 3 B2 1',
+	'0.5 F#4 1, 1.5 F#4 1, 2.5 F#4 1, 3.5 G4 1, 0 D3 1, 1 A3 1, 2 D3 1, 3 A3 0.5, 3.5 G3 0.5',
+	'0.5 D4 1, 1.5 G4 1, 2.5 D4 1, 3.5 D4 1, 0 G2 1, 1 B2 1, 2 G2 1, 3 B2 1',
+	'0.5 D4 1, 1.5 D4 1, 2.5 D4 1, 3.5 D4 1, 0 B2 1, 1 D3 1, 2 B2 1, 3 D3 0.5, 3.5 B3 0.5',
+	'0.5 C#4 1, 1.5 C#4 1, 2.5 C#4 1, 3.5 D4 1, 0 A2 1, 1 E3 1, 2 A2 1, 3 E3 0.5, 3.5 C#4 0.5',
+	'0.5 D4 1, 1.5 G4 1, 2.5 D4 1, 3.5 D4 1, 0 G2 1, 1 B2 1, 2 G2 1, 3 B2 0.5, 3.5 B3 0.5',
+	'0.5 C#4 1, 1.5 C#4 1, 2.5 C#4 0.5, 3 D4 0.5, 3.5 D4 2.5, 0 A2 1, 1 E3 1, 2 A2 2',
+	'2.5 F#4 1, 3.5 E4 0.25, 3.75 F#4 0.25, 0 A2 2, 2 D3 1, 3 D3 1',
+	'0 D3 2 fade, 0 A3 2 fade, 0 F#4 2 fade'
 ];
 const TEMPO = 60;         // beats a minute: well below the recording's 80, so it drifts by slowly
 const REST_BARS = 1;      // a quiet bar at the end, with only the drone fading
