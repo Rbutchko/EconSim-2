@@ -3,7 +3,7 @@
 // as it starts, and this puts each piece where the code above expects it: the letters into LETTERS, and so on.
 // What a piece does (what it opens, what a choice needs) stays in the code, in the file named at the top of each story file.
 
-const STORY_FILES = ['letters', 'scenes', 'road', 'people', 'descriptions', 'disasters'];
+const STORY_FILES = ['letters', 'scenes', 'road', 'people', 'descriptions', 'disasters', 'hall'];
 let storyWarnings = []; // pieces the game doesn't know yet, and other things to look at: shown in the console
 
 // ---- reading a story file ----
@@ -193,6 +193,25 @@ const STORY_PLACES = {
 		let kinds = {good: GOOD_DESCRIPTIONS, trade: FIRM_DESCRIPTIONS, topic: TOPIC_DESCRIPTIONS}, kind = kinds[firstOf(piece.name)];
 		if(!kind) return '"' + piece.name + '" should start with good, trade or topic';
 		kind[restOf(piece.name).toLowerCase()] = longText(readBlock(piece).text);
+	},
+	hall: (piece)=> {
+		if(keyOf(piece.name) == 'buttons') { // the words on the hall's buttons
+			for(let line of piece.lines) {
+				let field = line.match(/^\s*([A-Za-z][A-Za-z ]*?)\s*:\s+(.*?)\s*$/);
+				if(field) HALL_BUTTONS[keyOf(field[1])] = field[2];
+			}
+			return;
+		}
+		let target = keyOf(piece.name) == 'hall' ? HALL : findBy(HALL_ASKS, 'name', piece.name);
+		if(!target) return 'there is nobody called "' + piece.name + '" in HALL_ASKS in js/hall.js yet';
+		let main = readBlock(piece);
+		if(main.text) target[target == HALL ? 'text' : 'offer'] = longText(main.text);
+		const PARTS = target == HALL ? ['results'] : ['yes', 'no', 'timeout', 'missed', 'gain', 'loss'];
+		for(let part of piece.parts) {
+			let kind = firstOf(part.name);
+			if(PARTS.includes(kind) ) target[kind] = longText(readBlock(part).text);
+			else warnStory('hall', piece.name + ' has a part "' + part.name + '" that the hall doesn\'t have');
+		}
 	},
 	disasters: (piece)=> {
 		let disaster = DISASTERS[piece.name.toLowerCase()];

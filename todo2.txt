@@ -27,6 +27,8 @@ more professions to consider: monasteries, apiaries, shipbuilding and its suppli
 prestige: nobles now buy luxuries when they are rich, but it has no effect yet besides keeping money moving. could later attract soldiers, players or settlers
 
 the merchant hall (2026-12-21): petitioners come with plans, and the player mostly decides whether to give a loan or invest in a venture with another merchant, and can also answer other kinds of petitions. the specific form is under THE THINKING PUZZLE in ideas
+    > first version built (WIP, 2026-12-21): js/hall.js, js/hall-ui.js, story/hall.txt. A card on Riverside's Village tab from the start: hear an offer, check on decisions (only when a result waits), leave. Two winning offers to teach the seasons: Jones's short in wheat (early spring to mid summer) and the miller's loan for metal (late winter to early summer). Each can be heard in a window before it starts, the player can ask them to wait, a gentle countdown shows how long, and they come back next year if time runs out. Real trades with Riverside's trades at the market price. tools/hall.js: both won every time in 6 worlds over 8 years (Jones about +93% on the stake, the miller his 20%)
+    > next: bad bets for the player to turn down, more people, and the deeper "why" when the season doesn't explain a result
 
 sealed-offer contracts (2026-12-21): the delivery and obtain quests become contracts that players bid on with a sealed offer. until there are other players, the offer to beat is a default, semi-random value. more under THE THINKING PUZZLE in ideas
 
@@ -84,6 +86,7 @@ getting by should be easy and relaxing, with an open sky above that for anyone w
     quests: visit a village, or sell an amount of a good in one (and bought in another)
     a player who keeps trading at a loss before the first letter can end up nearly broke. maybe odd jobs for a few coins, or a kind letter
     later letters should cost more than the early game can earn quickly, so balance trading profits first
+- the letter's send button (the author, 2026-12-21): 'Send it home with 12g' is confusing, because you know you have more than that, and have to read the fine print to see that you're sending that much but need to have more. something like '36g and send 12g' might be better (js/messages-ui.js, the close-message button; what you need to have is letterCost in js/letters.js)
 - seasons: 75 ticks (was 50). 100 made prices swing wildly, and much stronger seasons for mills and bakers starved a quarter of the people. bread still follows flour closely, because flour is most of what it costs. to pull them apart further, bread needs a second ingredient (firewood for the ovens?)
 - jones as the voice of the village (the author's idea, done 2026-12-18): the village tab is open from the start, with jones to visit, so there's something to explore while a planned trade waits. the steward's records come later, as before
     > jones took over the season scenes and the first-purchase ones (wheat, flour, bread, ore, metal): on a visit with nothing particular to tell, he opens with the household in an uproar (the author's text), then says one thing that fits now (a saying not heard yet first, then any at random, or nothing). sayings in js/people.js. arriving somewhere new stays a message

@@ -215,7 +215,7 @@ function takeAsk(player, disaster) {
 }
 function askQuest(player, relief) {
 	let asks = DISASTERS[relief.disaster.kind].asks;
-	let brought = player.trades.filter(trade => trade.village == relief.disaster.village && trade.good == asks.good && trade.tick >= relief.asked)
+	let brought = player.trades.filter(trade => !trade.hall && trade.village == relief.disaster.village && trade.good == asks.good && trade.tick >= relief.asked)
 		.reduce( (sum, trade)=> sum + trade.amount, 0);
 	return {done: brought >= asks.amount, text: textFor('Bring ' + asks.amount + ' ' + asks.good + ' to {village}', relief.disaster) + (brought > 0 && brought < asks.amount ? ' (' + brought + ' so far)' : '') + ' (WIP)'};
 }
@@ -241,7 +241,7 @@ function jonesOnRelief(player) {
 // food sold in the village while it needed it
 function soldDuring(player, disaster) {
 	let goods = DISASTERS[disaster.kind].helpGoods || FOOD_GOODS;
-	return player.trades.filter(trade => trade.village == disaster.village && goods.includes(trade.good) && trade.tick >= disaster.starts && trade.tick <= disaster.ends)
+	return player.trades.filter(trade => !trade.hall && trade.village == disaster.village && goods.includes(trade.good) && trade.tick >= disaster.starts && trade.tick <= disaster.ends)
 		.reduce( (sum, trade)=> sum + trade.amount, 0);
 }
 

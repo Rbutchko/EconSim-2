@@ -158,6 +158,7 @@ class Player extends Firm {
 			this.arrivesAt++;
 		else if(this.destination && ticks >= this.arrivesAt)
 			this.destination.spot ? this.arriveAt(this.destination) : this.arrive(this.destination);
+		if(typeof tickHall == 'function') tickHall(this); // the merchant hall's deals (hall.js), which the headless tools don't load
 		if(this.village) {
 			this.hearNews(this.village);
 			this.runPlans();

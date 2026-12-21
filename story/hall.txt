@@ -1,0 +1,74 @@
+[The merchant hall in Riverside, on the Village tab. How to write in these files: story/README.md]
+[What each offer does, and when it can be heard, is in js/hall.js, under HALL_ASKS. All of it is Claude's placeholder text, marked (WIP).]
+[In an offer and its answers these are filled in: {name} who it is (as in the middle of a sentence: the miller), {good}, {amount}, {stake} what it takes, {start} when the trade starts (also the last moment to answer), {end} when it ends, {most} the most a short gives back (double the stake), {owed} what a loan pays back, {share} its share on top.]
+[# hall: what the player sees on arriving. ## results: the opening when they check on their decisions.]
+[A person: their offer, then ## yes (they agreed), ## no (turned it down), ## timeout (time ran out while you were talking to them), ## missed (they ran out of time while you were away thinking, said on the next visit), ## gain and ## loss (with the results).]
+
+# hall
+The merchant hall smells of wax and wet wool. Merchants talk in twos and threes under the high windows, and a clerk keeps a ledger of who has come to see whom. Here people bring plans for the market a season from now, and look for someone to put money into them. (WIP)
+
+## results
+The clerk finds your page in the ledger and runs a finger down it. (WIP)
+
+# buttons
+hear: Hear an offer, from {name} (WIP)
+none: Nobody is waiting to see you (WIP)
+results: Check on your decisions (WIP)
+leave: Leave the hall (WIP)
+agree: Agree, and put in {stake} (WIP)
+cantafford: You don't have {stake} to put in (WIP)
+wait: Ask {name} to wait while you think it over (WIP)
+decline: Turn it down (WIP)
+back: Back to the hall (WIP)
+
+# Jones
+[a short in wheat: early spring, when wheat is dearest, to mid summer, when the harvest has come in]
+Jones is at a table by the window, turning his hat round and round in his hands. He looks happy to see a friendly face.
+
+"Every winter I worry about the same thing. Wheat gets dear in spring, because the barns are emptying. But once the harvest comes in, there's wheat everywhere, and the price falls. So here's my plan. Come {start}, I sell {amount} sacks of my wheat at spring prices, and in {end}, after the harvest, I buy {amount} back. If the price has fallen, the difference is profit."
+
+He puts the hat down. "Selling first and buying back later is called selling short. It pays when the price falls, and it costs you when the price rises. I need someone to stand behind it with {stake}, in case I'm wrong about the harvest. You get your money back, plus what the price falls on {amount} sacks, up to {most} in all. If wheat gets dearer instead, you could lose the lot." (WIP)
+
+## yes
+Jones shakes your hand twice, the way he does. "Then I'll sell when spring comes. Come back after mid summer, and we'll see if I know anything about wheat." (WIP)
+
+## no
+"Fair enough. It's your money, and the weather's never promised anybody anything." (WIP)
+
+## timeout
+"Sorry, we ran out of time, but we'll get the chance to try again. Don't worry." (WIP)
+
+## missed
+Jones waves from across the hall. "Spring came before we settled it, so I sold my wheat my own way. No harm done. I'll be back next winter: the harvest always worries me." (WIP)
+
+## gain
+Jones is grinning before you've sat down. "Wheat everywhere, just like I said. Here's your share of it." (WIP)
+
+## loss
+Jones rubs the back of his neck. "Well. The harvest didn't do what harvests do. I'm sorry. Next year it will, mark my words." (WIP)
+
+# The miller
+[a loan in metal: bought in late winter, when it's cheapest, and sold in early summer, when it's dearest]
+The miller weighs everything twice, and you too, before he says a word.
+
+"In late winter the refiners have more metal than anyone wants, and it goes cheap. By early summer every smith in Riverside is crying out for it. Lend me {stake}. I'll buy metal in {start}, sell it in {end}, and pay you back {owed}: your money, and {share} on top. If it sells for less than that, you get what it brought, and not a copper more."
+
+He taps the table. "Merchants who agree today on a price for later call that a future. This is simpler. I buy when it's cheap, I sell when it's dear, and the season does the work." (WIP)
+
+## yes
+The miller writes it down in his own book, then checks the clerk's. "Late winter, then." (WIP)
+
+## no
+The miller shrugs, as if he'd expected it. "Someone else will have the share, then." (WIP)
+
+## timeout
+"Sorry, we ran out of time, but we'll get the chance to try again. Don't worry." (WIP)
+
+## missed
+The miller doesn't look up from his book. "Winter's almost over, and I bought what I could without you. Ask me again next fall." (WIP)
+
+## gain
+The miller counts the coins out twice. "The season did its work. Your money, and the share on top." (WIP)
+
+## loss
+The miller counts out what there is. "Metal stayed cheaper than it should have. That's all it brought. I don't like it either." (WIP)

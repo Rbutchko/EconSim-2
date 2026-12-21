@@ -1,0 +1,239 @@
+// The merchant hall in Riverside (the author's idea, 2026-12-21; see THE THINKING PUZZLE in todo2.txt). People come to it with
+// a plan for the market a season ahead, and the player decides whether to put money into it. The first two are meant to win
+// most years: they teach how prices move with the seasons, and gently show what a short and a loan are. Bad bets come later.
+// No DOM in here, so it also runs in Node; the page is in hall-ui.js. Its words are in story/hall.txt.
+//
+// Time doesn't stop while the player thinks (the world will be shared one day), so each offer has a window: it can be heard
+// from `opens` until the trade starts (`starts`), and the player can ask the person to wait while they look at the charts.
+// If the window closes while they were still thinking, the person says so on the next visit, and comes back the next year.
+//
+// The deals are real trades with the trades of Riverside, at the market price, the way the people sell their supplies
+// (buySupplies in people.js): the money comes out of the player's purse at once, and what it brings waits at the hall
+// until they come to collect it.
+
+const HALL_VILLAGE = 'Riverside';
+const THIRD = SEASON_LENGTH / 3;  // early, mid or late in a season
+// a time of year, in ticks from the start of the year: season WINTER to FALL, third 0 early, 1 mid, 2 late
+const yearTick = (season, third)=> (season - 1) * SEASON_LENGTH + third * THIRD;
+
+// The hall itself, as the Village tab shows it. Its words (text, nobody, results) are in story/hall.txt, under # hall
+const HALL = {name: 'The merchant hall', village: HALL_VILLAGE, trade: 'noble', hall: true};
+// the buttons' words, under # buttons in story/hall.txt
+const HALL_BUTTONS = {};
+
+// Who comes to the hall, and with what. Their words are in story/hall.txt, under their name.
+//   name, trade: who they are, and their picture
+//   kind: 'short' sells `amount` of the good now and buys it back later, so it pays when the price falls.
+//         'loan' lends them the money to buy the good now and sell it later; they pay it back with a share on top
+//   good, amount: what the deal is in. The money it takes is `amount` of the good at Riverside's usual price
+//   share: for a loan, what they pay on top of it
+//   opens, starts, ends: times of year. Heard from opens until starts; the trade starts at starts and ends at ends
+const HALL_ASKS = [
+	{id: 'jones', name: 'Jones', trade: 'farm', kind: 'short', good: 'wheat', amount: 20,
+		opens: yearTick(WINTER, 0), starts: yearTick(SPRING, 0), ends: yearTick(SUMMER, 1) + 5}, // wheat is dearest in early spring and cheapest in mid summer
+	{id: 'miller', name: 'The miller', trade: 'mill', kind: 'loan', good: 'metal', amount: 10, share: 0.2,
+		opens: yearTick(FALL, 0), starts: yearTick(WINTER, 2) + 5, ends: yearTick(SUMMER, 0) + 5}   // metal is cheapest in late winter and dearest in early summer
+];
+const askById = (id)=> HALL_ASKS.find(ask => ask.id == id);
+
+const hallVillage = ()=> villages.find(village => village.name == HALL_VILLAGE);
+const atHall = (player)=> !!player.village && player.village.name == HALL_VILLAGE;
+
+// the player's dealings at the hall, made the first time they're needed
+//   heard: id -> {start, stake}, an offer they've heard and not answered, with its terms, which hold until it starts
+//   answered: id -> the start of the offer they said yes or no to. Then it's over: they don't ask again
+//   deals: those they said yes to, until the result is collected
+//   missed: ids of offers they were still thinking about when the window closed, for the next visit
+//   said: what the last person said as they left, for the top of the hall
+function hallOf(player) {
+	return player.hall = player.hall || {heard: {}, answered: {}, deals: [], missed: [], said: '', past: []};
+}
+
+// ---- when ----
+const windowLength = (ask)=> (ask.starts - ask.opens + YEAR_LENGTH) % YEAR_LENGTH;
+// the next time the trade starts, after now
+function nextStart(ask, tick=ticks) {
+	let start = tick - tick % YEAR_LENGTH + ask.starts;
+	return start > tick ? start : start + YEAR_LENGTH;
+}
+const endOf = (ask, start)=> start + (ask.ends - ask.starts + YEAR_LENGTH) % YEAR_LENGTH;
+// "late winter", in plain words, from getSeasonName so it runs in Node too
+const hallTime = (tick)=> ['early ', 'mid ', 'late '][Math.floor(tick % SEASON_LENGTH / THIRD)] + getSeasonName(Math.floor(tick % YEAR_LENGTH / SEASON_LENGTH) + 1);
+
+// the start of the offer that can be heard now, or null: inside its window, and never answered. Each person asks once: a
+// yes or a no is final (the author, 2026-12-21). If time runs out while the player thinks, they ask again the next year
+function openOffer(player, ask) {
+	let start = nextStart(ask);
+	if(ticks < start - windowLength(ask) || hallOf(player).answered[ask.id] !== undefined) return null;
+	return start;
+}
+// the people waiting to be heard now, in order
+const waitingAsks = (player)=> HALL_ASKS.filter(ask => openOffer(player, ask) !== null);
+
+// what the deal takes: amount of the good at the usual price. Fixed when the offer is first heard
+function stakeFor(ask) {
+	let village = hallVillage(), price = village.usualPrices[ask.good] || village.marketPrices[ask.good] || MIN_PRICE;
+	return roundMoney(ask.amount * price);
+}
+// the offer as the player hears it: {ask, start, end, stake}. Hearing it fixes its terms
+function hearOffer(player, ask) {
+	let start = openOffer(player, ask), hall = hallOf(player);
+	if(start === null) return null;
+	if(!hall.heard[ask.id] || hall.heard[ask.id].start != start)
+		hall.heard[ask.id] = {start, stake: stakeFor(ask)};
+	return {ask, start, end: endOf(ask, start), stake: hall.heard[ask.id].stake};
+}
+// is someone still waiting for the player's answer, after they asked for time to think?
+const thinkingAbout = (player)=> HALL_ASKS.filter(ask => {
+	let heard = hallOf(player).heard[ask.id];
+	return heard && openOffer(player, ask) == heard.start;
+});
+
+// ---- answers ----
+function agreeTo(player, ask) {
+	let offer = hearOffer(player, ask), hall = hallOf(player);
+	if(!offer || player.inventory.money < offer.stake) return false;
+	player.inventory.money = roundMoney(player.inventory.money - offer.stake);
+	hall.deals.push({id: ask.id, start: offer.start, end: offer.end, stake: offer.stake, phase: 'waiting'});
+	hall.answered[ask.id] = offer.start;
+	delete hall.heard[ask.id];
+	hall.said = ask.yes || '';
+	return true;
+}
+function turnDown(player, ask) {
+	let offer = hearOffer(player, ask), hall = hallOf(player);
+	if(!offer) return;
+	hall.answered[ask.id] = offer.start;
+	delete hall.heard[ask.id];
+	hall.said = ask.no || '';
+}
+
+// ---- trades with the village, at the market price ----
+const marketPrice = (village, good)=> Math.max(village.marketPrices[good] || 0, MIN_PRICE);
+const usersOf = (village, good)=> village.firms().filter(firm => firm.produceCost && firm.produceCost[good] && !firm.producedGoods[good]);
+
+// buys up to amount of good from those who make it, with at most money: {bought, spent, price}
+function hallBuy(village, good, amount, money) {
+	let price = marketPrice(village, good), left = Math.min(amount, Math.floor(money / price) ), bought = 0;
+	for(let firm of supplySellers(village, good).sort( (a, b)=> b.inventory[good] - a.inventory[good]) ) {
+		let take = Math.min(left, Math.floor(firm.inventory[good]) );
+		firm.inventory[good] -= take;
+		firm.inventory.money = roundMoney(firm.inventory.money + take * price);
+		bought += take;
+		left -= take;
+		if(left <= 0) break;
+	}
+	return {bought, spent: roundMoney(bought * price), price};
+}
+// sells up to amount of good to the trades that use it, as far as their money goes (half of it at most): {sold, money, price}
+function hallSell(village, good, amount) {
+	let price = marketPrice(village, good), left = amount, sold = 0;
+	for(let firm of usersOf(village, good).sort( (a, b)=> b.inventory.money - a.inventory.money) ) {
+		let take = Math.min(left, Math.floor(firm.inventory.money / 2 / price) );
+		if(take <= 0) continue;
+		firm.inventory.money = roundMoney(firm.inventory.money - take * price);
+		firm.inventory[good] = (firm.inventory[good] || 0) + take;
+		sold += take;
+		left -= take;
+		if(left <= 0) break;
+	}
+	return {sold, money: roundMoney(sold * price), price};
+}
+// the firm of a trade here with the most of good, or the most money: Jones's farm, the miller's mill
+const firmOf = (village, type, good)=> village.firms().filter(firm => firm.type() == type)
+	.sort( (a, b)=> (b.inventory[good] || 0) - (a.inventory[good] || 0) || b.inventory.money - a.inventory.money)[0];
+
+// ---- as time goes on: called from the player's tick ----
+function tickHall(player) {
+	if(!player.hall) return;
+	let hall = player.hall, village = hallVillage();
+	// offers they were thinking about that closed before they answered
+	for(let id in hall.heard)
+		if(ticks >= hall.heard[id].start) {
+			if(hall.answered[id] != hall.heard[id].start) hall.missed.push(id);
+			delete hall.heard[id];
+		}
+	for(let deal of hall.deals) {
+		if(deal.phase == 'waiting' && ticks >= deal.start) startDeal(deal, askById(deal.id), village);
+		else if(deal.phase == 'going' && ticks >= deal.end) {
+			endDeal(deal, askById(deal.id), village);
+			player.finished.push({note: '<i class="fas fa-landmark"></i> ' + askById(deal.id).name + '\'s deal in ' + deal.good + ' is over. The result waits for you at the merchant hall in ' + HALL_VILLAGE + '. (WIP)'});
+		}
+	}
+}
+
+function startDeal(deal, ask, village) {
+	deal.phase = 'going';
+	deal.good = ask.good;
+	if(ask.kind == 'short') {
+		// Jones sells some of his wheat now, at today's price, to the mills
+		let lender = firmOf(village, ask.trade, ask.good), have = lender ? Math.floor(lender.inventory[ask.good]) : 0;
+		let lent = Math.min(ask.amount, have);
+		if(lender) lender.inventory[ask.good] -= lent;
+		let sale = hallSell(village, ask.good, lent);
+		if(lender) lender.inventory[ask.good] += lent - sale.sold; // what the mills couldn't take goes back to the barn
+		Object.assign(deal, {lender, amount: sale.sold, cash: roundMoney(deal.stake + sale.money), startPrice: sale.price});
+	} else {
+		// the miller's loan buys the good now
+		let buy = hallBuy(village, ask.good, ask.amount * 2, deal.stake); // as much as the loan buys at today's price
+		Object.assign(deal, {amount: buy.bought, cash: roundMoney(deal.stake - buy.spent), startPrice: buy.price});
+	}
+}
+
+function endDeal(deal, ask, village) {
+	deal.phase = 'over';
+	if(ask.kind == 'short') {
+		// and buys as much back after the harvest, for his barn
+		let buy = hallBuy(village, ask.good, deal.amount, deal.cash), lender = village.firms().includes(deal.lender) ? deal.lender : firmOf(village, ask.trade, ask.good);
+		if(lender) lender.inventory[ask.good] += buy.bought;
+		let left = roundMoney(deal.cash - buy.spent), most = roundMoney(deal.stake * 2);
+		deal.payout = Math.min(left, most);
+		if(left > most && lender) lender.inventory.money = roundMoney(lender.inventory.money + left - most); // past double, Jones keeps the rest
+		deal.endPrice = buy.price;
+	} else {
+		// the miller sells it, and pays the loan back with his share on top, or all it brought if that's less
+		let sale = hallSell(village, ask.good, deal.amount), brought = roundMoney(deal.cash + sale.money);
+		let owed = roundMoney(deal.stake * (1 + ask.share) ), miller = firmOf(village, ask.trade, 'money');
+		if(miller && sale.sold < deal.amount) miller.inventory[ask.good] = (miller.inventory[ask.good] || 0) + deal.amount - sale.sold; // what he couldn't sell, he keeps
+		deal.payout = miller ? Math.min(brought, owed) : brought;
+		if(miller && brought > owed) miller.inventory.money = roundMoney(miller.inventory.money + brought - owed);
+		deal.endPrice = sale.price;
+	}
+	delete deal.lender; // a firm, not needed any more
+	deal.why = seasonWhy(ask.good, deal.start, deal.end, deal.startPrice, deal.endPrice);
+}
+
+// why the price moved, from the seasons, when they explain it (SEASONS in events.js: how much of it is made)
+function seasonWhy(good, start, end, startPrice, endPrice) {
+	let from = Math.floor(start % YEAR_LENGTH / SEASON_LENGTH) + 1, to = Math.floor(end % YEAR_LENGTH / SEASON_LENGTH) + 1;
+	let madeThen = SEASONS[from][good], madeNow = SEASONS[to][good];
+	if(endPrice < startPrice && madeNow > madeThen)
+		return 'More ' + good + ' is made in ' + getSeasonName(to) + ' than in ' + getSeasonName(from) + ', so it got cheaper.';
+	if(endPrice > startPrice && madeNow < madeThen)
+		return 'Less ' + good + ' is made in ' + getSeasonName(to) + ' than in ' + getSeasonName(from) + ', so it got dearer.';
+	return 'The season would have pushed it the other way, but this year other things moved it more. (WIP)';
+}
+
+// ---- results ----
+const resultsWaiting = (player)=> hallOf(player).deals.filter(deal => deal.phase == 'over');
+const dealsGoing = (player)=> hallOf(player).deals.filter(deal => deal.phase != 'over');
+
+// pays the player what the finished deals brought, and returns them: [{deal, ask}]. Each goes into the player's trades too,
+// so it shows with the others on the Letters tab (marked hall, so quests and relief don't count it as goods brought)
+function collectResults(player) {
+	let hall = hallOf(player), done = resultsWaiting(player), village = hallVillage();
+	for(let deal of done) {
+		player.inventory.money = roundMoney(player.inventory.money + deal.payout);
+		let ask = askById(deal.id);
+		player.trades.push({good: ask.good, from: village, village, tick: ticks, amount: deal.amount, cost: deal.stake, revenue: deal.payout,
+			hall: ask.name + (ask.kind == 'short' ? '\'s short in ' : '\'s loan for ') + ask.good});
+	}
+	hall.deals = hall.deals.filter(deal => !done.includes(deal) );
+	hall.past.push(...done);
+	return done.map(deal => ({deal, ask: askById(deal.id)}) );
+}
+
+// {name}, {good} and the rest, filled in. Amounts as plain text (coinsText), since the message shows text, not HTML
+function fillHall(text, values) {
+	return (text || '').replace(/\{(\w+)\}/g, (all, key)=> key in values ? values[key] : all);
+}

@@ -12,6 +12,7 @@ breaking anything.
 | `people.txt` | the people you visit, what they tell and say | `js/people.js` |
 | `descriptions.txt` | the longer texts about goods, trades and topics | `js/descriptions.js` |
 | `disasters.txt` | rumors, news and thanks for blights, collapses and fires | `js/disasters.js` |
+| `hall.txt` | the merchant hall in Riverside: the people who come with offers, and the buttons | `js/hall.js` |
 
 ## Where to edit
 

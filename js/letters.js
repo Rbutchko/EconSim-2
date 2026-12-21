@@ -167,8 +167,8 @@ function checkQuest(player, quest, since, before=[]) {
 	}
 
 	let amount = quest.bring || quest.sell, sold = 0, doneAt;
-	for(let trade of player.trades) // oldest first
-		if( (!quest.good || trade.good == quest.good) && (quest.to ? trade.village.name == quest.to : trade.village.name != quest.from) && trade.tick >= since
+	for(let trade of player.trades) // oldest first. Not a deal at the merchant hall (hall.js): nothing was carried
+		if(!trade.hall && (!quest.good || trade.good == quest.good) && (quest.to ? trade.village.name == quest.to : trade.village.name != quest.from) && trade.tick >= since
 			&& (quest.bring ? trade.from != trade.village : !quest.from || trade.from.name == quest.from) ) {
 			sold += trade.amount;
 			if(sold >= amount && doneAt === undefined) doneAt = trade.tick; // when the last of it went

@@ -47,6 +47,7 @@ function drawPlayerUI() {
 	drawTradeTable();
 	drawRecords();
 	drawVillageTab();
+	drawHallLive();
 
 	let tmpHTML = '<div class="row">';
 	for(let firm of FIRMS) {
@@ -140,9 +141,12 @@ function describeTrades(trades, none, numbered=true) {
 	if(trades.length == 0) return '<tr><td>' + none + '</td></tr>';
 	return '<tr><th></th><th>Trade</th><th>Paid</th><th>Got</th><th>Profit</th><th>When</th></tr>' + trades.map( (trade, i)=>
 		'<tr><td>' + (numbered ? i+1 : '') + '</td>' +
-		'<td>' + getSprite(trade.good, 'xs') + ' ' + trade.amount + ' ' + trade.good + '<br><small>' +
+		(trade.hall ? // a deal at the merchant hall (hall.js): what was put in and got back, in all
+			'<td>' + getSprite(trade.good, 'xs') + ' ' + trade.hall + '<br><small>at the merchant hall (WIP)</small></td>' +
+			'<td>' + coins(trade.cost) + '<br><small>in all</small></td><td>' + coins(trade.revenue) + '<br><small>in all</small></td>'
+		:	'<td>' + getSprite(trade.good, 'xs') + ' ' + trade.amount + ' ' + trade.good + '<br><small>' +
 			(trade.from == trade.village ? 'in ' + trade.village.name : trade.from.name + ' to ' + trade.village.name) + '</small></td>' +
-		'<td>' + coins(trade.cost / trade.amount) + '</td><td>' + coins(trade.revenue / trade.amount) + '</td>' +
+			'<td>' + coins(trade.cost / trade.amount) + '</td><td>' + coins(trade.revenue / trade.amount) + '</td>') +
 		'<td>' + gainOrLoss(tradeProfit(trade) ) + '</td><td>' + dateOf(trade.tick) + '</td></tr>').join('');
 }
 
