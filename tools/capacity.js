@@ -148,7 +148,9 @@ const CAPITAL_GOODS_ARTISAN = Object.assign({}, CAPITAL_GOODS, {
 	mill: ['lumber', 'books'], baker: ['lumber', 'books'],        // accounts
 });
 const CAPITAL_DEFAULTS = {levels: 3, life: 30, escalate: true, wearLife: 90, salvage: 0, hold: 75, laborSavedFull: 0.15, keepLots: 10,
-	startLevel: 0, upkeepX: 1, benefit: true, artisan: false, replaceLife: 0};
+	startLevel: 0, upkeepX: 1, benefit: true, artisan: false, replaceLife: 0, gap: 0, followRise: false};
+// gap (Claude, 2026-12-21): at most one level this many ticks apart. followRise: the base upkeep follows the game's upkeep
+// rise (UPKEEP_RISE, 12-20); without it a firm with capital pays only its recipe's upkeep plus wear
 // replaceLife (the author: capital has to be replaced now and then, not only kept up): a level lasts about this many upkeep
 // periods (half to one and a half times it, at random), then wears out and is gone, and the firm buys it again if it can.
 // Replacing is up to the firm, so a poor one just lets its capital lapse. With it, wearLife can be Infinity (no wear)
@@ -160,7 +162,7 @@ function addCapital(r, opts) {
 	const has = (firm)=> GOODS[firm.type()] !== undefined;
 	const UPKEEP_PERIOD = r('UPKEEP_PERIOD'), random01 = ()=> r('random')(0, 1e6) / 1e6;
 	r.wornOut = 0;
-	r.capitalLost = 0; r.salvaged = 0;
+	r.capitalLost = 0; r.salvaged = 0; r.toFull = [];
 	// a level's base size, per trade
 	const baseGoods = {};
 	const goodsOf = (firm)=> {
@@ -178,6 +180,7 @@ function addCapital(r, opts) {
 	// upkeep: the base, plus the whole units of wear owed
 	const setUpkeep = (firm)=> {
 		firm.upkeepCost = Object.assign({}, firm.baseUpkeep);
+		if(o.followRise) { let rise = r('upkeepRise')(T() + UPKEEP_PERIOD); for(let good in firm.upkeepCost) firm.upkeepCost[good] = Math.round(firm.upkeepCost[good] * rise); } // the game's upkeep rise (12-20)
 		for(let good in goodsOf(firm) ) {
 			let due = o.roundWearUp ? Math.ceil(firm.capital * goodsOf(firm)[good] / o.wearLife) : Math.floor( (firm.wear || {})[good] || 0);
 			if(due > 0) firm.upkeepCost[good] = (firm.upkeepCost[good] || 0) + due;
@@ -216,6 +219,7 @@ function addCapital(r, opts) {
 	r('(w)=> { doBuy = w; }')( (firm, purchaseCosts)=> {
 		doBuy(firm, purchaseCosts);
 		if(!has(firm) || firm.capital >= o.levels || firm.lastLotCost === null) return;
+		if(o.gap && T() - (firm.lastLevelAt === undefined ? -Infinity : firm.lastLevelAt) < o.gap) return; // one level at most this often
 		let goods = levelCost(firm, firm.capital + 1), spare = firm.inventory.money - o.keepLots * firm.lastLotCost;
 		// only when all of a level is for sale now, at a price it can spare: otherwise it would buy one good without the
 		// other, again every market, and sit on a pile of it (a tailor with no wool for sale held 430 lumber)
@@ -235,6 +239,9 @@ function addCapital(r, opts) {
 		if(Object.keys(goods).every(good => firm.stock(good) >= before[good] + goods[good] - 1e-9) ) {
 			for(let good in goods) firm.pay(good, goods[good]);
 			setLevel(firm, firm.capital + 1);
+			firm.lastLevelAt = T();
+			if(firm.capital == 1) firm.firstLevelAt = T();
+			if(firm.capital >= o.levels && firm.firstLevelAt !== undefined) r.toFull.push({type: firm.type(), ticks: T() - firm.firstLevelAt});
 		}
 	});
 
@@ -620,6 +627,7 @@ function run(job) {
 	out.capitalLost = r.capitalLost || 0;
 	out.salvaged = r.salvaged || 0;
 	out.wornOut = r.wornOut || 0;
+	out.toFull = r.toFull || [];
 	out.closed = closed;
 	out.spells = spells;
 	out.rent = {paid: r.rentPaid || 0, closed: r.rentClosed || 0, levels: r.rentLevels || 0};
@@ -664,6 +672,8 @@ inParallel(__filename, jobs, done => process.stderr.write(done + '/' + jobs.leng
 				[0, 1, 2, 3].map(s => pct(busyOf(rs, t, names, [s]).busy).padStart(5) ).join('').padEnd(24) +
 				names.map(n => (pct(busyOf(rs, t, [n]).busy) + ', ' + mean(rs.map(w => w.villages[n].firms[t]) ).toFixed(1) ).padStart(22) ).join('') );
 		}
+		const toFull = [].concat(...rs.map(w => w.toFull || []) ).map(x => x.ticks).sort( (a, b)=> a - b);
+		if(toFull.length) console.log('capital: from the first level to a full set, in ticks: median ' + toFull[Math.floor(toFull.length / 2)] + ', ' + Math.round(100 * toFull.filter(t => t <= 75).length / toFull.length) + '% within a season, ' + Math.round(toFull.length / rs.length) + ' full sets bought a world');
 		if(rs[0].capital && Object.keys(rs[0].capital).length) console.log('capital: ' + mean(rs.map(w => w.capitalLost) ).toFixed(0) + ' levels lost for unpaid upkeep, ' + mean(rs.map(w => w.wornOut || 0) ).toFixed(0) + ' worn out, a world; average level at the end: ' + TRADES.filter(t => rs[0].capital[t] !== undefined).map(t => t + ' ' + mean(rs.map(w => w.capital[t] || 0) ).toFixed(1) ).join(', ') );
 		// closures by trade: total a world, how many for want of money, and by year (0 = before the player arrives)
 		let cl = rs.flatMap(w => w.closed), years = [...new Set(cl.map(c => c.year) )].sort( (a, b)=> a - b);

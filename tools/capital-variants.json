@@ -1,0 +1,6 @@
+{
+ "cap6": {"capital": {"levels": 6, "life": 150, "wearLife": 900, "escalate": false, "followRise": true}},
+ "cap6slow": {"capital": {"levels": 6, "life": 150, "wearLife": 900, "escalate": false, "followRise": true, "gap": 75}},
+ "cap6heavy": {"capital": {"levels": 6, "life": 150, "wearLife": 180, "escalate": false, "followRise": true}},
+ "cap6slowheavy": {"capital": {"levels": 6, "life": 150, "wearLife": 180, "escalate": false, "followRise": true, "gap": 75}}
+}

@@ -620,3 +620,33 @@ Tried with `tools/capacity.js` (12 worlds, six years, the final year; variants i
 - **Bakers:** the half-the-year test for bakers alone stops nearly all new bakeries (0.9 a world, was 10.8), and Riverside's
   20 bakers work 62% of the time. Most of what's left is winter (12% busy), when flour is short and households eat from
   their stores.
+
+## Capital on the 12-20 game, bought slowly or worn faster (Claude, 2026-12-21)
+
+The author asked whether capital failed because a firm could buy every level at once, or because its upkeep was too
+small. Six equal levels (each 150 upkeep periods' worth, `followRise` so the base upkeep still rises to 3×), 12 worlds,
+six years; variants in `tools/capital-variants.json`:
+
+| Variant | Closures | Households R / W / RR | Villages under 20 | Mills / bakers busy | First level to a full set |
+|---|---|---|---|---|---|
+| No capital (as it is) | 250 | 336 / 258 / 152 | 1 of 36 | 28% / 38% | |
+| Capital | 429 | 233 / 130 / 95 | 4 | 23% / 31% | 639 ticks (4% within a season) |
+| One level a season at most | 406 | 256 / 118 / 105 | 3 | 24% / 32% | 903 ticks |
+| Wear 5× (a full set wears five base upkeeps a period) | 367 | 199 / 125 / 82 | 4 | 23% / 31% | 654 ticks |
+| Both | 498 | 242 / 98 / 81 | 4 | 23% / 31% | 915 ticks |
+
+- **Not bought all at once:** one level a market day at most, and only from money beyond 10 lots of inputs, so a full
+  set takes about two years. Few mills ever get one (2.2 to 2.5 levels on average at the end), yet mills still open 4 to
+  6 a world, from the ones that do.
+- **The wear is small:** a mill's full set wears about 5 lumber and 2 metal an upkeep period, about 0.5% of what it
+  sells. Five times that is still a few percent. It never makes a mill that does well only in summer worse off than a
+  steady one, and heavier wear made no trade busier.
+- **On the 12-20 game it hurts:** capital adds demand for lumber, tools and metal on top of upkeep rising to 3×, the same
+  goods every firm's upkeep takes, and closures nearly double.
+- So the trouble isn't how capital is bought or kept: it's a hurdle on the firm's own wealth, and the firms that expand
+  are rich. Nothing in it says whether the trade already has room.
+
+**Sharing the wear code:** households' armor and books already wear out the same way (one used up every ARMOR_LASTS or
+BOOK_LASTS upkeep periods, in `Pop.payUpkeep`). Capital wear is the same idea in fractions: a durable good that lasts so
+many upkeep periods. One helper on `Firm.payUpkeep` (durables: good → periods it lasts; wear builds up in fractions and
+whole units are used) could serve both. Clothes and shoes are different: they're used up every period, as comforts.
