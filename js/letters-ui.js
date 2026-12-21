@@ -103,7 +103,7 @@ function drawLetters() {
 		$('#letter-progress').css('width', Math.min(100, money / needed * 100) + '%');
 		$('#letter-price').html(money >= needed ? 'You have enough money to send it.'
 			: coins(money, 2, true) + ' of ' + coins(needed) + ': ' + coins(cost.price) + ' to send home, and ' + coins(cost.keep) + ' to keep trading with.');
-		$('#send-letter').html('Send with ' + coins(cost.price) ).prop('disabled', !canSend(player, letter) );
+		setHTML($('#send-letter'), 'Send with ' + coins(cost.price) ).prop('disabled', !canSend(player, letter) );
 	}
 	else // busy with the quests, or the story has no more letters yet
 		$('#letter-offer-title').html(questsDone ? 'You\'ve done all there is to do for now. The story will go on. (WIP)' : 'What to do next');

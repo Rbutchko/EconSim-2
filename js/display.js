@@ -143,6 +143,13 @@ function coins(amount, most=3, down=false) {
 // as plain text, where HTML can't go (the chart): "2g 5s"
 const coinsText = (amount, most=3)=> (amount < 0 ? '-' : '') + coinParts(amount, most).map( ([count, kind])=> count.toLocaleString('en-US') + kind[0]).join(' ');
 
+// Much of the page is redrawn every tick. Rewriting something that hasn't changed can swallow a click that lands just then
+// (the press goes down on the old words and comes up on the new ones), so for anything clickable only what changed is written
+function setHTML(element, html) {
+	if(element.data('drawn') !== html) element.data('drawn', html).html(html);
+	return element;
+}
+
 // a time of year in words: "late spring"
 function timeOfYear(tick) {
 	let inYear = tick % YEAR_LENGTH, season = Math.floor(inYear / SEASON_LENGTH), third = Math.floor(inYear % SEASON_LENGTH / (SEASON_LENGTH / 3) );

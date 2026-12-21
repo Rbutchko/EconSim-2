@@ -50,11 +50,11 @@ function drawYearBar() {
 	$('#year-bar').toggle(show).toggleClass('future', future);
 	$('#chart-wrap').toggleClass('future', future);
 	$('#good-why').toggle(!future); // what's moving the price now: no help a year or two ahead, and the bar takes its room
-	$('#year-label').html(future ? '<i class="fas fa-forward"></i> ' + yearsWords(viewYear) : 'This year');
+	setHTML($('#year-label'), future ? '<i class="fas fa-forward"></i> ' + yearsWords(viewYear) : 'This year');
 	$('#year-back').prop('disabled', !future);
 	let ahead = (player.laterPlans[chosenGood] || []).filter(plan => plan.at > ticks + (viewYear + 1) * YEAR_LENGTH).length;
-	$('#year-forward').prop('disabled', viewYear >= LATER_YEARS)
-		.html('<i class="fas fa-chevron-right"></i>' + (ahead ? ' <span class="badge plans-ahead" title="' + ahead + ' planned further ahead">' + ahead + '</span>' : '') );
+	setHTML($('#year-forward').prop('disabled', viewYear >= LATER_YEARS),
+		'<i class="fas fa-chevron-right"></i>' + (ahead ? ' <span class="badge plans-ahead" title="' + ahead + ' planned further ahead">' + ahead + '</span>' : '') );
 	$('#year-now').toggle(future);
 	$('#chart-hint').html(future ? 'Planning for <b>' + yearsWords(viewYear) + '</b>: drag in from the bottom of the chart for a time of year, or point and click with a mouse. ' +
 		'The lines are last year\'s prices, as a guide. Prices are planned on this year\'s chart.' : normalHint);
