@@ -585,3 +585,38 @@ Checked: tools/capacity.js gives exactly the same households, closures and firms
 did for the variant `rr_out4_8_in3` on the old code (seeds 1 and 2, two years). From here on the tool's `base` is the
 new game, and the variants that edit the text these changes replaced (`range`, `gradient`, `stocks`, `sticky`) no
 longer apply. The player arrives at tick 585, with upkeep at about 2×; it reaches 3× about a year later.
+
+## Why mills and bakers expand on a good season, and lords' mills (Claude, 2026-12-21)
+
+The game as it is (the 12-20 economy). **New mills and bakeries open in the good season:** in six worlds, 38 of 42 new
+mills opened in summer and 115 of 117 new bakeries in summer or fall, when wheat and flour are cheap after the harvest.
+A firm expands when a lot is worth making at EXPAND_MARGIN today and it has savings for two new firms. Savings build up
+all year (a mill holds about 15,000), so the money part almost always passes, and the margin part is checked on one
+market day, which every mill and bakery passes after the harvest. Capital didn't change this for the same reason: it's
+another stock, and these firms are rich next to it, so it doesn't show when or how steadily the money was earned. And
+idle mills almost never close: their upkeep is tiny next to their savings.
+
+Tried with `tools/capacity.js` (12 worlds, six years, the final year; variants in `tools/expansion-variants.json`):
+
+| Variant | Mills busy | Bakers busy | Closures | Households R / W / RR | Villages under 20 |
+|---|---|---|---|---|---|
+| As it is | 28% | 38% | 250 | 336 / 258 / 152 | 1 of 36 |
+| Fewer at the start (4 mills, 10 bakers) | 36% | 46% | 261 | 291 / 133 / 0 | 17 (Red Ridge in every world) |
+| Expand only if the trade is busy 50% over a year | 29% | 40% | 356 | 242 / 209 / 132 | 3 |
+| Fewer at the start, and that | 37% | 45% | 221 | 221 / 85 / 0 | 16 |
+| Meet the test on half the market days of a year (the author's idea) | 30% | 41% | 544 | 117 / 197 / 135 | 9 |
+| Fewer at the start, and that | 46% | 54% | 286 | 145 / 74 / 0 | 17 |
+| **Lords' mills: 5 at the start, at most 6 / 5 / 5** | **50%** | 40% | 221 | 326 / 220 / 133 | **0** |
+| Lords' mills, and the trade test for bakers only | 49% | 41% | 212 | 323 / 220 / 135 | 0 |
+| **Lords' mills, and the half-the-year test for bakers only** | **51%** | **45%** | **211** | 325 / 230 / 137 | **0** |
+
+- **Fewer at the start:** mills and bakers grow back (Riverside's mills 4 → 10.5), and Red Ridge starves in its first
+  year in every world. The early villages need their mills and bakers before there's anyone to expand.
+- **A new expansion rule for every trade** stops the trades that have to grow back after the clothing chain falls apart
+  in the first year: closures rise and villages shrink.
+- **Lords' mills** (the author's idea: lords built mills for their income): mills work half the time (winter 14%, spring
+  53%, summer 74%, fall 57%), almost never open or close, and no village dies. Flour is about 10% dearer in Riverside;
+  bread isn't.
+- **Bakers:** the half-the-year test for bakers alone stops nearly all new bakeries (0.9 a world, was 10.8), and Riverside's
+  20 bakers work 62% of the time. Most of what's left is winter (12% busy), when flour is short and households eat from
+  their stores.

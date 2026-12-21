@@ -1,0 +1,87 @@
+{
+ "fewerMB": {
+  "startMix": {
+   "mill": 4,
+   "baker": 10
+  }
+ },
+ "trade50": {
+  "tradeBusy": 0.5,
+  "busyMemory": 0.0033333
+ },
+ "fewerMBtrade50": {
+  "startMix": {
+   "mill": 4,
+   "baker": 10
+  },
+  "tradeBusy": 0.5,
+  "busyMemory": 0.0033333
+ },
+ "steady50": {
+  "steady": 0.5
+ },
+ "fewerMBsteady50": {
+  "startMix": {
+   "mill": 4,
+   "baker": 10
+  },
+  "steady": 0.5
+ },
+ "lordMills": {
+  "startMix": {
+   "mill": 5
+  },
+  "caps": {
+   "Riverside": {
+    "mill": 6
+   },
+   "Woodside": {
+    "mill": 5
+   },
+   "Red Ridge": {
+    "mill": 5
+   }
+  }
+ },
+ "lordMillsTradeBakers": {
+  "startMix": {
+   "mill": 5
+  },
+  "caps": {
+   "Riverside": {
+    "mill": 6
+   },
+   "Woodside": {
+    "mill": 5
+   },
+   "Red Ridge": {
+    "mill": 5
+   }
+  },
+  "tradeBusy": 0.5,
+  "busyMemory": 0.0033333,
+  "onlyFor": [
+   "baker"
+  ]
+ },
+ "lordMillsSteadyBakers": {
+  "startMix": {
+   "mill": 5
+  },
+  "caps": {
+   "Riverside": {
+    "mill": 6
+   },
+   "Woodside": {
+    "mill": 5
+   },
+   "Red Ridge": {
+    "mill": 5
+   }
+  },
+  "steady": 0.5,
+  "onlyFor": [
+   "baker"
+  ]
+ }
+}

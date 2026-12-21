@@ -440,6 +440,30 @@ function addBusyExpansion(r, threshold) {
 		'let shop = newFirm(workshop.type(), workshop.village);' +
 		'Object.assign(shop.sell, workshop.sell); shop.parent = workshop; parent.give(shop, "money", money); appoint(child, shop); }; }')(r.busyEnough);
 }
+// Expansion that looks at the whole trade (Claude, 2026-12-21): a firm opens another only when the game's own test passes (a
+// lot worth making at EXPAND_MARGIN, and the savings) and the village's firms of its trade, together, have been busy at least
+// `threshold` of the time over about a year (busyMemory 1/300). onlyFor: a list of trades it applies to, or all. A firm sees its own good spell; this asks whether the trade
+// as a whole has run out of room. Households, and masters' families opening workshops, keep their own rules
+function addTradeBusyExpansion(r, threshold, types) {
+	const wantsToExpand = r('wantsToExpand');
+	r('(w)=> { wantsToExpand = w; }')( (firm)=> {
+		if(firm.type() == 'pop' || (types && !types.includes(firm.type() ) ) || !wantsToExpand(firm) ) return wantsToExpand(firm);
+		const same = firm.village.firms().filter(f => f.type() == firm.type() );
+		return same.reduce( (s, f)=> s + (f.busyLately || 0), 0) / same.length >= threshold;
+	});
+}
+// Meeting the expansion test again and again (the author's idea, 2026-12-21): the game's own test (a lot worth making at
+// EXPAND_MARGIN, and the savings) has to pass now and on at least `share` of the market days over about a year. Nothing is
+// set aside for it: it's a record of how steadily the firm has done well, which savings alone can't show
+function addSteadyExpansion(r, share, types) {
+	const wantsToExpand = r('wantsToExpand');
+	r('(w)=> { wantsToExpand = w; }')( (firm)=> {
+		const met = wantsToExpand(firm);
+		if(firm.type() == 'pop' || (types && !types.includes(firm.type() ) ) ) return met;
+		firm.metLately = (firm.metLately || 0) + (met ? 1 : 0) / 100 - (firm.metLately || 0) / 100; // a market every 3 ticks: about a year
+		return met && firm.metLately >= share;
+	});
+}
 // or VARIANTS_FILE=path.json with more of them
 if(process.env.VARIANTS_FILE) Object.assign(VARIANTS, JSON.parse(fs.readFileSync(process.env.VARIANTS_FILE, 'utf8') ) );
 
@@ -488,6 +512,8 @@ function run(job) {
 	r('verbose=false;seedRandom(' + job.seed + ');start(undefined,THREE_VILLAGES);');
 	for(let v of r('villages') ) Object.assign(v.caps, (recipes.caps || {})[v.name]); // most of a trade a village may have
 	if(recipes.expandWhenBusy) addBusyExpansion(r, recipes.expandWhenBusy);
+	if(recipes.tradeBusy) addTradeBusyExpansion(r, recipes.tradeBusy, recipes.onlyFor);
+	if(recipes.steady) addSteadyExpansion(r, recipes.steady, recipes.onlyFor);
 	if(recipes.capital) addCapital(r, recipes.capital);
 	if(recipes.rent) addRent(r, recipes.rent, recipes.rentGrace === undefined ? 4 : recipes.rentGrace);
 	if(recipes.upkeepRamp) rampUpkeep(r, recipes.upkeepRamp);
