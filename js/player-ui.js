@@ -47,6 +47,7 @@ function drawPlayerUI() {
 	drawTradeTable();
 	drawRecords();
 	drawVillageTab();
+	drawHallLive();
 
 	let tmpHTML = '<div class="row">';
 	for(let firm of FIRMS) {

@@ -27,6 +27,8 @@ more professions to consider: monasteries, apiaries, shipbuilding and its suppli
 prestige: nobles now buy luxuries when they are rich, but it has no effect yet besides keeping money moving. could later attract soldiers, players or settlers
 
 the merchant hall (2026-12-21): petitioners come with plans, and the player mostly decides whether to give a loan or invest in a venture with another merchant, and can also answer other kinds of petitions. the specific form is under THE THINKING PUZZLE in ideas
+    > first version built (WIP, 2026-12-21): js/hall.js, js/hall-ui.js, story/hall.txt. A card on Riverside's Village tab from the start: hear an offer, check on decisions (only when a result waits), leave. Two winning offers to teach the seasons: Jones's short in wheat (early spring to mid summer) and the miller's loan for metal (late winter to early summer). Each can be heard in a window before it starts, the player can ask them to wait, a gentle countdown shows how long, and they come back next year if time runs out. Real trades with Riverside's trades at the market price. tools/hall.js: both won every time in 6 worlds over 8 years (Jones about +93% on the stake, the miller his 20%)
+    > next: bad bets for the player to turn down, more people, and the deeper "why" when the season doesn't explain a result
 
 sealed-offer contracts (2026-12-21): the delivery and obtain quests become contracts that players bid on with a sealed offer. until there are other players, the offer to beat is a default, semi-random value. more under THE THINKING PUZZLE in ideas
 

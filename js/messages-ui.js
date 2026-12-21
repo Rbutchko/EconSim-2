@@ -104,6 +104,7 @@ function openMessage(message) {
 function drawChoices(message) {
 	let buttons = $('#message-choices').empty();
 	let add = (text, onClick, enabled=true)=> $('<button class="btn btn-outline-dark choice">').html(text).prop('disabled', !enabled).click(onClick).appendTo(buttons);
+	if(message.hall) return drawHallChoices(message, add); // the merchant hall, hall-ui.js
 	if(message.person && message.person.sells) {
 		let kind = message.person.sells, supply = SUPPLIES[kind], has = player.supplies[kind], offer = supplyOffer(player, kind);
 		add(has >= supply.room ? 'You have all the ' + kind + ' you need' : offer.amount == 0 ? 'You can\'t afford any ' + kind

@@ -1386,3 +1386,23 @@ hr {
 		min-width: 7em;
 	}
 }
+
+/* the merchant hall in Riverside (hall-ui.js): its card among the people, and the gentle countdown under an offer */
+.person-card.hall-card {
+	border-color: #5d4a7a;
+}
+#hall-countdown {
+	margin-top: 0.75rem;
+}
+.season-year.hall-year {
+	margin: 0.5rem 0 0.75rem;
+	max-width: 260px;
+	width: 100%;
+}
+.hall-window { /* when they can still answer */
+	background: rgba(93, 74, 122, 0.35);
+	border: 1px solid #5d4a7a;
+	height: 12px;
+	position: absolute;
+	top: -2px;
+}
