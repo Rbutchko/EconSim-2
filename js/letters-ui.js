@@ -50,12 +50,18 @@ function closeLetter(message) {
 	}
 }
 
+// the Holdings tab is about the fallow field by Riverside's canal, so with the story on it shows only while the cart is in Riverside
+const holdingsHere = ()=> !player.open || player.unlocked || (!!player.village && player.village.name == 'Riverside');
+
 function drawLetters() {
 	$('.nav-tabs .nav-link').each( (i, tab)=> {
 		let name = $(tab).attr('aria-controls');
 		if(player.newTabs && $(tab).hasClass('active') )
 			player.newTabs = player.newTabs.filter(other => other != name);
-		$(tab).parent().toggle(isOpen(player, 'tabs', name) );
+		let shown = isOpen(player, 'tabs', name) && (name != 'holdings' || holdingsHere() );
+		$(tab).parent().toggle(shown);
+		if(!shown && $(tab).hasClass('active') ) // it was open when the cart left Riverside
+			$('#market-tab').tab('show');
 		$(tab).toggleClass('new-tab', !!player.newTabs && player.newTabs.includes(name) );
 	});
 	$('#story-letters').toggle(!!player.open); // hidden without the story
