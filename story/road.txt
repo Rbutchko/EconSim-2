@@ -1,0 +1,145 @@
+[What happens on the road: moments in the story, with choices. How to write in these files: story/README.md]
+[What each choice needs and where it leads is in js/road.js, under the moment's name. The notes under the choices say it too, but changing a note changes nothing in the game.]
+[> lines are the choices, in the same order as in js/road.js. To add a choice or a new moment, write it here with a note on what it should need and lead to, and Claude connects it.]
+
+# wheel
+title: The Wheel
+
+There's a crack, the cart drops to one side, and then it is very quiet. The wheel lies in the grass, still turning.
+
+You find the iron pin that should have held it. It didn't snap. Somebody cut it halfway through, and let the road do the rest. (WIP)
+
+> Fix it with tools from the cart
+  [only with 1 tools in the cart. leads to fixed]
+> Bend a new pin out of some metal
+  [only with 1 metal in the cart. leads to juryRigged (after 3 ticks)]
+> Wait for someone to come by
+  [leads to hungry (after 8 ticks) if 2 bread in the cart, otherwise stranger (after 15 ticks)]
+
+# fixed
+title: The Right Tool
+
+You untie one of the bundles you meant to sell. A hammer, a punch, an old nail cut down to size, and the wheel is back on before the dust has settled. You decide not to sell this set. It can ride up front, with you.
+
+Whoever cut that pin was counting on you not having it. (WIP)
+
+# juryRigged
+title: Good Enough
+
+With a flat stone for an anvil and another for a hammer, you beat a piece of metal into something that looks a little like a pin. It's the ugliest thing you have ever made. It holds. You drive on slowly, listening to every creak. (WIP)
+
+# hungry
+title: An Empty Road
+
+Nobody comes. The sun moves a little. There's bread in the cart behind you, and your stomach has noticed it too. (WIP)
+
+> Eat some of the bread
+  [only with 2 bread in the cart. leads to critter]
+> Save it for Red Ridge
+  [leads to stranger (after 7 ticks)]
+
+# critter
+title: The Thief
+
+You sit down against the good wheel and eat, and for a moment nothing is wrong at all. Then something small and brown shoots out of the grass, takes the other loaf, which is nearly as big as it is, and runs.
+
+You run after it, through a ditch and under a hedge, where it drops the loaf, looks at you, and takes it up again. You let it. At your feet lies a bag of tools, dry and nearly new. Nobody loses a thing like that so close to the road.
+
+You fix the wheel with them, and keep the bag. (WIP)
+
+# stranger
+title: A Stranger
+
+The shadows are long when somebody finally comes along, leading a mule. They look at the wheel, then at the pin, and say nothing for a while. Then they take a hammer out of their bag and go to work.
+
+"Keep some tools with you," they say when it's done, "and something to eat. Not for selling. For you. You're the second one this month." You ask who the first one was, but the mule is already walking. (WIP)
+
+# advice
+title: What the Foreman Said
+unlocks: You can now visit more people: look at the top of the Village tab. There is a corner in your cart for your own things, so they take no room from your goods. Every trip you eat some food, and without any you travel slower. The smith here sells tools, the baker in Riverside sells food, and the miners have a lodge where you are welcome now. (WIP)
+
+The foreman is the first to see your cart come in. He turns the cut pin over in his enormous hand, and then he looks at you as if you were the one who did it.
+
+"You got lucky. Next time there may be nothing in that cart to help you. What you sell is for other people. Keep some tools in there for yourself, and something to eat." He finds you a proper pin, and then, shaking his head, two loaves of bread from the lodge. "The smith down the row sells tools. When you're back in Riverside, go and see the baker. And come by the lodge, next time. The men will want to hear about this." (WIP)
+
+# afterStranger
+title: A Proper Pin
+unlocks: You can now visit more people: look at the top of the Village tab. There is a corner in your cart for your own things, so they take no room from your goods. Every trip you eat some food, and without any you travel slower. The smith here sells tools, the baker in Riverside sells food, and the miners have a lodge where you are welcome now. (WIP)
+
+The foreman listens to your story with his arms folded, and fetches you a proper pin from the smith down the row. He doesn't know anyone with a mule. "But they were right," he says. "The smith sells tools, and the baker in Riverside will pack you something to eat."
+
+He gives you two loaves of bread from the lodge to begin with, and won't hear of money. "Come by the lodge, next time. The men will want to hear about this." (WIP)
+
+# hideout
+title: The Charcoal Burners' Camp
+
+The track to the old camp is overgrown, but not as overgrown as it should be. Somebody has cut back the brambles, and there are fresh hoofprints in the mud. The old kilns still stand, cones of blackened logs half fallen in, and the burners' tents have mostly rotted where they were left. Mostly. Two have been patched and pitched again, there's a fire going between them, and horses are tied up nearby.
+
+You leave the cart at the edge of the clearing. Before you are halfway to the fire, three men step out of the trees. (WIP)
+
+[then hideoutArmed if 1 armor of their own, otherwise hideoutCaught]
+
+# hideoutArmed
+title: Not Worth a Fight
+unlocks: The plans show who works where in Red Ridge and Woodside. You can now look into their records on the Village tab while you're there. (WIP)
+
+They see the armor, and stop. You can watch them do the sum: three of them, one of you, and nothing they'd get out of it but bruises. They aren't looking for a fight. Nobody is, really. The tallest one shrugs. "You're late," he says, as if you were one of theirs, and waves you inside.
+
+In the patched tent, on a camp table, are plans: every workshop in Red Ridge and Woodside, who owns it, how many work there, and where they keep their stores. Some are crossed out. You take in as much as you can.
+
+Through the wall you hear two voices. [The next part of the plan: for the author to write.] (WIP)
+
+Then a chair scrapes, and you decide it's time to go. Nobody stops you. (WIP)
+
+# hideoutCaught
+title: Three Men
+
+One of them already has your horse by the bridle. The tallest looks you over, then looks at the cart. "Long way from the road," he says pleasantly. "Let's see what you've brought us." (WIP)
+
+> Offer them money to leave you alone (WIP)
+  [leads to hideoutPaid]
+> Stand back and let them look (WIP)
+  [leads to hideoutRobbed if anything in the cart, otherwise hideoutBroken]
+
+# hideoutPaid
+title: A Generous Offer
+
+You hold out your purse. The tall one weighs it in his hand, takes a good part of what's in it, and gives the rest back. "Very generous," he says, and nods to the others. They start on the cart anyway. (WIP)
+
+[then hideoutRobbed if anything in the cart, otherwise hideoutBroken]
+
+# hideoutRobbed
+title: Plans, and a Price
+unlocks: The plans show who works where in Red Ridge and Woodside. You can now look into their records on the Village tab while you're there. (WIP)
+
+They're very polite about it. They take everything in the cart, down to the last sack, and tell you to wait in one of the tents until they've gone.
+
+In the patched tent, on a camp table, are plans: every workshop in Red Ridge and Woodside, who owns it, how many work there, and where they keep their stores. Some are crossed out. You take in as much as you can.
+
+Through the wall you hear two voices. [The next part of the plan: for the author to write.] (WIP)
+
+When it's quiet, you walk back to an empty cart. It could have been worse. You know a great deal more than you did this morning. (WIP)
+
+# hideoutBroken
+title: Nothing to Take
+unlocks: The plans show who works where in Red Ridge and Woodside. You can now look into their records on the Village tab while you're there. (WIP)
+
+They throw back the cover and find nothing at all. The tall one swears. Somebody kicks a wheel, and then they're all at the cart with whatever comes to hand, as if it had done it on purpose. Then they shove you into one of the tents and ride off.
+
+In the patched tent, on a camp table, are plans: every workshop in Red Ridge and Woodside, who owns it, how many work there, and where they keep their stores. Some are crossed out. You take in as much as you can.
+
+Through the wall you hear two voices. [The next part of the plan: for the author to write.] (WIP)
+
+When it's quiet, you go out to see what's left of the cart. (WIP)
+
+[then hideoutMended if 1 tools of their own, otherwise hideoutLimping]
+
+# hideoutMended
+title: Mended
+
+A split board, two cracked spokes, a wheel knocked out of true. Nothing a set of tools can't put right by dark, though the tools aren't good for much afterwards. (WIP)
+
+# hideoutLimping
+title: Limping Home
+
+Without tools there's only so much you can do. You lash the split board with rope and coax the wheel back on. The cart will get you to a village, slowly, if you don't ask too much of it. (WIP)
