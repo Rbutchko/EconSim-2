@@ -1,5 +1,5 @@
 // Do the merchant hall's offers (js/hall.js) win, and by how much? One player per world stays in Riverside and says yes to
-// every offer, for 8 years from when the player arrives. Simulation only.
+// every offer, for 8 years from when the player arrives. In the game each person asks once; here they come back every year. Simulation only.
 //   node tools/hall.js [worlds] [seed]    default 6 worlds from seed 1
 // For each kind of offer: how often it gained, the gain against the stake (median and range), and the price at the start and end
 // against the usual price. The first offers are meant to win most years: they teach the seasons (the author, 2026-12-21).
@@ -29,8 +29,10 @@ function run({seed}) {
 	while(T() < end) {
 		step();
 		for(const ask of waiting(p) ) agree(p, ask);
-		for(const {deal, ask} of collect(p) )
+		for(const {deal, ask} of collect(p) ) {
+			delete hall(p).answered[ask.id]; // in the game each asks once; here they come back each year, to measure many
 			deals.push({id: ask.id, stake: deal.stake, payout: deal.payout, amount: deal.amount, start: deal.startPrice, end: deal.endPrice, usual: usual(ask.good), why: deal.why});
+		}
 		if(hall(p).missed.length) hall(p).missed = [];
 	}
 	return deals;

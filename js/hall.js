@@ -41,7 +41,7 @@ const atHall = (player)=> !!player.village && player.village.name == HALL_VILLAG
 
 // the player's dealings at the hall, made the first time they're needed
 //   heard: id -> {start, stake}, an offer they've heard and not answered, with its terms, which hold until it starts
-//   answered: id -> the start of the last offer they said yes or no to
+//   answered: id -> the start of the offer they said yes or no to. Then it's over: they don't ask again
 //   deals: those they said yes to, until the result is collected
 //   missed: ids of offers they were still thinking about when the window closed, for the next visit
 //   said: what the last person said as they left, for the top of the hall
@@ -60,10 +60,11 @@ const endOf = (ask, start)=> start + (ask.ends - ask.starts + YEAR_LENGTH) % YEA
 // "late winter", in plain words, from getSeasonName so it runs in Node too
 const hallTime = (tick)=> ['early ', 'mid ', 'late '][Math.floor(tick % SEASON_LENGTH / THIRD)] + getSeasonName(Math.floor(tick % YEAR_LENGTH / SEASON_LENGTH) + 1);
 
-// the start of the offer that can be heard now, or null: inside its window, and not answered yet
+// the start of the offer that can be heard now, or null: inside its window, and never answered. Each person asks once: a
+// yes or a no is final (the author, 2026-12-21). If time runs out while the player thinks, they ask again the next year
 function openOffer(player, ask) {
 	let start = nextStart(ask);
-	if(ticks < start - windowLength(ask) || hallOf(player).answered[ask.id] == start) return null;
+	if(ticks < start - windowLength(ask) || hallOf(player).answered[ask.id] !== undefined) return null;
 	return start;
 }
 // the people waiting to be heard now, in order
@@ -217,11 +218,16 @@ function seasonWhy(good, start, end, startPrice, endPrice) {
 const resultsWaiting = (player)=> hallOf(player).deals.filter(deal => deal.phase == 'over');
 const dealsGoing = (player)=> hallOf(player).deals.filter(deal => deal.phase != 'over');
 
-// pays the player what the finished deals brought, and returns them: [{deal, ask}]
+// pays the player what the finished deals brought, and returns them: [{deal, ask}]. Each goes into the player's trades too,
+// so it shows with the others on the Letters tab (marked hall, so quests and relief don't count it as goods brought)
 function collectResults(player) {
-	let hall = hallOf(player), done = resultsWaiting(player);
-	for(let deal of done)
+	let hall = hallOf(player), done = resultsWaiting(player), village = hallVillage();
+	for(let deal of done) {
 		player.inventory.money = roundMoney(player.inventory.money + deal.payout);
+		let ask = askById(deal.id);
+		player.trades.push({good: ask.good, from: village, village, tick: ticks, amount: deal.amount, cost: deal.stake, revenue: deal.payout,
+			hall: ask.name + (ask.kind == 'short' ? '\'s short in ' : '\'s loan for ') + ask.good});
+	}
 	hall.deals = hall.deals.filter(deal => !done.includes(deal) );
 	hall.past.push(...done);
 	return done.map(deal => ({deal, ask: askById(deal.id)}) );
