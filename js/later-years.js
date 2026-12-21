@@ -1,17 +1,15 @@
 // Planning for later years (an experiment, the author's idea 2026-12-21): the arrows above a good's chart turn it to a year or
 // two from now, to plan when to buy and sell then too, not just in the coming year. Whether it adds to the fun or takes too much
-// away is to be seen.
+// away is to be seen. It's open as soon as plans are (the author, 2026-12-21).
 // The chart then shows the last year's prices again, as a guide to what that time of year is like, tinted and dashed, with the
 // year written across it, so it can't be taken for the coming year. Only times of year can be planned there: a price is
 // planned on the coming year's chart. Each later year has at most one buy and one sell for each good, and all of a good's
 // plans have to take turns, buy and sell. They wait in player.laterPlans until their year comes (moveUpLaterPlans in player.js)
 
 const LATER_YEARS = 2;                  // how far ahead the chart turns
-const LATER_YEARS_FOR_TESTING = true;   // true: open as soon as plans are, to try it out. false: once the player is in Woodside for
-                                        // the quest to trade within it (openLaterYears in letters.js)
 let viewYear = 0;                       // the year the chart shows: 0 the coming year, as always, 1 the year after, 2 the one after that
 
-const laterYearsOpen = ()=> plansOpen() && (LATER_YEARS_FOR_TESTING || isOpen(player, 'abilities', 'laterYears') );
+const laterYearsOpen = ()=> plansOpen();
 const yearsWords = (k)=> k == 1 ? '1 year from now' : k + ' years from now';
 // the chart for year k stands for the ticks (now + k years, now + k+1 years]: a place on it is k+1 years ahead of the past it shows
 const laterX = (layout, at, k)=> layout.getXLocation(at - (k + 1) * YEAR_LENGTH);
@@ -51,11 +49,12 @@ function drawYearBar() {
 	let future = viewYear > 0;
 	$('#year-bar').toggle(show).toggleClass('future', future);
 	$('#chart-wrap').toggleClass('future', future);
+	$('#good-why').toggle(!future); // what's moving the price now: no help a year or two ahead, and the bar takes its room
 	$('#year-label').html(future ? '<i class="fas fa-forward"></i> ' + yearsWords(viewYear) : 'This year');
 	$('#year-back').prop('disabled', !future);
 	let ahead = (player.laterPlans[chosenGood] || []).filter(plan => plan.at > ticks + (viewYear + 1) * YEAR_LENGTH).length;
 	$('#year-forward').prop('disabled', viewYear >= LATER_YEARS)
-		.html('<i class="fas fa-chevron-right"></i>' + (ahead ? ' <span class="badge badge-light" title="Planned further ahead">' + ahead + '</span>' : '') );
+		.html('<i class="fas fa-chevron-right"></i>' + (ahead ? ' <span class="badge plans-ahead" title="' + ahead + ' planned further ahead">' + ahead + '</span>' : '') );
 	$('#year-now').toggle(future);
 	$('#chart-hint').html(future ? 'Planning for <b>' + yearsWords(viewYear) + '</b>: drag in from the bottom of the chart for a time of year, or point and click with a mouse. ' +
 		'The lines are last year\'s prices, as a guide. Prices are planned on this year\'s chart.' : normalHint);

@@ -1339,6 +1339,17 @@ hr {
 #year-bar.future .btn-outline-secondary:disabled {
 	opacity: 0.4;
 }
+/* how many plans are further ahead, on the forward arrow */
+.plans-ahead {
+	background: #ffc107;
+	border-radius: 10px;
+	color: #212529;
+	font-size: 0.95rem;
+	font-weight: bold;
+	margin-left: 3px;
+	padding: 2px 7px;
+	vertical-align: 1px;
+}
 #year-now {
 	font-weight: bold;
 	margin-left: auto;

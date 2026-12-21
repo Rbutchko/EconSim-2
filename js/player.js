@@ -160,7 +160,6 @@ class Player extends Firm {
 			this.destination.spot ? this.arriveAt(this.destination) : this.arrive(this.destination);
 		if(this.village) {
 			this.hearNews(this.village);
-			openLaterYears(this);
 			this.runPlans();
 			this.leaveWhenDone();
 		}

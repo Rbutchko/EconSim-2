@@ -102,7 +102,7 @@ Love,
 		price: 100,
 		keep: 400,
 		quests: [{travel: 'Red Ridge'}], // however they get there: planning the trip is offered, not required (the author)
-		hint: 'Farms do poorly around Red Ridge. What would people there pay for wheat? (WIP)',
+		hint: 'Farms do poorly around Red Ridge. What would people there pay for wheat? You can plan your trades here and choose "Go once your trades here are done" on the Map: you set off by yourself once they\'re done. (WIP)',
 		opens: {
 			villages: ['Woodside', 'Red Ridge'],
 			tabs: ['map'],
@@ -415,18 +415,6 @@ function sendLetter(player) {
 	openUp(player, letter.opens);
 	letterCost(player); // the next one's, now that its quests are given
 	return letter;
-}
-
-// Planning for later years on a good's chart (later-years.js) opens once the player is in Woodside, after the letter whose quest
-// is to trade within Woodside has gone (the author, 2026-12-21): a long stay there, with time to plan ahead.
-// LATER_YEARS_FOR_TESTING in later-years.js opens it as soon as plans are open, to try it out
-const LATER_YEARS_IN = 'Woodside';
-function openLaterYears(player) {
-	if(!player.open || !player.village || player.village.name != LATER_YEARS_IN || isOpen(player, 'abilities', 'laterYears') ) return;
-	let i = LETTERS.findIndex(letter => (letter.quests || []).some(quest => quest.name == 'woodside') );
-	if(i < 0 || !(i in player.lettersSent) ) return;
-	openUp(player, {abilities: ['laterYears']});
-	player.finished.push({note: '<i class="fas fa-forward"></i> Staying a while in ' + LATER_YEARS_IN + ', you can plan further ahead: on the Market tab, the arrows above a good\'s chart turn it to a year or two from now, to plan when to buy and sell then. (WIP)'});
 }
 
 // what a letter or a moment on the road opens
