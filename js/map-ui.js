@@ -118,8 +118,8 @@ function drawMap() {
 
 	villages.forEach( (village, i)=> {
 		let open = isOpen(player, 'villages', village.name);
-		$('#place-' + i).toggleClass('locked', !open).toggleClass('unknown', !hasSeen(village) ).toggleClass('chosen', village == chosenPlace).prop('disabled', !open)
-			.find('span').html(open ? village.name : '?');
+		$('#place-' + i).toggleClass('locked', !open).toggleClass('unknown', !hasSeen(village) ).toggleClass('chosen', village == chosenPlace).prop('disabled', !open);
+		setHTML($('#place-' + i).find('span'), open ? village.name : '?');
 		for(let j=0; j<i; j++)
 			$('#road-' + j + '-' + i).toggle(open && isOpen(player, 'villages', villages[j].name) );
 	});
@@ -157,14 +157,14 @@ function describeSpot(spot) {
 // to go to the place described, if there's a road from here
 function drawTravelButton(place) {
 	let here = player.village || player.at;
-	$('#travel-btn').toggle(place != here).prop('disabled', !here || !canGo(player, here, place) )
-		.html(!here ? (player.stuck ? 'Stuck on the road' : 'On your way, ' + ticksToGo() )
+	setHTML($('#travel-btn').toggle(place != here).prop('disabled', !here || !canGo(player, here, place) ),
+		!here ? (player.stuck ? 'Stuck on the road' : 'On your way, ' + ticksToGo() )
 			: !canGo(player, here, place) ? 'No road there from ' + placeName(here)
 			: (player.busy() ? 'Go now' : 'Travel here') + ' (' + player.timeToTravel() + ' ticks' + (player.slowedBy ? ', slowly: the cart is in a bad way' : player.timeToTravel() > TRAVEL_TIME ? ', slowly: you have no food' : '') + ')');
 	// or once the trades going on and planned here are done
 	let later = player.village && place != here && canGo(player, here, place) && (player.busy() || player.leaveAfter == place);
-	$('#travel-later-btn').toggle(!!later).toggleClass('btn-warning', player.leaveAfter == place).toggleClass('btn-outline-dark', player.leaveAfter != place)
-		.html(player.leaveAfter == place ? 'Leaving once your trades are done. Click to stay' : 'Go once your trades here are done');
+	setHTML($('#travel-later-btn').toggle(!!later).toggleClass('btn-warning', player.leaveAfter == place).toggleClass('btn-outline-dark', player.leaveAfter != place),
+		player.leaveAfter == place ? 'Leaving once your trades are done. Click to stay' : 'Go once your trades here are done');
 }
 
 // what a place is like, the player only knows after going there

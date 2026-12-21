@@ -11,15 +11,9 @@ function seenUntil(village) {
 	return player.news[village.name] ? player.news[village.name].tick : 0;
 }
 
-const SAME_PRESS = 600; // milliseconds: a trade button pressed again within this is the same press
+const SAME_PRESS = 300; // milliseconds: pressed again this quickly, it's a double click, the same press. Slower, it cancels
 let lastPress = {};     // good -> when its trade button was last pressed
 
-// The trade buttons are updated every tick. Rewriting a button that hasn't changed can swallow a press that lands just then,
-// so only what changed is written
-function setHTML(element, html) {
-	if(element.data('drawn') !== html) element.data('drawn', html).html(html);
-	return element;
-}
 
 function setupMarketTable() {
 	let tmpHTML = '<thead><tr><th></th><th>Good</th><th class="spark">Last year</th><th class="num">Price</th><th></th><th class="num in-cart">In cart</th><th></th></tr></thead>';
@@ -51,8 +45,8 @@ function setupMarketTable() {
 		});
 		row.find('.trade-btn').click( (evt)=> {
 			evt.stopPropagation();
-			// a second press right after the first is taken as the same press (a double click, or a press that seemed not
-			// to go through), so it doesn't call the trade straight off again (the author, 2026-12-21)
+			// a double click is one press, so it doesn't call the trade straight off again. A second press after that cancels,
+			// for a quick change of mind (the author, 2026-12-21)
 			if(Date.now() - (lastPress[good] || 0) < SAME_PRESS) return;
 			lastPress[good] = Date.now();
 			if(player.orders[good] || player.plans[good]) {
@@ -92,16 +86,16 @@ function drawMarketTable() {
 		let report = priceReport(viewed, good, seenUntil(viewed) );
 		row.toggleClass('chosen', good == chosenGood);
 		let cargo = player.cargo[good];
-		row.find('.in-cart').html(cargo ? cargo.amount + ' <small>(paid ' + coins(cargo.cost / cargo.amount) + ' each)</small>' : '');
+		setHTML(row.find('.in-cart'), cargo ? cargo.amount + ' <small>(paid ' + coins(cargo.cost / cargo.amount) + ' each)</small>' : '');
 		drawTradeButton(row.find('.trade-btn'), good, here);
 		if(!report) {
-			row.find('.price').html('&ndash;');
+			setHTML(row.find('.price'), '&ndash;');
 			continue;
 		}
-		row.find('.price').html(TREND_ARROWS[report.trend] + ' ' + coins(report.price) );
-		row.find('.tag').html('<span class="level level-' + report.level + '" title="Usually about ' + coinsText(report.usual) + '">' + report.level + '</span>');
+		setHTML(row.find('.price'), TREND_ARROWS[report.trend] + ' ' + coins(report.price) );
+		setHTML(row.find('.tag'), '<span class="level level-' + report.level + '" title="Usually about ' + coinsText(report.usual) + '">' + report.level + '</span>');
 		let log = viewed.priceLog.filter(entry => entry.tick <= seenUntil(viewed) && entry.tick > ticks - YEAR_LENGTH && good in entry.prices);
-		row.find('.spark').html(sparkline(log.map(entry => entry.prices[good]) ) );
+		setHTML(row.find('.spark'), sparkline(log.map(entry => entry.prices[good]) ) );
 	}
 	drawGoodDetail();
 }
