@@ -81,6 +81,12 @@ function keepQuiet(player, length=QUIET_TICKS) {
 const NIGHT_ART = {'riverside-WIP.svg': 'riverside-night-WIP.svg', 'red-ridge-WIP.svg': 'red-ridge-night-WIP.svg', 'woodside-WIP.svg': 'woodside-night-WIP.svg'};
 const byNight = (art, night)=> (night && NIGHT_ART[art]) || art;
 
+// Was this scene or letter seen at night? A letter is written at night if it's sent then, and the one still to be sent is
+// read in the night or day it is now. Then it says its nightText, under its nightTitle, where it has them ('## night' in the story files)
+const atNight = (player, message)=> (player.nightScenes || []).includes(message) || (message == nextLetter(player) && !!player.night);
+const titleOf = (player, message)=> (message.nightTitle && atNight(player, message) ? message.nightTitle : message.title);
+const textOf = (player, message)=> (message.nightText && atNight(player, message) ? message.nightText : message.text);
+
 function updateNight(player) {
 	if(!player.night) return;
 	if(player.village && !player.nightIn)
@@ -98,7 +104,7 @@ function noticeScenes(player) {
 	let scene = SCENES.find(scene => (scene.now || roomForOne) && !player.scenesSeen.includes(scene) && isDue(player, scene) );
 	if(!scene) return;
 	if(scene.night) player.night = true;
-	if(player.night) (player.nightScenes = player.nightScenes || []).push(scene); // its night picture, also when read again by day
+	if(player.night) (player.nightScenes = player.nightScenes || []).push(scene); // its night picture and words, also when read again by day
 	player.scenesSeen.push(scene);
 	player.unread.push(scene);
 	if(scene.opens) openUp(player, scene.opens);

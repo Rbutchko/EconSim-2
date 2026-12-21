@@ -44,7 +44,7 @@ function drawMessages() {
 
 	let first = nextUnread(), more = player.unread.length - 1;
 	let tmpHTML = !first ? '' : '<button class="message-card' + (sealOf(first) ? ' important' : '') + '">' + (sealOf(first) || '<i class="fas fa-eye message-icon"></i>') +
-		'<span class="flex-grow-1"><b>' + first.title + '</b>' + (isLetter(first) ? ' <small>Sent home. Read it to see what\'s new</small>' : '') + '<br>' + blurb(first) + '</span>' +
+		'<span class="flex-grow-1"><b>' + titleOf(player, first) + '</b>' + (isLetter(first) ? ' <small>Sent home. Read it to see what\'s new</small>' : '') + '<br>' + blurb(first) + '</span>' +
 		'<span class="message-open">' + (more > 0 ? '<small>and ' + more + ' more</small>' : '') + '<i class="fas fa-chevron-right"></i></span></button>'; // the whole card opens it
 	if(tmpHTML != cardHTML) {
 		cardHTML = tmpHTML;
@@ -60,13 +60,13 @@ function drawMessages() {
 
 // the first words, without the greeting
 function blurb(message, length=110) {
-	let text = message.text.trim().replace(/^Dear [^\n]*\n\s*/, '').replace(/\s+/g, ' ');
+	let text = textOf(player, message).trim().replace(/^Dear [^\n]*\n\s*/, '').replace(/\s+/g, ' ');
 	return text.length <= length ? text : text.slice(0, text.lastIndexOf(' ', length) ).replace(/[,.;:]$/, '') + '&hellip;';
 }
 
 function showText(message) {
 	let name = player.name || $('#player-name').val().trim() || UNSIGNED;
-	let text = message.nightText && (player.nightScenes || []).includes(message) ? message.nightText : message.text; // seen at night (scenes.js)
+	let text = textOf(player, message); // seen at night, or a letter written then (scenes.js)
 	$('#message-text').html(paragraphs(message.inserts ? fillIn(player, message) : text) );
 	$('#message-text p').each( (i, paragraph)=> $(paragraph).text($(paragraph).text().replace('{name}', name) ) ); // as text, so a name can't be HTML
 }
@@ -82,7 +82,7 @@ function openMessage(message) {
 		if(message.music) cueMusic(); // the first time it's read, not when read again
 	}
 	player.unread = player.unread.filter(other => other != message);
-	$('#message-title').html(sealOf(message) + message.title);
+	$('#message-title').html(sealOf(message) + titleOf(player, message) );
 	let art = message.art && byNight(message.art, (player.nightScenes || []).includes(message) ); // a scene seen at night keeps its night picture
 	$('#message-art').html(!art ? '' : '<img src="img/places/' + art + '" alt="">' + (art.includes('WIP') ? '<small>Placeholder art (WIP)</small>' : '') );
 	showText(message);
@@ -91,7 +91,7 @@ function openMessage(message) {
 	let signing = describeLetterEnd(message);
 	let choosing = drawChoices(message);
 	let next = message.person || isHappening(message) ? null : nextUnread();
-	$('#next-message').toggle(!!next && !signing).html(next ? 'Next: ' + next.title + ' <i class="fas fa-arrow-right"></i>' : '');
+	$('#next-message').toggle(!!next && !signing).html(next ? 'Next: ' + titleOf(player, next) + ' <i class="fas fa-arrow-right"></i>' : '');
 	$('#close-message').html(signing ? 'Send it home with ' + coins(letterCost(player).price) : message == OPENING && !player.begun ? 'Arrive in ' + player.village.name : 'Continue');
 	$('#close-message').toggle(!choosing);
 	$('#message-reader .modal-footer').toggle(!choosing);

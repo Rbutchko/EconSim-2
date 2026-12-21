@@ -1,6 +1,7 @@
 [The letters the player writes home, and the opening. How to write in these files: story/README.md]
 [What each letter costs, asks for and opens is in js/letters.js. The letter's number here is its id there.]
 [title: what it's called. hint: the advice under it. unlocks: what the game tells the player it opens.]
+[## night: what the letter says if it's written at night (sent in the dark, after leaving Riverside). It can have its own title: line. Left empty, the day letter goes at night too.]
 [A part like "## road stranger" is what {road} in the letter says after the moment "stranger" (js/road.js). "## road" alone is what it says otherwise.]
 [{name} becomes the player's name. (WIP) marks text Claude wrote, for you to rewrite or approve.]
 
@@ -73,6 +74,9 @@ I wonder how you feel about me going on like this, talking about these little in
 Love,
 
 {name}
+
+## night
+[Night letter 3: write it here, under a title: line if it gets a new title. Most players send this letter from Red Ridge in the dark.]
 
 # letter 4
 title: A Different Breed (WIP)

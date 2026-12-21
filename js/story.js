@@ -79,6 +79,13 @@ function putFields(target, fields) {
 	}
 }
 
+// '## night': what a scene or letter says at night, under its own title if it has one. Left empty, the day's words go at night too
+function putNight(target, part) {
+	let night = readBlock(part, ['title']);
+	if(night.fields.title) target.nightTitle = night.fields.title.value;
+	if(night.text.trim() ) target.nightText = longText(night.text);
+}
+
 // how each file's pieces find their place
 const STORY_PLACES = {
 	letters: (piece)=> {
@@ -91,6 +98,10 @@ const STORY_PLACES = {
 			let block = readBlock(part);
 			if(firstOf(part.name) == 'unlocks') {
 				setUnlocks(target, shortText(block.text) );
+				continue;
+			}
+			if(firstOf(part.name) == 'night') { // what it says if it's written at night: its own title, if it has one, and text
+				putNight(target, part);
 				continue;
 			}
 			// an insert: '## road stranger' is what {road} says after the moment 'stranger', and '## road' what it says otherwise
@@ -114,7 +125,7 @@ const STORY_PLACES = {
 				warnStory('scenes', '"' + piece.name + '" has a part "' + part.name + '" that scenes don\'t have');
 				continue;
 			}
-			target.nightText = longText(readBlock(part).text);
+			putNight(target, part);
 		}
 	},
 	road: (piece)=> {

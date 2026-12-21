@@ -37,7 +37,8 @@ Life as a wheat merchant isn't bad, you know?
 ```
 
 - `# name` starts a piece: a letter, a moment, a person. The name is how the game finds it, so leave it as it is.
-- `## name` starts a part of the piece above it, like a night version or something a person tells.
+- `## name` starts a part of the piece above it, like something a person tells. `## night` is what a letter or scene says at
+  night, with its own `title:` line if you like. Left empty, the day version shows at night too.
 - Short lines like `title:`, `hint:`, `about:` or `unlocks:` (how the game tells the player what's new) go straight under the heading.
 - Then an empty line, and the text itself. An empty line starts a new paragraph.
 - `> words` is a choice the player can pick, in the same order as in the code.

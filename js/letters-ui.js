@@ -99,7 +99,7 @@ function drawLetters() {
 	$('#send-letter').toggle(!!letter);
 	if(letter) {
 		let money = player.inventory.money, needed = moneyNeeded(player), cost = letterCost(player);
-		$('#letter-offer-title').html('Your next letter home: ' + letter.title);
+		$('#letter-offer-title').html('Your next letter home: ' + titleOf(player, letter));
 		$('#letter-progress').css('width', Math.min(100, money / needed * 100) + '%');
 		$('#letter-price').html(money >= needed ? 'You have enough money to send it.'
 			: coins(money, 2, true) + ' of ' + coins(needed) + ': ' + coins(cost.price) + ' to send home, and ' + coins(cost.keep) + ' to keep trading with.');
@@ -109,7 +109,7 @@ function drawLetters() {
 		$('#letter-offer-title').html(questsDone ? 'You\'ve done all there is to do for now. The story will go on. (WIP)' : 'What to do next');
 
 	let tmpHTML = LETTERS.slice(0, player.lettersSent.length).map( (sent, i)=>
-		'<button class="read-row read-again" data-letter="' + i + '"><i class="fas fa-chevron-right"></i><b>' + sent.title + '</b>' +
+		'<button class="read-row read-again" data-letter="' + i + '"><i class="fas fa-chevron-right"></i><b>' + titleOf(player, sent) + '</b>' +
 		'<div class="small mt-1">' + (player.unread.includes(sent) ? '' : describeQuests(questsOf(player, i) ) ) + '</div></button>').reverse().join('') + '<button class="read-row read-opening"><i class="fas fa-chevron-right"></i><b>' + OPENING.title + '</b></button>';
 	if(tmpHTML == listHTML) return;
 	listHTML = tmpHTML;

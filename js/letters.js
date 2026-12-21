@@ -7,6 +7,7 @@
 //   for each under '## road stranger' (or '## road' for the one without ifSeen). The first that fits is used
 // (WIP) marks text Claude wrote, for the author to rewrite or approve. Search for it before releasing the game.
 // To add a letter, copy a whole { ... }, block below the last one, give it a new id, and write it in story/letters.txt.
+// A letter written at night (see "day and night" in scenes.js) says what's under its '## night' instead, if it has one: nightTitle, nightText.
 //
 // trips: what's sent home with it, counted in good trips (see goodTrip below), so it keeps up with how much trading pays
 // keepTrips: what the player must still have left to trade with, so that sending a letter can't ruin them, counted the same way
@@ -134,7 +135,7 @@ const LETTERS = [
 
 // what a letter says for this player: its inserts filled in
 function fillIn(player, letter) {
-	let text = letter.text;
+	let text = textOf(player, letter); // its night version, if it was written at night (scenes.js)
 	for(let key in letter.inserts || {}) {
 		let insert = letter.inserts[key].find(option => !option.ifSeen || player.momentsSeen.includes(option.ifSeen) );
 		text = text.replace('{' + key + '}', insert ? insert.text : '');
@@ -284,6 +285,7 @@ function sendLetter(player) {
 	player.inventory.money -= price;
 	player.sentHome += price;
 	player.lettersSent.push(ticks);
+	if(player.night) (player.nightScenes = player.nightScenes || []).push(letter); // written at night: it keeps its night words (atNight in scenes.js)
 	if(!letter.sign) // that one is read before it's sent
 		player.unread.push(letter);
 	keepQuiet(player);

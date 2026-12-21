@@ -1,6 +1,6 @@
 [Scenes: short vignettes the first time the player arrives somewhere, or leaves it. How to write in these files: story/README.md]
 [When each comes, its picture and what it opens are in js/scenes.js, under the same name.]
-[## night: what it says instead if the player sees it at night.]
+[## night: what it says instead if the player sees it at night. It can have its own title: line too.]
 
 # leaving Riverside
 title: Leaving Riverside (WIP)
