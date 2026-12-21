@@ -1,0 +1,27 @@
+[Scenes: short vignettes the first time the player arrives somewhere, or leaves it. How to write in these files: story/README.md]
+[When each comes, its picture and what it opens are in js/scenes.js, under the same name.]
+[## night: what it says instead if the player sees it at night. It can have its own title: line too.]
+
+# leaving Riverside
+title: Leaving Riverside (WIP)
+
+As you look back on Riverside, a soft melody reaches you on the breeze from some tavern. It doesn't feel right to leave, but you're not sure you want to stay either.
+
+The little canals and the river still glint in the fading light between the fields, still and quiet where whole families work boisterously by day: parents, grandparents, children, aunts, uncles, friends. The windmill still turns expectantly, as if ready to welcome everyone back again tomorrow when the world returns to life.
+
+Ahead the road is calling you, behind you night is falling on the sleepy town, trees swaying in the breeze still visible far away now in the fading light. You can hear a faint sound of children playing and a family singing grace. You wonder if Riverside will ever feel like home.
+
+# arrive Red Ridge
+title: The Road Turns Red
+
+It's dark by the time you reach Red Ridge, but you can feel the road turn to red dust under the wheels. Lanterns burn at the mouth of a hole in the hillside, and the last shift is climbing out of it by their light, coughing. It's hot down there, one of them tells you, and cramped, and you never stop listening to the roof. Then he holds up his lantern to your cart, and notices the wheat. (WIP)
+
+The miners have a lodge, and you are welcome to visit it: it's at the top of the Village tab. (WIP)
+
+# arrive Woodside
+title: Not Much of a Forest
+
+You had expected a dark forest, with spirits in it. Instead the trees stand apart in the dry grass, each with its own patch of shade, and somebody here could tell you which branch will make a good axe handle. The houses are mud brick. Wood is for tools, and for the fire. (WIP)
+
+## night
+You had expected a dark forest, with spirits in it. Instead the trees stand apart in the dry grass, each with its own pool of moonlight, and somebody here could tell you which branch will make a good axe handle. The houses are mud brick, with lamplight in their windows. Wood is for tools, and for the fire. (WIP)

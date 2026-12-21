@@ -1,0 +1,58 @@
+#!/usr/bin/env node
+// Do the story files fit the game? Run this after changing story/*.txt or the story's code (letters.js, scenes.js, road.js,
+// people.js, descriptions.js, disasters.js):
+//
+//   npm run story
+//
+// It reads the story files the way the game does (js/story.js), and lists every piece the game doesn't know yet (a letter
+// or moment still being written, or a name that's spelled differently), and everything the game has that still has no words.
+// The browser's console shows the first list too. Exits 1 if anything in the game has no words.
+
+'use strict';
+const fs = require('fs');
+const path = require('path');
+const vm = require('vm');
+
+const ROOT = path.join(__dirname, '..');
+const FILES = ['main', 'villages', 'needs', 'firms', 'nobles', 'masters', 'pricing', 'trade', 'buy', 'market', 'events', 'descriptions',
+	'village-report', 'scenes', 'later-years', 'trips', 'letters', 'road', 'people', 'disasters', 'player', 'story'];
+// every story file there is, by name: the game reads only those in STORY_FILES (js/story.js)
+const storySources = {};
+for(const file of fs.readdirSync(path.join(ROOT, 'story') ).filter(file => file.endsWith('.txt') ) )
+	storySources[file.replace(/\.txt$/, '')] = fs.readFileSync(path.join(ROOT, 'story', file), 'utf8');
+const context = {console, Math, storySources};
+vm.createContext(context);
+const code = FILES.map(file => fs.readFileSync(path.join(ROOT, 'js', file + '.js'), 'utf8') ).join('\n') + `
+for(const file of STORY_FILES) applyStory(file, storySources[file]);
+this.result = {warnings: storyWarnings, OPENING, LETTERS, SCENES, MOMENTS, PEOPLE, DISASTERS};`;
+vm.runInContext(code, context, {filename: 'story'});
+const {warnings, OPENING, LETTERS, SCENES, MOMENTS, PEOPLE, DISASTERS} = context.result;
+
+// what the game has that has no words yet
+const missing = [];
+const need = (what, value)=> { if(typeof value != 'string' || value.trim() == '') missing.push(what); };
+need('letters.txt: # opening', OPENING.text);
+for(const letter of LETTERS) {
+	need('letters.txt: # letter ' + letter.id + ', its title', letter.title);
+	need('letters.txt: # letter ' + letter.id + ', its text', letter.text);
+	for(const key in letter.inserts || {})
+		for(const option of letter.inserts[key])
+			need('letters.txt: # letter ' + letter.id + ', ## ' + key + (option.ifSeen ? ' ' + option.ifSeen : ''), option.text);
+}
+for(const scene of SCENES) need('scenes.txt: # ' + scene.id, scene.text);
+for(const name in MOMENTS) {
+	need('road.txt: # ' + name + ', its title', MOMENTS[name].title);
+	need('road.txt: # ' + name + ', its text', MOMENTS[name].text);
+	(MOMENTS[name].choices || []).forEach( (choice, i)=> need('road.txt: # ' + name + ', choice ' + (i + 1), choice.say) );
+}
+for(const person of PEOPLE) {
+	need('people.txt: # ' + person.name, person.text);
+	for(const name in person.tells || {}) need('people.txt: # ' + person.name + ', ## tells ' + name, person.tells[name].text);
+	for(const saying of (person.idle || {}).sayings || []) need('people.txt: # ' + person.name + ', ## saying ' + saying.id, saying.text);
+}
+for(const name in DISASTERS)
+	if(DISASTERS[name].help) need('disasters.txt: # ' + name + ', ## help', DISASTERS[name].help);
+
+console.log(warnings.length ? 'Not in the game yet:\n  ' + warnings.join('\n  ') : 'Every piece in the story files is in the game.');
+console.log(missing.length ? 'No words yet:\n  ' + missing.join('\n  ') : 'Everything in the game has its words.');
+process.exit(missing.length ? 1 : 0);

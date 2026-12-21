@@ -1,11 +1,13 @@
 // The story: letters the player writes home. Each one goes out with some money for the family, tells a piece of the story,
 // and opens up more of the game.
-// To change the story, edit the text between the backticks (`). An empty line starts a new paragraph.
-// {name} becomes the player's name.
-// inserts: parts that depend on what happened to the player, like {road} below: {road: [{ifSeen: a moment in road.js, text}, ...]}.
-//   The first that fits is used; one without ifSeen always fits
+// The words are in story/letters.txt, and the game puts them in here as it starts (story.js): each letter's title, hint, text,
+// and what it opens in words (opens.inWords), under '# letter' and its id. This file has what each letter does.
+// id: how story/letters.txt finds it. Letters go out in the order they're listed here, whatever their ids.
+// inserts: parts that depend on what happened to the player, like {road}: {road: [{ifSeen: a moment in road.js}, ...]}, and the words
+//   for each under '## road stranger' (or '## road' for the one without ifSeen). The first that fits is used
 // (WIP) marks text Claude wrote, for the author to rewrite or approve. Search for it before releasing the game.
-// To add a letter, copy a whole { ... }, block below the last one. They go out in order.
+// To add a letter, copy a whole { ... }, block below the last one, give it a new id, and write it in story/letters.txt.
+// A letter written at night (see "day and night" in scenes.js) says what's under its '## night' instead, if it has one: nightTitle, nightText.
 //
 // trips: what's sent home with it, counted in good trips (see goodTrip below), so it keeps up with how much trading pays
 // keepTrips: what the player must still have left to trade with, so that sending a letter can't ruin them, counted the same way
@@ -18,7 +20,7 @@
 //   people: names of who the player can visit, see people.js
 //   places: places on the map that aren't villages, see SPOTS in map-ui.js
 //   abilities: things the player can do, like 'plans' (planning trades on a good's chart)
-//   inWords: how the game tells the player about it. '' for nothing
+//   inWords: how the game tells the player about it, from 'unlocks' in story/letters.txt. '' for nothing
 // onRoad: something happens on the next trip to a village, see road.js. {to: the village, after: ticks on the road, moment: its name,
 //   arrival: what comes when they get there, the first one that fits}. Leave it out for nothing
 //
@@ -36,7 +38,7 @@
 //   {talk: 'Jones', tells: 'strange'}   visit them, to hear what they have to tell (tells in people.js). It only shows up
 //     once the player may hear it (see tells in people.js), but the next letter waits for it all the same.
 //     wait: it shows up only this many ticks after the letter, so the player can go by themselves first
-// hint: some advice. Leave it out for none
+// hint (in story/letters.txt): some advice. Leave it out for none
 
 const EVERYTHING = 'everything';
 
@@ -52,214 +54,88 @@ const STORY_START = {
 	abilities: []
 };
 
-// What the game opens with, before the player can do anything. Not a letter: nothing is sent or signed
-const OPENING = {
-	title: 'On Merchants (WIP)',
-	hint: 'Winter is coming, and farms grow less wheat in winter. What do you think that will do to the price? (WIP)',
-	inWords: 'You have a cart, and a contact in the wheat trade: Jones, a farmer in Riverside. You can visit him on the Village tab. Buy when it\'s cheap, and sell when it\'s dear. (WIP)',
-	text: `
-Merchants have often been looked down on by their communities. Honorable work was making things, or harvesting them from the ground. Not working at all was something the nobility was entitled to, since they owned the land and the fruits it produced. Merchants walked an uneasy, untrustworthy third path. They didn't make anything themselves, so it seemed they contributed nothing, and yet they accumulated money, which had a power of its own.
-
-Many cultures thought this a distasteful and wasteful way to live. In old Japan, merchants were ranked below farmers and craftsmen. In Sparta, citizens were forbidden to trade at all, and it is said that they used heavy iron rods for money, to discourage such an "easy" and "disgraceful" life.
-
-In truth, buying and selling took a great deal of skill. A merchant had to judge the value of goods, negotiate with buyers and sellers, switch between currencies, work out loans and profits, and travel long distances across dangerous lands and seas. It was hard to see at the time, but this work also did a great deal of good. Food and tools that were plentiful in one place could reach the places that needed them.
-
-In time, through sea travel and the stock exchange, this looked-down-upon class would search out new and better ways of doing things, and completely break the old order, which was apparently right to fear them.
-
-Our world is, in large part, the result of their efforts.
-`
-};
+// What the game opens with, before the player can do anything. Not a letter: nothing is sent or signed. Its words are under
+// '# opening' in story/letters.txt
+const OPENING = {};
 
 const LETTERS = [
 	{
-		title: 'Dear Mom and Dad',
+		id: '1',
 		sign: true,
 		price: 100,
 		keep: 400,
 		quests: [{planned: 'buy', good: 'wheat', in: 'Riverside'}, {planned: 'sell', good: 'wheat', in: 'Riverside'}],
-		hint: 'Plan to buy when wheat is cheap and sell when it\'s dear: at a price, or at a time of year. Which way did the price go last winter? (WIP)',
 		opens: {
 			abilities: ['plans'],
-			inWords: 'You can now plan trades. On the Market tab, click and drag in from the side of a good\'s chart to plan a price, or from the bottom to plan a time of year. ' +
-				'The trade goes through by itself when its price or time comes, so you don\'t have to watch the market. Click a plan\'s label to take it away. (WIP)'
 		},
-		text: `
-Dear Mom and Dad,
-
-I have managed to settle in here in Riverside. As I was told, it is a bustling little town with an extremely opulent noble house, and I am happy for them. As promised, my contact in the wheat trade from back home set me up just fine. I hope I can eventually prove myself enough that he will introduce me to some more people in different industries here.
-
-I have realized I don't have to stand at the market all day. I can write down orders for certain times or certain prices and just leave them there, and they go through by themselves. I mean to try it with the wheat before winter comes.
-
-I hope you got to read the last letter, and appreciated the money. I hope this amount will help even more.
-
-Love,
-
-{name}
-`
 	},
 	{
-		title: 'Back on the Road (WIP)',
+		id: '2',
 		price: 100,
 		keep: 400,
 		quests: [{travel: 'Red Ridge'}], // however they get there: planning the trip is offered, not required (the author)
-		hint: 'Farms do poorly around Red Ridge. What would people there pay for wheat? You can plan your trades here and choose "Go once your trades here are done" on the Map: you set off by yourself once they\'re done. (WIP)',
 		opens: {
 			villages: ['Woodside', 'Red Ridge'],
 			tabs: ['map'],
-			inWords: 'The roads to Woodside and Red Ridge are open to you. There is a new tab, Map: click a village there to view it, and travel if you like. Wheat may be dearer there, or cheaper. (WIP)<br><br>' +
-				'You can plan the trip too: plan your trades, then choose "Go once your trades here are done" on the Map, and you set off when the last of them goes through.'
 		},
-		text: `
-Dear Mom and Dad,
-
-The orders work! I leave them at the market, and the wheat comes and goes while I get on with other things. (WIP)
-
-You both would really like it here. Prosperous farmland makes sure everyone has more or less enough to eat. The same might not be true of the other villages in this little valley, and I wonder if I can do something about it. Everyone has been nice here since I arrived, but maybe it's time to get back on the road.
-
-Love,
-
-{name}
-`
 	},
 	{
-		title: 'Blue Skies and Green Grass (WIP)',
+		id: '3',
 		trips: 1,
 		keepTrips: 3,
 		quests: [{sell: 100, good: 'bread', to: 'Red Ridge'}],
-		hint: 'Miners work up an appetite, and not much grows around Red Ridge. (WIP)',
 		opens: {
 			goods: ['flour', 'bread'],
-			inWords: 'The miller and the baker will do business with you: you can now trade flour and bread. They are made from wheat, so what happens to them when wheat gets dearer? (WIP)'
 		},
-		text: `
-Dear Mom and Dad,
-
-Life as a wheat merchant isn't bad, you know? I had the chance to see the rest of the valley a little: very blue skies, and green grass everywhere. Not as green as Riverside, where the little canals they ingeniously built allow some impressive farming (all that belongs to the local nobles), but plenty green. Red Ridge is a little more dusty, and plenty of people work in the mines there.
-
-It seems like there's a lot of opportunity in the food trade. Already the farmer I got to meet in Riverside, Jones is the name, heard about where I was coming from and introduced me to a local baker and miller. I don't quite like the miller, but it seems like it'll open up new opportunities for business. I really think the wheat trade might be ideal.
-
-On my way out of town I passed a field along one of the canals that nobody seems to work. Just stones and weeds, in the middle of all that good land. I wonder whose it is. (WIP)
-
-I wonder how you feel about me going on like this, talking about these little intricacies of business life. Hopefully I will be reporting much more exciting and grand news soon.
-
-Love,
-
-{name}
-`
 	},
 	{
-		title: 'A Different Breed (WIP)',
+		id: '4',
 		trips: 2,
 		keepTrips: 3,
 		quests: [{sell: 100, good: 'ore', from: 'Red Ridge'}, {stopBy: 'Riverside'}], // the next letter tells of the steward there
-		hint: 'Anywhere will do, as long as it leaves Red Ridge. The miners say Woodside usually pays the most for ore. (WIP)',
 		opens: {
 			goods: ['ore', 'metal', 'tools'],
-			inWords: 'The foreman put in a good word for you: you can now trade ore, metal and tools. (WIP)'
 		},
-		text: `
-Dear Mom and Dad,
-
-These miners are a different breed. I think the foreman could tell I was intimidated when I went to speak with him. The man was practically a giant, and his hands seemed permanently stained with dust.
-
-It seemed strange, then, that he was actually eager to talk to me, patting me on the shoulder and inviting me to meet the guys. They are an incredibly tough bunch, but friendly, and eager for news. They all asked me to stop by when I am in town.
-
-They told me that anything I can do to get ore out of town would be helping them out. The big issue is that Red Ridge already produces plenty of ore, and they want it gone. They promised me a warm reception when I get back if I take a hundred ore off their hands.
-
-I want to be popular here. I put aside some more money, and I hope it makes a difference too.
-
-Love,
-
-{name}
-`
 	},
 	{
-		title: 'Watching the Ants (WIP)',
+		id: '5',
 		trips: 3,
 		keepTrips: 3,
 		quests: [{bring: 200, good: 'metal', to: 'Riverside'}],
-		hint: 'The steward didn\'t say when. Riverside has refineries of its own: see in his records how much metal they have left to sell, and bring yours when it\'s wanted. (WIP)',
 		opens: {
 			records: ['Riverside'],
 			tabs: ['holdings'],
-			inWords: 'The steward lets you look at his records: they are on the Village tab now, while you are in Riverside. It shows what each business makes, who needs it, and what is holding them up. If the bakers can\'t afford flour, what will happen to the price of bread? (WIP)<br><br>' +
-				'There is a new tab, Holdings. For now it holds only the fallow field by the canal, which isn\'t yours. Not yet. (WIP)'
 		},
-		text: `
-Dear Mom and Dad,
-
-I am sure you remember when I was a kid how I would go and stare at the ants when people were talking to me. I found it so fascinating to watch them, and see them carrying things to and fro, although I know it must have been annoying as well.
-
-Well, it was good training for this. I managed to get an in with a steward for the noble family in Riverside - they are called the Howards - through Jones the farmer. He apparently, for rent and military purposes, keeps stock of all the businesses operating in town. It isn't that many, so it is simple enough to keep track of. I don't need to tell you how useful that might be - I can look beyond the prices to the underlying reasons the prices change. In any case, he said when I am in town I can examine his records - I just have to promise to bring some more metal into Riverside. I wonder why he wants it.
-
-I asked him about the field by the canal, the one I wrote to you about. It belongs to the Howards, like nearly everything here, and it has lain fallow since the last tenant left. He said they might lease it one day, to someone they had come to trust. I think he meant that I am not that someone yet. (WIP)
-
-Love,
-
-{name}
-`
 	},
 	{
-		title: 'Something in the Air (WIP)',
+		id: '6',
 		trips: 4,
 		keepTrips: 3,
 		quests: [{travel: 'Red Ridge'}, {talk: 'Jones', tells: 'strange'}],
 		onRoad: {to: 'Red Ridge', after: 5, moment: 'wheel', arrival: [{to: 'afterStranger', ifSeen: 'stranger'}, {to: 'advice'}]},
-		hint: 'Nobody in Riverside has heard from Red Ridge in a while. Don\'t go with an empty cart. (WIP)',
 		opens: {
 			inWords: ''
 		},
-		text: `
-Dear Mom and Dad,
-
-The steward has his metal. He counted every bar of it himself, thanked me very politely, and still didn't tell me what it's for.
-
-Something is a little strange here lately. Carts from Red Ridge used to come in nearly every day, and now the road is quiet. Jones says one of the drivers came back last week on foot, and wouldn't say what had happened. When I asked around at the market, people suddenly had a lot to do.
-
-It's probably nothing. But I keep thinking of the foreman and his men, and that nobody seems to know how they are. So I'm going to drive up there and see for myself.
-
-Don't worry about me. I have a good cart, and it's a short road.
-
-Love,
-
-{name}
-`
 	},
 	{
-		title: 'Providence (WIP)',
+		id: '7',
 		trips: 5,
 		keepTrips: 3,
 		quests: [{sell: 500, from: 'Woodside', to: 'Woodside', name: 'woodside'}, {talk: 'Jones', tells: 'hideout', wait: YEAR_LENGTH}],
-		hint: 'Buy in Woodside when something is cheap there, keep it in the cart, and sell it there again when it\'s dear. You can plan both on the chart ahead of time: drag in from the bottom for a time of year. (WIP)',
 		inserts: {
 			road: [
-				{ifSeen: 'stranger', text: 'On the way to Red Ridge my wheel came off. Somebody had cut the pin. I waited most of a day, and then a stranger with a mule came along, fixed it without a word, and was gone before I could even thank them. So if you ever meet someone with a mule and a hammer, thank them for me. (WIP)'},
-				{ifSeen: 'critter', text: 'On the way to Red Ridge my wheel came off. Somebody had cut the pin. While I sat eating my bread, a little thief ran off with a loaf, and led me straight to a bag of tools somebody had left by the road. And in Red Ridge the foreman found me a proper pin, and sent me off with bread besides. I owe him. (WIP)'},
-				{ifSeen: 'juryRigged', text: 'On the way to Red Ridge my wheel came off. Somebody had cut the pin. I beat a new one out of a piece of metal between two stones. It was the ugliest thing I have ever made, and it held all the way to Red Ridge, where the foreman gave me a proper one and wouldn\'t take a coin for it. I owe him. (WIP)'},
-				{text: 'On the way to Red Ridge my wheel came off. Somebody had cut the pin. Luckily I had tools in the cart, and had it back on in no time. Still, the foreman in Red Ridge found me a proper pin, and wouldn\'t take a coin for it. I owe him. (WIP)'}
+				{ifSeen: 'stranger' },
+				{ifSeen: 'critter' },
+				{ifSeen: 'juryRigged' },
+				{}
 			]
 		},
-		text: `
-Dear Mom and Dad,
-
-You know that people have always loved to help me, for some reason. Perhaps it's providence: no matter what happens, someone is there.
-
-{road}
-
-We don't know what caused it, but Jones thinks something is up in Riverside. I think I will leave town for a little while and trade within Woodside, to get to know it a little better. I can keep the goods on my wagon and wait for the right moment, like I did when I first arrived in Riverside. I wonder what changes there with the seasons.
-
-Jones's trick should help with that. I can tell the market in spring what I mean to do in autumn, and get on with other things in the meantime. (WIP)
-
-Love,
-
-{name}
-`
 	}
 ];
 
 // what a letter says for this player: its inserts filled in
 function fillIn(player, letter) {
-	let text = letter.text;
+	let text = textOf(player, letter); // its night version, if it was written at night (scenes.js)
 	for(let key in letter.inserts || {}) {
 		let insert = letter.inserts[key].find(option => !option.ifSeen || player.momentsSeen.includes(option.ifSeen) );
 		text = text.replace('{' + key + '}', insert ? insert.text : '');
@@ -409,6 +285,7 @@ function sendLetter(player) {
 	player.inventory.money -= price;
 	player.sentHome += price;
 	player.lettersSent.push(ticks);
+	if(player.night) (player.nightScenes = player.nightScenes || []).push(letter); // written at night: it keeps its night words (atNight in scenes.js)
 	if(!letter.sign) // that one is read before it's sent
 		player.unread.push(letter);
 	keepQuiet(player);

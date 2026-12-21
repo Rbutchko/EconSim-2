@@ -1,0 +1,99 @@
+[Disasters: what's said about the things that go wrong in a village. How to write in these files: story/README.md]
+[When they strike and what they do are in js/disasters.js. {village} becomes the village's name.]
+[## rumor: what Jones says about another village (coming: before it strikes, now: after), or about his own (home coming, home now).]
+[## news: the message for a player who's there when it strikes. ## sign: what the village's pages say. ## help: a visit to the families in need.]
+[## jones: what Jones says to a player who said they'd help (hurry: it's still going on; gave, sold, none: once it's over).]
+[## thanks: the message when it's over, for a player who gave food, only sold it there, or did neither.]
+[## asks: someone else who asks for help: offer is what they say, take the button.]
+
+# blight
+
+## rumor
+coming: "My cousin in {village} found black spots on the stubble after the harvest. If it's what I think, it's in the soil now, and next summer's wheat will come up sick. The farmers there say it's nothing." (WIP)
+now: "Blight, in {village}. Most of the harvest is gone, and it got into the barns too. They'll be hungry there by fall." (WIP)
+home coming: "Have you seen the black spots on the stubble? On every field. I don't like it. Next summer will tell." (WIP)
+home now: "The blight took most of the harvest, and the barns are rotting. It'll be a hungry year here." (WIP)
+
+## news
+Word comes up the road with every cart: blight in {village}. The wheat came up spotted and grey, and most of it won't be worth cutting. The barns are rotting too.
+
+Bread there will be dear for a while, and some won't be able to pay for it at all. (WIP)
+
+## sign
+coming: Jones fears a blight in {village} next summer. Nobody there seems worried yet. (WIP)
+now: Blight in {village}. Much of the harvest failed, and the stored grain is rotting. Food is getting dear, and the poorest can't afford it. (WIP)
+
+## help
+There are people queuing at the bakery, and most of them walk away with nothing. There's bread on the shelves. It's the price they can't pay.
+
+A woman with two children asks if you have anything to spare. (WIP)
+
+## jones
+hurry: "Have you been to {village}? Every day it lasts, more of them go hungry. Don't wait on my account. Go." (WIP)
+none: "{village} came through. It was over quicker than any of us feared, and the new wheat looks clean. Don't eat yourself up about it. There's only one of you, and a lot of road." (WIP)
+sold: "I hear you took food to {village} while the blight was on. Every cartload that turned up there brought the price down a little, and that's food on someone's table. Good on you." (WIP)
+gave: "They're still talking about you in {village}. When the harvest fails there's no work for the farm hands, so there's nothing to pay with, whatever bread costs. Bread for free makes all the difference to a place like that." (WIP)
+
+## thanks gave
+The blight in {village} is over, and the new wheat is coming up clean. People there remember who came with bread when they couldn't pay for it. More than once, someone waves at your cart before you've even stopped. (WIP)
+
+## thanks sold
+The blight in {village} is over. The food you brought was dear, but it was there, and that's more than some carts managed. (WIP)
+
+## thanks none
+The blight in {village} is over. You meant to help, but the road had other plans. There will be other years. (WIP)
+
+# collapse
+
+## rumor
+coming: "A carter from {village} says the miners there don't like the sound of the deep seam. It groans at night, and the props are sweating. They're shoring it up, but there's only so much timber." (WIP)
+now: "Did you hear? The mine in {village} came down. Half the shafts are gone, and not everyone got out. There'll be families there with nobody left to earn for them." (WIP)
+home coming: "The miners here say the deep seam groans at night. They're shoring it up. I hope it holds through the thaw." (WIP)
+home now: "The mine came down. Half the shafts are gone, and not everyone got out. Some families here have nobody left to earn for them." (WIP)
+
+## news
+The bell at the pithead is still ringing when you arrive. Part of the mine at {village} has come down in the thaw, and half the shafts are buried. The miners dug through the night, and most of their own came out. Not all.
+
+Some families here have lost the one who earned for them. (WIP)
+
+## sign
+coming: Jones has heard that the deep seam in {village} groans at night. The miners are shoring it up. (WIP)
+now: The mine in {village} has partly collapsed. Half the shafts are lost, and some families have lost the one who earned for them. (WIP)
+
+## help
+Outside a house near the pithead, a woman sits on the step with a child asleep against her. Her husband went down the morning it happened. There's no money coming in now, and the baker doesn't give credit.
+
+She doesn't ask for anything. She doesn't have to. (WIP)
+
+## asks
+offer: "You've heard about {village}? Their mine came down. They'll be digging out for months, and their smiths can't wait that long. Our ore goes down that road anyway. Take a load of it, would you? It'd mean a lot to the men here. Miners look after miners." (WIP)
+take: Say you'll bring ore to {village} (WIP)
+
+## jones
+hurry: "Have you been to {village}? Those families can't wait for the mine to open again. Bring them something to eat." (WIP)
+none: "{village} is digging again. It'll never be the same for some of them, but they look after their own up there. Don't eat yourself up about it." (WIP)
+sold: "I hear you took food to {village} after the collapse. With half the mine gone, every cartload helps." (WIP)
+gave: "They're still talking about you in {village}. When the one who earns is gone, there's nothing to pay with, whatever bread costs. You gave them time to find their feet." (WIP)
+
+## thanks gave
+The mine at {village} is working again, and the families who lost someone are finding their feet. They remember who came with food when there was no money to buy it. (WIP)
+
+## thanks sold
+The mine at {village} is working again. The food you brought was dear, but it was there when it was needed. (WIP)
+
+## thanks none
+The mine at {village} is working again. You meant to help, but the road had other plans. (WIP)
+
+# fire
+
+## rumor
+now: "Fire, in {village}! The tanneries went up, all that bark and tallow. Nobody was hurt, thank goodness, but half of them are ash." (WIP)
+home now: "You saw the smoke? The tanneries. Nobody hurt, but half of them are gone." (WIP)
+
+## news
+You smell it before you see it: smoke, and something worse. A fire in a hot summer has run through the tanneries of {village}, from one yard to the next. Everyone got out, but half the tanneries are blackened shells.
+
+Leather will be scarce here for a while. (WIP)
+
+## sign
+now: A fire burned down half the tanneries in {village}. Nobody was hurt. (WIP)

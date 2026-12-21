@@ -9,9 +9,9 @@
 Smaller notes and ideas are in `todo2.txt`.
 
 **Now: the story so far**
-- [ ] Write the introductions to the places, and the other vignettes, to replace the (WIP) ones in `js/scenes.js`
+- [ ] Write the introductions to the places, and the other vignettes, to replace the (WIP) ones in `story/scenes.txt`
 - [x] Watching the Ants: the steward's records, which open the Village tab
-- [ ] Write the next letter (`js/letters.js`)
+- [ ] Write the next letter (`story/letters.txt`)
 
 **Next: more to see and trade**
 - [ ] Let the story open more information (the Village tab is open for Riverside, not yet for the other two). Every new page gets an introduction that doubles as a gentle tutorial
@@ -173,8 +173,8 @@ the story of the broken wheel. A
 letter can end with quests, like visiting a village or selling goods in one, to be done before the next letter can go out. You can only send one if you keep enough money to go on trading, so it can't ruin
 you. After the first, a letter costs a number of good trips: what a full cart earned on the best route between villages at a typical time in the
 last year, with the goods you have open (`goodTrip` in `js/letters.js`). It's worked out when the letter before it goes out, so it doesn't move
-while you work towards it, and it keeps up with what money is worth and how much trading pays. `node tools/trader.js` runs simulated traders to see the pace. The letters, what they need and what they open are in `js/letters.js`, and the descriptions of goods and firms in
-`js/descriptions.js`. Both are made to be edited. To play with everything open from the start (and 1000 money), add `?skipstory`
+while you work towards it, and it keeps up with what money is worth and how much trading pays. `node tools/trader.js` runs simulated traders to see the pace. What the letters need and what they open are in `js/letters.js`. All the words of the story (letters, scenes, the road, people, descriptions
+and disasters) are plain text in the `story` folder, made to be edited without touching the code: see `story/README.md`. To play with everything open from the start (and 1000 money), add `?skipstory`
 to the page's address.
 
 - **Where you are.** You see and trade only in the village your cart is in. The line at the top says where that is.
@@ -200,23 +200,23 @@ to the page's address.
 - **The Village tab** (`js/village-report.js` works it out, `village-ui.js` draws it) shows the trades as a web of who supplies whom, with
   the few things that stand out above it. Click a trade for its details. It's written up every 15 ticks (`RECORDS_EVERY`), so there's time to read it. The story opens it for Riverside only, and only while you're there. When testing it also shows where all goods and money are.
 - **Testing.** The button at the bottom of the page unlocks everything and lets the story go on. `?skipstory` starts without the story.
-- **Messages** (`js/messages-ui.js`). Letters you've sent, and scenes (`js/scenes.js`, made to be edited) about what you see the first time you
+- **Messages** (`js/messages-ui.js`). Letters you've sent, and scenes (`js/scenes.js`, with their words in `story/scenes.txt`) about what you see the first time you
   arrive somewhere. They wait at the top of the page until you open them, with an arrow to the next one. A scene
   marked `now: true`, like reaching a new village, opens right away. They're all kept on the Letters tab.
   Reading should be a reward, not a chore: only one scene waits at a time, and it's quiet for `QUIET_TICKS` (in `js/scenes.js`) after each message. A scene that
   misses its moment comes the next time it fits.
 - **Holding goods.** What you buy and sell in the same village gets a report of its own, apart from what you brought there.
 - **The next step.** The card at the top shows one thing at a time: first a new letter waits to be read, then its quest shows, and when that's done the next letter.
-- **On the road** (`js/road.js`, made to be edited). A letter can make something happen on the way to a village. The cart stands still, time goes on,
+- **On the road** (`js/road.js`, with the words in `story/road.txt`). A letter can make something happen on the way to a village. The cart stands still, time goes on,
   and what's in the cart decides what you can do. The first is a broken wheel.
 - **Your own things.** Besides 200 for goods, the cart has a corner for food (8) and a set of tools, 210 in all (`SUPPLIES` in `js/player.js`). Every trip
   takes some food, and without any it takes 3 ticks longer. This starts once the story has introduced it.
-- **People** (`js/people.js`, made to be edited). At the top of the Village tab you can visit the people the story has introduced, while you're in their village.
+- **People** (`js/people.js`, with the words in `story/people.txt`). At the top of the Village tab you can visit the people the story has introduced, while you're in their village.
   Jones is there from the start: when he has nothing particular to tell, he says one thing that fits the moment, like what the coming season
   will do to wheat, or something about a good in your cart (`idle` in `js/people.js`).
   What they say about their trade is true, and what they sell comes out of the village's real stock. Jones also helps out:
   visit him when your money and goods together are worth no more than 25 wheat, and he offers 25 wheat from Riverside's farms, once a year at most (`spots`).
-- **Disasters** (`js/disasters.js`, made to be edited). Now and then a blight strikes a village in summer, by itself, whatever the story is doing.
+- **Disasters** (`js/disasters.js`, with the words in `story/disasters.txt`). Now and then a blight strikes a village in summer, by itself, whatever the story is doing.
   There are two more: a mine collapse in Riverside in spring, which takes three quarters of its mines and some households and leaves
   families in need (bringing food, ore or metal helps, and the foreman at the mine lodge in Red Ridge asks you to bring ore), and a
   fire at the tanneries in summer, with no warning, which takes three quarters of them. One at a time in a village.

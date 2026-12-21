@@ -1,8 +1,9 @@
 // Scenes: short vignettes of what the player sees, the first time they arrive somewhere (or, for Riverside, where they start, leave it). What used to come with the seasons and
 // the first purchase of a good is something Jones says now, on a visit (sayings in people.js).
 // Under each one the player can read on: those are the longer texts in descriptions.js.
-// These are placeholders Claude wrote from the descriptions, marked (WIP) until the author has rewritten or approved them. To change one, edit the text between the backticks (`).
-// To add one, copy a whole { ... }, block.
+// The words are in story/scenes.txt, under each scene's id: its title, text, and '## night' for what it says at night (nightText).
+// Placeholders Claude wrote are marked (WIP) until the author has rewritten or approved them.
+// To add one, copy a whole { ... }, block, give it a new id, and write it in story/scenes.txt.
 //
 // Reading should stay a reward, so scenes are spread out: only one waits at a time, and after each message it's quiet for a while.
 // A scene that misses its moment isn't saved up. It comes the next time it fits. If several fit at once, the first one here wins.
@@ -11,7 +12,7 @@
 //   {season: 'spring', before: 20}, from so many ticks before it begins. With after: 40, it still fits until so many ticks after
 // now: true opens it right away, also when it should be quiet, because the player has to face it. Without it, it waits at the top of the page until they click it
 // music: true starts the music (music.js) when it's first read, unless the player has turned the music off
-// night: true makes it night, see "day and night" below. nightText: what it says instead if the player sees it at night
+// night: true makes it night, see "day and night" below. '## night' in story/scenes.txt: what it says instead if the player sees it at night
 // important: true gives it the seal that letters have, for a big moment in the story
 // art: a picture in img/places. Placeholders have WIP in their name, and say so on the page. To replace one, add the final
 //   picture without WIP in its name, and change the name here
@@ -25,45 +26,27 @@ const JUST_BOUGHT = 20;     // how long something still counts as just bought
 const SCENES = [
 	{
 		// the player starts in Riverside, so it's seen the first time they leave, looking back
-		title: 'Leaving Riverside (WIP)',
+		id: 'leaving Riverside',
 		when: {leave: 'Riverside'},
 		art: 'riverside-WIP.svg',
 		now: true,
 		music: true, // the music starts here, the first time (music.js)
 		night: true, // and night falls, until the player sets out from where they spend it (Red Ridge, usually)
-		text: `
-As you look back on Riverside, a soft melody reaches you on the breeze from some tavern. It doesn't feel right to leave, but you're not sure you want to stay either.
-
-The little canals and the river still glint in the fading light between the fields, still and quiet where whole families work boisterously by day: parents, grandparents, children, aunts, uncles, friends. The windmill still turns expectantly, as if ready to welcome everyone back again tomorrow when the world returns to life.
-
-Ahead the road is calling you, behind you night is falling on the sleepy town, trees swaying in the breeze still visible far away now in the fading light. You can hear a faint sound of children playing and a family singing grace. You wonder if Riverside will ever feel like home.
-`
 	},
 	{
-		title: 'The Road Turns Red',
+		id: 'arrive Red Ridge',
 		when: {arrive: 'Red Ridge'},
 		art: 'red-ridge-WIP.svg',
 		now: true,
 		firms: ['mine'],
 		opens: {people: ['The mine lodge']},
-		text: `
-It's dark by the time you reach Red Ridge, but you can feel the road turn to red dust under the wheels. Lanterns burn at the mouth of a hole in the hillside, and the last shift is climbing out of it by their light, coughing. It's hot down there, one of them tells you, and cramped, and you never stop listening to the roof. Then he holds up his lantern to your cart, and notices the wheat. (WIP)
-
-The miners have a lodge, and you are welcome to visit it: it's at the top of the Village tab. (WIP)
-`
 	},
 	{
-		title: 'Not Much of a Forest',
+		id: 'arrive Woodside',
 		when: {arrive: 'Woodside'},
 		art: 'woodside-WIP.svg',
 		now: true,
 		goods: ['lumber'],
-		text: `
-You had expected a dark forest, with spirits in it. Instead the trees stand apart in the dry grass, each with its own patch of shade, and somebody here could tell you which branch will make a good axe handle. The houses are mud brick. Wood is for tools, and for the fire. (WIP)
-`,
-		nightText: `
-You had expected a dark forest, with spirits in it. Instead the trees stand apart in the dry grass, each with its own pool of moonlight, and somebody here could tell you which branch will make a good axe handle. The houses are mud brick, with lamplight in their windows. Wood is for tools, and for the fire. (WIP)
-`
 	}
 ];
 
@@ -98,6 +81,12 @@ function keepQuiet(player, length=QUIET_TICKS) {
 const NIGHT_ART = {'riverside-WIP.svg': 'riverside-night-WIP.svg', 'red-ridge-WIP.svg': 'red-ridge-night-WIP.svg', 'woodside-WIP.svg': 'woodside-night-WIP.svg'};
 const byNight = (art, night)=> (night && NIGHT_ART[art]) || art;
 
+// Was this scene or letter seen at night? A letter is written at night if it's sent then, and the one still to be sent is
+// read in the night or day it is now. Then it says its nightText, under its nightTitle, where it has them ('## night' in the story files)
+const atNight = (player, message)=> (player.nightScenes || []).includes(message) || (message == nextLetter(player) && !!player.night);
+const titleOf = (player, message)=> (message.nightTitle && atNight(player, message) ? message.nightTitle : message.title);
+const textOf = (player, message)=> (message.nightText && atNight(player, message) ? message.nightText : message.text);
+
 function updateNight(player) {
 	if(!player.night) return;
 	if(player.village && !player.nightIn)
@@ -115,7 +104,7 @@ function noticeScenes(player) {
 	let scene = SCENES.find(scene => (scene.now || roomForOne) && !player.scenesSeen.includes(scene) && isDue(player, scene) );
 	if(!scene) return;
 	if(scene.night) player.night = true;
-	if(player.night) (player.nightScenes = player.nightScenes || []).push(scene); // its night picture, also when read again by day
+	if(player.night) (player.nightScenes = player.nightScenes || []).push(scene); // its night picture and words, also when read again by day
 	player.scenesSeen.push(scene);
 	player.unread.push(scene);
 	if(scene.opens) openUp(player, scene.opens);

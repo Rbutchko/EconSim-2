@@ -2,7 +2,11 @@
 let paused = false;
 let viewed; // the village on screen: where the player is, or on the road, the one they left. When testing, any they click
 
+let storyLoaded; // the words of the story, read from the story folder while the world warms up (story.js)
+
 window.onload = ()=> {
+	storyLoaded = loadStory();
+	storyLoaded.catch( ()=> {} ); // told once the world is ready, below
 	start(undefined, THREE_VILLAGES);
 	warmUp();
 };
@@ -15,7 +19,10 @@ function warmUp() {
 	if(ticks < PLAYER_ARRIVES)
 		window.setTimeout(warmUp, 0);
 	else
-		startPlaying();
+		storyLoaded.then(startPlaying, (error)=> {
+			console.error(error);
+			$('#loading').html('The story files couldn\'t be read (' + error.message + '). Open the game through a web server, like npx http-server, and not straight from the folder.');
+		});
 }
 
 function startPlaying() {
