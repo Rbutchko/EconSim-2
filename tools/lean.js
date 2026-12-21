@@ -51,8 +51,8 @@ const COUNT = [
 const healthPatch = k => [
 	["\t\tthis.upkeepsPaid = 0;\n", "\t\tthis.upkeepsPaid = 0;\n\t\tthis.health = 1;\n"],
 	// after the comforts are settled, so a household that has meat this time heals faster
-	["\t\t\telse\n\t\t\t\tthis.lacking.push(resource);\n\t\t}\n\t}\n}",
-	 "\t\t\telse\n\t\t\t\tthis.lacking.push(resource);\n\t\t}\n" +
+	["\t\t\t\tthis.lacking.push(resource);\n\t\t}\n\t}\n}",
+	 "\t\t\t\tthis.lacking.push(resource);\n\t\t}\n" +
 	 "\t\tthis.health = sec_ >= " + k + " ? Math.min(1, this.health + (this.lacking.includes('meat') ? 0.05 : 0.08) ) : Math.max(0.4, this.health - 0.15);\n\t}\n}"],
 	// health scales the ordinary work; meat and books still add on top
 	["return this.lacking.reduce( (total, resource)=> total - (WORK_LOST_WITHOUT[resource] || 0), 1 + bonus);",

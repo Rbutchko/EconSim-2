@@ -116,18 +116,26 @@ class Pop extends Firm {
 		this.earned = 0;
 		// arms kept at home last for years; men at arms go through them much faster, see SOLDIER_UPKEEP
 		this.upkeepsPaid++;
-		if(!this.isSoldier && this.upkeepsPaid % ARMOR_LASTS == 0 && this.has('armor', 1) )
-			this.pay('armor', 1);
-		if(this.upkeepsPaid % BOOK_LASTS == 0 && this.has('books', 1) )
-			this.pay('books', 1);
+		if(!this.isSoldier)
+			wearOut(this, 'armor', 1, ARMOR_LASTS);
+		wearOut(this, 'books', 1, BOOK_LASTS);
 		this.lacking = [];
 		for(let resource in this.comfortCost) {
-			if(this.has(resource, this.comfortCost[resource]) )
-				this.pay(resource, this.comfortCost[resource]);
-			else
+			if(!wearOut(this, resource, this.comfortCost[resource], COMFORT_LASTS) )
 				this.lacking.push(resource);
 		}
 	}
+}
+// Goods that wear out (the author, 2026-12-21): a firm keeps some goods and uses `amount` of them up every `lasts` of its
+// upkeep periods (counted by upkeepsPaid): a household's clothes, shoes and meat every period, its armor and books once a
+// year. One rule for all of them, so a good that should last longer (a coat for four periods) is a change of one number,
+// and capital, if it comes into the game (tools/capacity.js), can wear out the same way.
+// Returns false when it was due and the firm didn't have enough, so it went without
+function wearOut(firm, good, amount, lasts) {
+	if(firm.upkeepsPaid % lasts != 0) return true; // not due this period
+	if(!firm.has(good, amount) ) return false;
+	firm.pay(good, amount);
+	return true;
 }
 // share of its work a household doesn't get done for lack of each comfort
 const WORK_LOST_WITHOUT = {'clothes': 0.2, 'shoes': 0.1};
@@ -135,6 +143,7 @@ const WORK_LOST_WITHOUT = {'clothes': 0.2, 'shoes': 0.1};
 // longer to grow. 50 protects against a lack of work, and a real lack of food still hurts (see todo2.txt)
 const RAINY_DAY_UPKEEPS = 50;
 const ARMOR_LASTS = 14; // upkeep periods (about a year) before one piece of a household's armor needs replacing
+const COMFORT_LASTS = 1; // upkeep periods a household's clothes, shoes and meat (comfortCost) last: they're used up every period
 const EARNINGS_MEMORY = 0.1; // how fast a household's idea of its usual earnings changes, per upkeep period
 // A household's strip (the author, 2026-12-20): with all its time there, it would grow this share of what it eats, in wheat.
 // Under half, so it can't live on its strip alone and still has to work for wages. A bigger upkeep means a bigger strip.
