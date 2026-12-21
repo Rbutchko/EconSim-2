@@ -26,6 +26,10 @@ more professions to consider: monasteries, apiaries, shipbuilding and its suppli
 
 prestige: nobles now buy luxuries when they are rich, but it has no effect yet besides keeping money moving. could later attract soldiers, players or settlers
 
+the merchant hall (2026-12-21): petitioners come with plans, and the player mostly decides whether to give a loan or invest in a venture with another merchant, and can also answer other kinds of petitions. the specific form is under THE THINKING PUZZLE in ideas
+
+sealed-offer contracts (2026-12-21): the delivery and obtain quests become contracts that players bid on with a sealed offer. until there are other players, the offer to beat is a default, semi-random value. more under THE THINKING PUZZLE in ideas
+
 
 WHAT MAKES IT FUN
 
@@ -37,6 +41,7 @@ getting by should be easy and relaxing, with an open sky above that for anyone w
 - delivery contracts: "bring 100 wheat in 40 ticks and i'll pay 9 each", so the player has to predict the price
     > a good option for the next new kind of play (2026-12-18): it fits the aim of getting better at predicting. needs a story introduction from the author, so plan it together first
     > decided (the author): this will be added at some point. it has to pay well, clearly better than ordinary trading over the same time, or nobody will take a contract
+    > (2026-12-21) with enough players these become sealed-offer contracts: see the to-do above and THE THINKING PUZZLE in ideas
 - unlock things one at a time, so each one is something new to understand. this also makes the start less overwhelming
     1. two villages, five goods, a small cart: buy cheap, sell dear
     2. a bigger cart and more goods: your own trading moves the price
@@ -518,7 +523,8 @@ IDEAS
     > crises in the world, scored by households saved (the author's idea): no separate replayable drills, they take you out of the world. the famine tests found four kinds with different cures (a known bad harvest: no wages; a surprise blight: no food; a bakery fire: no bread though wheat is plenty; a mine collapse: no work, dear ore). the puzzle is working out what the village lacks. selling bread dear into a blight looks generous and saves almost no one. at the end: households kept against a copy of the village run without the player's help
     > more variance, with signs first (the author): weather on top of seasons, ore finds, a good lambing year, small boons and busts. each shows signs well ahead (a rising river, a miner's letter, talk at the inn), so it's earned, not luck. needs tests like the disasters had
     > the caravan as a sorting puzzle (the author: a great idea): five empty carts, one good each (see CARTS AND LOADS). which cart takes what, where and when, and when it has to be empty again. a little sound and the green number for each load. a quest or guild prize for earning a set amount in a year, on game time, nothing lost for missing it. could come with the second cart
-    > maybe a daily leaderboard at some point (the author), keeping track of things like correct calls at the merchant hall
+    > maybe a daily leaderboard at some point, keeping track of things like correct calls at the merchant hall
+    > contracts by sealed offer (the author: a great idea, for when there are enough players): the noble wants 200 armor by winter, players name a price, and the best prediction of costs wins. this would cover all the delivery and obtain quests. until there are other players, a default semi-random offer stands in for them
 
 for later, not planned yet
 
