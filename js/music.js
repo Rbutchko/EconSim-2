@@ -80,7 +80,9 @@ const tuneNotes = ()=> TUNE.flatMap( (bar, i)=> bar.split(',').map(note => {
 
 function startMusic() {
 	if(!music) {
-		let context = new (window.AudioContext || window.webkitAudioContext)();
+		// latencyHint 'playback': music needs no quick response, so the browser can keep a bigger buffer of sound ready.
+		// With the default (as quick as possible) the sound broke up into static when the page was busy
+		let context = new (window.AudioContext || window.webkitAudioContext)({latencyHint: 'playback'});
 		let out = context.createGain(), body = context.createBiquadFilter(), echo = context.createConvolver(), wet = context.createGain();
 		// a little wooden warmth, once for everything (it used to be one filter per note)
 		body.type = 'peaking'; body.frequency.value = 280; body.Q.value = 1.2; body.gain.value = 4;
