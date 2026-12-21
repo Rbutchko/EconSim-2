@@ -11,6 +11,16 @@ function seenUntil(village) {
 	return player.news[village.name] ? player.news[village.name].tick : 0;
 }
 
+const SAME_PRESS = 600; // milliseconds: a trade button pressed again within this is the same press
+let lastPress = {};     // good -> when its trade button was last pressed
+
+// The trade buttons are updated every tick. Rewriting a button that hasn't changed can swallow a press that lands just then,
+// so only what changed is written
+function setHTML(element, html) {
+	if(element.data('drawn') !== html) element.data('drawn', html).html(html);
+	return element;
+}
+
 function setupMarketTable() {
 	let tmpHTML = '<thead><tr><th></th><th>Good</th><th class="spark">Last year</th><th class="num">Price</th><th></th><th class="num in-cart">In cart</th><th></th></tr></thead>';
 	for(let group in GOOD_GROUPS) {
@@ -41,6 +51,10 @@ function setupMarketTable() {
 		});
 		row.find('.trade-btn').click( (evt)=> {
 			evt.stopPropagation();
+			// a second press right after the first is taken as the same press (a double click, or a press that seemed not
+			// to go through), so it doesn't call the trade straight off again (the author, 2026-12-21)
+			if(Date.now() - (lastPress[good] || 0) < SAME_PRESS) return;
+			lastPress[good] = Date.now();
 			if(player.orders[good] || player.plans[good]) {
 				if(player.orders[good]) player.setOrder(good, 'buy', 0); // cancel
 				else { delete player.plans[good]; delete player.laterPlans[good]; } // cancel the plans, later years' too
@@ -471,20 +485,20 @@ function drawTradeButton(button, good, here) {
 	// a sell order that went through shows so until the next market, unless there's more of it in the cart by then
 	let sold = here && !order && player.soldAll[good] && ticks - player.soldAll[good].tick <= TRADE_INTERVAL && !(player.inventory[good] > 0) ? player.soldAll[good] : null;
 	if(sold)
-		return button.html('<i class="fas fa-check"></i> Sold ' + sold.amount + ' for ' + coins(sold.money, 2) ).prop('disabled', true)
+		return setHTML(button, '<i class="fas fa-check"></i> Sold ' + sold.amount + ' for ' + coins(sold.money, 2) ).prop('disabled', true)
 			.removeClass('btn-dark btn-outline-dark btn-warning').addClass('btn-success sold');
 	if(!here) // looking at another village's market: trade happens only where the cart is
-		return button.html(player.village ? 'Cart in ' + player.village.name : 'On the road').prop('disabled', true)
+		return setHTML(button, player.village ? 'Cart in ' + player.village.name : 'On the road').prop('disabled', true)
 			.removeClass('btn-dark btn-success btn-warning sold').addClass('btn-outline-dark');
 	let side = player.inventory[good] > 0 ? 'sell' : 'buy';
 	let amount = !here || !price ? 0 : side == 'sell' ? player.inventory[good] : player.canBuy(good, Math.max(price, MIN_PRICE) );
 	if(here && !order && (player.plans[good] || player.laterPlans[good]) )
-		return button.html('Cancel the plans' + likelyGain(good, price) ).prop('disabled', false)
+		return setHTML(button, 'Cancel the plans' + likelyGain(good, price) ).prop('disabled', false)
 			.removeClass('btn-dark btn-outline-dark btn-success sold').addClass('btn-warning');
 	let text = order ? 'Cancel ' + (order.side == 'sell' ? 'selling ' : 'buying ') + order.amount + (order.planned ? ' at ' + coins(order.price) + (order.side == 'sell' ? ' or more' : ' or less') : '') + likelyGain(good, order.planned ? order.price / EASY_SELL : price)
 		: !here ? '&ndash;' : amount > 0 ? (side == 'sell' ? 'Sell ' : 'Buy ') + amount + ' <span class="btn-price"><span class="btn-about">for about </span>' + coins(amount * price * (side == 'sell' ? EASY_SELL : 1), 2) + '</span>' + likelyGain(good, price)
 		: player.roomFor(good) == 0 ? 'Cart is full' : 'Can\'t afford it';
-	button.html(text)
+	setHTML(button, text)
 		.prop('disabled', !order && amount == 0)
 		.toggleClass('btn-dark', !order && side == 'buy').toggleClass('btn-success', !order && side == 'sell').toggleClass('btn-warning', !!order) // yellow while it's going on
 		.removeClass('btn-outline-dark sold');
