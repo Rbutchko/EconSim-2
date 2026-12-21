@@ -1310,3 +1310,68 @@ hr {
 	text-align: center;
 	white-space: nowrap;
 }
+
+/* planning for later years (later-years.js): the bar above the chart, and the chart tinted while it's turned to a later year */
+#year-bar {
+	align-items: center;
+	border-radius: 6px;
+	display: flex;
+	gap: 6px;
+	margin-bottom: 4px;
+	padding: 3px 6px;
+}
+#year-label {
+	font-weight: bold;
+	min-width: 9em;
+	text-align: center;
+}
+#year-bar.future {
+	background: #4b3aa8;
+	color: #fff;
+}
+#year-bar.future #year-label {
+	font-size: 1.15rem;
+}
+#year-bar.future .btn-outline-secondary {
+	border-color: #fff;
+	color: #fff;
+}
+#year-bar.future .btn-outline-secondary:disabled {
+	opacity: 0.4;
+}
+#year-now {
+	font-weight: bold;
+	margin-left: auto;
+}
+#chart-wrap.future {
+	border-radius: 4px;
+	outline: 3px solid #4b3aa8; /* not a border: the chart keeps its size, so plans stay where they were */
+	outline-offset: 2px;
+}
+.year-mark {
+	align-items: center;
+	display: flex;
+	justify-content: center;
+	pointer-events: none;
+	position: absolute;
+}
+.year-mark span {
+	color: #4b3aa8;
+	font-size: 2rem;
+	font-weight: bold;
+	opacity: 0.18;
+	text-align: center;
+	text-transform: uppercase;
+}
+.plan-year {
+	color: #4b3aa8;
+	font-weight: bold;
+}
+@media (max-width: 767px) {
+	.year-mark span {
+		font-size: 1.3rem;
+	}
+	#year-label {
+		min-width: 7em;
+	}
+}

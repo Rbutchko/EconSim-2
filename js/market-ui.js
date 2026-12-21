@@ -43,7 +43,7 @@ function setupMarketTable() {
 			evt.stopPropagation();
 			if(player.orders[good] || player.plans[good]) {
 				if(player.orders[good]) player.setOrder(good, 'buy', 0); // cancel
-				else delete player.plans[good]; // cancel the plans
+				else { delete player.plans[good]; delete player.laterPlans[good]; } // cancel the plans, later years' too
 				player.calledOff();
 			}
 			else
@@ -134,6 +134,7 @@ function setupChartPlans() {
 		let kind = guide ? guide.kind : mouseDrift.x > mouseDrift.y ? 'time' : 'price';
 		if(mouseDrift.x > 2 * mouseDrift.y + 3) kind = 'time';
 		if(mouseDrift.y > 2 * mouseDrift.x + 3) kind = 'price';
+		if(viewYear > 0) kind = 'time'; // a later year has times only (later-years.js)
 		guide = {kind, tick: point.tick, price: point.price};
 		drawGuide();
 	});
@@ -176,9 +177,9 @@ function setupChartPlans() {
 	let tagPressed = null;
 	wrap.on('pointerdown', '.plan-tag', (evt)=> { tagPressed = $(evt.currentTarget).data('side'); });
 	wrap.on('pointerup', '.plan-tag', (evt)=> { // pointerup, not click, for the same reason
-		let side = $(evt.currentTarget).data('side'), pressed = tagPressed;
+		let side = $(evt.currentTarget).data('side'), at = $(evt.currentTarget).data('at'), pressed = tagPressed;
 		tagPressed = null;
-		if(pressed == side) removePlan(chosenGood, side);
+		if(pressed == side) at ? removeLater(chosenGood, at) : removePlan(chosenGood, side); // with a time: a later year's plan
 	});
 }
 
@@ -217,6 +218,7 @@ function clearGuide() {
 }
 
 function setGuide(evt) {
+	if(viewYear > 0) return setLaterGuide(evt, guide);
 	let plan = guide, value = plan.kind == 'time' ? {at: nextTimeAt(plan.tick)} : {price: plan.price};
 	clearGuide();
 	justSet = chartPoint(evt); // where it was let go
@@ -249,6 +251,10 @@ const timeWords = (side, at, good)=> (side == 'sell' ? 'Sell ' : 'Buy ') + good 
 function cantPlan(good, side, value) {
 	let order = timeOrder(good, side, value);
 	if(order) return order;
+	if(player.laterPlans[good]) { // with plans for later years, they all have to take turns, buy and sell (later-years.js)
+		let chain = chainProblem(good, {side, k: 0, value});
+		if(chain) return chain;
+	}
 	if(side != 'buy') return '';
 	let staying = value.at ? goodsStaying(good, value.at) : player.goods().filter(other => other != good && player.inventory[other] > 0);
 	// this good itself: a buy waits for its turn, after a sale of it that's going on or planned (before this time, for a time)
@@ -350,6 +356,10 @@ function drawPlans(good) {
 		.html(capitalize(season) + getSprite(season, 'xs') ).appendTo(plans);
 	// now, with the cart as it is: how full, and with what. On another village's chart, also where it is. Its label sits above the
 	// chart, so it doesn't cover the latest prices
+	if(viewYear > 0) { // a year or two from now: no now, and only the plans for that year (later-years.js)
+		if(here) drawLaterPlans(good, plans, layout, area, chartHeight);
+		return drawGuide();
+	}
 	chartLine(plans, area, 'plan-now', {left: layout.getXLocation(ticks), top: area.top, height: area.height},
 		'<span class="now-words"><span class="now-word">now</span>' + (here ? '' : '<small class="cart-where">' + (player.village ? 'in ' + player.village.name : 'on the road') + '</small>') + '</span>' + cartWithGoods(player, 'empty') );
 	if(here) {
@@ -366,6 +376,7 @@ function drawPlans(good) {
 				: chartLine(plans, area, 'plan-price ' + classes, Object.assign({top: layout.getYLocation(plan.price)}, priceSpan(good, side, layout, area) ), label);
 			line.children('span').addClass('plan-tag').attr({'data-side': side, title: 'Click to remove it'});
 		}
+		drawWaitingLater(good, plans, layout, area);
 		drawOtherPlans(plans, layout, area, good);
 		drawFlashes(plans, layout, area, good);
 		if(!plansOpen() ) return drawGuide(); // no edges to drag from yet
@@ -416,6 +427,7 @@ function drawOtherPlans(plans, layout, area, good) {
 
 // the guide line, not set yet: faint while hovering, stronger while dragged
 function drawGuide() {
+	if(viewYear > 0) return drawLaterGuide();
 	let into = $('#chart-guide').empty();
 	if(!guide || !goodChart || viewed != player.village) return;
 	let layout = goodChart.getChartLayoutInterface(), area = layout.getChartAreaBoundingBox();
@@ -466,7 +478,7 @@ function drawTradeButton(button, good, here) {
 			.removeClass('btn-dark btn-success btn-warning sold').addClass('btn-outline-dark');
 	let side = player.inventory[good] > 0 ? 'sell' : 'buy';
 	let amount = !here || !price ? 0 : side == 'sell' ? player.inventory[good] : player.canBuy(good, Math.max(price, MIN_PRICE) );
-	if(here && !order && player.plans[good])
+	if(here && !order && (player.plans[good] || player.laterPlans[good]) )
 		return button.html('Cancel the plans' + likelyGain(good, price) ).prop('disabled', false)
 			.removeClass('btn-dark btn-outline-dark btn-success sold').addClass('btn-warning');
 	let text = order ? 'Cancel ' + (order.side == 'sell' ? 'selling ' : 'buying ') + order.amount + (order.planned ? ' at ' + coins(order.price) + (order.side == 'sell' ? ' or more' : ' or less') : '') + likelyGain(good, order.planned ? order.price / EASY_SELL : price)
@@ -486,5 +498,6 @@ function drawGoodDetail() {
 			' <small class="d-block">' + coins(report.price) + ', usually about ' + coins(report.usual) + '</small>';
 	$('#good-title').html(getSprite(chosenGood) + ' ' + title);
 	$('#good-why').html(seenUntil(viewed) == ticks ? whyPrice(viewed, chosenGood).join(' ') : 'You\'d have to be in ' + viewed.name + ' to find out why.');
+	drawYearBar();
 	drawGoodChart(chosenGood, seenUntil);
 }

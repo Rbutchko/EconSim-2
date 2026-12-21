@@ -49,6 +49,7 @@ class Player extends Firm {
 		this.reading = false;   // the page has a letter, scene or talk open: a trip set for once the trades are done waits until it's closed
 		this.finished = [];     // trades that have just gone through, {side, good, amount, money}, for the page to tell of wherever the player is
 		this.plans = {};        // good -> {buy, sell}: trades planned on the chart, each {at: a tick} or {price}, waiting their turn
+		this.laterPlans = {};   // good -> [{side, at}], soonest first: times planned on the chart's later years (later-years.js), waiting to become plans
 		this.trades = [];       // every cargo sold, oldest first: {good, from, village, tick, amount, cost, revenue}. See trips.js
 		this.journeys = 0;      // times on the road
 		this.sentHome = 0;      // money sent with letters
@@ -159,6 +160,7 @@ class Player extends Firm {
 			this.destination.spot ? this.arriveAt(this.destination) : this.arrive(this.destination);
 		if(this.village) {
 			this.hearNews(this.village);
+			openLaterYears(this);
 			this.runPlans();
 			this.leaveWhenDone();
 		}
@@ -181,21 +183,52 @@ class Player extends Firm {
 		this.leaveAfter = null;
 	}
 	busy() { // a trade going on or planned
-		return Object.keys(this.orders).length > 0 || Object.keys(this.plans).length > 0;
+		return Object.keys(this.orders).length > 0 || Object.keys(this.plans).length > 0 || Object.keys(this.laterPlans).length > 0;
+	}
+	// plans for later years wait in laterPlans until their time is within the coming year and their side is free, since a good
+	// has one buy plan and one sell plan at a time. One whose time comes while the one before it on that side is still waiting
+	// (a price not met yet, or a time moved to next year) is dropped
+	moveUpLaterPlans() {
+		for(let good in this.laterPlans) {
+			let blocked = {};
+			for(let plan of this.laterPlans[good].slice() ) {
+				if(plan.at > ticks + YEAR_LENGTH) break; // soonest first
+				let taken = blocked[plan.side] || (this.plans[good] && this.plans[good][plan.side]);
+				if(taken && plan.at > ticks) { blocked[plan.side] = true; continue; }
+				this.laterPlans[good] = this.laterPlans[good].filter(other => other != plan);
+				if(taken)
+					this.finished.push({note: 'The time you planned to ' + plan.side + ' ' + good + ' (' + timeOfYear(plan.at) + ') came while the plan to ' + plan.side + ' it before that was still waiting, so it\'s dropped.'});
+				else {
+					this.plans[good] = this.plans[good] || {};
+					this.plans[good][plan.side] = {at: plan.at};
+				}
+			}
+			if(!this.laterPlans[good].length) delete this.laterPlans[good];
+		}
 	}
 	// trades planned on the chart take their turn when no other trade of that good is going on: buying with none in the cart,
 	// selling with some. A price becomes an order right away; a time, a one-click order once it comes. Each plan is used once.
 	// A time that comes when it isn't that side's turn waits for the same time next year: selling wheat in spring, with none bought yet
 	runPlans() {
+		this.moveUpLaterPlans();
 		for(let good in this.plans) {
 			let side = this.inventory[good] > 0 ? 'sell' : 'buy', plan = this.plans[good][side];
 			for(let missed of ['buy', 'sell']) {
 				let waiting = this.plans[good][missed];
 				if(!waiting || !waiting.at || waiting.at > ticks || (missed == side && !this.orders[good]) ) continue;
+				// a plan for a later year on that side takes its place, rather than two on one side in the coming year
+				if( (this.laterPlans[good] || []).some(later => later.side == missed && later.at <= ticks + YEAR_LENGTH) ) {
+					delete this.plans[good][missed];
+					this.finished.push({note: 'The time you planned to ' + missed + ' ' + good + ' came while ' + (this.orders[good] ? 'you were still ' + this.orders[good].side + 'ing it'
+						: missed == 'sell' ? 'there was none in the cart' : 'there was still some in the cart') + '. You\'ve planned to ' + missed + ' it again within the year, so this one is dropped.'});
+					continue;
+				}
 				while(waiting.at <= ticks) waiting.at += YEAR_LENGTH;
 				this.finished.push({note: 'The time you planned to ' + missed + ' ' + good + ' came while ' + (this.orders[good] ? 'you were still ' + this.orders[good].side + 'ing it'
 					: missed == 'sell' ? 'there was none in the cart' : 'there was still some in the cart') + ', so it waits for the same time next year.', plan: {good, side: missed, at: waiting.at, moved: true} });
 			}
+			if(!this.plans[good].buy && !this.plans[good].sell) { delete this.plans[good]; continue; } // both dropped just above
+			plan = this.plans[good][side];
 			if(this.orders[good] || !plan || ticks < (plan.at || 0) ) continue;
 			delete this.plans[good][side];
 			if(plan.at) {
@@ -262,6 +295,7 @@ class Player extends Firm {
 		this.sell = {};
 		this.soldAll = {};
 		this.plans = {};
+		this.laterPlans = {};
 	}
 	forSale(good) {
 		return Math.min(this.orders[good].amount, this.inventory[good]);

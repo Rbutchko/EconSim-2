@@ -125,11 +125,15 @@ function drawGoodChart(good, seenUntil) {
 	let colors = known.map(village => VILLAGE_COLORS[villages.indexOf(village)]);
 	goodChart = new google.visualization.LineChart(document.getElementById('good-chart') );
 	google.visualization.events.addListener(goodChart, 'ready', ()=> drawPlans(good) );
+	// turned to a later year (later-years.js): the same past year, dashed on a tint, as a guide to that time of year
+	let later = viewYear > 0, series = {};
+	if(later) known.forEach( (village, i)=> series[i] = {lineDashStyle: [6, 4]} );
 	goodChart.draw(data, {
 		colors,
+		series,
 		lineWidth: 2,
 		interpolateNulls: true,
-		backgroundColor: 'transparent',
+		backgroundColor: later ? '#ece9fb' : 'transparent',
 		// the legend on the left, and on a phone a little smaller: the right end of the top is for "now" and the cart (drawPlans in market-ui.js)
 		legend: {position: 'top', alignment: 'start', textStyle: {fontSize: onPhone ? 10 : 13}},
 		chartArea: onPhone ? {left: 34, right: 10, top: 44, bottom: 28} : {left: 60, right: 20, top: 48, bottom: 40},
