@@ -100,17 +100,13 @@ function resultsMessage(player) {
 	return {person: HALL, hall: 'results', stalled, title: hallTitle(hallSprite(player), HALL.name), text: [HALL.results || ''].concat(parts).filter(part => part.trim() ).join('\n\n')};
 }
 
-// something happening at the hall, like the raven's nest: go along with it, wait, or not
+// something happening at the hall, like the raven's nest: the others talk the newest merchant into it, so the one
+// button goes along with it (the author, 2026-12-22: no choice to stay down)
 function drawEventChoices(message, add) {
 	let ask = message.ask, offer = message.offer, values = offerValues(offer);
 	add(fillHall(ask.agreebutton || 'Go along with it (WIP)', values), ()=> {
 		if(openOffer(player, ask) === null) return openMessage(timedOut(player, ask) );
 		openMessage({person: HALL, hall: 'climb', ask, offer, title: message.title, text: fillHall(ask.up, values)});
-	});
-	add(fillHall(ask.waitbutton || hallButton('wait', 'Ask {name} to wait while you think it over'), values), ()=> $('#message-reader').modal('hide') );
-	add(fillHall(ask.declinebutton || hallButton('decline', 'Turn it down'), values), ()=> {
-		turnDown(player, ask);
-		openMessage(hallVisit(player) );
 	});
 	return true;
 }
@@ -120,7 +116,7 @@ function drawHallChoices(message, add) {
 	let again = (next)=> openMessage(next);
 	if(message.hall == 'offer') {
 		let offer = message.offer, ask = message.ask, values = offerValues(offer), afford = player.inventory.money >= offer.stake;
-		$('#message-more').html(countdownHTML(offer) );
+		$('#message-more').html(ask.kind == 'event' ? '' : countdownHTML(offer) ); // no answer to wait for
 		if(ask.kind == 'event') // not an offer: what happens if they go along with it
 			return drawEventChoices(message, add);
 		if(ask.kind == 'gift') { // give, or go on

@@ -71,7 +71,7 @@ const ANY_TIME = Infinity; // the start of an offer that has no window: never re
 const askById = (id)=> HALL_ASKS.find(ask => ask.id == id);
 // what each person has to say, in story/hall.txt: an offer with no window can't run out of time, and one that comes to
 // nothing has no result
-const hallParts = (ask)=> ask.kind == 'gift' ? ['yes', 'no'] : ask.kind == 'event' ? ['up', 'no', 'reach', 'down', 'fall', 'timeout', 'missed'] : ask.kind == 'debt' ? ['why', 'yes', 'no', 'stall', 'press', 'letgo', 'repaid'] : ask.kind == 'con' ? ['yes', 'no'] : ask.starts === undefined ? ['yes', 'no', 'gain', 'loss'] : ['yes', 'no', 'timeout', 'missed', 'gain', 'loss'];
+const hallParts = (ask)=> ask.kind == 'gift' ? ['yes', 'no'] : ask.kind == 'event' ? ['up', 'reach', 'down', 'fall', 'timeout', 'missed'] : ask.kind == 'debt' ? ['why', 'yes', 'no', 'stall', 'press', 'letgo', 'repaid'] : ask.kind == 'con' ? ['yes', 'no'] : ask.starts === undefined ? ['yes', 'no', 'gain', 'loss'] : ['yes', 'no', 'timeout', 'missed', 'gain', 'loss'];
 
 const hallVillage = ()=> villages.find(village => village.name == HALL_VILLAGE);
 // the hall's picture: a raven once the player let the nest be and the young flew (the author, 2026-12-22: the merchants
@@ -176,6 +176,7 @@ const thinkingAbout = (player)=> HALL_ASKS.filter(ask => {
 
 // ---- answers ----
 function agreeTo(player, ask) {
+	if(ask.kind == 'event' || ask.kind == 'gift') return false; // they have their own choices: reachForIt, letItBe, giveTo
 	let offer = hearOffer(player, ask), hall = hallOf(player);
 	if(!offer || player.inventory.money < offer.stake) return false;
 	player.inventory.money = roundMoney(player.inventory.money - offer.stake);

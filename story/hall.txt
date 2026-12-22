@@ -134,25 +134,20 @@ At the door of the stewards office some underling meets you and counts out the c
 
 # The raven's nest
 hear: Sit down at your desk to see petitioners (WIP)
-agree button: Offer to go up
-decline button: Decline
-wait button: Think it over (WIP)
+agree button: Go up the ladder (WIP)
 reach button: Reach for the gold
 down button: Go back down
-countdown: The merchants will settle it among themselves by {deadline}. (WIP)
-[the author's words, 2026-12-22. A random encounter, only in spring. Reaching for the gold gives a small amount (10 wheat's worth at Riverside's usual price), and the raven doesn't come back. Going back down, the coins under the nest are found at the start of fall (50 wheat's worth), under Check on your decisions.]
+[the author's words, 2026-12-22. A random encounter, only in spring. There's no choice to stay down: the others talk the newest merchant into going up. Reaching for the gold gives a small amount (10 wheat's worth at Riverside's usual price), and the raven doesn't come back. Going back down, the coins under the nest are found at the start of fall (50 wheat's worth), under Check on your decisions.]
 When you go to sit down at your desk to start seeing petitioners, you suddenly hear flapping around the top of the building. In the little atrium there, kind of a steeple, you notice a small nest over by the side and a large black bird near it.
 
 You're not the only one who's noticed it. Several of the other merchants are discussing what to do. Any volunteers? Someone says.
+
+Then the eyes turn to you. You're the newest member of the house, after all, and the ladder is already against the wall. (WIP)
 
 ## up
 Perched at the top of a rickety ladder, you manage to get your head over the nest and look down inside. Luckily, the large black bird isn't here to bother you. You can see small little eggs, maybe 3 or 4 inside. You also see something glinting.
 
 "Why do birds care so much for these shiny things?"
-
-## no
-[if you decline, nothing happens]
-Someone else volunteers, and you settle in at your desk. (WIP)
 
 ## reach
 You close your fingers around the glint and climb back down with a coin. The nest is disturbed, and the raven doesn't come back. (WIP)
@@ -166,7 +161,7 @@ You're perched back on the top of a familiar rickety ladder, going now to take d
 "Is that what it did all day? Just collect this stuff one by one?"
 
 ## timeout
-While you were thinking it over, one of the other merchants went up the ladder. (WIP)
+By the time you come back, one of the other merchants has gone up the ladder instead. (WIP)
 
 ## missed
 The nest in the steeple is gone, and nobody mentions it. (WIP)
