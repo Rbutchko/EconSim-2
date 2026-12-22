@@ -95,6 +95,8 @@ function cancelPlans(good) {
 // Sell now (or Buy now) takes the place of the next plan on that side only, and the rest go on as planned (the author, 2026-12-21):
 // this year's plan on that side, or else the soonest one in a later year
 function dropNextPlan(good, side) {
+	let order = ourOrder(good);
+	if(order && order.side == side && (order.planned || order.fromPlan) ) return; // the next one is already going on: it's the one replaced
 	let plans = player.plans[good];
 	if(plans && plans[side]) {
 		delete plans[side];
