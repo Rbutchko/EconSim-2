@@ -30,6 +30,9 @@ let chosenPlace; // the village described next to the map
 const placeAt = (x, y)=> ({left: x / MAP_WIDTH * 100 + '%', top: y / MAP_HEIGHT * 100 + '%'});
 
 function setupMap() {
+	loadAllArt();
+	// back from another app or tab: draw everything again, since some of it may have changed or failed to load while it was away
+	document.addEventListener('visibilitychange', ()=> { if(!document.hidden && player) drawAll(); });
 	let roads = '';
 	villages.forEach( (village, i)=> {
 		for(let j=0; j<i; j++)
@@ -180,7 +183,29 @@ function artOf(village) {
 	let scene = SCENES.find(scene => scene.art && (scene.when.arrive || scene.when.leave) == village.name); // Riverside's scene comes on leaving it
 	return scene && hasSeen(village) ? byNight(scene.art, player.night) : null; // the night version while it's night (scenes.js)
 }
-const artImage = (art)=> art ? 'url("img/places/' + art + '")' : '';
+const artImage = (art)=> art ? 'url("' + loadArt(art) + '")' : '';
+
+// The places' pictures are loaded once up front and kept, so arriving somewhere doesn't wait on the network. A phone can lose a
+// picture's download while the page is in the background, and the page never asks for it again by itself, so a picture that
+// failed is asked for again a few seconds later, with a new address so it isn't the failed answer (the author, 2026-12-21:
+// Riverside's picture didn't show after a trip made with the phone on something else)
+const ART_RETRY = 3000, ART_TRIES = 20;
+const artLoads = {}; // picture -> {url, tries, image, failedAt}: the address to show it from
+function loadArt(art) {
+	let load = artLoads[art];
+	if(load && (!load.failedAt || Date.now() - load.failedAt < ART_RETRY || load.tries >= ART_TRIES) ) return load.url;
+	let tries = load ? load.tries + 1 : 0, url = 'img/places/' + art + (tries ? '?try=' + tries : '');
+	let image = new Image();
+	load = artLoads[art] = {url, tries, image, failedAt: 0};
+	image.onerror = ()=> { load.failedAt = Date.now(); setTimeout( ()=> { if(typeof player != 'undefined' && player) drawStatus(); }, ART_RETRY + 50); };
+	image.src = url;
+	return url;
+}
+// every place's picture, by day and by night, at the start
+function loadAllArt() {
+	let arts = SCENES.map(scene => scene.art).concat(Object.values(SPOTS).map(spot => spot.art) ).filter(art => art);
+	for(let art of arts.concat(arts.map(art => NIGHT_ART[art]).filter(art => art) ) ) loadArt(art);
+}
 
 // behind the description on the map
 function drawPlaceArt(village) {

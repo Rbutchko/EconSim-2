@@ -84,7 +84,7 @@ function openMessage(message) {
 	player.unread = player.unread.filter(other => other != message);
 	$('#message-title').html(sealOf(message) + titleOf(player, message) );
 	let art = message.art && byNight(message.art, (player.nightScenes || []).includes(message) ); // a scene seen at night keeps its night picture
-	$('#message-art').html(!art ? '' : '<img src="img/places/' + art + '" alt="">' + (art.includes('WIP') ? '<small>Placeholder art (WIP)</small>' : '') );
+	$('#message-art').html(!art ? '' : '<img src="' + loadArt(art) + '" alt="">' + (art.includes('WIP') ? '<small>Placeholder art (WIP)</small>' : '') );
 	showText(message);
 	let more = isLetter(message) || message.person ? '' : descriptionsOf(message).map(paragraphs).join(''); // on a visit, asked for instead
 	$('#message-more').html(more ? '<details><summary>Read more</summary>' + more + '</details>' : '');
