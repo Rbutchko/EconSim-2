@@ -35,7 +35,7 @@ const PEOPLE = [
 			hideout: {ifDone: 'woodside', opens: {places: ['The hideout'], people: ['The armorer'] } }
 		},
 		spots: {
-			good: 'wheat', amount: 25, // a start, not a living: the story starts the player with about 50 wheat's worth
+			good: 'wheat', amount: 25, // a start, not a living: the story starts the player with 75 wheat and a few coins
 		},
 		firms: ['farm'],
 		idle: {

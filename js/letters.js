@@ -44,7 +44,9 @@ const EVERYTHING = 'everything';
 
 // what the player has before the first letter
 const STORY_START = {
-	money: 300,
+	wheat: 75,           // in the cart: you've just come into the kingdom, and have to trade to get going (the author, 2026-12-22, to tune later)
+	coinsInWheat: 25,    // and a few coins, worth this much wheat at Riverside's usual price, so the first buys and food are possible
+	money: 300,          // only for the test players in tools/, which start with money alone
 	villages: ['Riverside'],
 	goods: ['wheat'],
 	tabs: ['market', 'letters', 'village'], // the village tab for Jones: the records come later, from the steward
@@ -198,7 +200,10 @@ function questsOf(player, i) {
 
 // Without this a player can do everything from the start, like the test players in Node
 function beginStory(player) {
-	player.inventory.money = STORY_START.money;
+	let wheat = player.village.usualPrices.wheat || player.village.marketPrices.wheat;
+	player.inventory.money = roundCoins(STORY_START.coinsInWheat * wheat);
+	player.inventory.wheat = (player.inventory.wheat || 0) + STORY_START.wheat;
+	loadCargo(player, 'wheat', STORY_START.wheat, STORY_START.wheat * player.village.marketPrices.wheat * EASY_SELL); // worth what a quick sale fetches here today, so selling at once is neither gain nor loss
 	player.begun = false;    // has the player read the opening?
 	player.lettersSent = []; // the tick each letter went out
 	player.letterCosts = []; // what each letter costs, worked out when the one before it went out

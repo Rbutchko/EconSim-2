@@ -28,6 +28,7 @@ const HALL_BUTTONS = {};
 //         'loan' lends them the money to buy the good now and sell it later; they pay it back with a share on top.
 //         'con' takes the money, and nothing comes of it (for now: the author means to meet them again later, see todo2.txt)
 //   good, amount: what the deal is in. The money it takes is `amount` of the good at Riverside's usual price
+//   ofMoney: instead, it takes this share of the player's money when they hear it, so it can never ruin them (the author)
 //   share: for a loan, what they pay on top of it
 //   opens, starts, ends: times of year. Heard from opens until starts; the trade starts at starts and ends at ends.
 //         Without them, the offer can be heard any time, with no hurry
@@ -37,7 +38,7 @@ const HALL_ASKS = [
 		opens: yearTick(SUMMER, 0), starts: yearTick(SPRING, 0), ends: yearTick(SUMMER, 1) + 5}, // wheat is dearest in early spring and cheapest in mid summer
 	{id: 'miller', name: 'The miller', trade: 'mill', kind: 'loan', good: 'metal', amount: 10, share: 0.2,
 		opens: yearTick(SPRING, 2) + 5, starts: yearTick(WINTER, 2) + 5, ends: yearTick(SUMMER, 0) + 5},   // metal is cheapest in late winter and dearest in early summer
-	{id: 'merick', name: 'Merick', trade: 'mint', kind: 'con', good: 'metal', amount: 25, low: true} // the sorcerer (the author, 2026-12-22)
+	{id: 'merick', name: 'Merick', trade: 'mint', kind: 'con', ofMoney: 0.25, low: true} // the sorcerer (the author, 2026-12-22)
 ];
 const ANY_TIME = Infinity; // the start of an offer that has no window: never reached
 const askById = (id)=> HALL_ASKS.find(ask => ask.id == id);
@@ -73,19 +74,33 @@ const hallTime = (tick)=> ['early ', 'mid ', 'late '][Math.floor(tick % SEASON_L
 // the start of the offer that can be heard now, or null: inside its window, and never answered. Each person asks once: a
 // yes or a no is final (the author, 2026-12-21). If time runs out while the player thinks, they ask again the next year
 function openOffer(player, ask) {
-	if(ask.starts === undefined) return hallOf(player).answered[ask.id] !== undefined ? null : ANY_TIME;
+	if(ask.starts === undefined) return hallOf(player).answered[ask.id] !== undefined || (ask.ofMoney && player.inventory.money < 1) ? null : ANY_TIME; // nothing to ask a share of
 	let start = nextStart(ask);
 	if(ticks < start - windowLength(ask) || hallOf(player).answered[ask.id] !== undefined) return null;
 	return start;
 }
-// the people waiting to be heard now, in order. Those marked low only once nobody else is waiting
+// the people waiting to be heard now, in order. Those marked low only once nobody else is waiting, and in an order of
+// their own for each player, so the hall isn't the same for everyone (the author, 2026-12-22)
 function waitingAsks(player) {
 	let open = HALL_ASKS.filter(ask => openOffer(player, ask) !== null), first = open.filter(ask => !ask.low);
-	return first.length ? first : open;
+	if(first.length) return first;
+	let order = lowOrder(player);
+	return open.sort( (a, b)=> order.indexOf(a.id) - order.indexOf(b.id) );
+}
+// the order the low ones come in: shuffled the first time, and kept. One added later goes in at a random place.
+// Math.random, not the simulation's rng, so it doesn't change the world
+function lowOrder(player) {
+	let hall = hallOf(player);
+	hall.order = hall.order || [];
+	for(let ask of HALL_ASKS)
+		if(ask.low && !hall.order.includes(ask.id) )
+			hall.order.splice(Math.floor(Math.random() * (hall.order.length + 1) ), 0, ask.id);
+	return hall.order;
 }
 
 // what the deal takes: amount of the good at the usual price. Fixed when the offer is first heard
-function stakeFor(ask) {
+function stakeFor(ask, player) {
+	if(ask.ofMoney) return roundMoney(player.inventory.money * ask.ofMoney);
 	let village = hallVillage(), price = village.usualPrices[ask.good] || village.marketPrices[ask.good] || MIN_PRICE;
 	return roundMoney(ask.amount * price);
 }
@@ -94,7 +109,7 @@ function hearOffer(player, ask) {
 	let start = openOffer(player, ask), hall = hallOf(player);
 	if(start === null) return null;
 	if(!hall.heard[ask.id] || hall.heard[ask.id].start != start)
-		hall.heard[ask.id] = {start, stake: stakeFor(ask)};
+		hall.heard[ask.id] = {start, stake: stakeFor(ask, player)};
 	return {ask, start, end: start == ANY_TIME ? ANY_TIME : endOf(ask, start), stake: hall.heard[ask.id].stake};
 }
 // is someone still waiting for the player's answer, after they asked for time to think?
