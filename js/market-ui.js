@@ -45,21 +45,66 @@ function setupMarketTable() {
 		});
 		row.find('.trade-btn').click( (evt)=> {
 			evt.stopPropagation();
-			// a double click is one press, so it doesn't call the trade straight off again. A second press after that cancels,
-			// for a quick change of mind (the author, 2026-12-21)
-			if(Date.now() - (lastPress[good] || 0) < SAME_PRESS) return;
-			lastPress[good] = Date.now();
-			if(player.orders[good] || player.plans[good]) {
-				if(player.orders[good]) player.setOrder(good, 'buy', 0); // cancel
-				else { delete player.plans[good]; delete player.laterPlans[good]; } // cancel the plans, later years' too
-				player.calledOff();
-			}
-			else
-				player.easyOrder(good, player.sideFor(good) ); // for the carts picked at now on the chart (the cart picker in map-ui.js)
-			resetTradeTable();
-			drawPlayerUI();
+			pressTrade(good);
 		});
 	}
+	// the strip at the top of the chart, for the chosen good (the author, 2026-12-21): its trade button, or with plans, Cancel plans
+	// and Sell now (or Buy now)
+	$('#good-strip .strip-trade').click( ()=> pressTrade(chosenGood) );
+	$('#good-strip .strip-cancel').click( ()=> {
+		cancelPlans(chosenGood);
+		player.calledOff();
+		resetTradeTable();
+		drawPlayerUI();
+	});
+	$('#good-strip .strip-now').click( ()=> {
+		let good = chosenGood;
+		if(Date.now() - (lastPress[good] || 0) < SAME_PRESS) return;
+		lastPress[good] = Date.now();
+		cancelPlans(good);
+		if(ourOrder(good) ) player.setOrder(good, 'buy', 0); // whatever else was going on for these carts
+		player.easyOrder(good, player.sideFor(good) );
+		resetTradeTable();
+		drawPlayerUI();
+	});
+}
+
+// a good's trade button, on its row or in the strip: sell what the carts picked hold, otherwise buy as much as fits; or cancel
+function pressTrade(good) {
+	// a double click is one press, so it doesn't call the trade straight off again. A second press after that cancels,
+	// for a quick change of mind (the author, 2026-12-21)
+	if(Date.now() - (lastPress[good] || 0) < SAME_PRESS) return;
+	lastPress[good] = Date.now();
+	if(player.orders[good] || player.plans[good]) {
+		if(player.orders[good]) player.setOrder(good, 'buy', 0); // cancel
+		else { delete player.plans[good]; delete player.laterPlans[good]; } // cancel the plans, later years' too
+		player.calledOff();
+	}
+	else
+		player.easyOrder(good, player.sideFor(good) ); // for the carts picked at now on the chart (the cart picker in map-ui.js)
+	resetTradeTable();
+	drawPlayerUI();
+}
+// the plans of the carts picked for this good, this year's and later years', and the trade one of them has started
+function cancelPlans(good) {
+	let order = ourOrder(good);
+	if(order && (order.planned || order.fromPlan) ) player.setOrder(good, order.side, 0);
+	delete player.plans[good];
+	delete player.laterPlans[good];
+}
+// is there a plan for this good, for the carts picked, or a trade one of them started?
+const hasPlans = (good)=> !!(player.plans[good] || player.laterPlans[good] || (ourOrder(good) && (ourOrder(good).planned || ourOrder(good).fromPlan) ) );
+
+function drawGoodStrip(good) {
+	let strip = $('#good-strip'), here = viewed == player.village, report = priceReport(viewed, good, seenUntil(viewed) );
+	setHTML(strip.find('.strip-price'), report ? TREND_ARROWS[report.trend] + ' ' + coins(report.price) : '&ndash;');
+	setHTML(strip.find('.strip-tag'), report ? '<span class="level level-' + report.level + '">' + report.level + '</span>' : '');
+	let planned = here && hasPlans(good), side = player.sideFor(good);
+	strip.find('.strip-trade').toggle(!planned);
+	if(!planned) drawTradeButton(strip.find('.strip-trade'), good, here);
+	strip.find('.strip-cancel').toggle(planned);
+	setHTML(strip.find('.strip-now').toggle(planned), side == 'sell' ? 'Sell now' : 'Buy now')
+		.toggleClass('btn-success', side == 'sell').toggleClass('btn-dark', side == 'buy');
 }
 
 const TREND_ARROWS = {'rising': '<i class="fas fa-arrow-up"></i>', 'falling': '<i class="fas fa-arrow-down"></i>', 'steady': ''};
@@ -522,6 +567,7 @@ function drawGoodDetail() {
 		title += ': ' + (report.level == 'normal' ? 'about its usual price' : report.level) + (report.trend == 'steady' ? '' : ' and ' + report.trend) +
 			' <small class="d-block">' + coins(report.price) + ', usually about ' + coins(report.usual) + '</small>';
 	$('#good-title').html(getSprite(chosenGood) + ' ' + title);
+	drawGoodStrip(chosenGood);
 	$('#good-why').html(seenUntil(viewed) == ticks ? whyPrice(viewed, chosenGood).join(' ') : 'You\'d have to be in ' + viewed.name + ' to find out why.');
 	drawYearBar();
 	drawGoodChart(chosenGood, seenUntil);

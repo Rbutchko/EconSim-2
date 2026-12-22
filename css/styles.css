@@ -144,6 +144,17 @@ hr {
 		min-height: 4.5em; /* three lines: room for the longest, so the chart below stays put (a stopgap: the why may move to the Village tab) */
 	}
 }
+/* the chosen good's trade, at the top of its chart: price, where it stands, and the buttons */
+#good-strip {
+	align-items: center;
+	display: flex;
+	flex-wrap: wrap;
+	gap: 6px 8px;
+	margin: -4px 0 8px;
+}
+#good-strip .strip-price {
+	font-weight: bold;
+}
 #market-table {
 	background: rgba(255, 255, 255, 0.96);
 }
