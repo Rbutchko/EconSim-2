@@ -70,6 +70,7 @@ hr {
 
 #top-bar {
 	padding: 10px 0;
+	position: relative; /* the cart picker opens under the cart */
 }
 .order-input {
 	width: 100px;
@@ -546,6 +547,76 @@ hr {
 	align-items: flex-end;
 	column-gap: 0.3em;
 	display: inline-flex;
+}
+/* with more than one cart, the carts picked are a button that opens the cart picker (map-ui.js) */
+.cart-picker {
+	align-items: flex-end;
+	background: none;
+	border: 1px solid rgba(0, 0, 0, 0.25);
+	border-radius: 6px;
+	color: inherit;
+	column-gap: 0.2em;
+	display: inline-flex;
+	padding: 0 4px 2px;
+	touch-action: manipulation;
+}
+.cart-picker .fa-caret-down, .cart-picker .fa-caret-up {
+	align-self: center;
+}
+/* the cart picker: every cart in a row, each with its good's icon. The picked ones stand out, the others are faint */
+#cart-menu {
+	background: rgba(255, 255, 255, 0.97);
+	border: 1px solid rgba(0, 0, 0, 0.2);
+	border-radius: 8px;
+	box-shadow: 0 4px 12px rgba(0, 0, 0, 0.2);
+	max-width: calc(100vw - 16px);
+	padding: 6px 8px;
+	position: absolute;
+	z-index: 1050;
+}
+.cart-menu-row {
+	align-items: flex-end;
+	display: flex;
+	flex-wrap: wrap;
+	gap: 6px;
+}
+.cart-pick {
+	align-items: center;
+	background: none;
+	border: 2px solid transparent;
+	border-radius: 6px;
+	color: inherit;
+	display: inline-flex;
+	flex-direction: column;
+	min-width: 64px;
+	opacity: 0.5;
+	padding: 2px 4px;
+	touch-action: manipulation;
+}
+.cart-pick.picked {
+	background: rgba(255, 215, 120, 0.35);
+	border-color: #b8860b;
+	opacity: 1;
+}
+.cart-pick .cart-with {
+	justify-content: flex-end;
+	min-height: 45px;
+}
+.cart-pick small {
+	white-space: nowrap;
+}
+.cart-menu-close {
+	align-self: flex-start;
+	background: none;
+	border: none;
+	color: inherit;
+	margin-left: auto;
+	padding: 2px 6px;
+}
+.cart-menu-note {
+	font-size: 0.8rem;
+	margin-top: 4px;
+	opacity: 0.8;
 }
 /* the cart in the top bar keeps the room for the goods' icons above it, so the bar doesn't grow when something is bought */
 #cart-status .cart-with {

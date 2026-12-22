@@ -38,6 +38,7 @@ function startPlaying() {
 	setupVillageTab();
 	setupUnlockButton();
 	setupMap();
+	setupCartPicker();
 	setupMarketTable();
 	setupChartPlans();
 	setupYearBar();

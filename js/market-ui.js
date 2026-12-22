@@ -55,7 +55,7 @@ function setupMarketTable() {
 				player.calledOff();
 			}
 			else
-				player.easyOrder(good, player.inventory[good] > 0 ? 'sell' : 'buy');
+				player.easyOrder(good, player.sideFor(good) ); // for the carts picked up top (cart-picker in map-ui.js)
 			resetTradeTable();
 			drawPlayerUI();
 		});
@@ -68,7 +68,7 @@ function drawMarketTable() {
 	if(!$('#market').hasClass('active') ) return;
 	let here = viewed == player.village;
 	let wait = viewed.ticksToMarket() + 1;
-	$('#market-note').html( (player.notice ? '<b>' + player.notice + '</b><br>' : '') + (here ? 'Market in ' + viewed.name + ' in ' + wait + (wait == 1 ? ' tick' : ' ticks') + '. Click a good to see more about it.'
+	$('#market-note').html( (player.notice ? '<b>' + player.notice + '</b><br>' : '') + (here && player.carts.length > 1 ? pickedInWords() + ' ' : '') + (here ? 'Market in ' + viewed.name + ' in ' + wait + (wait == 1 ? ' tick' : ' ticks') + '. Click a good to see more about it.'
 		: 'Prices in ' + viewed.name + (seenUntil(viewed) == ticks ? ' today. ' : ' from ' + (ticks - seenUntil(viewed) ) + (ticks - seenUntil(viewed) == 1 ? ' tick ago. ' : ' ticks ago. ') ) +
 			whereIsCart() ) );
 
@@ -102,10 +102,11 @@ function drawMarketTable() {
 
 // so nobody sells at a loss without knowing it: what selling all of it at about this price would gain, as "up 12g" or "down 3s",
 // on a line of its own under the button's text. Nothing with none in the cart
-function likelyGain(good, price) {
+// amount: how much would be sold, all of it unless it's said
+function likelyGain(good, price, amount=player.inventory[good]) {
 	let cargo = player.cargo[good];
-	if(!cargo || !(player.inventory[good] > 0) || !price) return '';
-	let gain = player.inventory[good] * price * EASY_SELL - cargo.cost * player.inventory[good] / cargo.amount;
+	if(!cargo || !(player.inventory[good] > 0) || !price || !(amount > 0) ) return '';
+	let gain = amount * price * EASY_SELL - cargo.cost * amount / cargo.amount;
 	return '<br><small class="likely ' + (gain < 0 ? 'loss' : 'gain') + '">' + (gain < 0 ? 'down ' : 'up ') + coins(Math.abs(gain), 2) + '</small>';
 }
 
@@ -196,7 +197,7 @@ function removePlan(good, side) {
 	let plans = player.plans[good] || {};
 	if(player.orders[good] && player.orders[good].side == side) player.setOrder(good, side, 0);
 	else delete plans[side];
-	if(!Object.keys(plans).length) delete player.plans[good];
+	if(!plans.buy && !plans.sell) delete player.plans[good]; // it also keeps which carts they're for
 	player.calledOff();
 	player.runPlans();
 	resetTradeTable();
@@ -268,9 +269,14 @@ function cantPlan(good, side, value) {
 	// this good itself: a buy waits for its turn, after a sale of it that's going on or planned (before this time, for a time)
 	let sell = plansOf(good).sell, soldFirst = sell && (!value.at || !sell.at || sell.at <= value.at);
 	if(player.inventory[good] > 0 && !soldFirst) staying.unshift(good);
-	let load = staying.reduce( (total, other)=> total + player.inventory[other] * weightOf(other), 0);
-	if(load + weightOf(good) > CART_SIZE)
-		return 'No room for ' + good + (value.at ? ' then' : '') + ': your cart is full' + (staying.length ? ' of ' + staying.join(' and ') : '');
+	// one good to a cart: a cart will have room if it's empty by then, or holds this good with room to spare
+	let carts = player.planCarts(good);
+	let free = carts.some(i => { let cart = player.carts[i];
+		return !cart.good || (cart.good == good ? !staying.includes(good) || player.cartRoom(i, good) > 0 : !staying.includes(cart.good) ); });
+	if(!free) {
+		let full = [...new Set(carts.map(i => player.carts[i].good).filter(other => other) )];
+		return 'No room for ' + good + (value.at ? ' then' : '') + ': ' + (carts.length > 1 ? 'those carts are' : 'your cart is') + ' full' + (full.length ? ' of ' + full.join(' and ') : '');
+	}
 	if(value.at) return ''; // the money may come from what's sold first. If it doesn't, the player is told when the time comes
 	let price = value.price || viewed.marketPrices[good];
 	return player.inventory.money < price ? 'No money for any ' + good + (value.price ? ' at ' + coins(price) : ' now') : '';
@@ -302,7 +308,7 @@ function plansOf(good) {
 }
 
 // whose turn it is: the trade going on, or else buying with none in the cart and selling with some
-const activeSide = (good)=> player.orders[good] ? player.orders[good].side : player.inventory[good] > 0 ? 'sell' : 'buy';
+const activeSide = (good)=> player.orders[good] ? player.orders[good].side : player.sideFor(good, player.planCarts(good) );
 
 // which side a new line is for: buy first and sell later, buy low and sell high. With no plans, as the cart says;
 // with one, the other side; with both, it moves the one of the same kind nearest to it
@@ -319,7 +325,7 @@ function sideForNew(good, value) {
 function planTrade(good, side, value) {
 	if(player.orders[good] && player.orders[good].side == side)
 		player.setOrder(good, side, 0);
-	player.plans[good] = Object.assign(player.plans[good] || {}, {[side]: value});
+	player.plans[good] = Object.assign(player.plans[good] || {carts: player.picked.slice()}, {[side]: value}); // for the carts picked now
 	player.runPlans();
 	resetTradeTable();
 }
@@ -369,7 +375,7 @@ function drawPlans(good) {
 		return drawGuide();
 	}
 	chartLine(plans, area, 'plan-now', {left: layout.getXLocation(ticks), top: area.top, height: area.height},
-		'<span class="now-words"><span class="now-word">now</span>' + (here ? '' : '<small class="cart-where">' + (player.village ? 'in ' + player.village.name : 'on the road') + '</small>') + '</span>' + cartWithGoods(player, 'empty') );
+		'<span class="now-words"><span class="now-word">now</span>' + (here ? '' : '<small class="cart-where">' + (player.village ? 'in ' + player.village.name : 'on the road') + '</small>') + '</span>' + cartWithGoods(player, 'empty', player.planCarts(good) ) ); // the carts this good's plans are for
 	if(here) {
 		// both sides: whose turn it is drawn solid, the other faint, waiting
 		let have = plansOf(good), active = activeSide(good);
@@ -484,14 +490,14 @@ function drawTradeButton(button, good, here) {
 	if(!here) // looking at another village's market: trade happens only where the cart is
 		return setHTML(button, player.village ? 'Cart in ' + player.village.name : 'On the road').prop('disabled', true)
 			.removeClass('btn-dark btn-success btn-warning sold').addClass('btn-outline-dark');
-	let side = player.inventory[good] > 0 ? 'sell' : 'buy';
-	let amount = !here || !price ? 0 : side == 'sell' ? player.inventory[good] : player.canBuy(good, Math.max(price, MIN_PRICE) );
+	let side = player.sideFor(good); // for the carts picked up top
+	let amount = !here || !price ? 0 : side == 'sell' ? player.inCarts(good, player.cartsFor(good, 'sell') ) : player.canBuy(good, Math.max(price, MIN_PRICE) );
 	if(here && !order && (player.plans[good] || player.laterPlans[good]) )
 		return setHTML(button, 'Cancel the plans' + likelyGain(good, price) ).prop('disabled', false)
 			.removeClass('btn-dark btn-outline-dark btn-success sold').addClass('btn-warning');
-	let text = order ? 'Cancel ' + (order.side == 'sell' ? 'selling ' : 'buying ') + order.amount + (order.planned ? ' at ' + coins(order.price) + (order.side == 'sell' ? ' or more' : ' or less') : '') + likelyGain(good, order.planned ? order.price / EASY_SELL : price)
-		: !here ? '&ndash;' : amount > 0 ? (side == 'sell' ? 'Sell ' : 'Buy ') + amount + ' <span class="btn-price"><span class="btn-about">for about </span>' + coins(amount * price * (side == 'sell' ? EASY_SELL : 1), 2) + '</span>' + likelyGain(good, price)
-		: player.roomFor(good) == 0 ? 'Cart is full' : 'Can\'t afford it';
+	let text = order ? 'Cancel ' + (order.side == 'sell' ? 'selling ' : 'buying ') + order.amount + (order.planned ? ' at ' + coins(order.price) + (order.side == 'sell' ? ' or more' : ' or less') : '') + likelyGain(good, order.planned ? order.price / EASY_SELL : price, order.side == 'sell' ? order.amount : 0)
+		: !here ? '&ndash;' : amount > 0 ? (side == 'sell' ? 'Sell ' : 'Buy ') + amount + ' <span class="btn-price"><span class="btn-about">for about </span>' + coins(amount * price * (side == 'sell' ? EASY_SELL : 1), 2) + '</span>' + likelyGain(good, price, side == 'sell' ? amount : 0)
+		: player.roomFor(good) == 0 ? (player.picked.length > 1 ? 'Carts are full' : 'Cart is full') : 'Can\'t afford it';
 	setHTML(button, text)
 		.prop('disabled', !order && amount == 0)
 		.toggleClass('btn-dark', !order && side == 'buy').toggleClass('btn-success', !order && side == 'sell').toggleClass('btn-warning', !!order) // yellow while it's going on

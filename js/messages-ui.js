@@ -113,6 +113,15 @@ function drawChoices(message) {
 				openMessage(visitTo(message.person) );
 			}, offer.amount > 0);
 	}
+	if(message.person && message.person.sellsCart) {
+		let offer = cartOffer(player, message.person);
+		if(!offer.sold)
+			add('Buy the old cart for ' + coins(offer.price), ()=> {
+				buyCart(player, message.person);
+				openMessage(visitTo(message.person) );
+				drawAll();
+			}, player.inventory.money >= offer.price);
+	}
 	let talk = message.person && !message.story; // a story told today stands alone: their offers and requests wait for the next visit
 	if(talk && spotOffer(player, message.person) > 0)
 		add(message.person.spots.take + ': ' + spotOffer(player, message.person), ()=> {

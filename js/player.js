@@ -1,8 +1,10 @@
 // The player: a trader with a cart. No DOM in here, so it also runs in Node; the page is in player-ui.js.
 // A player can look at any village, but only buys and sells in the one the cart is in.
 
-// what the cart can hold, in weight. Money weighs nothing
+// what a cart can hold, in weight: one load. Money weighs nothing
 const CART_SIZE = 200;
+// Each cart carries one good at a time, and a good can fill several carts (the author, 2026-12-21: "one good, called one load,
+// per cart"). The carts travel together, as a caravan. More come from the story: the carter in Woodside (people.js)
 // goods not listed weigh 1. The more work has gone into a good, the more of its worth fits in a cart, so carrying finished goods pays
 // better than raw ones, like in history. Metal is the exception: it's dense, and the metal quest in letters.js counts on 100 a cart.
 // Fine goods go up slowly, because villages buy only a few of them (see todo2.txt)
@@ -38,6 +40,8 @@ class Player extends Firm {
 		                        // An easy order also has a startPrice
 		this.cargo = {};        // good -> {amount, cost, from, hopedFor, heardAt}: what's in the cart, what it cost, the village it
 		                        // came from, the price the player expects where they're taking it, and when they heard that. See trips.js
+		this.carts = [{good: null, amount: 0}]; // the caravan: each cart's good (null for an empty one) and how much of it
+		this.picked = [0];      // the carts the Market's buttons and new plans are for, by their place in carts, left to right
 		this.supplies = {};     // the player's own food and tools, see SUPPLIES
 		for(let kind in SUPPLIES)
 			this.supplies[kind] = 'start' in SUPPLIES[kind] ? SUPPLIES[kind].start : SUPPLIES[kind].room;
@@ -86,15 +90,97 @@ class Player extends Firm {
 		this.arrive(village);
 	}
 
-	// ---- cart ----
-	load() {
+	// ---- carts ----
+	// inventory says what the player has, and the carts say where it rides. Orders are per good, as before, and each remembers
+	// the carts it's for (order.carts): a buy fills them left to right, a sale empties them. Anything that comes or goes another
+	// way (the road, a gift, the hall) is put right by settleCarts
+	load() { // all the carts together, in weight
 		let total = 0;
 		for(let good of this.goods() )
 			total += this.inventory[good] * weightOf(good);
 		return total;
 	}
-	roomFor(good) {
-		return Math.floor( (CART_SIZE - this.load() ) / weightOf(good) );
+	capacity() {
+		return this.carts.length * CART_SIZE;
+	}
+	allCarts() {
+		return this.carts.map( (cart, i)=> i);
+	}
+	// what's left of a load of this good in one cart: none in a cart that holds something else
+	cartRoom(i, good) {
+		let cart = this.carts[i];
+		if(!cart || (cart.good && cart.good != good) ) return 0;
+		return Math.max(0, Math.floor(CART_SIZE / weightOf(good) ) - (cart.good == good ? Math.ceil(cart.amount) : 0) );
+	}
+	roomFor(good, carts=this.picked) {
+		return carts.reduce( (room, i)=> room + this.cartRoom(i, good), 0);
+	}
+	// of these carts, the ones with some of this good in them
+	holding(good, carts=this.allCarts() ) {
+		return carts.filter(i => this.carts[i] && this.carts[i].good == good && this.carts[i].amount > 0);
+	}
+	inCarts(good, carts=this.allCarts() ) {
+		return this.holding(good, carts).reduce( (total, i)=> total + this.carts[i].amount, 0);
+	}
+	// the carts a trade of this good would use, out of these: for a buy, the ones with room for it; for a sale, the ones holding
+	// it, or if none of them do, every cart that does
+	cartsFor(good, side, from=this.picked) {
+		from = from.filter(i => i < this.carts.length).sort( (a, b)=> a - b);
+		if(side == 'buy') return from.filter(i => this.cartRoom(i, good) > 0);
+		let mine = this.holding(good, from);
+		return mine.length ? mine : this.holding(good);
+	}
+	// sell if these carts hold some of it, otherwise buy: the Market's button for the carts picked
+	sideFor(good, from=this.picked) {
+		return this.holding(good, from).length > 0 ? 'sell' : 'buy';
+	}
+	// the carts a good's plans on the chart are for: the ones picked when the first of them was set
+	planCarts(good) {
+		let carts = this.plans[good] && this.plans[good].carts;
+		return (carts || this.picked).filter(i => i < this.carts.length);
+	}
+	// into these carts, left to right. Returns what didn't fit
+	addToCarts(good, amount, carts) {
+		for(let i of carts.slice().sort( (a, b)=> a - b) ) {
+			if(amount <= 0) break;
+			let cart = this.carts[i], put = Math.min(amount, CART_SIZE / weightOf(good) - (cart.good == good ? cart.amount : 0) );
+			if( (cart.good && cart.good != good) || put <= 0) continue;
+			cart.good = good;
+			cart.amount += put;
+			amount -= put;
+		}
+		return amount;
+	}
+	// out of these carts first, right to left, then out of any other that has it
+	takeFromCarts(good, amount, carts=[]) {
+		let order = carts.slice().sort( (a, b)=> b - a).concat(this.allCarts().reverse().filter(i => !carts.includes(i) ) );
+		for(let i of order) {
+			let cart = this.carts[i];
+			if(amount <= 0) break;
+			if(cart.good != good) continue;
+			let take = Math.min(amount, cart.amount);
+			cart.amount -= take;
+			amount -= take;
+		}
+	}
+	// the carts made to match what the player has. An empty cart is free again, unless a buy going on is about to fill it
+	settleCarts() {
+		let goods = new Set(this.goods().concat(this.carts.map(cart => cart.good).filter(good => good) ) );
+		for(let good of goods) {
+			let have = Math.max(0, this.inventory[good] || 0), carried = this.inCarts(good);
+			if(carried > have + 1e-9) this.takeFromCarts(good, carried - have);
+			else if(have > carried + 1e-9) this.addToCarts(good, have - carried, this.allCarts() );
+		}
+		this.carts.forEach( (cart, i)=> {
+			if(cart.amount < 1e-9) cart.amount = 0;
+			let order = cart.good && this.orders[cart.good];
+			if(cart.good && cart.amount == 0 && !(order && order.side == 'buy' && (order.carts || []).includes(i) ) )
+				cart.good = null;
+		});
+	}
+	// one more cart in the caravan, empty
+	addCart() {
+		this.carts.push({good: null, amount: 0});
 	}
 	goods() {
 		return Object.keys(this.inventory).filter(good => !CANT_CARRY.includes(good) );
@@ -159,6 +245,7 @@ class Player extends Firm {
 		else if(this.destination && ticks >= this.arrivesAt)
 			this.destination.spot ? this.arriveAt(this.destination) : this.arrive(this.destination);
 		if(typeof tickHall == 'function') tickHall(this); // the merchant hall's deals (hall.js), which the headless tools don't load
+		this.settleCarts();
 		if(this.village) {
 			this.hearNews(this.village);
 			this.runPlans();
@@ -199,7 +286,7 @@ class Player extends Firm {
 				if(taken)
 					this.finished.push({note: 'The time you planned to ' + plan.side + ' ' + good + ' (' + timeOfYear(plan.at) + ') came while the plan to ' + plan.side + ' it before that was still waiting, so it\'s dropped.'});
 				else {
-					this.plans[good] = this.plans[good] || {};
+					this.plans[good] = this.plans[good] || {carts: (plan.carts || this.picked).slice()};
 					this.plans[good][plan.side] = {at: plan.at};
 				}
 			}
@@ -212,7 +299,7 @@ class Player extends Firm {
 	runPlans() {
 		this.moveUpLaterPlans();
 		for(let good in this.plans) {
-			let side = this.inventory[good] > 0 ? 'sell' : 'buy', plan = this.plans[good][side];
+			let carts = this.planCarts(good), side = this.sideFor(good, carts), plan = this.plans[good][side];
 			for(let missed of ['buy', 'sell']) {
 				let waiting = this.plans[good][missed];
 				if(!waiting || !waiting.at || waiting.at > ticks || (missed == side && !this.orders[good]) ) continue;
@@ -231,14 +318,15 @@ class Player extends Firm {
 			plan = this.plans[good][side];
 			if(this.orders[good] || !plan || ticks < (plan.at || 0) ) continue;
 			delete this.plans[good][side];
+			let using = this.cartsFor(good, side, carts);
 			if(plan.at) {
-				let started = this.easyOrder(good, side);
+				let started = this.easyOrder(good, side, using);
 				if(started) this.orders[good].fromPlan = {at: plan.at};
 				this.finished.push({note: started ? 'The time you planned has come: ' + (side == 'sell' ? 'selling' : 'buying') + ' ' + good + ' at the market price.'
-					: 'The time you planned to ' + side + ' ' + good + ' has come, but there\'s ' + (side == 'sell' ? 'none to sell.' : this.roomFor(good) == 0 ? 'no room for it in the cart.' : 'no money for any.'),
+					: 'The time you planned to ' + side + ' ' + good + ' has come, but there\'s ' + (side == 'sell' ? 'none to sell.' : this.roomFor(good, carts) == 0 ? (carts.length > 1 ? 'no room for it in those carts.' : 'no room for it in the cart.') : 'no money for any.'),
 					plan: {good, side, at: plan.at, started} });
 			}
-			else if(this.setOrder(good, side, side == 'sell' ? this.inventory[good] : this.canBuy(good, plan.price), plan.price) )
+			else if(this.setOrder(good, side, side == 'sell' ? this.inCarts(good, using) : this.canBuy(good, plan.price, using), plan.price, using) )
 				this.orders[good].planned = true;
 			else
 				this.finished.push({note: 'You couldn\'t buy any ' + good + ' at ' + plan.price.toFixed(2) + ': no money or no room.'});
@@ -253,29 +341,36 @@ class Player extends Firm {
 
 	// ---- trading ----
 	// stays open until it's filled, changed, or the player leaves. An amount of 0 cancels it
-	setOrder(good, side, amount, price) {
+	// carts: the ones it's for, see cartsFor. An empty cart a buy is for is kept for that good until the buy is done
+	setOrder(good, side, amount, price, carts) {
 		amount = Math.floor(amount);
 		delete this.orders[good];
 		delete this.sell[good];
-		if(!this.village || !(amount > 0) || !(price > 0) || CANT_CARRY.includes(good) || !isOpen(this, 'goods', good) ) return false;
-		this.orders[good] = {side, amount, price};
+		this.settleCarts();
+		carts = carts ? carts.filter(i => i < this.carts.length) : this.cartsFor(good, side);
+		if(!this.village || !(amount > 0) || !(price > 0) || CANT_CARRY.includes(good) || !isOpen(this, 'goods', good) || !carts.length) return false;
+		this.orders[good] = {side, amount, price, carts};
 		if(side == 'sell')
 			this.sell[good] = price;
+		else
+			for(let i of carts)
+				if(!this.carts[i].good) this.carts[i].good = good;
 		return true;
 	}
 	// One click: buy a cartful, or sell all of it, at about the market price. Follows the market until it's filled
-	easyOrder(good, side) {
+	// carts: the ones it's for, the carts picked unless it's said
+	easyOrder(good, side, carts=this.cartsFor(good, side) ) {
 		let price = this.village && this.village.marketPrices[good];
 		if(!price) return false;
 		price = Math.max(price, MIN_PRICE);
-		if(!this.setOrder(good, side, side == 'sell' ? this.inventory[good] : this.canBuy(good, price), price) ) return false;
+		if(!this.setOrder(good, side, side == 'sell' ? this.inCarts(good, carts) : this.canBuy(good, price, carts), price, carts) ) return false;
 		this.orders[good].startPrice = price;
 		this.notice = '';
 		this.followMarket(good);
 		return true;
 	}
-	canBuy(good, price) {
-		return Math.max(0, Math.min(this.roomFor(good), Math.floor(this.inventory.money / price) ) );
+	canBuy(good, price, carts=this.picked) {
+		return Math.max(0, Math.min(this.roomFor(good, carts), Math.floor(this.inventory.money / price) ) );
 	}
 	followMarket(good) {
 		let order = this.orders[good];
@@ -305,7 +400,7 @@ class Player extends Firm {
 			let order = this.orders[good];
 			if(order.side != 'buy') continue;
 			let had = this.inventory[good], money = this.inventory.money;
-			buyFromSellers(this, purchaseCosts, good, Math.min(order.amount, this.roomFor(good) ), order.price);
+			buyFromSellers(this, purchaseCosts, good, Math.min(order.amount, this.roomFor(good, order.carts) ), order.price);
 			this.filled(good, this.inventory[good] - had, money - this.inventory.money);
 		}
 	}
@@ -316,7 +411,7 @@ class Player extends Firm {
 			let order = this.orders[good];
 			if(!order.startPrice) continue;
 			// with no money or room left to buy more, it's done
-			if(order.side == 'buy' && this.canBuy(good, order.price) == 0) {
+			if(order.side == 'buy' && this.canBuy(good, order.price, order.carts) == 0) {
 				if(order.sold > 0) this.finished.push({side: 'buy', good, amount: order.sold, money: order.got, plan: planBehind(good, order)});
 				this.setOrder(good, 'buy', 0);
 			}
@@ -334,12 +429,17 @@ class Player extends Firm {
 		this.log.unshift({tick: ticks, side: order.side, good, amount, price: money / amount});
 		if(order.planned || order.fromPlan)
 			this.plansDone.push({tick: ticks, village: this.village.name, side: order.side, good});
-		if(order.side == 'buy')
+		if(order.side == 'buy') {
 			loadCargo(this, good, amount, money);
-		else
+			let left = this.addToCarts(good, amount, order.carts);
+			if(left > 0) this.addToCarts(good, left, this.allCarts() ); // shouldn't happen: the buy was only as much as fits
+		}
+		else {
 			recordSale(this, good, amount, money);
+			this.takeFromCarts(good, amount, order.carts);
+		}
 		let sold = {amount: (order.sold || 0) + amount, money: (order.got || 0) + money}; // all of this order so far (bought, for a buy)
-		if(this.setOrder(good, order.side, order.amount - amount, order.price) ) {
+		if(this.setOrder(good, order.side, order.amount - amount, order.price, order.carts) ) {
 			if(order.startPrice) this.orders[good].startPrice = order.startPrice;
 			if(order.planned) this.orders[good].planned = true; // set on the chart
 			if(order.fromPlan) this.orders[good].fromPlan = order.fromPlan;

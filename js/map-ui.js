@@ -82,13 +82,56 @@ function drawStatus() {
 	$('#banner-art').toggle(!!banner).toggleClass('on-road', onRoad).css('background-image', artImage(banner) ).html(!banner ? '' : onRoad
 		? '<b><i class="fas fa-route"></i> ' + going + '<small class="road-left">' + ticksToGo() + hopesInWords(true) + '</small></b>' // what the cargo should bring there (player-ui.js)
 		: '<b>' + pin + place.name + '</b>');
-	$('#cart-status').html( (banner ? '' : '<b class="mr-3">' + pin + (place ? (player.at ? 'At ' : 'In ') + placeName(place) : player.stuck ? 'Stuck on the road to ' + tripName() : 'On the road to ' + tripName() + ', ' + ticksToGo() ) + '</b>') +
+	player.settleCarts();
+	setHTML($('#cart-status'),  (banner ? '' : '<b class="mr-3">' + pin + (place ? (player.at ? 'At ' : 'In ') + placeName(place) : player.stuck ? 'Stuck on the road to ' + tripName() : 'On the road to ' + tripName() + ', ' + ticksToGo() ) + '</b>') +
 		(place || banner ? '' : hopesInWords() ) +
-		'<span class="status-item">' + cartWithGoods(player) + ' Cart ' + Math.ceil(player.load() ) + ' / ' + CART_SIZE + '</span>' +
+		(player.carts.length == 1 ? '<span class="status-item">' + cartWithGoods(player, '', player.picked, 'bar') + ' Cart ' + Math.ceil(player.load() ) + ' / ' + CART_SIZE + '</span>'
+			: '<span class="status-item"><button id="cart-picker" class="cart-picker" aria-expanded="' + cartMenuOpen + '" title="Pick the carts to trade with">' + cartWithGoods(player, '', player.picked, 'bar') +
+				' <i class="fas fa-caret-' + (cartMenuOpen ? 'up' : 'down') + '"></i></button> Carts ' + Math.ceil(player.load() ) + ' / ' + player.capacity() + '</span>') +
 		(player.needsFood() ? '<span class="ml-3 supplies status-item" title="Your own things, in a corner of the cart"><span' + (player.supplies.food == 0 ? ' class="loss"' : '') + '>Food ' + player.supplies.food + ' / ' + SUPPLIES.food.room +
 			'</span> &middot; Tools ' + player.supplies.tools + ' / ' + SUPPLIES.tools.room +
 			(isOpen(player, 'people', 'The armorer') ? ' &middot; Armor ' + player.supplies.armor + ' / ' + SUPPLIES.armor.room : '') + '</span>' : '') +
 		'<span class="ml-3 status-item" title="Your money">' + coins(player.inventory.money, 2, true) + '</span>');
+	drawCartMenu();
+}
+
+// ---- the cart picker ----
+// With more than one cart, the cart in the top bar opens a row of all of them, each with the icon of the good it holds. The
+// ones picked are what the Market's buttons trade with, and what new plans on a chart are for. A tap picks a cart or puts it
+// back; at least one stays picked. A buy fills the picked carts left to right (the author, 2026-12-21)
+let cartMenuOpen = false;
+function setupCartPicker() {
+	// on the press, not the click: the top bar is redrawn as time passes, and a redraw between press and release would lose a click
+	$('#cart-status').on('pointerdown', '#cart-picker', ()=> {
+		cartMenuOpen = !cartMenuOpen;
+		drawStatus();
+	});
+	$('#cart-menu').on('pointerdown', '.cart-pick', (evt)=> {
+		let i = $(evt.currentTarget).data('cart');
+		if(!player.picked.includes(i) ) player.picked = player.picked.concat([i]).sort( (a, b)=> a - b);
+		else if(player.picked.length > 1) player.picked = player.picked.filter(other => other != i);
+		drawAll();
+	});
+	$('#cart-menu').on('pointerdown', '.cart-menu-close', ()=> {
+		cartMenuOpen = false;
+		drawStatus();
+	});
+}
+function drawCartMenu() {
+	let menu = $('#cart-menu'), open = cartMenuOpen && player.carts.length > 1;
+	menu.toggle(open);
+	if(!open) return;
+	let picker = $('#cart-picker');
+	if(picker.length) menu.css({left: Math.max(0, picker.offset().left - $('#top-bar').offset().left), top: picker.offset().top - $('#top-bar').offset().top + picker.outerHeight() + 4});
+	setHTML(menu, '<div class="cart-menu-row">' + player.carts.map( (cart, i)=> '<button class="cart-pick' + (player.picked.includes(i) ? ' picked' : '') + '" data-cart="' + i + '" aria-pressed="' + player.picked.includes(i) + '">' +
+		oneCart(player, i, '', 'menu') + '<small>Cart ' + (i + 1) + (cart.good ? ': ' + Math.floor(cart.amount) + ' ' + cart.good : ': empty') + '</small></button>').join('') +
+		'<button class="cart-menu-close" aria-label="Close"><i class="fas fa-times"></i></button></div>' +
+		'<div class="cart-menu-note">Tap carts to pick the ones you buy and sell with. A buy fills them left to right.</div>');
+}
+// which carts the Market's buttons are for, in words: "Trading with cart 2." or "Trading with carts 1 and 2."
+function pickedInWords() {
+	let names = player.picked.map(i => i + 1);
+	return 'Trading with ' + (names.length == 1 ? 'cart ' + names[0] : 'carts ' + names.slice(0, -1).join(', ') + ' and ' + names[names.length - 1]) + '.';
 }
 
 // where the cart is headed
