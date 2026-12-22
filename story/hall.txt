@@ -75,7 +75,7 @@ The miller counts out what there is. "Metal stayed cheaper than it should have. 
 
 # Merick
 hear: See what the commotion outside the hall is about (WIP)
-[the author's words, 2026-12-22. Paying gets nothing back, for now: he's meant to turn up again later, in an inn somewhere. Only heard when nobody else is waiting at the hall.]
+[the author's words, 2026-12-22. Paying gets nothing back, for now: he's meant to turn up again later, in an inn somewhere. A random encounter: one of these comes, picked at random, once nobody at the top of the hall is waiting.]
 There's a commotion immediately outside the merchant hall, and the crowd parts around you as you get closer to investigate. There a man dressed in strange foreign clothes you dont recognize is speaking from on top of a stand.
 
 As you approach people ooo and aww and cower back in fear as the man suddenly makes fire appear to come out of his robes.
@@ -140,7 +140,7 @@ wait button: Think it over (WIP)
 reach button: Reach for the gold
 down button: Go back down
 countdown: The merchants will settle it among themselves by {deadline}. (WIP)
-[the author's words, 2026-12-22. Only in spring, when nobody else is waiting. Reaching for the gold gives a small amount (10 wheat's worth at Riverside's usual price), and the raven doesn't come back. Going back down, the coins under the nest are found at the start of fall (50 wheat's worth), under Check on your decisions.]
+[the author's words, 2026-12-22. A random encounter, only in spring. Reaching for the gold gives a small amount (10 wheat's worth at Riverside's usual price), and the raven doesn't come back. Going back down, the coins under the nest are found at the start of fall (50 wheat's worth), under Check on your decisions.]
 When you go to sit down at your desk to start seeing petitioners, you suddenly hear flapping around the top of the building. In the little atrium there, kind of a steeple, you notice a small nest over by the side and a large black bird near it.
 
 You're not the only one who's noticed it. Several of the other merchants are discussing what to do. Any volunteers? Someone says.
@@ -166,3 +166,16 @@ While you were thinking it over, one of the other merchants went up the ladder. 
 
 ## missed
 The nest in the steeple is gone, and nobody mentions it. (WIP)
+
+# The ravens by the door
+hear: Head in to see petitioners (WIP)
+agree button: Give them some bread (WIP)
+decline button: Keep going (WIP)
+[the author's idea, 2026-12-22, lines by Claude to rewrite. A random encounter, once there's a personal inventory (it doesn't come yet). Giving bread uses one of your own loaves and makes you 'Patron of the ravens of Riverside', for the story to use later.]
+On your way to the merchant hall, you find a gang of ravens on the rooftops by the door. They watch you with interest, heads tilted, as you come up the street. (WIP)
+
+## yes
+You tear up a loaf and toss them the pieces. They drop down and eat happily, squabbling over the crusts. After that, you notice they follow you around town, and seem to greet you whenever you come by the hall. (WIP)
+
+## no
+You keep going. The ravens watch you all the way to the door. (WIP)

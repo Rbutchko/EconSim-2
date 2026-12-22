@@ -35,8 +35,12 @@ const HALL_BUTTONS = {};
 //   share: for a loan, what they pay on top of it
 //   opens, starts, ends: times of year. Heard from opens until starts; the trade starts at starts and ends at ends.
 //         Without them, the offer can be heard any time, with no hurry
-//   low: heard only when nobody else is waiting (the author: it mustn't get in the way of the offers that teach)
-//   first: heard before anyone else
+// Who comes first, in three tiers (the author, 2026-12-22):
+//   window: the top of the hall for as long as its window lasts, ahead of everyone (the steward's loan)
+//   (none): the top of the hall otherwise, in this list's order: Jones and the miller, and story beats to come
+//   random: a random encounter, once nobody above is waiting. Which one comes is picked at random, and kept until it's
+//           answered or gone, so the hall doesn't change its mind between two looks
+//   needs: only when this holds (the ravens by the door wait for a personal inventory)
 //   after: heard only once the letter quest with this name is done. closes: once this holds, it's gone for good if the
 //         player hasn't answered
 const HALL_ASKS = [
@@ -44,18 +48,22 @@ const HALL_ASKS = [
 		opens: yearTick(SUMMER, 0), starts: yearTick(SPRING, 0), ends: yearTick(SUMMER, 1) + 5}, // wheat is dearest in early spring and cheapest in mid summer
 	{id: 'miller', name: 'The miller', trade: 'mill', kind: 'loan', good: 'metal', amount: 10, share: 0.2,
 		opens: yearTick(SPRING, 2) + 5, starts: yearTick(WINTER, 2) + 5, ends: yearTick(SUMMER, 0) + 5},   // metal is cheapest in late winter and dearest in early summer
-	{id: 'merick', name: 'Merick', trade: 'mint', kind: 'con', ofMoney: 0.25, low: true}, // the sorcerer (the author, 2026-12-22)
+	{id: 'merick', name: 'Merick', trade: 'mint', kind: 'con', ofMoney: 0.25, random: true}, // the sorcerer (the author, 2026-12-22)
 	// the steward of Riverside (the author, 2026-12-22): at the top of the hall from when he has his metal until the trouble
 	// on the Red Ridge road (the cut pin, 'wheel' in road.js), and only for a player who comes to the hall then. He pays back
 	// only once the player has come back from that trouble: what Jones calls strange (people.js) needs the same moments
-	{id: 'steward', name: 'The steward', trade: 'noble', kind: 'debt', good: 'money', ofMoney: 0.5, first: true, after: 'metal', due: YEAR_LENGTH,
+	{id: 'steward', name: 'The steward', trade: 'noble', kind: 'debt', good: 'money', ofMoney: 0.5, window: true, after: 'metal', due: YEAR_LENGTH,
 		closes: (player)=> (player.momentsSeen || []).includes('wheel'),
 		paysWhen: (player)=> ['advice', 'afterStranger'].some(moment => (player.momentsSeen || []).includes(moment) )},
 	// a raven's nest in the hall's little steeple (the author, 2026-12-22), only in spring. Reaching for the glint brings a
 	// little money now (small, in wheat at Riverside's usual price), and the raven leaves. Letting it be, the coins under
 	// the nest are found at the start of fall (found, the same way)
-	{id: 'raven', name: 'The raven\'s nest', trade: 'noble', kind: 'event', good: 'money', low: true, small: 10, found: 50,
-		opens: yearTick(SPRING, 0), starts: yearTick(SUMMER, 0), foundAt: yearTick(FALL, 0)}
+	{id: 'raven', name: 'The raven\'s nest', trade: 'noble', kind: 'event', good: 'money', random: true, small: 10, found: 50,
+		opens: yearTick(SPRING, 0), starts: yearTick(SUMMER, 0), foundAt: yearTick(FALL, 0)},
+	// a gang of ravens by the hall's door (the author, 2026-12-22), once there's a personal inventory to carry bread in.
+	// Giving them some makes the player a patron of the ravens of Riverside, for the story to use later (hall.badges)
+	{id: 'ravens', name: 'The ravens by the door', trade: 'noble', kind: 'gift', good: 'bread', random: true,
+		badge: 'Patron of the ravens of Riverside', needs: (player)=> false} // the personal inventory, when there is one
 ];
 // has the player a reason to be suspicious of the steward? Shows 'What's it for?' (the author: nothing gives one yet)
 const suspicious = (player)=> false;
@@ -63,7 +71,7 @@ const ANY_TIME = Infinity; // the start of an offer that has no window: never re
 const askById = (id)=> HALL_ASKS.find(ask => ask.id == id);
 // what each person has to say, in story/hall.txt: an offer with no window can't run out of time, and one that comes to
 // nothing has no result
-const hallParts = (ask)=> ask.kind == 'event' ? ['up', 'no', 'reach', 'down', 'fall', 'timeout', 'missed'] : ask.kind == 'debt' ? ['why', 'yes', 'no', 'stall', 'press', 'letgo', 'repaid'] : ask.kind == 'con' ? ['yes', 'no'] : ask.starts === undefined ? ['yes', 'no', 'gain', 'loss'] : ['yes', 'no', 'timeout', 'missed', 'gain', 'loss'];
+const hallParts = (ask)=> ask.kind == 'gift' ? ['yes', 'no'] : ask.kind == 'event' ? ['up', 'no', 'reach', 'down', 'fall', 'timeout', 'missed'] : ask.kind == 'debt' ? ['why', 'yes', 'no', 'stall', 'press', 'letgo', 'repaid'] : ask.kind == 'con' ? ['yes', 'no'] : ask.starts === undefined ? ['yes', 'no', 'gain', 'loss'] : ['yes', 'no', 'timeout', 'missed', 'gain', 'loss'];
 
 const hallVillage = ()=> villages.find(village => village.name == HALL_VILLAGE);
 // the hall's picture: a raven once the player let the nest be and the young flew (the author, 2026-12-22: the merchants
@@ -78,6 +86,7 @@ const atHall = (player)=> !!player.village && player.village.name == HALL_VILLAG
 //   missed: ids of offers they were still thinking about when the window closed, for the next visit
 //   said: what the last person said as they left, for the top of the hall
 //   paid: id -> {tick, stake}, money given to someone like Merick, which came to nothing. For meeting them again later
+//   random: the id of the random encounter waiting now. badges: what the player is known for, like the ravens' patron
 function hallOf(player) {
 	return player.hall = player.hall || {heard: {}, answered: {}, deals: [], missed: [], said: '', past: []};
 }
@@ -96,6 +105,7 @@ const hallTime = (tick)=> ['early ', 'mid ', 'late '][Math.floor(tick % SEASON_L
 // the start of the offer that can be heard now, or null: inside its window, and never answered. Each person asks once: a
 // yes or a no is final (the author, 2026-12-21). If time runs out while the player thinks, they ask again the next year
 function openOffer(player, ask) {
+	if(ask.needs && !ask.needs(player) ) return null;
 	if(ask.after) return questOffer(player, ask);
 	if(ask.starts === undefined) return hallOf(player).answered[ask.id] !== undefined || (ask.ofMoney && player.inventory.money < 1) ? null : ANY_TIME; // nothing to ask a share of
 	let start = nextStart(ask);
@@ -113,29 +123,39 @@ function questOffer(player, ask) {
 	return ANY_TIME;
 }
 
-// the people waiting to be heard now, in order. Those marked low only once nobody else is waiting, and in an order of
-// their own for each player, so the hall isn't the same for everyone (the author, 2026-12-22)
+// the people waiting to be heard now, in order: a window's first, then the top of the hall, and only when nobody there
+// is waiting, one random encounter
 function waitingAsks(player) {
-	let open = HALL_ASKS.filter(ask => openOffer(player, ask) !== null), first = open.filter(ask => !ask.low);
-	if(first.some(ask => ask.first) ) return first.filter(ask => ask.first).concat(first.filter(ask => !ask.first) );
-	if(first.length) return first;
-	let order = lowOrder(player);
-	return open.sort( (a, b)=> order.indexOf(a.id) - order.indexOf(b.id) );
+	let open = HALL_ASKS.filter(ask => openOffer(player, ask) !== null);
+	let top = open.filter(ask => ask.window).concat(open.filter(ask => !ask.window && !ask.random) );
+	if(top.length) return top;
+	let pick = randomPick(player, open);
+	return pick ? [pick] : [];
 }
-// the order the low ones come in: shuffled the first time, and kept. One added later goes in at a random place.
+// the random encounter waiting now: picked at random from those open, and kept while it's open.
 // Math.random, not the simulation's rng, so it doesn't change the world
-function lowOrder(player) {
+function randomPick(player, open) {
+	let hall = hallOf(player), kept = open.find(ask => ask.id == hall.random);
+	if(kept) return kept;
+	let pick = open.length ? open[Math.floor(Math.random() * open.length)] : null;
+	hall.random = pick && pick.id;
+	return pick;
+}
+
+// a gift, like bread for the ravens: one of the player's own (the food in their corner of the cart, until there's a
+// personal inventory), and a badge to remember it by
+function giveTo(player, ask) {
 	let hall = hallOf(player);
-	hall.order = hall.order || [];
-	for(let ask of HALL_ASKS)
-		if(ask.low && !hall.order.includes(ask.id) )
-			hall.order.splice(Math.floor(Math.random() * (hall.order.length + 1) ), 0, ask.id);
-	return hall.order;
+	if(player.supplies && player.supplies.food > 0) player.supplies.food--;
+	(hall.badges = hall.badges || []).push(ask.badge);
+	hall.answered[ask.id] = openOffer(player, ask);
+	delete hall.heard[ask.id];
+	hall.said = ask.yes || '';
 }
 
 // what the deal takes: amount of the good at the usual price. Fixed when the offer is first heard
 function stakeFor(ask, player) {
-	if(ask.kind == 'event') return 0; // nothing is asked
+	if(ask.kind == 'event' || ask.kind == 'gift') return 0; // no money is asked
 	if(ask.ofMoney) return roundMoney(player.inventory.money * ask.ofMoney);
 	let village = hallVillage(), price = village.usualPrices[ask.good] || village.marketPrices[ask.good] || MIN_PRICE;
 	return roundMoney(ask.amount * price);

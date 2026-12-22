@@ -123,6 +123,18 @@ function drawHallChoices(message, add) {
 		$('#message-more').html(countdownHTML(offer) );
 		if(ask.kind == 'event') // not an offer: what happens if they go along with it
 			return drawEventChoices(message, add);
+		if(ask.kind == 'gift') { // give, or go on
+			add(fillHall(ask.agreebutton || 'Give it (WIP)', values), ()=> {
+				if(openOffer(player, ask) === null) return again(timedOut(player, ask) );
+				giveTo(player, ask);
+				again(hallVisit(player) );
+			});
+			add(fillHall(ask.declinebutton || hallButton('decline', 'Turn it down'), values), ()=> {
+				turnDown(player, ask);
+				again(hallVisit(player) );
+			});
+			return true;
+		}
 		add(fillHall(afford ? ask.agreebutton || hallButton('agree', 'Agree, and put in {stake}') : hallButton('cantafford', 'You don\'t have {stake} to put in'), values), ()=> {
 			if(!agreeTo(player, ask) && openOffer(player, ask) === null) return again(timedOut(player, ask) ); // just too late
 			again(hallVisit(player) );
