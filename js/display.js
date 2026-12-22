@@ -188,7 +188,9 @@ function cartIcon(full=0, arrow='', key='') {
 // key: as for cartIcon
 function oneCart(player, i, empty='', key='') {
 	let cart = player.carts[i], full = cart.good ? cart.amount * weightOf(cart.good) / CART_SIZE : 0;
-	return '<span class="cart-with">' + cartIcon(full, '', key && key + '-' + i) +
+	// with more than one cart, a little clock over one that has plans of its own (cartBusy in player.js)
+	let busy = player.carts.length > 1 && player.cartBusy(i) ? '<i class="fas fa-clock cart-plans-badge" title="Has its own plans"></i>' : '';
+	return '<span class="cart-with"><span class="cart-body">' + cartIcon(full, '', key && key + '-' + i) + busy + '</span>' +
 		(cart.good ? '<span class="cart-goods">' + getSprite(cart.good, 'xs') + '</span>' : empty ? '<span class="cart-empty">' + empty + '</span>' : '') + '</span>';
 }
 // the carts picked (the ones the Market's buttons are for), or the ones given, side by side

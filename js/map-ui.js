@@ -99,16 +99,10 @@ function drawStatus() {
 // With more than one cart, the carts at "now" on a good's chart (Market tab) open a row of all of them, each with the icon of the
 // good it holds (the author, 2026-12-21: "the cart right by the now button"). The ones picked are what the Market's buttons trade
 // with, and what new plans on the chart are for. A buy fills the picked carts left to right. A tap picks a cart or puts it back
-// (at least one stays picked), except that while one cart is picked that has plans or a trade going on, a tap on another picks
-// just that one instead, since that's most likely what's meant (the author, 2026-12-21). "Pick several" makes every tap add or
-// take away
-let cartMenuOpen = false, pickSeveral = false;
-// does this set of carts have plans waiting, or a trade going on?
-function cartsBusy(carts) {
-	let set = player.planSets[carts.slice().sort( (a, b)=> a - b).join(',')];
-	return (set && (Object.keys(set.plans).length > 0 || Object.keys(set.laterPlans).length > 0) )
-		|| Object.values(player.orders).some(order => (order.carts || []).some(i => carts.includes(i) ) );
-}
+// (at least one stays picked). A cart with plans of its own, or a trade going on, is on its own schedule, so it doesn't join
+// others: a tap on it, or on another cart while it's picked, picks just the one tapped (the author, 2026-12-21). Those carts wear
+// a little clock (oneCart in display.js)
+let cartMenuOpen = false;
 function setupCartPicker() {
 	// on the press, not the click: the chart is drawn anew every tick, and a redraw between press and release would lose a click
 	$('#chart-wrap').on('pointerdown', '.now-carts', (evt)=> {
@@ -118,14 +112,11 @@ function setupCartPicker() {
 	});
 	$('#cart-menu').on('pointerdown', '.cart-pick', (evt)=> {
 		let i = $(evt.currentTarget).data('cart');
-		if(!pickSeveral && player.picked.length == 1 && player.picked[0] != i && cartsBusy(player.picked) ) player.picked = [i]; // switch to that one
+		if(!player.picked.includes(i) && (player.cartBusy(i) || player.picked.some(other => player.cartBusy(other) ) ) )
+			player.picked = [i]; // a switch, not a group: one of them has its own plans
 		else if(!player.picked.includes(i) ) player.picked = player.picked.concat([i]).sort( (a, b)=> a - b);
 		else if(player.picked.length > 1) player.picked = player.picked.filter(other => other != i);
 		drawAll();
-	});
-	$('#cart-menu').on('pointerdown', '.pick-several', ()=> {
-		pickSeveral = !pickSeveral;
-		drawCartMenu();
 	});
 	$('#cart-menu').on('pointerdown', '.cart-menu-close', ()=> {
 		cartMenuOpen = false;
@@ -143,8 +134,7 @@ function drawCartMenu() {
 	setHTML(menu, '<div class="cart-menu-row">' + player.carts.map( (cart, i)=> '<button class="cart-pick' + (player.picked.includes(i) ? ' picked' : '') + '" data-cart="' + i + '" aria-pressed="' + player.picked.includes(i) + '">' +
 		oneCart(player, i, '', 'menu') + '<small>Cart ' + (i + 1) + (cart.good ? ': ' + Math.floor(cart.amount) + ' ' + cart.good : ': empty') + '</small></button>').join('') +
 		'<button class="cart-menu-close" aria-label="Close"><i class="fas fa-times"></i></button></div>' +
-		'<div class="cart-menu-note"><button class="pick-several' + (pickSeveral ? ' on' : '') + '" aria-pressed="' + pickSeveral + '"><i class="far fa-' + (pickSeveral ? 'check-square' : 'square') + '"></i> Pick several</button> ' +
-		'Each cart has its own plans, and a buy fills the picked carts left to right.</div>');
+		'<div class="cart-menu-note">Tap carts to pick them. A cart with <i class="fas fa-clock"></i> has its own plans, so it\'s picked on its own.</div>');
 }
 // which carts the Market's buttons are for, in words: "Trading with cart 2." or "Trading with carts 1 and 2."
 function pickedInWords() {

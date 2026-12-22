@@ -151,6 +151,11 @@ class Player extends Firm {
 	set plans(plans) { this.planSet().plans = plans; }
 	get laterPlans() { return this.planSet().laterPlans; }
 	set laterPlans(plans) { this.planSet().laterPlans = plans; }
+	// does this cart have plans of its own, or a trade going on? Then it's on its own schedule (the cart picker in map-ui.js)
+	cartBusy(i) {
+		return Object.values(this.planSets).some(set => set.carts.includes(i) && (Object.keys(set.plans).length > 0 || Object.keys(set.laterPlans).length > 0) )
+			|| Object.values(this.orders).some(order => (order.carts || []).includes(i) );
+	}
 	// an order of this good for other carts than these: plans for these wait their turn until it's done, since the market
 	// takes one order of a good at a time from a player
 	othersTrading(good, carts) {

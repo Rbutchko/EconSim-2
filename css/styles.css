@@ -623,20 +623,21 @@ hr {
 	opacity: 0.8;
 	width: 0;
 }
-.pick-several {
-	background: none;
-	border: 1px solid rgba(0, 0, 0, 0.3);
-	border-radius: 4px;
-	color: inherit;
-	display: block;
-	margin-bottom: 3px;
-	padding: 1px 6px;
-	touch-action: manipulation;
-	white-space: nowrap;
+.cart-body { /* the cart, with the clock over it when it has its own plans */
+	display: inline-block;
+	line-height: 0;
+	position: relative;
 }
-.pick-several.on {
-	background: rgba(255, 215, 120, 0.35);
-	border-color: #b8860b;
+.cart-plans-badge {
+	background: #fff;
+	border-radius: 50%;
+	color: #8a6d3b;
+	font-size: 11px;
+	left: 55%;
+	line-height: 1;
+	position: absolute;
+	top: 38%;
+	transform: translate(-50%, -50%);
 }
 /* the cart in the top bar keeps the room for the goods' icons above it, so the bar doesn't grow when something is bought */
 #cart-status .cart-with {
