@@ -52,8 +52,11 @@ class Player extends Firm {
 		this.leaveAfter = null; // a place to set off for once no trade is going on or planned here
 		this.reading = false;   // the page has a letter, scene or talk open: a trip set for once the trades are done waits until it's closed
 		this.finished = [];     // trades that have just gone through, {side, good, amount, money}, for the page to tell of wherever the player is
-		this.plans = {};        // good -> {buy, sell}: trades planned on the chart, each {at: a tick} or {price}, waiting their turn
-		this.laterPlans = {};   // good -> [{side, at}], soonest first: times planned on the chart's later years (later-years.js), waiting to become plans
+		// Each set of carts has its own plans (the author, 2026-12-21: two carts can each have their own wheat plans). planSets: the
+		// carts, joined like '0,1' -> {carts, plans, laterPlans}. this.plans and this.laterPlans are the set for the carts picked:
+		//   plans: good -> {buy, sell}: trades planned on the chart, each {at: a tick} or {price}, waiting their turn
+		//   laterPlans: good -> [{side, at}], soonest first: times planned on the chart's later years (later-years.js), waiting to become plans
+		this.planSets = {};
 		this.trades = [];       // every cargo sold, oldest first: {good, from, village, tick, amount, cost, revenue}. See trips.js
 		this.journeys = 0;      // times on the road
 		this.sentHome = 0;      // money sent with letters
@@ -134,10 +137,25 @@ class Player extends Firm {
 	sideFor(good, from=this.picked) {
 		return this.holding(good, from).length > 0 ? 'sell' : 'buy';
 	}
-	// the carts a good's plans on the chart are for: the ones picked when the first of them was set
-	planCarts(good) {
-		let carts = this.plans[good] && this.plans[good].carts;
-		return (carts || this.picked).filter(i => i < this.carts.length);
+	// the carts the plans being looked at are for: the ones picked, or while runPlans works through them, that set's
+	planCarts() {
+		return (this.activeSet ? this.activeSet.carts : this.picked).filter(i => i < this.carts.length);
+	}
+	planSet(carts) {
+		if(!carts && this.activeSet) return this.activeSet;
+		carts = (carts || this.picked).slice().sort( (a, b)=> a - b);
+		let key = carts.join(',');
+		return this.planSets[key] = this.planSets[key] || {carts, plans: {}, laterPlans: {}};
+	}
+	get plans() { return this.planSet().plans; }
+	set plans(plans) { this.planSet().plans = plans; }
+	get laterPlans() { return this.planSet().laterPlans; }
+	set laterPlans(plans) { this.planSet().laterPlans = plans; }
+	// an order of this good for other carts than these: plans for these wait their turn until it's done, since the market
+	// takes one order of a good at a time from a player
+	othersTrading(good, carts) {
+		let order = this.orders[good];
+		return !!order && !(order.carts || []).some(i => carts.includes(i) );
 	}
 	// into these carts, left to right. Returns what didn't fit
 	addToCarts(good, amount, carts) {
@@ -270,7 +288,7 @@ class Player extends Firm {
 		this.leaveAfter = null;
 	}
 	busy() { // a trade going on or planned
-		return Object.keys(this.orders).length > 0 || Object.keys(this.plans).length > 0 || Object.keys(this.laterPlans).length > 0;
+		return Object.keys(this.orders).length > 0 || Object.values(this.planSets).some(set => Object.keys(set.plans).length > 0 || Object.keys(set.laterPlans).length > 0);
 	}
 	// plans for later years wait in laterPlans until their time is within the coming year and their side is free, since a good
 	// has one buy plan and one sell plan at a time. One whose time comes while the one before it on that side is still waiting
@@ -286,7 +304,7 @@ class Player extends Firm {
 				if(taken)
 					this.finished.push({note: 'The time you planned to ' + plan.side + ' ' + good + ' (' + timeOfYear(plan.at) + ') came while the plan to ' + plan.side + ' it before that was still waiting, so it\'s dropped.'});
 				else {
-					this.plans[good] = this.plans[good] || {carts: (plan.carts || this.picked).slice()};
+					this.plans[good] = this.plans[good] || {};
 					this.plans[good][plan.side] = {at: plan.at};
 				}
 			}
@@ -296,10 +314,21 @@ class Player extends Firm {
 	// trades planned on the chart take their turn when no other trade of that good is going on: buying with none in the cart,
 	// selling with some. A price becomes an order right away; a time, a one-click order once it comes. Each plan is used once.
 	// A time that comes when it isn't that side's turn waits for the same time next year: selling wheat in spring, with none bought yet
+	// Each set of carts' plans in turn
 	runPlans() {
+		for(let key in this.planSets) {
+			let set = this.planSets[key];
+			this.activeSet = set;
+			try { this.runPlansOf(set.carts); }
+			finally { this.activeSet = null; }
+			if(!Object.keys(set.plans).length && !Object.keys(set.laterPlans).length) delete this.planSets[key];
+		}
+	}
+	runPlansOf(carts) {
 		this.moveUpLaterPlans();
 		for(let good in this.plans) {
-			let carts = this.planCarts(good), side = this.sideFor(good, carts), plan = this.plans[good][side];
+			if(this.othersTrading(good, carts) ) continue; // another cart's turn: these plans wait, even past their time
+			let side = this.sideFor(good, carts), plan = this.plans[good][side];
 			for(let missed of ['buy', 'sell']) {
 				let waiting = this.plans[good][missed];
 				if(!waiting || !waiting.at || waiting.at > ticks || (missed == side && !this.orders[good]) ) continue;
@@ -389,8 +418,7 @@ class Player extends Firm {
 		this.orders = {};
 		this.sell = {};
 		this.soldAll = {};
-		this.plans = {};
-		this.laterPlans = {};
+		this.planSets = {};
 	}
 	forSale(good) {
 		return Math.min(this.orders[good].amount, this.inventory[good]);

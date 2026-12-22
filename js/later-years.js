@@ -104,7 +104,7 @@ function sideForLater(good, at, k) {
 
 function planLater(good, side, at, k) {
 	let old = laterInYear(good, k)[side];
-	player.laterPlans[good] = (player.laterPlans[good] || []).filter(plan => plan != old).concat([{side, at, carts: player.planCarts(good)}]).sort( (a, b)=> a.at - b.at);
+	player.laterPlans[good] = (player.laterPlans[good] || []).filter(plan => plan != old).concat([{side, at}]).sort( (a, b)=> a.at - b.at);
 	player.runPlans();
 }
 

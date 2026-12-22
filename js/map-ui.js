@@ -130,7 +130,7 @@ function drawCartMenu() {
 	setHTML(menu, '<div class="cart-menu-row">' + player.carts.map( (cart, i)=> '<button class="cart-pick' + (player.picked.includes(i) ? ' picked' : '') + '" data-cart="' + i + '" aria-pressed="' + player.picked.includes(i) + '">' +
 		oneCart(player, i, '', 'menu') + '<small>Cart ' + (i + 1) + (cart.good ? ': ' + Math.floor(cart.amount) + ' ' + cart.good : ': empty') + '</small></button>').join('') +
 		'<button class="cart-menu-close" aria-label="Close"><i class="fas fa-times"></i></button></div>' +
-		'<div class="cart-menu-note">Tap carts to pick the ones you buy and sell with. A buy fills them left to right.</div>');
+		'<div class="cart-menu-note">Tap carts to pick the ones you buy, sell and plan for. Each cart has its own plans, and a buy fills the picked carts left to right.</div>');
 }
 // which carts the Market's buttons are for, in words: "Trading with cart 2." or "Trading with carts 1 and 2."
 function pickedInWords() {

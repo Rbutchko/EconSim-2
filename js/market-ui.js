@@ -200,9 +200,9 @@ function setupChartPlans() {
 // a plan taken away, or the order it has become
 function removePlan(good, side) {
 	let plans = player.plans[good] || {};
-	if(player.orders[good] && player.orders[good].side == side) player.setOrder(good, side, 0);
+	if(ourOrder(good) && ourOrder(good).side == side) player.setOrder(good, side, 0);
 	else delete plans[side];
-	if(!plans.buy && !plans.sell) delete player.plans[good]; // it also keeps which carts they're for
+	if(!plans.buy && !plans.sell) delete player.plans[good];
 	player.calledOff();
 	player.runPlans();
 	resetTradeTable();
@@ -307,13 +307,15 @@ function timeOrder(good, side, value) {
 // a good's plans on each side, with the trade going on now, if any: {at} or {price}, and order: true for the trade going on
 // (a one-click trade has neither a time nor a price to show)
 function plansOf(good) {
-	let have = Object.assign({}, player.plans[good]), order = player.orders[good];
+	let have = Object.assign({}, player.plans[good]), order = ourOrder(good);
 	if(order) have[order.side] = order.planned ? {price: order.price, order: true} : {order: true};
 	return have;
 }
 
 // whose turn it is: the trade going on, or else buying with none in the cart and selling with some
-const activeSide = (good)=> player.orders[good] ? player.orders[good].side : player.sideFor(good, player.planCarts(good) );
+const activeSide = (good)=> ourOrder(good) ? ourOrder(good).side : player.sideFor(good, player.planCarts() );
+// the trade of this good going on for the carts picked, if there is one: another cart's isn't shown with their plans
+const ourOrder = (good)=> player.othersTrading(good, player.picked) ? null : player.orders[good];
 
 // which side a new line is for: buy first and sell later, buy low and sell high. With no plans, as the cart says;
 // with one, the other side; with both, it moves the one of the same kind nearest to it
@@ -328,9 +330,9 @@ function sideForNew(good, value) {
 
 // a plan on one side, in place of what was there. A trade going on on the other side goes on: buying now, to sell in spring
 function planTrade(good, side, value) {
-	if(player.orders[good] && player.orders[good].side == side)
+	if(ourOrder(good) && ourOrder(good).side == side)
 		player.setOrder(good, side, 0);
-	player.plans[good] = Object.assign(player.plans[good] || {carts: player.picked.slice()}, {[side]: value}); // for the carts picked now
+	player.plans[good] = Object.assign(player.plans[good] || {}, {[side]: value}); // the plans of the carts picked (player.js)
 	player.runPlans();
 	resetTradeTable();
 }
@@ -432,7 +434,7 @@ function drawFlashes(plans, layout, area, good) {
 // happen. Their times as plain marks, labeled at the top; their prices can't be shown on this good's scale, so they're named below
 function drawOtherPlans(plans, layout, area, good) {
 	let prices = [];
-	for(let other of Object.keys(player.plans).concat(Object.keys(player.orders) ) ) {
+	for(let other of Object.keys(player.plans).concat(Object.keys(player.orders).filter(other => ourOrder(other) ) ) ) {
 		if(other == good || prices.includes(other) ) continue;
 		let have = plansOf(other);
 		for(let side of SIDES) {
