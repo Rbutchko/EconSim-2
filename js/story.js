@@ -205,7 +205,7 @@ const STORY_PLACES = {
 		let target = keyOf(piece.name) == 'hall' ? HALL : findBy(HALL_ASKS, 'name', piece.name);
 		if(!target) return 'there is nobody called "' + piece.name + '" in HALL_ASKS in js/hall.js yet';
 		// the words on a button, if not the usual: hear brings them in, the others answer them
-		let main = readBlock(piece, ['hear', 'agreebutton', 'declinebutton', 'whybutton', 'pressbutton', 'letgobutton']);
+		let main = readBlock(piece, ['hear', 'agreebutton', 'declinebutton', 'waitbutton', 'whybutton', 'pressbutton', 'letgobutton', 'reachbutton', 'downbutton', 'countdown']);
 		for(let key in main.fields) target[key] = main.fields[key].value;
 		if(main.text) target[target == HALL ? 'text' : 'offer'] = longText(main.text);
 		const PARTS = target == HALL ? ['results'] : hallParts(target);

@@ -27,6 +27,7 @@ const HALL_BUTTONS = {};
 //   kind: 'short' sells `amount` of the good now and buys it back later, so it pays when the price falls.
 //         'loan' lends them the money to buy the good now and sell it later; they pay it back with a share on top.
 //         'con' takes the money, and nothing comes of it (for now: the author means to meet them again later, see todo2.txt)
+//         'event' isn't an offer but something that happens at the hall, with choices of its own (the raven's nest)
 //         'debt' is lent for `due` ticks. When it's due it shows as a result to check on; it's only paid back once `paysWhen`
 //         holds, and until then they put the player off
 //   good, amount: what the deal is in. The money it takes is `amount` of the good at Riverside's usual price
@@ -49,7 +50,12 @@ const HALL_ASKS = [
 	// only once the player has come back from that trouble: what Jones calls strange (people.js) needs the same moments
 	{id: 'steward', name: 'The steward', trade: 'noble', kind: 'debt', good: 'money', ofMoney: 0.5, first: true, after: 'metal', due: YEAR_LENGTH,
 		closes: (player)=> (player.momentsSeen || []).includes('wheel'),
-		paysWhen: (player)=> ['advice', 'afterStranger'].some(moment => (player.momentsSeen || []).includes(moment) )}
+		paysWhen: (player)=> ['advice', 'afterStranger'].some(moment => (player.momentsSeen || []).includes(moment) )},
+	// a raven's nest in the hall's little steeple (the author, 2026-12-22), only in spring. Reaching for the glint brings a
+	// little money now (small, in wheat at Riverside's usual price), and the raven leaves. Letting it be, the coins under
+	// the nest are found at the start of fall (found, the same way)
+	{id: 'raven', name: 'The raven\'s nest', trade: 'noble', kind: 'event', good: 'money', low: true, small: 10, found: 50,
+		opens: yearTick(SPRING, 0), starts: yearTick(SUMMER, 0), foundAt: yearTick(FALL, 0)}
 ];
 // has the player a reason to be suspicious of the steward? Shows 'What's it for?' (the author: nothing gives one yet)
 const suspicious = (player)=> false;
@@ -57,9 +63,12 @@ const ANY_TIME = Infinity; // the start of an offer that has no window: never re
 const askById = (id)=> HALL_ASKS.find(ask => ask.id == id);
 // what each person has to say, in story/hall.txt: an offer with no window can't run out of time, and one that comes to
 // nothing has no result
-const hallParts = (ask)=> ask.kind == 'debt' ? ['why', 'yes', 'no', 'stall', 'press', 'letgo', 'repaid'] : ask.kind == 'con' ? ['yes', 'no'] : ask.starts === undefined ? ['yes', 'no', 'gain', 'loss'] : ['yes', 'no', 'timeout', 'missed', 'gain', 'loss'];
+const hallParts = (ask)=> ask.kind == 'event' ? ['up', 'no', 'reach', 'down', 'fall', 'timeout', 'missed'] : ask.kind == 'debt' ? ['why', 'yes', 'no', 'stall', 'press', 'letgo', 'repaid'] : ask.kind == 'con' ? ['yes', 'no'] : ask.starts === undefined ? ['yes', 'no', 'gain', 'loss'] : ['yes', 'no', 'timeout', 'missed', 'gain', 'loss'];
 
 const hallVillage = ()=> villages.find(village => village.name == HALL_VILLAGE);
+// the hall's picture: a raven once the player let the nest be and the young flew (the author, 2026-12-22: the merchants
+// made it their emblem), otherwise the hall's own
+const hallSprite = (player)=> player && player.hall && player.hall.past.some(deal => deal.found) ? 'raven' : HALL.trade;
 const atHall = (player)=> !!player.village && player.village.name == HALL_VILLAGE;
 
 // the player's dealings at the hall, made the first time they're needed
@@ -126,6 +135,7 @@ function lowOrder(player) {
 
 // what the deal takes: amount of the good at the usual price. Fixed when the offer is first heard
 function stakeFor(ask, player) {
+	if(ask.kind == 'event') return 0; // nothing is asked
 	if(ask.ofMoney) return roundMoney(player.inventory.money * ask.ofMoney);
 	let village = hallVillage(), price = village.usualPrices[ask.good] || village.marketPrices[ask.good] || MIN_PRICE;
 	return roundMoney(ask.amount * price);
@@ -165,6 +175,27 @@ function turnDown(player, ask) {
 	hall.answered[ask.id] = offer.start;
 	delete hall.heard[ask.id];
 	hall.said = ask.no || '';
+}
+
+// ---- the raven's nest ----
+const wheatWorth = (amount)=> roundMoney(amount * (hallVillage().usualPrices.wheat || hallVillage().marketPrices.wheat || MIN_PRICE) );
+// taking the glint: a little money now, and the raven doesn't come back
+function reachForIt(player, ask) {
+	let hall = hallOf(player), got = wheatWorth(ask.small);
+	player.inventory.money = roundMoney(player.inventory.money + got);
+	hall.answered[ask.id] = openOffer(player, ask);
+	delete hall.heard[ask.id];
+	hall.said = ask.reach || '';
+	return got;
+}
+// letting it be: what's under the nest waits until the start of fall
+function letItBe(player, ask) {
+	let hall = hallOf(player), fall = ticks - ticks % YEAR_LENGTH + ask.foundAt;
+	if(fall <= ticks) fall += YEAR_LENGTH;
+	hall.deals.push({id: ask.id, start: ticks, end: fall, stake: 0, phase: 'nesting', good: 'money'});
+	hall.answered[ask.id] = openOffer(player, ask);
+	delete hall.heard[ask.id];
+	hall.said = ask.down || '';
 }
 
 // ---- trades with the village, at the market price ----
@@ -213,7 +244,11 @@ function tickHall(player) {
 			delete hall.heard[id];
 		}
 	for(let deal of hall.deals) {
-		if(deal.phase == 'lent' && ticks >= deal.end) {
+		if(deal.phase == 'nesting' && ticks >= deal.end) { // the young have flown: the coins under the nest
+			Object.assign(deal, {phase: 'over', payout: wheatWorth(askById(deal.id).found), found: true, amount: 1});
+			player.finished.push({note: '<i class="fas fa-landmark"></i> The ravens have left the merchant hall in ' + HALL_VILLAGE + '. You can check on it there. (WIP)'});
+		}
+		else if(deal.phase == 'lent' && ticks >= deal.end) {
 			deal.phase = 'due';
 			player.finished.push({note: '<i class="fas fa-landmark"></i> ' + askById(deal.id).name + '\'s loan is due. You can check on it at the merchant hall in ' + HALL_VILLAGE + '. (WIP)'});
 		}
@@ -296,7 +331,7 @@ function collectResults(player) {
 		player.inventory.money = roundMoney(player.inventory.money + deal.payout);
 		let ask = askById(deal.id);
 		player.trades.push({good: ask.good, from: village, village, tick: ticks, amount: deal.amount, cost: deal.stake, revenue: deal.payout,
-			hall: ask.kind == 'debt' ? ask.name + '\'s loan' : ask.name + (ask.kind == 'short' ? '\'s short in ' : '\'s loan for ') + ask.good});
+			hall: ask.kind == 'event' ? ask.name : ask.kind == 'debt' ? ask.name + '\'s loan' : ask.name + (ask.kind == 'short' ? '\'s short in ' : '\'s loan for ') + ask.good});
 	}
 	hall.deals = hall.deals.filter(deal => !done.includes(deal) );
 	hall.past.push(...done);

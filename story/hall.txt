@@ -131,3 +131,38 @@ He throws up his hands.
 ## repaid
 [later, when there's an inventory: add 'mysterious foreign coin' to it]
 At the door of the stewards office some underling meets you and counts out the coins you are owed, some particularly worn and grimey coins in the offer. The steward himself apparently doesnt see fit to talk with you. When you are sorting them later, you notice a strange forign coin in the lot.
+
+# The raven's nest
+hear: Sit down at your desk to see petitioners (WIP)
+agree button: Offer to go up
+decline button: Decline
+wait button: Think it over (WIP)
+reach button: Reach for the gold
+down button: Go back down
+countdown: The merchants will settle it among themselves by {deadline}. (WIP)
+[the author's words, 2026-12-22. Only in spring, when nobody else is waiting. Reaching for the gold gives a small amount (10 wheat's worth at Riverside's usual price), and the raven doesn't come back. Going back down, the coins under the nest are found at the start of fall (50 wheat's worth), under Check on your decisions.]
+When you go to sit down at your desk to start seeing petitioners, you suddenly hear flapping around the top of the building. In the little atrium there, kind of a steeple, you notice a small nest over by the side and a large black bird near it.
+
+You're not the only one who's noticed it. Several of the other merchants are discussing what to do. Any volunteers? Someone says.
+
+## up
+Perched at the top of a rickety ladder, you manage to get your head over the nest and look down inside. Luckily, the large black bird isn't here to bother you. You can see small little eggs, maybe 3 or 4 inside. You also see something glinting.
+
+## no
+[if you decline, nothing happens]
+Someone else volunteers, and you settle in at your desk. (WIP)
+
+## reach
+You close your fingers around the glint and climb back down with a coin. The nest is disturbed, and the raven doesn't come back. (WIP)
+
+## down
+You have a discussion with the other merchants where you mention you think that the bird is building a family and you'd prefer to just let it be. They look at you a bit strangely, but eventually everyone has sympathy on the little eggs and prefer not to disrupt the bird.
+
+## fall
+You're perched back on the top of a familiar rickety ladder, going now to take down an empty nest. The nestlings have all flown the coop. In fact, they were almost like little mascots for the merchants in the house. You've heard that someone's even making a little raven to go by the door as an emblem. As youre taking the next down, you remember the glint you saw previously. Under the feathers coating the bottom of the nest, you find quite a few coins actually. It seems like the mother had been collecting them this whole time
+
+## timeout
+While you were thinking it over, one of the other merchants went up the ladder. (WIP)
+
+## missed
+The nest in the steeple is gone, and nobody mentions it. (WIP)

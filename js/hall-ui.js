@@ -13,7 +13,7 @@ function hallAbout(player) {
 // the card, first among the people. Only in Riverside, and from the start
 function hallCard(player) {
 	if(!atHall(player) ) return '';
-	return '<button class="person-card hall-card" data-person="hall">' + getSprite(HALL.trade, 'md') +
+	return '<button class="person-card hall-card" data-person="hall">' + getSprite(hallSprite(player), 'md') +
 		'<span><b>' + HALL.name + '</b><br><small>' + hallAbout(player) + '</small></span></button>';
 }
 
@@ -34,10 +34,11 @@ function hallVisit(player) {
 	parts.push(HALL.text || '');
 	for(let deal of dealsGoing(player) ) {
 		let ask = askById(deal.id);
+		if(ask.kind == 'event') continue; // nothing to say until the young have flown
 		parts.push(ask.kind == 'debt' ? 'Under way: your loan to ' + midName(ask.name) + ', due ' + hallTime(deal.end) + '. (WIP)'
 			: 'Under way: your deal with ' + midName(ask.name) + ' in ' + ask.good + ', until ' + hallTime(deal.end) + '. (WIP)');
 	}
-	return {person: HALL, hall: 'arrive', title: hallTitle(HALL.trade, HALL.name), text: parts.filter(part => part.trim() ).join('\n\n')};
+	return {person: HALL, hall: 'arrive', title: hallTitle(hallSprite(player), HALL.name), text: parts.filter(part => part.trim() ).join('\n\n')};
 }
 
 // ---- an offer ----
@@ -60,7 +61,7 @@ function countdownHTML(offer) {
 	let ask = offer.ask, from = offer.start - windowLength(ask), share = (tick)=> tick % YEAR_LENGTH / YEAR_LENGTH * 100;
 	let spans = [[share(from), share(offer.start) || 100]];
 	if(spans[0][1] < spans[0][0]) spans = [[spans[0][0], 100], [0, spans[0][1]]]; // across the turn of the year
-	return '<div id="hall-countdown"><p class="mb-1">' + ask.name + ' can wait for your answer until ' + hallTime(offer.start) + '. (WIP)</p>' +
+	return '<div id="hall-countdown"><p class="mb-1">' + (ask.countdown ? fillHall(ask.countdown, {deadline: hallTime(offer.start)}) : ask.name + ' can wait for your answer until ' + hallTime(offer.start) + '. (WIP)') + '</p>' +
 		'<div class="season-year hall-year" aria-hidden="true"><i class="winter"></i><i class="spring"></i><i class="summer"></i><i class="fall"></i>' +
 		spans.map( ([left, right])=> '<span class="hall-window" style="left: ' + left + '%; width: ' + (right - left) + '%"></span>').join('') +
 		'<span class="season-marker" style="left: ' + share(ticks) + '%"></span></div></div>';
@@ -85,6 +86,8 @@ function resultsMessage(player) {
 	let results = collectResults(player);
 	let parts = results.map( ({deal, ask})=> {
 		let gain = roundMoney(deal.payout - deal.stake), values = {name: midName(ask.name), good: ask.good};
+		if(deal.found) // what was under the raven's nest
+			return [fillHall(ask.fall, values), 'You found ' + coinsText(deal.payout) + '. (WIP)'].join('\n\n');
 		if(deal.repaid) // a loan paid back, as it was lent
 			return [fillHall(ask.repaid, values), 'You lent ' + coinsText(deal.stake) + ' and got ' + coinsText(deal.payout) + ' back. (WIP)'].join('\n\n');
 		let line = gain >= 0 ? ask.gain : ask.loss;
@@ -94,7 +97,22 @@ function resultsMessage(player) {
 	});
 	let stalled = results.stalled[0]; // one at a time: they put the player off, and the player answers
 	if(stalled) parts.push(fillHall(stalled.ask.stall, {name: midName(stalled.ask.name)}) );
-	return {person: HALL, hall: 'results', stalled, title: hallTitle(HALL.trade, HALL.name), text: [HALL.results || ''].concat(parts).filter(part => part.trim() ).join('\n\n')};
+	return {person: HALL, hall: 'results', stalled, title: hallTitle(hallSprite(player), HALL.name), text: [HALL.results || ''].concat(parts).filter(part => part.trim() ).join('\n\n')};
+}
+
+// something happening at the hall, like the raven's nest: go along with it, wait, or not
+function drawEventChoices(message, add) {
+	let ask = message.ask, offer = message.offer, values = offerValues(offer);
+	add(fillHall(ask.agreebutton || 'Go along with it (WIP)', values), ()=> {
+		if(openOffer(player, ask) === null) return openMessage(timedOut(player, ask) );
+		openMessage({person: HALL, hall: 'climb', ask, offer, title: message.title, text: fillHall(ask.up, values)});
+	});
+	add(fillHall(ask.waitbutton || hallButton('wait', 'Ask {name} to wait while you think it over'), values), ()=> $('#message-reader').modal('hide') );
+	add(fillHall(ask.declinebutton || hallButton('decline', 'Turn it down'), values), ()=> {
+		turnDown(player, ask);
+		openMessage(hallVisit(player) );
+	});
+	return true;
 }
 
 // ---- the buttons, under each screen (from drawChoices in messages-ui.js) ----
@@ -103,6 +121,8 @@ function drawHallChoices(message, add) {
 	if(message.hall == 'offer') {
 		let offer = message.offer, ask = message.ask, values = offerValues(offer), afford = player.inventory.money >= offer.stake;
 		$('#message-more').html(countdownHTML(offer) );
+		if(ask.kind == 'event') // not an offer: what happens if they go along with it
+			return drawEventChoices(message, add);
 		add(fillHall(afford ? ask.agreebutton || hallButton('agree', 'Agree, and put in {stake}') : hallButton('cantafford', 'You don\'t have {stake} to put in'), values), ()=> {
 			if(!agreeTo(player, ask) && openOffer(player, ask) === null) return again(timedOut(player, ask) ); // just too late
 			again(hallVisit(player) );
@@ -112,6 +132,20 @@ function drawHallChoices(message, add) {
 			add(fillHall(ask.whybutton || 'What\'s it for? (WIP)', values), ()=> again(Object.assign({}, message, {asked: true, text: message.text + '\n\n' + ask.why.trim()}) ) );
 		add(fillHall(ask.declinebutton || hallButton('decline', 'Turn it down'), values), ()=> {
 			turnDown(player, ask);
+			again(hallVisit(player) );
+		});
+		return true;
+	}
+	if(message.hall == 'climb') { // up the ladder, looking into the nest
+		let ask = message.ask;
+		add(ask.reachbutton || 'Reach for the gold (WIP)', ()=> {
+			if(openOffer(player, ask) === null) return again(timedOut(player, ask) );
+			reachForIt(player, ask);
+			again(hallVisit(player) );
+		});
+		add(ask.downbutton || 'Go back down (WIP)', ()=> {
+			if(openOffer(player, ask) === null) return again(timedOut(player, ask) );
+			letItBe(player, ask);
 			again(hallVisit(player) );
 		});
 		return true;
