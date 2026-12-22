@@ -63,15 +63,25 @@ const HALL_ASKS = [
 	// a gang of ravens by the hall's door (the author, 2026-12-22), once there's a personal inventory to carry bread in.
 	// Giving them some makes the player a patron of the ravens of Riverside, for the story to use later (hall.badges)
 	{id: 'ravens', name: 'The ravens by the door', trade: 'noble', kind: 'gift', good: 'bread', random: true,
-		badge: 'Patron of the ravens of Riverside', needs: (player)=> false} // the personal inventory, when there is one
+		badge: 'Patron of the ravens of Riverside', needs: (player)=> false}, // the personal inventory, when there is one
+	// a woman making a scene at a shopkeeper's stall over poor ore (the author, 2026-12-22). There's time for one question
+	// (questions: what each can lead to), and then one way to settle it (ends). Buyer beware, or handing over ore from the
+	// cart (handOver: at most this much, this far under Riverside's usual price, the proceeds to the player), wins the
+	// shopkeeper's thanks: a letter of introduction to the miners of Red Ridge (letterName; its words under ## letter), who give ore for it once there's room
+	// for all of it in the cart (gift). Saying he has to make ends meet gets the player named in her lawsuit (sued: a share of their money)
+	{id: 'ore', name: 'The ore dispute', trade: 'mine', kind: 'dispute', random: true,
+		questions: {promised: ['beware', 'pay'], want: ['handover', 'notmine'], supply: ['endsmeet'], why: ['endsmeet']},
+		handOver: {most: 20, off: 0.25}, sued: 0.1,
+		letterName: 'Letter of introduction to the miners of Red Ridge', gift: {good: 'ore', amount: 200, from: 'The mine lodge'}, buttons: {} } // buttons: from story/hall.txt
 ];
+const DISPUTE_ENDS = ['beware', 'pay', 'handover', 'notmine', 'endsmeet'];
 // has the player a reason to be suspicious of the steward? Shows 'What's it for?' (the author: nothing gives one yet)
 const suspicious = (player)=> false;
 const ANY_TIME = Infinity; // the start of an offer that has no window: never reached
 const askById = (id)=> HALL_ASKS.find(ask => ask.id == id);
 // what each person has to say, in story/hall.txt: an offer with no window can't run out of time, and one that comes to
 // nothing has no result
-const hallParts = (ask)=> ask.kind == 'gift' ? ['yes', 'no'] : ask.kind == 'event' ? ['up', 'reach', 'down', 'fall', 'timeout', 'missed'] : ask.kind == 'debt' ? ['why', 'yes', 'no', 'stall', 'press', 'letgo', 'repaid'] : ask.kind == 'con' ? ['yes', 'no'] : ask.starts === undefined ? ['yes', 'no', 'gain', 'loss'] : ['yes', 'no', 'timeout', 'missed', 'gain', 'loss'];
+const hallParts = (ask)=> ask.kind == 'dispute' ? Object.keys(ask.questions).concat(DISPUTE_ENDS, ['letter']) : ask.kind == 'gift' ? ['yes', 'no'] : ask.kind == 'event' ? ['up', 'reach', 'down', 'fall', 'timeout', 'missed'] : ask.kind == 'debt' ? ['why', 'yes', 'no', 'stall', 'press', 'letgo', 'repaid'] : ask.kind == 'con' ? ['yes', 'no'] : ask.starts === undefined ? ['yes', 'no', 'gain', 'loss'] : ['yes', 'no', 'timeout', 'missed', 'gain', 'loss'];
 
 const hallVillage = ()=> villages.find(village => village.name == HALL_VILLAGE);
 // the hall's picture: a raven once the player let the nest be and the young flew (the author, 2026-12-22: the merchants
@@ -155,7 +165,7 @@ function giveTo(player, ask) {
 
 // what the deal takes: amount of the good at the usual price. Fixed when the offer is first heard
 function stakeFor(ask, player) {
-	if(ask.kind == 'event' || ask.kind == 'gift') return 0; // no money is asked
+	if(['event', 'gift', 'dispute'].includes(ask.kind) ) return 0; // no money is asked
 	if(ask.ofMoney) return roundMoney(player.inventory.money * ask.ofMoney);
 	let village = hallVillage(), price = village.usualPrices[ask.good] || village.marketPrices[ask.good] || MIN_PRICE;
 	return roundMoney(ask.amount * price);
@@ -176,7 +186,7 @@ const thinkingAbout = (player)=> HALL_ASKS.filter(ask => {
 
 // ---- answers ----
 function agreeTo(player, ask) {
-	if(ask.kind == 'event' || ask.kind == 'gift') return false; // they have their own choices: reachForIt, letItBe, giveTo
+	if(['event', 'gift', 'dispute'].includes(ask.kind) ) return false; // they have their own choices: reachForIt, letItBe, giveTo, settle
 	let offer = hearOffer(player, ask), hall = hallOf(player);
 	if(!offer || player.inventory.money < offer.stake) return false;
 	player.inventory.money = roundMoney(player.inventory.money - offer.stake);
@@ -219,6 +229,65 @@ function letItBe(player, ask) {
 	hall.said = ask.down || '';
 }
 
+// ---- a dispute, like the ore ----
+// the one question asked, kept: there's only time for one, even if the player leaves and comes back
+function askQuestion(player, ask, question) {
+	let hall = hallOf(player);
+	hearOffer(player, ask);
+	(hall.asked = hall.asked || {})[ask.id] = hall.asked[ask.id] || question;
+	return hall.asked[ask.id];
+}
+const askedOf = (player, ask)=> (hallOf(player).asked || {})[ask.id];
+// how much ore the player can hand over now, and for how much: {amount, price}
+function handOverOffer(player, ask) {
+	let good = ask.gift.good, village = hallVillage();
+	let price = roundMoney( (village.usualPrices[good] || marketPrice(village, good) ) * (1 - ask.handOver.off) );
+	return {amount: Math.min(ask.handOver.most, Math.floor(player.inventory[good] || 0) ), price};
+}
+// settling it one way: what happens, and back to the hall. Returns the numbers for its words: {amount, money} or {cost}
+function settle(player, ask, end) {
+	let hall = hallOf(player), values = {};
+	if(end == 'handover') { // into the market under the usual price, and the money to the player
+		let {amount, price} = handOverOffer(player, ask), sold = hallSell(hallVillage(), ask.gift.good, amount, price);
+		useCargo(player, ask.gift.good, sold.sold);
+		player.inventory.money = roundMoney(player.inventory.money + sold.money);
+		Object.assign(values, {amount: sold.sold, money: sold.money});
+	}
+	if(end == 'endsmeet') { // named in the lawsuit
+		let cost = roundMoney(player.inventory.money * ask.sued);
+		player.inventory.money = roundMoney(player.inventory.money - cost);
+		values.cost = cost;
+	}
+	if(end == 'beware' || end == 'handover') (hall.badges = hall.badges || []).push(ask.letterName);
+	hall.answered[ask.id] = end;
+	delete hall.heard[ask.id];
+	return values;
+}
+
+// the letter at the mine lodge: what's needed to show it now. {room, stock, can}. Asked again on each visit until it's shown
+function letterOffer(player, person) {
+	let ask = HALL_ASKS.find(ask => ask.gift && ask.gift.from == person.name);
+	if(!ask || !player.hall || !(player.hall.badges || []).includes(ask.letterName) || (player.hall.shown || []).includes(ask.letterName) ) return null;
+	let {good, amount} = ask.gift, village = player.village;
+	let stock = supplySellers(village, good).reduce( (sum, firm)=> sum + firm.inventory[good], 0);
+	return {ask, room: player.roomFor(good) >= amount, stock: stock >= amount, can: player.roomFor(good) >= amount && stock >= amount};
+}
+// they take the letter and give the ore, out of what the mines here really have: free, like Jones's spot
+function showLetter(player, person) {
+	let offer = letterOffer(player, person);
+	if(!offer || !offer.can) return false;
+	let {good, amount} = offer.ask.gift, left = amount;
+	(player.hall.shown = player.hall.shown || []).push(offer.ask.letterName);
+	loadCargo(player, good, amount, 0);
+	for(let firm of supplySellers(player.village, good).sort( (a, b)=> b.inventory[good] - a.inventory[good]) ) {
+		let share = Math.min(left, Math.floor(firm.inventory[good]) );
+		firm.give(player, good, share);
+		left -= share;
+		if(left <= 0) break;
+	}
+	return true;
+}
+
 // ---- trades with the village, at the market price ----
 const marketPrice = (village, good)=> Math.max(village.marketPrices[good] || 0, MIN_PRICE);
 const usersOf = (village, good)=> village.firms().filter(firm => firm.produceCost && firm.produceCost[good] && !firm.producedGoods[good]);
@@ -237,8 +306,8 @@ function hallBuy(village, good, amount, money) {
 	return {bought, spent: roundMoney(bought * price), price};
 }
 // sells up to amount of good to the trades that use it, as far as their money goes (half of it at most): {sold, money, price}
-function hallSell(village, good, amount) {
-	let price = marketPrice(village, good), left = amount, sold = 0;
+function hallSell(village, good, amount, price=marketPrice(village, good) ) {
+	let left = amount, sold = 0;
 	for(let firm of usersOf(village, good).sort( (a, b)=> b.inventory.money - a.inventory.money) ) {
 		let take = Math.min(left, Math.floor(firm.inventory.money / 2 / price) );
 		if(take <= 0) continue;

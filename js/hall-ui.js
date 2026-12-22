@@ -50,6 +50,7 @@ function offerValues(offer) {
 function offerMessage(player, ask) {
 	let offer = hearOffer(player, ask);
 	if(!offer) return hallVisit(player);
+	if(ask.kind == 'dispute' && askedOf(player, ask) ) return answerMessage(player, ask, askedOf(player, ask) ); // only time for the one
 	return {person: HALL, hall: 'offer', ask, offer, title: hallTitle(ask.trade, ask.name), text: fillHall(ask.offer, offerValues(offer) )};
 }
 
@@ -111,12 +112,42 @@ function drawEventChoices(message, add) {
 	return true;
 }
 
+// a dispute: one question, its answer, and the ways to settle it from there
+function answerMessage(player, ask, question) {
+	return {person: HALL, hall: 'answer', ask, question, title: hallTitle(ask.trade, ask.name), text: fillHall(ask[question], {name: midName(ask.name)}) };
+}
+function drawDisputeChoices(message, add) {
+	let ask = message.ask;
+	for(let question in ask.questions)
+		add(ask.buttons[question] || question + ' (WIP)', ()=> openMessage(answerMessage(player, ask, askQuestion(player, ask, question) ) ) );
+	return true;
+}
+function drawAnswerChoices(message, add) {
+	let ask = message.ask;
+	for(let end of ask.questions[message.question]) {
+		let offer = end == 'handover' && handOverOffer(player, ask);
+		if(offer && offer.amount < 1) { // only with ore in the cart
+			add(ask.buttons.noore || 'You have no ' + ask.gift.good + ' in the cart to hand over (WIP)', ()=> {}, false);
+			continue;
+		}
+		add(fillHall(ask.buttons[end] || end + ' (WIP)', offer ? {amount: offer.amount, price: coinsText(offer.price)} : {}), ()=> {
+			if(openOffer(player, ask) === null) return openMessage(hallVisit(player) ); // settled already
+			let values = settle(player, ask, end);
+			for(let key of ['money', 'cost']) if(key in values) values[key] = coinsText(values[key]);
+			openMessage({person: HALL, hall: 'timeout', ask, title: hallTitle(ask.trade, ask.name), text: fillHall(ask[end], values)});
+		});
+	}
+	return true;
+}
+
 // ---- the buttons, under each screen (from drawChoices in messages-ui.js) ----
 function drawHallChoices(message, add) {
 	let again = (next)=> openMessage(next);
 	if(message.hall == 'offer') {
 		let offer = message.offer, ask = message.ask, values = offerValues(offer), afford = player.inventory.money >= offer.stake;
-		$('#message-more').html(ask.kind == 'event' ? '' : countdownHTML(offer) ); // no answer to wait for
+		$('#message-more').html(['event', 'dispute'].includes(ask.kind) ? '' : countdownHTML(offer) ); // no answer to wait for
+		if(ask.kind == 'dispute') // a question first
+			return drawDisputeChoices(message, add);
 		if(ask.kind == 'event') // not an offer: what happens if they go along with it
 			return drawEventChoices(message, add);
 		if(ask.kind == 'gift') { // give, or go on
@@ -144,6 +175,7 @@ function drawHallChoices(message, add) {
 		});
 		return true;
 	}
+	if(message.hall == 'answer') return drawAnswerChoices(message, add);
 	if(message.hall == 'climb') { // up the ladder, looking into the nest
 		let ask = message.ask;
 		add(ask.reachbutton || 'Reach for the gold (WIP)', ()=> {

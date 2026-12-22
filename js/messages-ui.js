@@ -131,6 +131,15 @@ function drawChoices(message) {
 			takeAsk(player, asked);
 			openMessage(visitTo(message.person) );
 		});
+	let letter = talk && typeof letterOffer == 'function' && letterOffer(player, message.person); // the ore dispute's letter, hall.js
+	if(letter) { // only with room for all they give, and they have it: until then it waits for the next visit
+		let words = letter.ask.buttons;
+		add(letter.can ? words.letter || 'Show the letter of introduction (WIP)' : !letter.room ? words.noroom || 'Show the letter of introduction: you need room for ' + letter.ask.gift.amount + ' ' + letter.ask.gift.good + ' (WIP)'
+			: words.nostock || 'Show the letter of introduction: the mines don\'t have that much to spare now (WIP)', ()=> {
+			showLetter(player, message.person);
+			openMessage(Object.assign(visitTo(message.person), {text: letter.ask.letter || 'They take the letter. (WIP)'}) );
+		}, letter.can);
+	}
 	if(message.person && message.person.families) {
 		let disaster = familiesIn(player, player.village);
 		let food = disaster ? ['bread', 'meat'].filter(good => (player.inventory[good] || 0) > 0) : [];

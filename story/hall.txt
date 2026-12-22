@@ -178,3 +178,55 @@ You tear up a loaf and toss them the pieces. They drop down and eat happily, squ
 
 ## no
 You keep going. The ravens watch you all the way to the door. (WIP)
+
+# The ore dispute
+hear: See what the shouting by the door is about (WIP)
+[the author's idea, 2026-12-22: a random encounter. There's time for one question, to her or to him, and the answer decides how it can be settled. Buyer beware, or handing over ore from the cart at a quarter under the usual price, gets a letter of introduction to the miners of Red Ridge; at the mine lodge it brings 200 ore once there's room in the cart for all of it. Saying he has to make ends meet gets you named in her lawsuit, a tenth of your money. The question buttons are the author's words; the rest is WIP]
+By the door of the hall, a woman is berating a shopkeeper, loud enough that half the hall has stopped to listen. He sold her ore, she says, and it's poor stuff, more slag than iron, and she wants her money back. The shopkeeper looks your way, as if another merchant might settle it. You can tell there's only time to ask one of them one question before this turns into something worse. (WIP)
+
+## promised
+button: Ask her: "What did the merchant tell you?"
+She opens her mouth, then closes it. "He said twenty sacks of ore, and I got twenty sacks." He never said a word about the quality, she admits. (WIP)
+
+## want
+button: Ask her: "What do you want to make this right?"
+"Fresh ore," she says. "Good ore, that I can actually use." (WIP)
+
+## supply
+button: Ask her: "Don't you know the ore supply has been tough recently?"
+"I don't care how tough it's been. I paid for ore, and I want my goods." (WIP)
+
+## why
+button: Ask him: "Why did this happen?"
+"I had to get a new supplier," he says. "The old one couldn't keep up." (WIP)
+
+## beware
+button: Buyer beware
+"it seems like you didnt get any promises about the quality, just the amount. So he fulfilled his side of the bargain."
+
+She leaves in a fury. When she's gone, the shopkeeper thanks you, and says he'll make some introductions. He writes you a letter of introduction to the miners of Red Ridge. (WIP)
+
+## pay
+button: The merchant should pay
+You tell him merchants should look after their customers, and they'll pay him back with more business. He grumbles, but he gives her money back, and that's the end of it. (WIP)
+
+## handover
+button: Hand over {amount} ore from your cart, sold at {price} each
+noore: You have no ore in your cart to hand over (WIP)
+You have a cart of ore outside. She can have it, at less than the usual price. She looks it over, sack by sack, and finally nods. You get {money} for {amount} ore. (WIP)
+
+The shopkeeper thanks you for helping him out, and writes you a letter of introduction to the miners of Red Ridge. (WIP)
+
+## notmine
+button: It isn't my problem
+You shrug and go back to your desk. She glares at you on her way out. (WIP)
+
+## endsmeet
+button: He has to make ends meet
+"Then he can make them in court," she says, "and you with him." She names you in her lawsuit too. It costs you {cost} before it's over. (WIP)
+
+## letter
+button: Show the letter of introduction (WIP)
+noroom: Show the letter of introduction: make room for 200 ore first (WIP)
+nostock: Show the letter of introduction: the mines don't have 200 ore to spare right now (WIP)
+The foreman reads the letter twice, then passes it down the table. They've heard of you, they say, and anyone who stands up for an honest merchant is welcome here. In appreciation, they load 200 ore onto your cart. Good quality, they promise. (WIP)

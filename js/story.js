@@ -211,7 +211,9 @@ const STORY_PLACES = {
 		const PARTS = target == HALL ? ['results'] : hallParts(target);
 		for(let part of piece.parts) {
 			let kind = keyOf(part.name); // '## let go' is letgo
-			if(PARTS.includes(kind) ) target[kind] = longText(readBlock(part).text);
+			let block = readBlock(part, ['button', 'noore', 'noroom', 'nostock']); // a part can carry the words of the button that leads to it
+			for(let key in block.fields) (target.buttons = target.buttons || {})[key == 'button' ? kind : key] = block.fields[key].value;
+			if(PARTS.includes(kind) ) target[kind] = longText(block.text);
 			else warnStory('hall', piece.name + ' has a part "' + part.name + '" that the hall doesn\'t have');
 		}
 	},
