@@ -24,9 +24,9 @@ const context = {console, Math, storySources};
 vm.createContext(context);
 const code = FILES.map(file => fs.readFileSync(path.join(ROOT, 'js', file + '.js'), 'utf8') ).join('\n') + `
 for(const file of STORY_FILES) applyStory(file, storySources[file]);
-this.result = {warnings: storyWarnings, OPENING, LETTERS, SCENES, MOMENTS, PEOPLE, DISASTERS, HALL, HALL_ASKS};`;
+this.result = {warnings: storyWarnings, OPENING, LETTERS, SCENES, MOMENTS, PEOPLE, DISASTERS, HALL, HALL_ASKS, hallParts};`;
 vm.runInContext(code, context, {filename: 'story'});
-const {warnings, OPENING, LETTERS, SCENES, MOMENTS, PEOPLE, DISASTERS, HALL, HALL_ASKS} = context.result;
+const {warnings, OPENING, LETTERS, SCENES, MOMENTS, PEOPLE, DISASTERS, HALL, HALL_ASKS, hallParts} = context.result;
 
 // what the game has that has no words yet
 const missing = [];
@@ -55,7 +55,7 @@ for(const name in DISASTERS)
 need('hall.txt: # hall', HALL.text);
 for(const ask of HALL_ASKS) {
 	need('hall.txt: # ' + ask.name + ', the offer', ask.offer);
-	for(const part of ['yes', 'no', 'timeout', 'missed', 'gain', 'loss']) need('hall.txt: # ' + ask.name + ', ## ' + part, ask[part]);
+	for(const part of hallParts(ask) ) need('hall.txt: # ' + ask.name + ', ## ' + part, ask[part]);
 }
 
 console.log(warnings.length ? 'Not in the game yet:\n  ' + warnings.join('\n  ') : 'Every piece in the story files is in the game.');

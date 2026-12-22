@@ -43,7 +43,7 @@ function hallVisit(player) {
 function offerValues(offer) {
 	let ask = offer.ask;
 	return {name: midName(ask.name), good: ask.good, amount: ask.amount, stake: coinsText(offer.stake), share: Math.round( (ask.share || 0) * 100) + '%',
-		start: hallTime(offer.start), end: hallTime(offer.end), owed: coinsText(offer.stake * (1 + (ask.share || 0) ) ), most: coinsText(offer.stake * 2)};
+		start: offer.start == ANY_TIME ? '' : hallTime(offer.start), end: offer.end == ANY_TIME ? '' : hallTime(offer.end), owed: coinsText(offer.stake * (1 + (ask.share || 0) ) ), most: coinsText(offer.stake * 2)};
 }
 function offerMessage(player, ask) {
 	let offer = hearOffer(player, ask);
@@ -54,6 +54,7 @@ function offerMessage(player, ask) {
 // A gentle countdown: when they need the answer by, in words, and the year with the window shaded and the marker moving
 // through it, like the bar at the top of the page. No ticking number, no red, no sound (the author)
 function countdownHTML(offer) {
+	if(offer.start == ANY_TIME) return ''; // no hurry
 	let ask = offer.ask, from = offer.start - windowLength(ask), share = (tick)=> tick % YEAR_LENGTH / YEAR_LENGTH * 100;
 	let spans = [[share(from), share(offer.start) || 100]];
 	if(spans[0][1] < spans[0][0]) spans = [[spans[0][0], 100], [0, spans[0][1]]]; // across the turn of the year
@@ -116,7 +117,7 @@ function drawHallChoices(message, add) {
 	}
 	let waiting = waitingAsks(player);
 	if(waiting.length)
-		add(fillHall(hallButton('hear', 'Hear an offer, from {name}'), {name: midName(waiting[0].name)}), ()=> again(offerMessage(player, waiting[0]) ) );
+		add(fillHall(waiting[0].hear || hallButton('hear', 'Hear an offer, from {name}'), {name: midName(waiting[0].name)}), ()=> again(offerMessage(player, waiting[0]) ) ); // a person can have their own words for it
 	else
 		add(hallButton('none', 'Nobody is waiting to see you'), ()=> {}, false);
 	if(resultsWaiting(player).length)

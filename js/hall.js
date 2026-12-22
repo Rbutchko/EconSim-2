@@ -4,7 +4,8 @@
 // No DOM in here, so it also runs in Node; the page is in hall-ui.js. Its words are in story/hall.txt.
 //
 // Time doesn't stop while the player thinks (the world will be shared one day), so each offer has a window: it can be heard
-// from `opens` until the trade starts (`starts`), and the player can ask the person to wait while they look at the charts.
+// from `opens` until the trade starts (`starts`), about three seasons (the author, 2026-12-22: one was too short to read and
+// decide), and the player can ask the person to wait while they look at the charts.
 // If the window closes while they were still thinking, the person says so on the next visit, and comes back the next year.
 //
 // The deals are real trades with the trades of Riverside, at the market price, the way the people sell their supplies
@@ -24,17 +25,25 @@ const HALL_BUTTONS = {};
 // Who comes to the hall, and with what. Their words are in story/hall.txt, under their name.
 //   name, trade: who they are, and their picture
 //   kind: 'short' sells `amount` of the good now and buys it back later, so it pays when the price falls.
-//         'loan' lends them the money to buy the good now and sell it later; they pay it back with a share on top
+//         'loan' lends them the money to buy the good now and sell it later; they pay it back with a share on top.
+//         'con' takes the money, and nothing comes of it (for now: the author means to meet them again later, see todo2.txt)
 //   good, amount: what the deal is in. The money it takes is `amount` of the good at Riverside's usual price
 //   share: for a loan, what they pay on top of it
-//   opens, starts, ends: times of year. Heard from opens until starts; the trade starts at starts and ends at ends
+//   opens, starts, ends: times of year. Heard from opens until starts; the trade starts at starts and ends at ends.
+//         Without them, the offer can be heard any time, with no hurry
+//   low: heard only when nobody else is waiting (the author: it mustn't get in the way of the offers that teach)
 const HALL_ASKS = [
 	{id: 'jones', name: 'Jones', trade: 'farm', kind: 'short', good: 'wheat', amount: 20,
-		opens: yearTick(WINTER, 0), starts: yearTick(SPRING, 0), ends: yearTick(SUMMER, 1) + 5}, // wheat is dearest in early spring and cheapest in mid summer
+		opens: yearTick(SUMMER, 0), starts: yearTick(SPRING, 0), ends: yearTick(SUMMER, 1) + 5}, // wheat is dearest in early spring and cheapest in mid summer
 	{id: 'miller', name: 'The miller', trade: 'mill', kind: 'loan', good: 'metal', amount: 10, share: 0.2,
-		opens: yearTick(FALL, 0), starts: yearTick(WINTER, 2) + 5, ends: yearTick(SUMMER, 0) + 5}   // metal is cheapest in late winter and dearest in early summer
+		opens: yearTick(SPRING, 2) + 5, starts: yearTick(WINTER, 2) + 5, ends: yearTick(SUMMER, 0) + 5},   // metal is cheapest in late winter and dearest in early summer
+	{id: 'merick', name: 'Merick', trade: 'mint', kind: 'con', good: 'metal', amount: 25, low: true} // the sorcerer (the author, 2026-12-22)
 ];
+const ANY_TIME = Infinity; // the start of an offer that has no window: never reached
 const askById = (id)=> HALL_ASKS.find(ask => ask.id == id);
+// what each person has to say, in story/hall.txt: an offer with no window can't run out of time, and one that comes to
+// nothing has no result
+const hallParts = (ask)=> ask.kind == 'con' ? ['yes', 'no'] : ask.starts === undefined ? ['yes', 'no', 'gain', 'loss'] : ['yes', 'no', 'timeout', 'missed', 'gain', 'loss'];
 
 const hallVillage = ()=> villages.find(village => village.name == HALL_VILLAGE);
 const atHall = (player)=> !!player.village && player.village.name == HALL_VILLAGE;
@@ -45,6 +54,7 @@ const atHall = (player)=> !!player.village && player.village.name == HALL_VILLAG
 //   deals: those they said yes to, until the result is collected
 //   missed: ids of offers they were still thinking about when the window closed, for the next visit
 //   said: what the last person said as they left, for the top of the hall
+//   paid: id -> {tick, stake}, money given to someone like Merick, which came to nothing. For meeting them again later
 function hallOf(player) {
 	return player.hall = player.hall || {heard: {}, answered: {}, deals: [], missed: [], said: '', past: []};
 }
@@ -63,12 +73,16 @@ const hallTime = (tick)=> ['early ', 'mid ', 'late '][Math.floor(tick % SEASON_L
 // the start of the offer that can be heard now, or null: inside its window, and never answered. Each person asks once: a
 // yes or a no is final (the author, 2026-12-21). If time runs out while the player thinks, they ask again the next year
 function openOffer(player, ask) {
+	if(ask.starts === undefined) return hallOf(player).answered[ask.id] !== undefined ? null : ANY_TIME;
 	let start = nextStart(ask);
 	if(ticks < start - windowLength(ask) || hallOf(player).answered[ask.id] !== undefined) return null;
 	return start;
 }
-// the people waiting to be heard now, in order
-const waitingAsks = (player)=> HALL_ASKS.filter(ask => openOffer(player, ask) !== null);
+// the people waiting to be heard now, in order. Those marked low only once nobody else is waiting
+function waitingAsks(player) {
+	let open = HALL_ASKS.filter(ask => openOffer(player, ask) !== null), first = open.filter(ask => !ask.low);
+	return first.length ? first : open;
+}
 
 // what the deal takes: amount of the good at the usual price. Fixed when the offer is first heard
 function stakeFor(ask) {
@@ -81,7 +95,7 @@ function hearOffer(player, ask) {
 	if(start === null) return null;
 	if(!hall.heard[ask.id] || hall.heard[ask.id].start != start)
 		hall.heard[ask.id] = {start, stake: stakeFor(ask)};
-	return {ask, start, end: endOf(ask, start), stake: hall.heard[ask.id].stake};
+	return {ask, start, end: start == ANY_TIME ? ANY_TIME : endOf(ask, start), stake: hall.heard[ask.id].stake};
 }
 // is someone still waiting for the player's answer, after they asked for time to think?
 const thinkingAbout = (player)=> HALL_ASKS.filter(ask => {
@@ -94,7 +108,9 @@ function agreeTo(player, ask) {
 	let offer = hearOffer(player, ask), hall = hallOf(player);
 	if(!offer || player.inventory.money < offer.stake) return false;
 	player.inventory.money = roundMoney(player.inventory.money - offer.stake);
-	hall.deals.push({id: ask.id, start: offer.start, end: offer.end, stake: offer.stake, phase: 'waiting'});
+	if(ask.kind == 'con') // gone, with nothing to show for it. Kept, for meeting them again later
+		(hall.paid = hall.paid || {})[ask.id] = {tick: ticks, stake: offer.stake};
+	else hall.deals.push({id: ask.id, start: offer.start, end: offer.end, stake: offer.stake, phase: 'waiting'});
 	hall.answered[ask.id] = offer.start;
 	delete hall.heard[ask.id];
 	hall.said = ask.yes || '';
