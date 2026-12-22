@@ -619,7 +619,24 @@ hr {
 .cart-menu-note {
 	font-size: 0.8rem;
 	margin-top: 4px;
+	min-width: 100%; /* as wide as the carts above it, and no wider: the words wrap */
 	opacity: 0.8;
+	width: 0;
+}
+.pick-several {
+	background: none;
+	border: 1px solid rgba(0, 0, 0, 0.3);
+	border-radius: 4px;
+	color: inherit;
+	display: block;
+	margin-bottom: 3px;
+	padding: 1px 6px;
+	touch-action: manipulation;
+	white-space: nowrap;
+}
+.pick-several.on {
+	background: rgba(255, 215, 120, 0.35);
+	border-color: #b8860b;
 }
 /* the cart in the top bar keeps the room for the goods' icons above it, so the bar doesn't grow when something is bought */
 #cart-status .cart-with {
