@@ -160,27 +160,31 @@ function setupChartPlans() {
 		if(!press || Math.abs(evt.clientX - press.x) + Math.abs(evt.clientY - press.y) > 8 || !guide || guide.dragging || !canPlan() ) return;
 		setGuide(evt);
 	});
-	// the edges: pulled from like a ruler
+	// the edges: pulled from like a ruler. The drag is held by the chart's wrapper, not the edge: the edges are drawn anew every
+	// tick, and a drag held by an edge that's gone never hears it let go, which on a phone was most drags (the author, 2026-12-21)
 	wrap.on('pointerdown', '.chart-edge', (evt)=> {
 		if(!canPlan() ) return;
 		evt.preventDefault();
-		evt.currentTarget.setPointerCapture(evt.originalEvent.pointerId);
+		wrap[0].setPointerCapture(evt.originalEvent.pointerId);
 		let point = chartPoint(evt);
-		guide = {kind: $(evt.currentTarget).data('kind'), tick: point.tick, price: point.price, dragging: true};
+		guide = {kind: $(evt.currentTarget).data('kind'), tick: point.tick, price: point.price, dragging: true, pointer: evt.originalEvent.pointerId};
 		drawGuide();
 	});
-	wrap.on('pointermove', '.chart-edge', (evt)=> {
-		if(!guide || !guide.dragging) return;
+	let dragged = (evt)=> guide && guide.dragging && guide.pointer === evt.originalEvent.pointerId;
+	wrap.on('pointermove', (evt)=> {
+		if(!dragged(evt) ) return;
 		let point = chartPoint(evt);
 		Object.assign(guide, {tick: point.tick, price: point.price, out: !point.inside});
 		drawGuide();
 	});
-	wrap.on('pointerup', '.chart-edge', (evt)=> {
-		if(!guide || !guide.dragging) return;
+	wrap.on('pointerup', (evt)=> {
+		if(!dragged(evt) ) return;
+		let point = chartPoint(evt); // where it was let go
+		Object.assign(guide, {tick: point.tick, price: point.price, out: !point.inside});
 		if(guide.out) clearGuide(); // let go off the chart: nothing
 		else setGuide(evt);
 	});
-	wrap.on('pointercancel', '.chart-edge', clearGuide);
+	wrap.on('pointercancel', (evt)=> { if(dragged(evt) ) clearGuide(); });
 	// a click anywhere on a plan's label removes it (to change one, remove it and set it again). Only if it was pressed there
 	// too, so a drag let go over a label doesn't take the plan away
 	let tagPressed = null;
