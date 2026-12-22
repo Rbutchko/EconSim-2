@@ -58,12 +58,12 @@ function setupMarketTable() {
 		drawPlayerUI();
 	});
 	$('#good-strip .strip-now').click( ()=> {
-		let good = chosenGood;
+		let good = chosenGood, side = player.sideFor(good);
 		if(Date.now() - (lastPress[good] || 0) < SAME_PRESS) return;
 		lastPress[good] = Date.now();
-		cancelPlans(good);
+		dropNextPlan(good, side);
 		if(ourOrder(good) ) player.setOrder(good, 'buy', 0); // whatever else was going on for these carts
-		player.easyOrder(good, player.sideFor(good) );
+		player.easyOrder(good, side);
 		resetTradeTable();
 		drawPlayerUI();
 	});
@@ -91,6 +91,20 @@ function cancelPlans(good) {
 	if(order && (order.planned || order.fromPlan) ) player.setOrder(good, order.side, 0);
 	delete player.plans[good];
 	delete player.laterPlans[good];
+}
+// Sell now (or Buy now) takes the place of the next plan on that side only, and the rest go on as planned (the author, 2026-12-21):
+// this year's plan on that side, or else the soonest one in a later year
+function dropNextPlan(good, side) {
+	let plans = player.plans[good];
+	if(plans && plans[side]) {
+		delete plans[side];
+		if(!plans.buy && !plans.sell) delete player.plans[good];
+		return;
+	}
+	let later = (player.laterPlans[good] || []).find(plan => plan.side == side);
+	if(!later) return;
+	player.laterPlans[good] = player.laterPlans[good].filter(plan => plan != later);
+	if(!player.laterPlans[good].length) delete player.laterPlans[good];
 }
 // is there a plan for this good, for the carts picked, or a trade one of them started?
 const hasPlans = (good)=> !!(player.plans[good] || player.laterPlans[good] || (ourOrder(good) && (ourOrder(good).planned || ourOrder(good).fromPlan) ) );
