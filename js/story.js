@@ -204,12 +204,13 @@ const STORY_PLACES = {
 		}
 		let target = keyOf(piece.name) == 'hall' ? HALL : findBy(HALL_ASKS, 'name', piece.name);
 		if(!target) return 'there is nobody called "' + piece.name + '" in HALL_ASKS in js/hall.js yet';
-		let main = readBlock(piece, ['hear']); // hear: the words on the button that brings them in, if not the usual
-		if(main.fields.hear) target.hear = main.fields.hear.value;
+		// the words on a button, if not the usual: hear brings them in, the others answer them
+		let main = readBlock(piece, ['hear', 'agreebutton', 'declinebutton', 'whybutton', 'pressbutton', 'letgobutton']);
+		for(let key in main.fields) target[key] = main.fields[key].value;
 		if(main.text) target[target == HALL ? 'text' : 'offer'] = longText(main.text);
 		const PARTS = target == HALL ? ['results'] : hallParts(target);
 		for(let part of piece.parts) {
-			let kind = firstOf(part.name);
+			let kind = keyOf(part.name); // '## let go' is letgo
 			if(PARTS.includes(kind) ) target[kind] = longText(readBlock(part).text);
 			else warnStory('hall', piece.name + ' has a part "' + part.name + '" that the hall doesn\'t have');
 		}

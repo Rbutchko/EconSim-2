@@ -87,3 +87,47 @@ Merick bows low, and the coins vanish into his robes. "Watch for me, friend. Whe
 
 ## no
 Merick shrugs and turns back to the crowd. "Who else here dreams of gold?" (WIP)
+
+# The steward
+agree button: Give {stake} as a loan, due in a year
+decline button: Decline
+why button: What's it for?
+press button: Press the issue
+let go button: Let it go
+[the author's words, 2026-12-22. He comes first, once letter 5's metal is in, and waits only while you're in Riverside: leave without answering and the chance is gone. He asks half your money. A year later the loan shows under Check on your decisions. Until you've come back from the trouble on the Red Ridge road (Jones's 'strange' talk needs the same), he puts you off; after that, he pays it back. 'What's it for?' only shows with a reason to be suspicious, and nothing gives one yet.]
+"Thanks again for taking that iron in. I really appreciate it."
+
+"Its not a problem, but can I ask why?"
+
+"Oh, just that there had been some problems at the mine, and I wanted to make sure the supply was constant."
+
+He started looking at some of the other merchants.
+
+"As a thank you, I thought I'd come to you first for business. I am looking to get a decent loan over the next year or so. Could you spare it for me? I am the steward, so it is the lowest risk you'll ever find
+
+## why
+"I'm not at liberty to disclose, he said. Business, you know. My reputation and position should be enough to vouch for it."
+
+## yes
+"Oh thanks, the steward says. I will see you next year"
+
+## no
+"Is money tight?" he says, "no worries, I'll ask someone else. I thought i would help you out. "
+
+## stall
+[when the loan is due and you haven't come back from the Red Ridge road yet]
+"Wellz it turns out this important work needs more time" he said impatiently. "I will have it for you soon."
+
+## press
+"I think you forget what exactly I do, stranger. Do you want me to have a talk with the lord about investigating your permits?"
+
+He throws up his hands.
+
+"Thats all it is with merchants. Money this money that- no other priorities at all. And You'll have your money, just be patient.
+
+## let go
+"I knew you'd see reason" he smiles "now just be patient"
+
+## repaid
+[later, when there's an inventory: add 'mysterious foreign coin' to it]
+At the door of the stewards office some underling meets you and counts out the coins you are owed, some particularly worn and grimey coins in the offer. The steward himself apparently doesnt see fit to talk with you. When you are sorting them later, you notice a strange forign coin in the lot.

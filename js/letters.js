@@ -103,7 +103,7 @@ const LETTERS = [
 		id: '5',
 		trips: 3,
 		keepTrips: 3,
-		quests: [{bring: 200, good: 'metal', to: 'Riverside'}],
+		quests: [{bring: 200, good: 'metal', to: 'Riverside', name: 'metal'}], // the steward asks for a loan once it's done (hall.js)
 		opens: {
 			records: ['Riverside'],
 			tabs: ['holdings'],
