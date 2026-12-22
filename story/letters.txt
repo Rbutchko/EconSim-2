@@ -140,7 +140,7 @@ Love,
 # letter 7
 title: Providence (WIP)
 hint: Buy in Woodside when something is cheap there, keep it in the cart, and sell it there again when it's dear. You can plan both on the chart ahead of time: drag in from the bottom for a time of year. (WIP)
-cart hint: Tap your carts in the top bar to pick the ones you trade with: the Market's buttons and new plans are for those. Each cart holds one good, and a buy fills the picked carts left to right. Try picking both, and take two full loads back to Riverside at once. (WIP)
+cart hint: Tap the carts by "now" on a good's chart to pick the ones you trade with: the Market's buttons and new plans are for those. Each cart holds one good, and a buy fills the picked carts left to right. Try picking both, and take two full loads back to Riverside at once. (WIP)
 unlocks: In Woodside you can visit the carter on the Village tab. He has an old cart for sale. (WIP)
 
 Dear Mom and Dad,

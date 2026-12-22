@@ -548,8 +548,8 @@ hr {
 	column-gap: 0.3em;
 	display: inline-flex;
 }
-/* with more than one cart, the carts picked are a button that opens the cart picker (map-ui.js) */
-.cart-picker {
+/* with more than one cart, the carts picked at "now" on the chart are a button that opens the cart picker (map-ui.js) */
+.plan-now > span .now-carts {
 	align-items: flex-end;
 	background: none;
 	border: 1px solid rgba(0, 0, 0, 0.25);
@@ -557,10 +557,12 @@ hr {
 	color: inherit;
 	column-gap: 0.2em;
 	display: inline-flex;
+	cursor: pointer;
 	padding: 0 4px 2px;
+	pointer-events: auto;
 	touch-action: manipulation;
 }
-.cart-picker .fa-caret-down, .cart-picker .fa-caret-up {
+.now-carts .fa-caret-down, .now-carts .fa-caret-up {
 	align-self: center;
 }
 /* the cart picker: every cart in a row, each with its good's icon. The picked ones stand out, the others are faint */
@@ -569,10 +571,11 @@ hr {
 	border: 1px solid rgba(0, 0, 0, 0.2);
 	border-radius: 8px;
 	box-shadow: 0 4px 12px rgba(0, 0, 0, 0.2);
+	cursor: default;
 	max-width: calc(100vw - 16px);
 	padding: 6px 8px;
 	position: absolute;
-	z-index: 1050;
+	z-index: 5; /* over the chart and its lines */
 }
 .cart-menu-row {
 	align-items: flex-end;

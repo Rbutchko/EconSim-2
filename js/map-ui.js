@@ -88,26 +88,25 @@ function drawStatus() {
 	player.settleCarts();
 	setHTML($('#cart-status'),  (banner ? '' : '<b class="mr-3">' + pin + (place ? (player.at ? 'At ' : 'In ') + placeName(place) : player.stuck ? 'Stuck on the road to ' + tripName() : 'On the road to ' + tripName() + ', ' + ticksToGo() ) + '</b>') +
 		(place || banner ? '' : hopesInWords() ) +
-		(player.carts.length == 1 ? '<span class="status-item">' + cartWithGoods(player, '', player.picked, 'bar') + ' Cart ' + Math.ceil(player.load() ) + ' / ' + CART_SIZE + '</span>'
-			: '<span class="status-item"><button id="cart-picker" class="cart-picker" aria-expanded="' + cartMenuOpen + '" title="Pick the carts to trade with">' + cartWithGoods(player, '', player.picked, 'bar') +
-				' <i class="fas fa-caret-' + (cartMenuOpen ? 'up' : 'down') + '"></i></button> Carts ' + Math.ceil(player.load() ) + ' / ' + player.capacity() + '</span>') +
+		'<span class="status-item">' + cartWithGoods(player, '', player.allCarts(), 'bar') + (player.carts.length > 1 ? ' Carts ' : ' Cart ') + Math.ceil(player.load() ) + ' / ' + player.capacity() + '</span>' +
 		(player.needsFood() ? '<span class="ml-3 supplies status-item" title="Your own things, in a corner of the cart"><span' + (player.supplies.food == 0 ? ' class="loss"' : '') + '>Food ' + player.supplies.food + ' / ' + SUPPLIES.food.room +
 			'</span> &middot; Tools ' + player.supplies.tools + ' / ' + SUPPLIES.tools.room +
 			(isOpen(player, 'people', 'The armorer') ? ' &middot; Armor ' + player.supplies.armor + ' / ' + SUPPLIES.armor.room : '') + '</span>' : '') +
 		'<span class="ml-3 status-item" title="Your money">' + coins(player.inventory.money, 2, true) + '</span>');
-	drawCartMenu();
 }
 
 // ---- the cart picker ----
-// With more than one cart, the cart in the top bar opens a row of all of them, each with the icon of the good it holds. The
-// ones picked are what the Market's buttons trade with, and what new plans on a chart are for. A tap picks a cart or puts it
-// back; at least one stays picked. A buy fills the picked carts left to right (the author, 2026-12-21)
+// With more than one cart, the carts at "now" on a good's chart (Market tab) open a row of all of them, each with the icon of the
+// good it holds (the author, 2026-12-21: "the cart right by the now button"). The ones picked are what the Market's buttons trade
+// with, and what new plans on the chart are for. A tap picks a cart or puts it back; at least one stays picked. A buy fills the
+// picked carts left to right
 let cartMenuOpen = false;
 function setupCartPicker() {
-	// on the press, not the click: the top bar is redrawn as time passes, and a redraw between press and release would lose a click
-	$('#cart-status').on('pointerdown', '#cart-picker', ()=> {
+	// on the press, not the click: the chart is drawn anew every tick, and a redraw between press and release would lose a click
+	$('#chart-wrap').on('pointerdown', '.now-carts', (evt)=> {
+		evt.preventDefault();
 		cartMenuOpen = !cartMenuOpen;
-		drawStatus();
+		drawPlans(chosenGood);
 	});
 	$('#cart-menu').on('pointerdown', '.cart-pick', (evt)=> {
 		let i = $(evt.currentTarget).data('cart');
@@ -117,15 +116,17 @@ function setupCartPicker() {
 	});
 	$('#cart-menu').on('pointerdown', '.cart-menu-close', ()=> {
 		cartMenuOpen = false;
-		drawStatus();
+		drawPlans(chosenGood);
 	});
 }
+// under the carts at "now", inside the chart (drawPlans in market-ui.js)
 function drawCartMenu() {
-	let menu = $('#cart-menu'), open = cartMenuOpen && player.carts.length > 1;
+	let menu = $('#cart-menu'), button = $('#chart-plans .now-carts'), open = cartMenuOpen && player.carts.length > 1 && button.length > 0;
 	menu.toggle(open);
 	if(!open) return;
-	let picker = $('#cart-picker');
-	if(picker.length) menu.css({left: Math.max(0, picker.offset().left - $('#top-bar').offset().left), top: picker.offset().top - $('#top-bar').offset().top + picker.outerHeight() + 4});
+	let wrap = $('#chart-wrap'), at = button.offset(), from = wrap.offset();
+	// its right edge under the button's, since "now" is near the chart's right side
+	menu.css({right: Math.max(0, wrap.outerWidth() - (at.left - from.left + button.outerWidth() ) ), top: at.top - from.top + button.outerHeight() + 4});
 	setHTML(menu, '<div class="cart-menu-row">' + player.carts.map( (cart, i)=> '<button class="cart-pick' + (player.picked.includes(i) ? ' picked' : '') + '" data-cart="' + i + '" aria-pressed="' + player.picked.includes(i) + '">' +
 		oneCart(player, i, '', 'menu') + '<small>Cart ' + (i + 1) + (cart.good ? ': ' + Math.floor(cart.amount) + ' ' + cart.good : ': empty') + '</small></button>').join('') +
 		'<button class="cart-menu-close" aria-label="Close"><i class="fas fa-times"></i></button></div>' +

@@ -55,7 +55,7 @@ function setupMarketTable() {
 				player.calledOff();
 			}
 			else
-				player.easyOrder(good, player.sideFor(good) ); // for the carts picked up top (cart-picker in map-ui.js)
+				player.easyOrder(good, player.sideFor(good) ); // for the carts picked at now on the chart (the cart picker in map-ui.js)
 			resetTradeTable();
 			drawPlayerUI();
 		});
@@ -128,6 +128,7 @@ function setupChartPlans() {
 	let wrap = $('#chart-wrap');
 	wrap.on('pointermove', (evt)=> {
 		if(evt.originalEvent.pointerType != 'mouse' || (guide && guide.dragging) || !canPlan() ) return;
+		if($(evt.target).closest('#cart-menu, .now-carts').length) return clearGuide(); // over the cart picker: no plan line under it
 		let point = chartPoint(evt), last = mouseDrift.last;
 		mouseDrift.last = point;
 		if(!point.inside) return clearGuide();
@@ -152,7 +153,7 @@ function setupChartPlans() {
 	// press and release land on different drawings never comes, which at a fast speed is most of them
 	let pressedAt = null;
 	wrap.on('pointerdown', (evt)=> {
-		pressedAt = evt.originalEvent.pointerType == 'mouse' && !$(evt.target).closest('.chart-edge, .plan-line span').length ? {x: evt.clientX, y: evt.clientY} : null;
+		pressedAt = evt.originalEvent.pointerType == 'mouse' && !$(evt.target).closest('.chart-edge, .plan-line span, #cart-menu').length ? {x: evt.clientX, y: evt.clientY} : null;
 	});
 	wrap.on('pointerup', (evt)=> {
 		let press = pressedAt;
@@ -363,6 +364,7 @@ const loading = (side)=> '<span title="' + (side == 'buy' ? 'Loading the cart' :
 // over the chart: now, the plans set, colored like the buy and sell buttons, and the edges to drag from
 function drawPlans(good) {
 	let plans = $('#chart-plans').empty();
+	$('#cart-menu').hide(); // shown again under the carts at now, if it's open
 	let here = viewed == player.village;
 	$('#chart-hint').toggle(plansOpen() ).css('visibility', here ? '' : 'hidden'); // away from the cart it keeps its room, so the table below doesn't jump
 	$('#chart-others').toggle(here);
@@ -379,7 +381,10 @@ function drawPlans(good) {
 		return drawGuide();
 	}
 	chartLine(plans, area, 'plan-now', {left: layout.getXLocation(ticks), top: area.top, height: area.height},
-		'<span class="now-words"><span class="now-word">now</span>' + (here ? '' : '<small class="cart-where">' + (player.village ? 'in ' + player.village.name : 'on the road') + '</small>') + '</span>' + cartWithGoods(player, 'empty', player.planCarts(good) ) ); // the carts this good's plans are for
+		'<span class="now-words"><span class="now-word">now</span>' + (here ? '' : '<small class="cart-where">' + (player.village ? 'in ' + player.village.name : 'on the road') + '</small>') + '</span>' + (here && player.carts.length > 1 // with more than one, the carts picked, as a button that opens the cart picker (map-ui.js)
+			? '<button class="now-carts" aria-expanded="' + cartMenuOpen + '" title="Pick the carts to plan and trade for">' + cartWithGoods(player, 'empty', player.picked, 'now') + '<i class="fas fa-caret-' + (cartMenuOpen ? 'up' : 'down') + '"></i></button>'
+			: cartWithGoods(player, 'empty', here ? player.picked : player.allCarts() ) ) );
+	drawCartMenu();
 	if(here) {
 		// both sides: whose turn it is drawn solid, the other faint, waiting
 		let have = plansOf(good), active = activeSide(good);
@@ -494,7 +499,7 @@ function drawTradeButton(button, good, here) {
 	if(!here) // looking at another village's market: trade happens only where the cart is
 		return setHTML(button, player.village ? 'Cart in ' + player.village.name : 'On the road').prop('disabled', true)
 			.removeClass('btn-dark btn-success btn-warning sold').addClass('btn-outline-dark');
-	let side = player.sideFor(good); // for the carts picked up top
+	let side = player.sideFor(good); // for the carts picked at now on the chart
 	let amount = !here || !price ? 0 : side == 'sell' ? player.inCarts(good, player.cartsFor(good, 'sell') ) : player.canBuy(good, Math.max(price, MIN_PRICE) );
 	if(here && !order && (player.plans[good] || player.laterPlans[good]) )
 		return setHTML(button, 'Cancel the plans' + likelyGain(good, price) ).prop('disabled', false)
