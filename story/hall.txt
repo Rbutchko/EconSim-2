@@ -148,7 +148,7 @@ You're not the only one who's noticed it. Several of the other merchants are dis
 ## up
 Perched at the top of a rickety ladder, you manage to get your head over the nest and look down inside. Luckily, the large black bird isn't here to bother you. You can see small little eggs, maybe 3 or 4 inside. You also see something glinting.
 
-"Now why would a bird care about shiny things?" you mutter, and then you catch yourself leaning closer to get a better look. (WIP)
+"Why do birds care so much for these shiny things?"
 
 ## no
 [if you decline, nothing happens]
@@ -163,7 +163,7 @@ You have a discussion with the other merchants where you mention you think that 
 ## fall
 You're perched back on the top of a familiar rickety ladder, going now to take down an empty nest. The nestlings have all flown the coop. In fact, they were almost like little mascots for the merchants in the house. You've heard that someone's even making a little raven to go by the door as an emblem. As youre taking the next down, you remember the glint you saw previously. Under the feathers coating the bottom of the nest, you find quite a few coins actually. It seems like the mother had been collecting them this whole time
 
-You turn one of the coins over in your fingers. A whole season of gathering, one glint at a time. Maybe you understand her better than you thought. (WIP)
+"Is that what it did all day? Just collect this stuff one by one?"
 
 ## timeout
 While you were thinking it over, one of the other merchants went up the ladder. (WIP)
