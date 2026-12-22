@@ -100,6 +100,9 @@ function buyCart(player, person) {
 	player.inventory.money = roundMoney(player.inventory.money);
 	player.cartsBought.push(person.name);
 	player.addCart();
+	// both picked at first, so the next buy fills both (the author, 2026-12-21). Not if a cart already has plans of its own,
+	// since those stay on their own (the cart picker in map-ui.js)
+	if(!player.allCarts().some(i => player.cartBusy(i) ) ) player.picked = player.allCarts();
 	return true;
 }
 
