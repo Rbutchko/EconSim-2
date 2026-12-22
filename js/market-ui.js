@@ -263,6 +263,7 @@ const timeWords = (side, at, good)=> (side == 'sell' ? 'Sell ' : 'Buy ') + good 
 // why a buying plan couldn't happen, or nothing if it could: no room in the cart, or no money for even one.
 // A plan for a time counts on what's being sold, or planned to be sold by then, to make room and money: sell wheat in fall, buy ore after
 function cantPlan(good, side, value) {
+	if(!plansForPicked(good) ) return hiddenPlansWords(good);
 	let order = timeOrder(good, side, value);
 	if(order) return order;
 	if(player.laterPlans[good]) { // with plans for later years, they all have to take turns, buy and sell (later-years.js)
@@ -285,6 +286,18 @@ function cantPlan(good, side, value) {
 	if(value.at) return ''; // the money may come from what's sold first. If it doesn't, the player is told when the time comes
 	let price = value.price || viewed.marketPrices[good];
 	return player.inventory.money < price ? 'No money for any ' + good + (value.price ? ' at ' + coins(price) : ' now') : '';
+}
+
+// With more than one cart, the chart shows only the plans of the carts picked (the author, 2026-12-21). A good has one set of plans,
+// for the carts picked when the first was set, so while another cart's plans for this good are hidden, a new one can't be set here
+const cartsOfPlans = (good)=> (player.plans[good] && player.plans[good].carts) || (player.orders[good] && player.orders[good].carts)
+	|| (player.laterPlans[good] && player.laterPlans[good][0] && player.laterPlans[good][0].carts) || null;
+const plansForPicked = (good)=> { let carts = cartsOfPlans(good); return !carts || carts.some(i => player.picked.includes(i) ); };
+// why this good's plans aren't shown, or nothing
+function hiddenPlansWords(good) {
+	if(plansForPicked(good) ) return '';
+	let names = cartsOfPlans(good).map(i => i + 1);
+	return capitalize(good) + ' has plans for ' + (names.length == 1 ? 'cart ' + names[0] : 'carts ' + names.join(' and ') ) + '. Pick ' + (names.length == 1 ? 'it' : 'one of them') + ' to see them or plan more. ';
 }
 
 // the other goods in the cart that will still be there at a time: not being sold, nor planned to be sold by then
@@ -377,7 +390,7 @@ function drawPlans(good) {
 	// now, with the cart as it is: how full, and with what. On another village's chart, also where it is. Its label sits above the
 	// chart, so it doesn't cover the latest prices
 	if(viewYear > 0) { // a year or two from now: no now, and only the plans for that year (later-years.js)
-		if(here) drawLaterPlans(good, plans, layout, area, chartHeight);
+		if(here && plansForPicked(good) ) drawLaterPlans(good, plans, layout, area, chartHeight);
 		return drawGuide();
 	}
 	chartLine(plans, area, 'plan-now', {left: layout.getXLocation(ticks), top: area.top, height: area.height},
@@ -386,8 +399,8 @@ function drawPlans(good) {
 			: cartWithGoods(player, 'empty', here ? player.picked : player.allCarts() ) ) );
 	drawCartMenu();
 	if(here) {
-		// both sides: whose turn it is drawn solid, the other faint, waiting
-		let have = plansOf(good), active = activeSide(good);
+		// both sides: whose turn it is drawn solid, the other faint, waiting. Only for the carts picked
+		let have = plansForPicked(good) ? plansOf(good) : {}, active = activeSide(good);
 		for(let side of SIDES) {
 			let plan = have[side];
 			if(!plan || !(plan.at || plan.price) ) continue;
@@ -399,7 +412,7 @@ function drawPlans(good) {
 				: chartLine(plans, area, 'plan-price ' + classes, Object.assign({top: layout.getYLocation(plan.price)}, priceSpan(good, side, layout, area) ), label);
 			line.children('span').addClass('plan-tag').attr({'data-side': side, title: 'Click to remove it'});
 		}
-		drawWaitingLater(good, plans, layout, area);
+		if(plansForPicked(good) ) drawWaitingLater(good, plans, layout, area);
 		drawOtherPlans(plans, layout, area, good);
 		drawFlashes(plans, layout, area, good);
 		if(!plansOpen() ) return drawGuide(); // no edges to drag from yet
@@ -433,7 +446,7 @@ function drawFlashes(plans, layout, area, good) {
 function drawOtherPlans(plans, layout, area, good) {
 	let prices = [];
 	for(let other of Object.keys(player.plans).concat(Object.keys(player.orders) ) ) {
-		if(other == good || prices.includes(other) ) continue;
+		if(other == good || prices.includes(other) || !plansForPicked(other) ) continue;
 		let have = plansOf(other);
 		for(let side of SIDES) {
 			let plan = have[side];
@@ -444,8 +457,8 @@ function drawOtherPlans(plans, layout, area, good) {
 				prices.push(other);
 		}
 	}
-	$('#chart-others').html(prices.length ? 'Also planned: ' + prices.map(other => SIDES.filter(side => plansOf(other)[side] && plansOf(other)[side].price)
-		.map(side => priceWords(side, plansOf(other)[side].price, other) ).join(', ') ).join('; ') + '. Each is on its own good\'s chart.' : '');
+	$('#chart-others').html(hiddenPlansWords(good) + (prices.length ? 'Also planned: ' + prices.map(other => SIDES.filter(side => plansOf(other)[side] && plansOf(other)[side].price)
+		.map(side => priceWords(side, plansOf(other)[side].price, other) ).join(', ') ).join('; ') + '. Each is on its own good\'s chart.' : '') );
 }
 
 // the guide line, not set yet: faint while hovering, stronger while dragged
@@ -473,6 +486,7 @@ function drawGuide() {
 // So two lines never sit on top of each other: to move one, take it away and put a new one
 const NEAR_A_LINE = 22; // pixels
 function nearLine(good, point) {
+	if(!plansForPicked(good) ) return undefined; // another cart's plans, not shown: nothing to click on
 	let have = plansOf(good), layout = chartLayout(), area = layout.getChartAreaBoundingBox();
 	let x = layout.getXLocation(point.tick), y = layout.getYLocation(point.price);
 	let distance = (side)=> {

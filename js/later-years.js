@@ -117,6 +117,7 @@ function removeLater(good, at) {
 
 // the later plan in the year shown that a pointer is taken to be on: its side, or undefined (see nearLine in market-ui.js)
 function nearLaterLine(good, point) {
+	if(!plansForPicked(good) ) return undefined; // another cart's plans, not shown: nothing to click on
 	let have = laterInYear(good, viewYear), layout = chartLayout(), x = nextTimeX(layout, point.tick);
 	let distance = (side)=> have[side] ? Math.abs(laterX(layout, have[side].at, viewYear) - x) : Infinity;
 	return SIDES.filter(side => distance(side) < NEAR_A_LINE).sort( (a, b)=> distance(a) - distance(b) )[0];
@@ -130,7 +131,7 @@ function setLaterGuide(evt, plan) {
 	let near = nearLaterLine(good, plan);
 	if(near) return removeLater(good, laterInYear(good, k)[near].at);
 	let side = sideForLater(good, at, k);
-	if(chainProblem(good, {side, k, at}) ) return drawAll(); // the guide said why
+	if(!plansForPicked(good) || chainProblem(good, {side, k, at}) ) return drawAll(); // the guide said why
 	planLater(good, side, at, k);
 	lineSet = {side, until: Date.now() + SHOW_SET};
 	setTimeout( ()=> drawPlans(chosenGood), SHOW_SET + 50);
@@ -179,7 +180,7 @@ function drawLaterGuide() {
 	let good = chosenGood, k = viewYear, layout = chartLayout(), area = layout.getChartAreaBoundingBox();
 	let near = nearLaterLine(good, guide), at = near ? laterInYear(good, k)[near].at : nextTimeAt(guide.tick) + k * YEAR_LENGTH;
 	let side = near || sideForLater(good, at, k);
-	let cant = near ? '' : chainProblem(good, {side, k, at});
+	let cant = near ? '' : hiddenPlansWords(good) || chainProblem(good, {side, k, at});
 	let classes = 'plan-guide plan-time plan-' + (cant ? 'cant' : side) + (guide.dragging ? ' dragging' : '') + (guide.out ? ' out' : '') + (near ? ' removing' : '');
 	let label = guide.out ? 'Let go here to cancel' : near ? (guide.dragging ? 'Let go to remove this plan' : 'Click to remove this plan') : cant || laterLabel(side, at, good);
 	chartLine(into, area, classes, {left: laterX(layout, at, k), top: area.top, height: area.height}, label);
