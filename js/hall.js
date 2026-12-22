@@ -36,17 +36,19 @@ const HALL_BUTTONS = {};
 //         Without them, the offer can be heard any time, with no hurry
 //   low: heard only when nobody else is waiting (the author: it mustn't get in the way of the offers that teach)
 //   first: heard before anyone else
-//   after: heard only once the letter quest with this name is done. Until 'leave': gone for good if the player leaves the
-//         village without answering
+//   after: heard only once the letter quest with this name is done. closes: once this holds, it's gone for good if the
+//         player hasn't answered
 const HALL_ASKS = [
 	{id: 'jones', name: 'Jones', trade: 'farm', kind: 'short', good: 'wheat', amount: 20,
 		opens: yearTick(SUMMER, 0), starts: yearTick(SPRING, 0), ends: yearTick(SUMMER, 1) + 5}, // wheat is dearest in early spring and cheapest in mid summer
 	{id: 'miller', name: 'The miller', trade: 'mill', kind: 'loan', good: 'metal', amount: 10, share: 0.2,
 		opens: yearTick(SPRING, 2) + 5, starts: yearTick(WINTER, 2) + 5, ends: yearTick(SUMMER, 0) + 5},   // metal is cheapest in late winter and dearest in early summer
 	{id: 'merick', name: 'Merick', trade: 'mint', kind: 'con', ofMoney: 0.25, low: true}, // the sorcerer (the author, 2026-12-22)
-	// the steward of Riverside, once he has his metal (the author, 2026-12-22). He pays back only once the player has come
-	// back from the trouble on the Red Ridge road: what Jones calls strange (people.js) needs the same moments
-	{id: 'steward', name: 'The steward', trade: 'noble', kind: 'debt', good: 'money', ofMoney: 0.5, first: true, after: 'metal', until: 'leave', due: YEAR_LENGTH,
+	// the steward of Riverside (the author, 2026-12-22): at the top of the hall from when he has his metal until the trouble
+	// on the Red Ridge road (the cut pin, 'wheel' in road.js), and only for a player who comes to the hall then. He pays back
+	// only once the player has come back from that trouble: what Jones calls strange (people.js) needs the same moments
+	{id: 'steward', name: 'The steward', trade: 'noble', kind: 'debt', good: 'money', ofMoney: 0.5, first: true, after: 'metal', due: YEAR_LENGTH,
+		closes: (player)=> (player.momentsSeen || []).includes('wheel'),
 		paysWhen: (player)=> ['advice', 'afterStranger'].some(moment => (player.momentsSeen || []).includes(moment) )}
 ];
 // has the player a reason to be suspicious of the steward? Shows 'What's it for?' (the author: nothing gives one yet)
@@ -85,23 +87,17 @@ const hallTime = (tick)=> ['early ', 'mid ', 'late '][Math.floor(tick % SEASON_L
 // the start of the offer that can be heard now, or null: inside its window, and never answered. Each person asks once: a
 // yes or a no is final (the author, 2026-12-21). If time runs out while the player thinks, they ask again the next year
 function openOffer(player, ask) {
-	if(ask.until == 'leave') return leaveOffer(player, ask);
+	if(ask.after) return questOffer(player, ask);
 	if(ask.starts === undefined) return hallOf(player).answered[ask.id] !== undefined || (ask.ofMoney && player.inventory.money < 1) ? null : ANY_TIME; // nothing to ask a share of
 	let start = nextStart(ask);
 	if(ticks < start - windowLength(ask) || hallOf(player).answered[ask.id] !== undefined) return null;
 	return start;
 }
-// an offer that waits only while the player stays: from the first time they're here once its quest is done, until they leave
-function leaveOffer(player, ask) {
+// an offer that follows the story: from when its quest is done until it closes. Then it's gone for good, unanswered
+function questOffer(player, ask) {
 	let hall = hallOf(player);
 	if(hall.answered[ask.id] !== undefined || !player.lettersSent || !questDone(player, ask.after) ) return null; // not without the story
-	hall.since = hall.since || {};
-	if(hall.since[ask.id] === undefined) {
-		if(!atHall(player) ) return null;
-		hall.since[ask.id] = ticks;
-		player.finished.push({note: '<i class="fas fa-landmark"></i> ' + ask.name + ' would like a word with you at the merchant hall, before you leave ' + HALL_VILLAGE + '. (WIP)'});
-	}
-	if( (player.left[HALL_VILLAGE] === undefined ? -1 : player.left[HALL_VILLAGE]) >= hall.since[ask.id]) { // they left without answering: gone for good
+	if(ask.closes(player) ) {
 		hall.answered[ask.id] = 'gone';
 		return null;
 	}
@@ -208,8 +204,6 @@ const firmOf = (village, type, good)=> village.firms().filter(firm => firm.type(
 
 // ---- as time goes on: called from the player's tick ----
 function tickHall(player) {
-	for(let ask of HALL_ASKS) // one who waits only while the player stays starts waiting as soon as they can, with a note
-		if(ask.until == 'leave' && player.lettersSent && atHall(player) ) leaveOffer(player, ask);
 	if(!player.hall) return;
 	let hall = player.hall, village = hallVillage();
 	// offers they were thinking about that closed before they answered

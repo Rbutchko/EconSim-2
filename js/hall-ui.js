@@ -55,7 +55,7 @@ function offerMessage(player, ask) {
 // A gentle countdown: when they need the answer by, in words, and the year with the window shaded and the marker moving
 // through it, like the bar at the top of the page. No ticking number, no red, no sound (the author)
 function countdownHTML(offer) {
-	if(offer.ask.until == 'leave') return '<div id="hall-countdown"><p class="mb-1">' + offer.ask.name + ' can wait for your answer while you\'re in ' + HALL_VILLAGE + '. (WIP)</p></div>';
+	if(offer.ask.after) return '<div id="hall-countdown"><p class="mb-1">' + offer.ask.name + ' would like an answer before your next trip to Red Ridge. (WIP)</p></div>';
 	if(offer.start == ANY_TIME) return ''; // no hurry
 	let ask = offer.ask, from = offer.start - windowLength(ask), share = (tick)=> tick % YEAR_LENGTH / YEAR_LENGTH * 100;
 	let spans = [[share(from), share(offer.start) || 100]];
