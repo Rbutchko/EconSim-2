@@ -22,6 +22,15 @@ investigate why skins are nearly free (the author, 2026-12-22, after the demo te
     > the tanners, from 4 worlds over 2 years (medians): skins are a tiny part of their cost. a lot takes 4 skins, 1 lumber and 4 labor, and labor is about 94% of it when skins are free. labor costs about 16 to 18c in Woodside, against about 11c in Riverside. they clear about 8 to 14% over cost, under the 20% (EXPAND_MARGIN) needed before a new one opens, and hold 6 to 7 lots of unsold leather against a target of 4. so what holds them back seems to be demand (only 2 to 6 cobblers in Woodside), and the skins pile up
     > one idea: give each by-product a small share of the lot's cost, so it never goes for nothing
 
+paper, scribes and the lost king's supporters (the author, 2026-12-22, his answer to the nearly free skins above). not started
+    > add paper makers, who can use either scrap clothing (a byproduct of clothing wearing out) or skins to make paper. make paper used in some places, and then replace bookmakers with some kind of scribe
+    > the author would like monasteries, but in this world monasteries are communities of the lost king's supporters, and depicted as political rather than religious. he would like them to produce the books. (this changes the monastery idea below)
+    > open question: what to call their places? bases, outposts, meeting houses, centers, camps, legations?
+    > what we know (from Claude's tests, 8 worlds over 3 years):
+      halving the skins from each sheep, or tanners needing 6 skins instead of 4, in all towns: riverside's skins go from about 5c to between 3g and 10g all the time, and woodside's stay nearly free most of the time. so the new demand for skins is needed in woodside, not everywhere. riverside is at the edge of running short, and paper from scrap clothing would help there
+      skins already run short at times, apparently when the tanners outgrow those who bring in skins (at most 14 ranches and 5 hunters in riverside and in woodside, 8 and 5 in red ridge). tanners have no top price for skins, so the price climbs to gold for each skin. a trader who sold into one shortage made up to 2,900g, and the best cart was 106 skins for 2,361g. in normal times the trade makes almost nothing
+      bookmakers use 3 skins and 25 labor for each book today
+
 the rent purse: rents here in the technical meaning, the excess profits firms in a capped industry (farms by land, mints by licence) earn only because no more of them are allowed. eventually this money will go to outfitting pops as soldiers
 
 brainstorm how the player switches between villages: seeing the view of each one, and trading with the people there. merchants are on hold for now, the player may fill that role
