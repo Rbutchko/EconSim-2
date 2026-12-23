@@ -229,10 +229,10 @@ function drawHallChoices(message, add) {
 		add(hallButton('back', 'Back to the hall'), ()=> again(hallVisit(player) ) );
 		return true;
 	}
-	let waiting = waitingAsks(player);
-	for(let ask of waiting.filter( (ask, i)=> i == 0 || leftForNow(player, ask) ) ) // whoever is first, and those left for now
+	let ask = waitingAsks(player)[0]; // one at a time: whoever was left waiting, or else whoever is first
+	if(ask)
 		add(fillHall(ask.hear || hallButton('hear', 'Hear an offer, from {name}'), {name: midName(ask.name)}), ()=> again(offerMessage(player, ask) ) ); // a person can have their own words for it
-	if(!waiting.length)
+	else
 		add(hallButton('none', 'Nobody is waiting to see you'), ()=> {}, false);
 	if(resultsWaiting(player).length)
 		add(hallButton('results', 'Check on your decisions'), ()=> again(resultsMessage(player) ) );

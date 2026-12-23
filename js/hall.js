@@ -44,7 +44,8 @@ const hallLine = (key, values={})=> fillHall(HALL_LINES[key] || '', values);
 //   opens, starts, ends: times of year. Heard from opens until starts; the trade starts at starts and ends at ends.
 //         Without them, the offer can be heard any time, with no hurry. An 'event' only turns up from opens until starts:
 //         once the player has seen it, it waits for them
-// Who comes first, in three tiers (the author, 2026-12-22):
+// Someone the player has heard and not answered comes before everyone, and alone (waitingAsks). Otherwise, who comes first,
+// in three tiers (the author, 2026-12-22):
 //   window: the top of the hall for as long as its window lasts, ahead of everyone (the steward's loan)
 //   (none): the top of the hall otherwise, in this list's order: Jones and the miller, and story beats to come
 //   random: a random encounter, once nobody above is waiting. Which one comes is picked at random, and kept until it's
@@ -190,12 +191,15 @@ function questOffer(player, ask) {
 	return ANY_TIME;
 }
 
-// the people waiting to be heard now, in order: a window's first, then the top of the hall, and only when nobody there
-// is waiting, one random encounter. A random encounter the player left for now comes after them, so it can always be gone back to
+// the people waiting to be heard now, in order. Whoever the player has heard and not answered comes alone: they're settled
+// before anyone new is heard (the author, 2026-12-22). Otherwise a window's first, then the top of the hall, and only when
+// nobody there is waiting, one random encounter
 function waitingAsks(player) {
 	let open = HALL_ASKS.filter(ask => openOffer(player, ask) !== null);
+	let left = open.filter(ask => leftForNow(player, ask) );
+	if(left.length) return left;
 	let top = open.filter(ask => ask.window).concat(open.filter(ask => !ask.window && !ask.random) );
-	if(top.length) return top.concat(open.filter(ask => ask.random && leftForNow(player, ask) ) );
+	if(top.length) return top;
 	let pick = randomPick(player, open);
 	return pick ? [pick] : [];
 }
