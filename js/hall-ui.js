@@ -112,31 +112,30 @@ function drawEventChoices(message, add) {
 	return true;
 }
 
-// a dispute: one question, its answer, and the ways to settle it from there
-function answerMessage(player, ask, question) {
-	return {person: HALL, hall: 'answer', ask, question, title: hallTitle(ask.trade, ask.name), text: fillHall(ask[question], {name: midName(ask.name)}) };
+// a dispute: one question, its answer, and where it can go from there
+function answerMessage(player, ask, step) {
+	return {person: HALL, hall: 'answer', ask, question: step, title: hallTitle(ask.trade, ask.name), text: fillHall(ask[step], {name: midName(ask.name)}) };
+}
+// a step's button: one that goes on, or one that settles it
+function addStep(ask, step, add) {
+	let offer = ask.does && ask.does[step] && ask.does[step].handOver && handOverOffer(player, ask);
+	if(offer && offer.amount < 1) // only with ore in the cart
+		return add(ask.buttons.noore || 'You have no ' + ask.gift.good + ' in the cart to hand over (WIP)', ()=> {}, false);
+	add(fillHall(ask.buttons[step] || step + ' (WIP)', offer ? {amount: offer.amount, price: coinsText(offer.price)} : {}), ()=> {
+		if(openOffer(player, ask) === null) return openMessage(hallVisit(player) ); // settled already
+		let at = takeStep(player, ask, step);
+		if(at != step || !isLastStep(ask, step) ) return openMessage(answerMessage(player, ask, at) );
+		let values = settle(player, ask, step);
+		for(let key of ['money', 'cost', 'reward']) if(key in values) values[key] = coinsText(values[key]);
+		openMessage({person: HALL, hall: 'timeout', ask, title: hallTitle(ask.trade, ask.name), text: fillHall(ask[step], values)});
+	});
 }
 function drawDisputeChoices(message, add) {
-	let ask = message.ask;
-	for(let question in ask.questions)
-		add(ask.buttons[question] || question + ' (WIP)', ()=> openMessage(answerMessage(player, ask, askQuestion(player, ask, question) ) ) );
+	for(let question of message.ask.questions) addStep(message.ask, question, add);
 	return true;
 }
 function drawAnswerChoices(message, add) {
-	let ask = message.ask;
-	for(let end of ask.questions[message.question]) {
-		let offer = end == 'handover' && handOverOffer(player, ask);
-		if(offer && offer.amount < 1) { // only with ore in the cart
-			add(ask.buttons.noore || 'You have no ' + ask.gift.good + ' in the cart to hand over (WIP)', ()=> {}, false);
-			continue;
-		}
-		add(fillHall(ask.buttons[end] || end + ' (WIP)', offer ? {amount: offer.amount, price: coinsText(offer.price)} : {}), ()=> {
-			if(openOffer(player, ask) === null) return openMessage(hallVisit(player) ); // settled already
-			let values = settle(player, ask, end);
-			for(let key of ['money', 'cost']) if(key in values) values[key] = coinsText(values[key]);
-			openMessage({person: HALL, hall: 'timeout', ask, title: hallTitle(ask.trade, ask.name), text: fillHall(ask[end], values)});
-		});
-	}
+	for(let step of message.ask.steps[message.question] || []) addStep(message.ask, step, add);
 	return true;
 }
 

@@ -181,7 +181,7 @@ You keep going. The ravens watch you all the way to the door. (WIP)
 
 # The ore dispute
 hear: See what the shouting by the door is about (WIP)
-[the author's idea, 2026-12-22: a random encounter. There's time for one question, to her or to him, and the answer decides how it can be settled. Buyer beware, or handing over ore from the cart at a quarter under the usual price, gets a letter of introduction to the miners of Red Ridge; at the mine lodge it brings 200 ore once there's room in the cart for all of it. Saying he has to make ends meet gets you named in her lawsuit, a tenth of your money. The question buttons are the author's words; the rest is WIP]
+[the author's idea, 2026-12-22: a random encounter. There's time for one question, to her or to him, and the answer decides how it can be settled. Buyer beware, or handing over ore from the cart at a quarter under the usual price, gets a letter of introduction to the miners of Red Ridge; at the mine lodge it brings 200 ore once there's room in the cart for all of it. Saying he has to make ends meet gets you named in her lawsuit: a trip's worth, or a tenth of your money if you don't have that much. The question buttons are the author's words; the rest is WIP]
 By the door of the hall, a woman is berating a shopkeeper, loud enough that half the hall has stopped to listen. He sold her ore, she says, and it's poor stuff, more slag than iron, and she wants her money back. The shopkeeper looks your way, as if another merchant might settle it. You can tell there's only time to ask one of them one question before this turns into something worse. (WIP)
 
 ## promised
@@ -230,3 +230,42 @@ button: Show the letter of introduction (WIP)
 noroom: Show the letter of introduction: make room for 200 ore first (WIP)
 nostock: Show the letter of introduction: the mines don't have 200 ore to spare right now (WIP)
 The foreman reads the letter twice, then passes it down the table. They've heard of you, they say, and anyone who stands up for an honest merchant is welcome here. In appreciation, they load 200 ore onto your cart. Good quality, they promise. (WIP)
+
+# High class wine
+hear: See what the argument over the wine is about (WIP)
+[the author's idea, 2026-12-22: a random encounter, with time for one question. How do you know the wine is good? leads to two follow-ups, one at a time, and then the wine merchant is taken to jail and the woman pays you a reward, one trip's worth (with no trip yet that made money, 25 wheat's worth). Examining the wine, or asking why she bought it, gets you nowhere: nothing gained or lost. The scene, the buttons and the line about the bottle are the author's; the rest is WIP]
+"This is absolutely undrinkable! It is a complete disgrace that you sell this! I know you put something in it!"
+
+"Excuse me! I have sold the best wines to many nobles and notables, and have taken this bottle from the other side of the world! I thought you were one who had the taste to appreciate this complex foreign vintage. But clearly you don't."
+
+"You lie! This is absolutelt undrinkable"
+
+The argument shows no sign of slowing down as you look over towards the dispute, a hand on your head.
+
+Ask one question:
+
+## good
+button: How do you know the wine is good?
+"Good?" He holds the bottle up to the light as if it were a jewel. "It is exquisite. Complex, rare, a vintage few in this whole kingdom will ever taste." (WIP)
+
+## tried
+button: Did you try it?
+"I... of course. Of course I did." His eyes dart to the door, and his voice has gone thin. (WIP)
+
+## drink
+button: ...why dont you have some now.
+He pours a little into a cup and raises it. It stops short of his lips. He stares into it for a long moment, and puts it down. He can't bring himself to drink it.
+
+Someone has already gone for the authorities. They lead him away, still clutching the bottle, and the woman presses {reward} into your hand for your trouble. (WIP)
+
+## examine
+button: Take some time to examine the wine
+The bottle is cloudy and the wine looks strange, but the wine merchant says thats how it is supposed to look- they give it that color for decoration.
+
+You get nowhere, and the two of them are still arguing when you go back to your desk. (WIP)
+
+## bought
+button: Why did the woman buy it?
+She was going to have a celebratory drink with friends, she says, but she tried a little first, and it was undrinkable. (WIP)
+
+It doesn't settle anything, and the two of them are still arguing when you go back to your desk. (WIP)

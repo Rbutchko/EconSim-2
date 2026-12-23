@@ -64,24 +64,37 @@ const HALL_ASKS = [
 	// Giving them some makes the player a patron of the ravens of Riverside, for the story to use later (hall.badges)
 	{id: 'ravens', name: 'The ravens by the door', trade: 'noble', kind: 'gift', good: 'bread', random: true,
 		badge: 'Patron of the ravens of Riverside', needs: (player)=> false}, // the personal inventory, when there is one
-	// a woman making a scene at a shopkeeper's stall over poor ore (the author, 2026-12-22). There's time for one question
-	// (questions: what each can lead to), and then one way to settle it (ends). Buyer beware, or handing over ore from the
-	// cart (handOver: at most this much, this far under Riverside's usual price, the proceeds to the player), wins the
-	// shopkeeper's thanks: a letter of introduction to the miners of Red Ridge (letterName; its words under ## letter), who give ore for it once there's room
-	// for all of it in the cart (gift). Saying he has to make ends meet gets the player named in her lawsuit (sued: a share of their money)
+	// A dispute: two people arguing at the hall, and time for one question (the author, 2026-12-22). steps: what each step
+	// leads to, the questions first: a step with nothing after it settles the dispute, with what it does under does
+	// (letter: the letter of introduction; handOver: ore from the cart; sued, reward: a trip's worth, see tripWorth).
+	// Asking a question is final: coming back to the hall returns to where the player stopped.
+	// The ore: a woman makes a scene at a shopkeeper's stall over poor ore. Buyer beware, or handing over ore from the cart
+	// (handOver: at most this much, this far under Riverside's usual price, the proceeds to the player), wins the shopkeeper's
+	// thanks: a letter of introduction to the miners of Red Ridge (letterName; its words under ## letter), who give ore for
+	// it once there's room for all of it in the cart (gift). Saying he has to make ends meet gets the player named in her lawsuit
 	{id: 'ore', name: 'The ore dispute', trade: 'mine', kind: 'dispute', random: true,
-		questions: {promised: ['beware', 'pay'], want: ['handover', 'notmine'], supply: ['endsmeet'], why: ['endsmeet']},
-		handOver: {most: 20, off: 0.25}, sued: 0.1,
-		letterName: 'Letter of introduction to the miners of Red Ridge', gift: {good: 'ore', amount: 200, from: 'The mine lodge'}, buttons: {} } // buttons: from story/hall.txt
+		questions: ['promised', 'want', 'supply', 'why'],
+		steps: {promised: ['beware', 'pay'], want: ['handover', 'notmine'], supply: ['endsmeet'], why: ['endsmeet']},
+		does: {beware: {letter: true}, handover: {handOver: true, letter: true}, endsmeet: {sued: true} },
+		handOver: {most: 20, off: 0.25},
+		letterName: 'Letter of introduction to the miners of Red Ridge', gift: {good: 'ore', amount: 200, from: 'The mine lodge'}, buttons: {} }, // buttons: from story/hall.txt
+	// the wine: a woman says a wine merchant's foreign vintage is undrinkable. Asking how he knows it's good, then whether
+	// he tried it, then why he won't have some now: he can't bring himself to, the authorities take him away, and she pays a
+	// reward. Examining the wine, or asking why she bought it, gets nowhere
+	{id: 'wine', name: 'High class wine', trade: 'noble', kind: 'dispute', random: true,
+		questions: ['good', 'examine', 'bought'],
+		steps: {good: ['tried'], tried: ['drink'] },
+		does: {drink: {reward: true} }, buttons: {} }
 ];
-const DISPUTE_ENDS = ['beware', 'pay', 'handover', 'notmine', 'endsmeet'];
+// every step of a dispute, the last ones too
+const disputeSteps = (ask)=> [...new Set(ask.questions.concat(...Object.values(ask.steps) ) )];
 // has the player a reason to be suspicious of the steward? Shows 'What's it for?' (the author: nothing gives one yet)
 const suspicious = (player)=> false;
 const ANY_TIME = Infinity; // the start of an offer that has no window: never reached
 const askById = (id)=> HALL_ASKS.find(ask => ask.id == id);
 // what each person has to say, in story/hall.txt: an offer with no window can't run out of time, and one that comes to
 // nothing has no result
-const hallParts = (ask)=> ask.kind == 'dispute' ? Object.keys(ask.questions).concat(DISPUTE_ENDS, ['letter']) : ask.kind == 'gift' ? ['yes', 'no'] : ask.kind == 'event' ? ['up', 'reach', 'down', 'fall', 'timeout', 'missed'] : ask.kind == 'debt' ? ['why', 'yes', 'no', 'stall', 'press', 'letgo', 'repaid'] : ask.kind == 'con' ? ['yes', 'no'] : ask.starts === undefined ? ['yes', 'no', 'gain', 'loss'] : ['yes', 'no', 'timeout', 'missed', 'gain', 'loss'];
+const hallParts = (ask)=> ask.kind == 'dispute' ? disputeSteps(ask).concat(ask.letterName ? ['letter'] : []) : ask.kind == 'gift' ? ['yes', 'no'] : ask.kind == 'event' ? ['up', 'reach', 'down', 'fall', 'timeout', 'missed'] : ask.kind == 'debt' ? ['why', 'yes', 'no', 'stall', 'press', 'letgo', 'repaid'] : ask.kind == 'con' ? ['yes', 'no'] : ask.starts === undefined ? ['yes', 'no', 'gain', 'loss'] : ['yes', 'no', 'timeout', 'missed', 'gain', 'loss'];
 
 const hallVillage = ()=> villages.find(village => village.name == HALL_VILLAGE);
 // the hall's picture: a raven once the player let the nest be and the young flew (the author, 2026-12-22: the merchants
@@ -230,35 +243,49 @@ function letItBe(player, ask) {
 }
 
 // ---- a dispute, like the ore ----
-// the one question asked, kept: there's only time for one, even if the player leaves and comes back
-function askQuestion(player, ask, question) {
-	let hall = hallOf(player);
+// a step taken: kept, since there's only time for one question, even if the player leaves and comes back. Returns the step
+// the player is at: this one, or where they were if they'd already gone another way
+function takeStep(player, ask, step) {
+	let hall = hallOf(player), at = (hall.asked = hall.asked || {})[ask.id];
 	hearOffer(player, ask);
-	(hall.asked = hall.asked || {})[ask.id] = hall.asked[ask.id] || question;
+	if(at ? (ask.steps[at] || []).includes(step) : ask.questions.includes(step) ) hall.asked[ask.id] = step;
 	return hall.asked[ask.id];
 }
 const askedOf = (player, ask)=> (hallOf(player).asked || {})[ask.id];
+const isLastStep = (ask, step)=> !(ask.steps[step] || []).length;
+// what one of the player's trips brings in (the author, 2026-12-22): the median profit of their last five that made
+// money, or 0 before there's one
+function tripWorth(player) {
+	let profits = (player.trips || []).filter(visit => !visit.held).slice(0, 5).map(tripProfit).filter(profit => profit > 0).sort( (a, b)=> a - b);
+	return profits.length ? roundMoney(profits[Math.floor(profits.length / 2)]) : 0;
+}
+const REWARD_BEFORE_TRIPS = 25; // in wheat at Riverside's usual price, for a reward before any trip has made money (WIP)
 // how much ore the player can hand over now, and for how much: {amount, price}
 function handOverOffer(player, ask) {
 	let good = ask.gift.good, village = hallVillage();
 	let price = roundMoney( (village.usualPrices[good] || marketPrice(village, good) ) * (1 - ask.handOver.off) );
 	return {amount: Math.min(ask.handOver.most, Math.floor(player.inventory[good] || 0) ), price};
 }
-// settling it one way: what happens, and back to the hall. Returns the numbers for its words: {amount, money} or {cost}
+// a last step: what it does, and back to the hall. Returns the numbers for its words: {amount, money}, {cost} or {reward}
 function settle(player, ask, end) {
-	let hall = hallOf(player), values = {};
-	if(end == 'handover') { // into the market under the usual price, and the money to the player
+	let hall = hallOf(player), values = {}, does = (ask.does || {})[end] || {};
+	if(does.handOver) { // into the market under the usual price, and the money to the player
 		let {amount, price} = handOverOffer(player, ask), sold = hallSell(hallVillage(), ask.gift.good, amount, price);
 		useCargo(player, ask.gift.good, sold.sold);
 		player.inventory.money = roundMoney(player.inventory.money + sold.money);
 		Object.assign(values, {amount: sold.sold, money: sold.money});
 	}
-	if(end == 'endsmeet') { // named in the lawsuit
-		let cost = roundMoney(player.inventory.money * ask.sued);
+	if(does.sued) { // named in the lawsuit: a trip's worth, or a tenth of their money if they don't have that much
+		let trip = tripWorth(player), cost = roundMoney(trip > 0 && trip <= player.inventory.money ? trip : player.inventory.money / 10);
 		player.inventory.money = roundMoney(player.inventory.money - cost);
 		values.cost = cost;
 	}
-	if(end == 'beware' || end == 'handover') (hall.badges = hall.badges || []).push(ask.letterName);
+	if(does.reward) { // a trip's worth
+		let reward = tripWorth(player) || wheatWorth(REWARD_BEFORE_TRIPS);
+		player.inventory.money = roundMoney(player.inventory.money + reward);
+		values.reward = reward;
+	}
+	if(does.letter) (hall.badges = hall.badges || []).push(ask.letterName);
 	hall.answered[ask.id] = end;
 	delete hall.heard[ask.id];
 	return values;
