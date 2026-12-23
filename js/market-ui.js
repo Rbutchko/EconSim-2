@@ -551,6 +551,14 @@ function nearLine(good, point) {
 // where a time line set from this place on the chart would be drawn
 const nextTimeX = (layout, tick)=> planX(layout, nextTimeAt(tick) );
 
+// why no more of this good can be bought for the carts picked. One good to a cart, so one with something else in it has no room,
+// however little that is: then say what it holds (the author, 2026-12-22)
+function noRoomWords(good) {
+	let several = player.picked.length > 1, others = [...new Set(player.picked.map(i => player.carts[i] && player.carts[i].good).filter(other => other && other != good) )];
+	if(!others.length) return several ? 'Carts are full' : 'Cart is full';
+	return (several ? 'Carts hold ' : 'Cart holds ') + others.join(' and ');
+}
+
 // one button per good: sell it if it's in the cart, otherwise buy as much as fits; or cancel an order that's still open
 function drawTradeButton(button, good, here) {
 	let order = player.orders[good], price = viewed.marketPrices[good];
@@ -569,7 +577,7 @@ function drawTradeButton(button, good, here) {
 			.removeClass('btn-dark btn-outline-dark btn-success sold').addClass('btn-warning');
 	let text = order ? 'Cancel ' + (order.side == 'sell' ? 'selling ' : 'buying ') + order.amount + (order.planned ? ' at ' + coins(order.price) + (order.side == 'sell' ? ' or more' : ' or less') : '') + likelyGain(good, order.planned ? order.price / EASY_SELL : price, order.side == 'sell' ? order.amount : 0)
 		: !here ? '&ndash;' : amount > 0 ? (side == 'sell' ? 'Sell ' : 'Buy ') + amount + ' <span class="btn-price"><span class="btn-about">for about </span>' + coins(amount * price * (side == 'sell' ? EASY_SELL : 1), 2) + '</span>' + likelyGain(good, price, side == 'sell' ? amount : 0)
-		: player.roomFor(good) == 0 ? (player.picked.length > 1 ? 'Carts are full' : 'Cart is full') : 'Can\'t afford it';
+		: player.roomFor(good) == 0 ? noRoomWords(good) : 'Can\'t afford it';
 	setHTML(button, text)
 		.prop('disabled', !order && amount == 0)
 		.toggleClass('btn-dark', !order && side == 'buy').toggleClass('btn-success', !order && side == 'sell').toggleClass('btn-warning', !!order) // yellow while it's going on

@@ -498,7 +498,7 @@ function collectResults(player) {
 	for(let deal of done) {
 		player.inventory.money = roundMoney(player.inventory.money + deal.payout);
 		let ask = askById(deal.id);
-		player.trades.push({good: ask.good, from: village, village, tick: ticks, amount: deal.amount, cost: deal.stake, revenue: deal.payout,
+		player.trades.push({good: deal.good || ask.good, from: village, village, tick: ticks, amount: deal.amount, cost: deal.stake, revenue: deal.payout,
 			hall: ask.kind == 'event' || ask.kind == 'dispute' ? ask.name : ask.kind == 'debt' ? ask.name + '\'s loan' : ask.name + (ask.kind == 'short' ? '\'s short in ' : '\'s loan for ') + ask.good});
 	}
 	hall.deals = hall.deals.filter(deal => !done.includes(deal) );
