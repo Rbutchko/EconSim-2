@@ -6,7 +6,7 @@
 function hallAbout(player) {
 	let waiting = thinkingAbout(player);
 	if(resultsWaiting(player).length) return hallLine('cardresult');
-	let person = waiting.find(ask => ask.kind != 'dispute');
+	let person = waiting.find(ask => !['event', 'dispute'].includes(ask.kind) );
 	if(person) return hallLine('cardwaiting', {who: person.name});
 	if(waiting.length) return hallLine('cardunsettled');
 	return hallLine('cardnone');
@@ -58,7 +58,6 @@ function offerMessage(player, ask) {
 // A gentle countdown: when they need the answer by, in words, and the year with the window shaded and the marker moving
 // through it, like the bar at the top of the page. No ticking number, no red, no sound (the author)
 function countdownHTML(offer) {
-	if(offer.ask.after) return '<div id="hall-countdown"><p class="mb-1">' + hallLine('countdownstory', {who: offer.ask.name}) + '</p></div>';
 	if(offer.start == ANY_TIME) return ''; // no hurry
 	let ask = offer.ask, from = offer.start - windowLength(ask), share = (tick)=> tick % YEAR_LENGTH / YEAR_LENGTH * 100;
 	let spans = [[share(from), share(offer.start) || 100]];
@@ -76,8 +75,10 @@ function drawHallLive() {
 	$('#hall-countdown .season-marker').css('left', ticks % YEAR_LENGTH / YEAR_LENGTH * 100 + '%');
 }
 
-// the time ran out while the offer was open: they say so, and a press goes back to the hall (the author, 2026-12-21)
+// the time ran out while the offer was open: they say so, and a press goes back to the hall (the author, 2026-12-21).
+// Without a deadline it can only have been answered already, so there's nothing to say
 function timedOut(player, ask) {
+	if(!hasDeadline(ask) ) return hallVisit(player);
 	let hall = hallOf(player);
 	hall.missed = hall.missed.filter(id => id != ask.id); // said now, so not again on arriving
 	return {person: HALL, hall: 'timeout', ask, title: hallTitle(ask.trade, ask.name), text: fillHall(ask.timeout, {name: midName(ask.name)}) };
@@ -167,7 +168,7 @@ function drawAnswerChoices(message, add) {
 function drawHallChoices(message, add) {
 	let again = (next)=> openMessage(next);
 	if(message.hall == 'offer') {
-		let offer = message.offer, ask = message.ask, values = offerValues(offer), afford = player.inventory.money >= offer.stake;
+		let offer = message.offer, ask = message.ask, values = offerValues(offer), afford = canGive(player, offer);
 		$('#message-more').html(['event', 'dispute'].includes(ask.kind) ? '' : countdownHTML(offer) ); // no answer to wait for
 		if(ask.kind == 'dispute') // a question first
 			return drawDisputeChoices(message, add);
@@ -185,11 +186,19 @@ function drawHallChoices(message, add) {
 			});
 			return true;
 		}
-		add(fillHall(afford ? ask.agreebutton || hallButton('agree', 'Agree, and put in {stake}') : hallButton('cantafford', 'You don\'t have {stake} to put in'), values), ()=> {
-			if(!agreeTo(player, ask) && openOffer(player, ask) === null) return again(timedOut(player, ask) ); // just too late
-			again(hallVisit(player) );
-		}, afford);
-		add(fillHall(hallButton('wait', 'Ask {name} to wait while you think it over'), values), ()=> $('#message-reader').modal('hide') ); // the offer stays, until it starts
+		if(afford || !ask.atOnce) // someone who needs it now gets a yes or no with what the player has: with nothing, only a no (the author)
+			add(fillHall(afford ? ask.agreebutton || hallButton('agree', 'Agree, and put in {stake}') : hallButton('cantafford', 'You don\'t have {stake} to put in'), values), ()=> {
+				if(!agreeTo(player, ask) ) {
+					if(openOffer(player, ask) === null) return again(timedOut(player, ask) ); // just too late
+					if(ask.atOnce) { // they've spent some since the page opened: he asks again, for a share of what's left
+						delete hallOf(player).heard[ask.id];
+						return again(offerMessage(player, ask) );
+					}
+				}
+				again(hallVisit(player) );
+			}, afford);
+		if(!ask.atOnce)
+			add(fillHall(hallButton('wait', 'Ask {name} to wait while you think it over'), values), ()=> $('#message-reader').modal('hide') ); // the offer stays, until it starts
 		if(ask.why && suspicious(player) && !message.asked) // only with a reason to wonder (the author)
 			add(fillHall(ask.whybutton || 'What\'s it for? (WIP)', values), ()=> again(Object.assign({}, message, {asked: true, text: message.text + '\n\n' + ask.why.trim()}) ) );
 		add(fillHall(ask.declinebutton || hallButton('decline', 'Turn it down'), values), ()=> {
@@ -227,10 +236,10 @@ function drawHallChoices(message, add) {
 		add(hallButton('back', 'Back to the hall'), ()=> again(hallVisit(player) ) );
 		return true;
 	}
-	let waiting = waitingAsks(player);
-	for(let ask of waiting.filter( (ask, i)=> i == 0 || leftForNow(player, ask) ) ) // whoever is first, and a dispute left for now
+	let ask = waitingAsks(player)[0]; // one at a time: whoever was left waiting, or else whoever is first
+	if(ask)
 		add(fillHall(ask.hear || hallButton('hear', 'Hear an offer, from {name}'), {name: midName(ask.name)}), ()=> again(offerMessage(player, ask) ) ); // a person can have their own words for it
-	if(!waiting.length)
+	else
 		add(hallButton('none', 'Nobody is waiting to see you'), ()=> {}, false);
 	if(resultsWaiting(player).length)
 		add(hallButton('results', 'Check on your decisions'), ()=> again(resultsMessage(player) ) );

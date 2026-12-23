@@ -2,7 +2,7 @@
 [What each offer does, and when it can be heard, is in js/hall.js, under HALL_ASKS. Every word the hall shows is in this file. Claude's placeholder text is marked (WIP).]
 [In an offer and its answers these are filled in: {name} who it is (as in the middle of a sentence: the miller), {good}, {amount}, {stake} what it takes, {start} when the trade starts (also the last moment to answer), {end} when it ends, {most} the most a short gives back (double the stake), {owed} what a loan pays back, {share} its share on top.]
 [# hall: what the player sees on arriving. ## results: the opening when they check on their decisions.]
-[A person: a hear: line under their name if their button should say something else than "Hear an offer", then their offer, then ## yes (they agreed), ## no (turned it down), ## timeout (time ran out while you were talking to them), ## missed (they ran out of time while you were away thinking, said on the next visit), ## gain and ## loss (with the results). Someone whose offer has no deadline (Merick) has no ## timeout or ## missed, and one whose offer comes to nothing has no results either.]
+[A person: a hear: line under their name if their button should say something else than "Hear an offer", then their offer, then ## yes (they agreed), ## no (turned it down), ## timeout (time ran out while you were talking to them), ## missed (they ran out of time while you were away thinking, said on the next visit), ## gain and ## loss (with the results). Someone whose offer has no deadline (Merick, the raven's nest, the disputes, the steward) waits until the player answers (the steward won't: he has to be answered at once), and has no ## timeout or ## missed, and one whose offer comes to nothing has no results either.]
 
 # hall
 The merchant hall smells of wax and wet wool. Merchants talk in twos and threes under the high windows, and a clerk keeps a ledger of who has come to see whom. Here people bring plans for the market a season from now, and look for someone to put money into them. (WIP)
@@ -30,7 +30,6 @@ card unsettled: You left something unsettled here (WIP)
 card none: Merchants come here with offers (WIP)
 under way loan: Under way: your loan to {name}, due {end}. (WIP)
 under way deal: Under way: your deal with {name} in {good}, until {end}. (WIP)
-countdown story: {who} would like an answer before your next trip to Red Rock. (WIP)
 countdown: {who} can wait for your answer until {deadline}. (WIP)
 got: You got {payout}. (WIP)
 found: You found {payout}. (WIP)
@@ -119,7 +118,7 @@ decline button: Decline
 why button: What's it for?
 press button: Press the issue
 let go button: Let it go
-[the author's words, 2026-12-22. He's at the top of the hall from when letter 5's metal is in until the trouble on the Red Rock road, for a player who comes to the hall then: after that the chance is gone. He asks half your money. A year later the loan shows under Check on your decisions. Until you've come back from the trouble on the Red Rock road (Jones's 'strange' talk needs the same), he puts you off; after that, he pays it back. 'What's it for?' only shows with a reason to be suspicious, and nothing gives one yet.]
+[the author's words, 2026-12-22. He's at the top of the hall from when letter 5's metal is in until the trouble on the Red Rock road, for a player who comes to the hall then: after that the chance is gone. He asks half the money you have on you, and needs a yes or no there and then: there's no asking him to wait. With no money, you can only decline. A year later the loan shows under Check on your decisions. Until you've come back from the trouble on the Red Rock road (Jones's 'strange' talk needs the same), he puts you off; after that, he pays it back. 'What's it for?' only shows with a reason to be suspicious, and nothing gives one yet.]
 "Thanks again for taking that iron in. I really appreciate it."
 
 "Its not a problem, but can I ask why?"
@@ -128,7 +127,7 @@ let go button: Let it go
 
 He started looking at some of the other merchants.
 
-"As a thank you, I thought I'd come to you first for business. I am looking to get a decent loan over the next year or so. Could you spare it for me? I am the steward, so it is the lowest risk you'll ever find
+"As a thank you, I thought I'd come to you first for business. I am looking to get a decent loan over the next year or so. Could you spare it for me? And unfortunately, I need the money now. I am the steward, so it is the lowest risk you'll ever find
 
 ## why
 "I'm not at liberty to disclose, he said. Business, you know. My reputation and position should be enough to vouch for it."
@@ -162,7 +161,7 @@ hear: Sit down at your desk to see petitioners (WIP)
 agree button: Go up the ladder (WIP)
 reach button: Reach for the gold
 down button: Go back down
-[the author's words, 2026-12-22. A random encounter, only in spring. There's no choice to stay down: the others talk the newest merchant into going up. Reaching for the gold gives a small amount (10 wheat's worth at Riverside's usual price), and the raven doesn't come back. Going back down, the coins under the nest are found at the start of fall (50 wheat's worth), under Check on your decisions.]
+[the author's words, 2026-12-22. A random encounter that only turns up in spring; once the player has seen it, it waits for their answer, whatever the season. There's no choice to stay down: the others talk the newest merchant into going up. Reaching for the gold gives a small amount (10 wheat's worth at Riverside's usual price), and the raven doesn't come back. Going back down, the coins under the nest are found at the next start of fall (50 wheat's worth), under Check on your decisions.]
 When you go to sit down at your desk to start seeing petitioners, you suddenly hear flapping around the top of the building. In the little atrium there, kind of a steeple, you notice a small nest over by the side and a large black bird near it.
 
 You're not the only one who's noticed it. Several of the other merchants are discussing what to do. Any volunteers? Someone says.
@@ -185,11 +184,7 @@ You're perched back on the top of a familiar rickety ladder, going now to take d
 
 "Is that what it did all day? Just collect this stuff one by one?"
 
-## timeout
-By the time you come back, one of the other merchants has gone up the ladder instead. (WIP)
-
-## missed
-The nest in the steeple is gone, and nobody mentions it. (WIP)
+[Not used any more, since the nest no longer runs out of time. Claude's placeholder lines were: "By the time you come back, one of the other merchants has gone up the ladder instead." and, on a later visit, "The nest in the steeple is gone, and nobody mentions it."]
 
 # The ravens by the door
 hear: Head in to see petitioners (WIP)
