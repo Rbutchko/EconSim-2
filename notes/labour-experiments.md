@@ -22,10 +22,10 @@ market after next.
 - **Hard times hurt.** As it is, two bad harvests changed nothing (Riverside 1.57× growth over three years, against
   1.59×). With labour that perishes, they cut growth by a third or more.
 - **Faster and steadier.** Worlds run in about two-thirds of the time, with half the closures.
-- **Wheat's hold on the wage halves** in Riverside and Woodside.
+- **Wheat's hold on the wage halves** in Riverside and Crestwood.
 - **The labour price rule.** A household hired for everything it offered asks more next time. One with work unhired asks
   less, in proportion to the share unhired. The first rule tried, holding a fixed amount unsold, could only push wages up.
-- **One limit.** On its own, it lets Red Ridge die in most worlds. The early inflation in its first year, which the game
+- **One limit.** On its own, it lets Red Rock die in most worlds. The early inflation in its first year, which the game
   has as it is too, leaves households unable to earn their bread.
 - Expiring goods may later be extended beyond labour.
 
@@ -38,18 +38,18 @@ extra bread. The grain is sold at the village's wheat price.
 
 | With labour that perishes | Without plots | With plots | As it is |
 |---|---|---|---|
-| Red Ridge growth over 3 years | 0.57× | **2.28×** | 1.45× |
+| Red Rock growth over 3 years | 0.57× | **2.28×** | 1.45× |
 | Closures per world | 114 | **56** | 200 |
 
-Lock in Riverside / Woodside, as it is → perishes + plots:
+Lock in Riverside / Crestwood, as it is → perishes + plots:
 
-| | Riverside | Woodside |
+| | Riverside | Crestwood |
 |---|---|---|
 | Day wage | 0.30 → 0.11 | 0.32 → 0.16 |
 | Clothes | 0.29 → 0.15 | 0.33 → 0.03 |
 | Books | 0.23 → −0.03 | 0.22 → 0.11 |
 
-Bread still follows wheat, as it should. Red Ridge's wage still follows wheat closely (0.71).
+Bread still follows wheat, as it should. Red Rock's wage still follows wheat closely (0.71).
 
 **It helps for the right reasons** (the author): plots add realism, and prices float in ways that make sense, not
 independently. The cheaper the bread, the more working for pay is worth it.
@@ -58,7 +58,7 @@ independently. The cheaper the bread, the more working for pay is worth it.
 
 - **Households boom.** They grow to more than twice their size in three years, against 1.2 to 1.6 as it is. They no
   longer burn bread making work nobody hires. This probably needs starting numbers or caps.
-- **Red Ridge's first year** inflates in every version, the game as it is included: bread, wages and wheat roughly triple
+- **Red Rock's first year** inflates in every version, the game as it is included: bread, wages and wheat roughly triple
   in three months. A loop of price floors runs through it: bread sets the wage, the wage sets wheat, wheat sets flour,
   flour sets bread. Starting numbers may fix it.
 
@@ -151,7 +151,7 @@ perform (the author). So every village fills with firms sharing small markets.
 **Heavier upkeep** (the author's lever: more of the tools and lumber firms already pay). Six seeds, six years after the
 player arrives, the final year:
 
-| On perishes + plots | Employers idle | Households, all villages | Red Ridge growth |
+| On perishes + plots | Employers idle | Households, all villages | Red Rock growth |
 |---|---|---|---|
 | As it is | 67% | 713 | 2.09× |
 | Upkeep ×2 | 62% | 526 | dies in every seed |
@@ -165,7 +165,7 @@ player arrives, the final year:
   - smiths 73% → 46%.
 - **Mills and bakers barely change** (74% → 66%, 61% → 55%).
 - **It also reins in the household boom.**
-- **Red Ridge dies at ×2 and ×3 in every seed, but not at ×5.** That isn't explained yet.
+- **Red Rock dies at ×2 and ×3 in every seed, but not at ×5.** That isn't explained yet.
 - **Contracts on upkeep ×3 failed worst of all:** 657 closures a world, and every village died. Across every version
   tried, contracts have made things worse.
 - **The author's reading, which fits:** the trades that got busier are exactly the ones that make the upkeep goods:

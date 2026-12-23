@@ -18,8 +18,8 @@ const fs = require('fs'), vm = require('vm'), path = require('path');
 const REPO = process.env.REPO = process.env.REPO || path.join(__dirname, '..');
 const {inParallel, serveWorker} = require(REPO + '/tools/parallel.js');
 const W = 15, END = 9 * 300, YEAR4 = 3 * 300;
-const CASES = [['blight', 'Riverside'], ['blight', 'Woodside'], ['blight', 'Red Ridge'], ['collapse', 'Riverside'],
-	['fire', 'Riverside'], ['fire', 'Woodside'], ['fire', 'Red Ridge']];
+const CASES = [['blight', 'Riverside'], ['blight', 'Crestwood'], ['blight', 'Red Rock'], ['collapse', 'Riverside'],
+	['fire', 'Riverside'], ['fire', 'Crestwood'], ['fire', 'Red Rock']];
 const GOODS = ['wheat', 'flour', 'bread', 'ore', 'metal', 'tools', 'leather', 'shoes'];
 const DESTROYS = {blight: 'farm', collapse: 'mine', fire: 'tanner'};
 

@@ -29,7 +29,7 @@ const PAGE_ORDER = fs.readFileSync(path.join(ROOT, 'index.html'), 'utf8').match(
 CORE_FILES.sort( (a, b)=> PAGE_ORDER.indexOf('js/' + a) - PAGE_ORDER.indexOf('js/' + b) );
 const GOODS = ['bread', 'ore', 'lumber', 'metal', 'wheat', 'flour', 'tools', 'wool', 'clothes', 'skins', 'leather', 'shoes', 'meat', 'arrows', 'armor', 'books'];
 const TYPES = ['mine', 'smith', 'forester', 'farm', 'mill', 'baker', 'refinery', 'mint', 'ranch', 'tailor', 'tanner', 'cobbler', 'hunter', 'fletcher', 'armorer', 'bookmaker', 'pop', 'noble'];
-const VILLAGES = ['Riverside', 'Woodside', 'Red Ridge'];
+const VILLAGES = ['Riverside', 'Crestwood', 'Red Rock'];
 const T0 = 600, FLOW_DAYS = 100, END = 1500, BIN = 15, SEASON = 75;
 const ASK = 0.9, FLOOR = 0.5, BID = 1.15, CEIL = 2;
 

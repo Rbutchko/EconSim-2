@@ -156,9 +156,12 @@ waits three seasons first (`FOUND_WAIT_SEASONS`), so a player who hears of it fr
 
 Every firm belongs to a village and trades only with firms in the same one. A village (`js/villages.js`) has its own
 prices, rents, and limits on farms and mints, and it can make some firms more or less productive than normal. The page
-runs `THREE_VILLAGES`: Riverside has good farmland, Woodside good forests and Red Ridge good mines. Each has its own noble
+runs the three in `PLACES` (`THREE_VILLAGES`): Riverside has good farmland, Crestwood good forests and Red Rock good mines. Each has its own noble
 and its own market day. Firms never trade between villages; only the player does. In Node, `tools/sim.js` runs a single
 village with normal land (`VILLAGE_SETUP`), or all three with `--villages`.
+
+`PLACES`, at the bottom of `js/villages.js`, has one entry for every place in the game: its name, where the map draws it, its
+pictures, and its market if it has one. The note above it says how to add a place.
 
 ## The player
 
@@ -195,8 +198,8 @@ to the page's address.
 - **The Holdings tab**, opened by the fourth letter, will hold the player's own firms. For now it only shows the fallow field by the
   canal in Riverside, which the Howards might lease one day. The second letter first notices the field; the steward explains it in the fourth.
 - **Day and night** (`scenes.js`) come with the story, not the clock. Leaving Riverside the first time makes it night, and the music
-  starts. It stays night where the player arrives next (Red Ridge, usually), and turns to day when they set out from there. While it's
-  night, pictures with a night version (`NIGHT_ART`) show it everywhere: the scene, the page behind, the banner and the Map tab.
+  starts. It stays night where the player arrives next (Red Rock, usually), and turns to day when they set out from there. While it's
+  night, pictures with a night version (`nightArt` in `PLACES`) show it everywhere: the scene, the page behind, the banner and the Map tab.
 - **The Village tab** (`js/village-report.js` works it out, `village-ui.js` draws it) shows the trades as a web of who supplies whom, with
   the few things that stand out above it. Click a trade for its details. It's written up every 15 ticks (`RECORDS_EVERY`), so there's time to read it. The story opens it for Riverside only, and only while you're there. When testing it also shows where all goods and money are.
 - **Testing.** The button at the bottom of the page unlocks everything and lets the story go on. `?skipstory` starts without the story.
@@ -218,7 +221,7 @@ to the page's address.
   visit him when your money and goods together are worth no more than 25 wheat, and he offers 25 wheat from Riverside's farms, once a year at most (`spots`).
 - **Disasters** (`js/disasters.js`, with the words in `story/disasters.txt`). Now and then a blight strikes a village in summer, by itself, whatever the story is doing.
   There are two more: a mine collapse in Riverside in spring, which takes three quarters of its mines and some households and leaves
-  families in need (bringing food, ore or metal helps, and the foreman at the mine lodge in Red Ridge asks you to bring ore), and a
+  families in need (bringing food, ore or metal helps, and the foreman at the mine lodge in Red Rock asks you to bring ore), and a
   fire at the tanneries in summer, with no warning, which takes three quarters of them. One at a time in a village.
   The farmers don't see it coming, so they keep hiring, but most of the harvest fails and much of the stored grain, flour and bread rots.
   Jones hears about it at the end of the summer before, and you can say you'll help: then it's a side quest in the Letters tab. While it lasts the village's page
@@ -228,7 +231,7 @@ to the page's address.
   player who said they'd help to hurry; afterwards he says once how it went: gave food, sold food there (wheat, flour, bread
   or meat), or neither. When it's over you also get a message, which depends on the same. None strikes before year 12 (`DISASTER_FIRST`), when a player has usually met Jones,
   a village has none for a year after its last. Each kind has a `chance` a year, so that there's about one disaster somewhere every three years. To try it now, type `startDisaster(villages[2], 'blight', 20)`
-  in the browser's console: Red Ridge, with 20 ticks of warning.
+  in the browser's console: Red Rock, with 20 ticks of warning.
 - **Saving.** Households keep money for 50 upkeeps of food (`RAINY_DAY_UPKEEPS` in `js/firms.js`) before they buy luxuries, arms or books, or
   start a new family. It protects them when work runs out, but not when food does.
 - **Years.** Next to the tick count at the top is the year. A year is 300 ticks, and the player arrives at the end of year 1.
@@ -256,9 +259,9 @@ and the `chart-band` styles, in commit 2459d6f.
 ## Who feeds whom
 
 Land is the limit: a village can have at most 40 farms, 8 mines and 8 ranches, with more of each where the land suits it
-(Riverside, the best land, 48 farms, 16 mines, 14 ranches and 24 mints; Woodside 37 farms and 14 ranches; Red Ridge 14 mines).
-Each village also has a specialty: Riverside the best farmland, so it exports grain; Woodside's tailors, cobblers and
-bookmakers, and Red Ridge's smiths and armorers, make half again as much (`SPECIALTY` in `js/villages.js`), so those goods
+(Riverside, the best land, 48 farms, 16 mines, 14 ranches and 24 mints; Crestwood 37 farms and 14 ranches; Red Rock 14 mines).
+Each village also has a specialty: Riverside the best farmland, so it exports grain; Crestwood's tailors, cobblers and
+bookmakers, and Red Rock's smiths and armorers, make half again as much (`SPECIALTY` in `js/villages.js`), so those goods
 are cheaper there. Tailors, cobblers, bookmakers and armorers each have a master: a household that
 gets what the workshop earns beyond what it needs, and whose family opens a new workshop only once it is truly wealthy
 (savings, the cost of a new shop and a full set of arms; `js/masters.js`). Their guilds set a living: they sell for at least

@@ -28,12 +28,12 @@ const FROM = 2 * 300, TO = 11 * 300, EVERY = 30;
 const EXPECTED = [
 	// how many live there
 	{what: 'households in Riverside', range: [200, 340]},
-	{what: 'households in Woodside', range: [80, 200]}, // bigger since households store food (2026-12-18)
-	{what: 'households in Red Ridge', range: [65, 140]},
+	{what: 'households in Crestwood', range: [80, 200]}, // bigger since households store food (2026-12-18)
+	{what: 'households in Red Rock', range: [65, 140]},
 	// the nobles' men at arms: every village should be able to keep some
 	{what: 'men at arms in Riverside', range: [15, 70]},
-	{what: 'men at arms in Woodside', range: [3, 35]},
-	{what: 'men at arms in Red Ridge', range: [3, 35]},
+	{what: 'men at arms in Crestwood', range: [3, 35]},
+	{what: 'men at arms in Red Rock', range: [3, 35]},
 	{what: 'share of the time a village has no men at arms', range: [null, 0.15]},
 	{what: 'noble purses, in bread a house', range: [2000, null]},
 	// firms: one rarely dies out (a noble founds it again), and the capped ones fill up
@@ -46,20 +46,20 @@ const EXPECTED = [
 	{what: 'masters with a full set of arms', range: [0.08, null]},
 	{what: 'other households with a full set of arms', range: [0.01, 0.2]},
 	// trades that should pay: what it last sold for where it's taken, over where it's bought, in coins, as a merchant sees it
-	{what: 'wheat: Red Ridge over Riverside', range: [1.3, null]},
-	{what: 'bread: Red Ridge over Riverside', range: [1.3, null]},
-	{what: 'ore: Riverside over Red Ridge', range: [1.3, null]},
-	{what: 'metal: Riverside over Red Ridge', range: [1.3, null]},
-	{what: 'tools: Riverside over Red Ridge', range: [1.3, null]},
-	{what: 'armor: Riverside over Red Ridge', range: [1.3, null]},
-	{what: 'shoes: Riverside over Woodside', range: [1.3, null]},
-	{what: 'books: Riverside over Woodside', range: [1.3, null]},
+	{what: 'wheat: Red Rock over Riverside', range: [1.3, null]},
+	{what: 'bread: Red Rock over Riverside', range: [1.3, null]},
+	{what: 'ore: Riverside over Red Rock', range: [1.3, null]},
+	{what: 'metal: Riverside over Red Rock', range: [1.3, null]},
+	{what: 'tools: Riverside over Red Rock', range: [1.3, null]},
+	{what: 'armor: Riverside over Red Rock', range: [1.3, null]},
+	{what: 'shoes: Riverside over Crestwood', range: [1.3, null]},
+	{what: 'books: Riverside over Crestwood', range: [1.3, null]},
 	// nothing broken
 	{what: 'errors in the console', range: [0, 0]}
 ];
 
-const PRICE_GAPS = [['wheat', 'Red Ridge', 'Riverside'], ['bread', 'Red Ridge', 'Riverside'], ['ore', 'Riverside', 'Red Ridge'], ['metal', 'Riverside', 'Red Ridge'], ['tools', 'Riverside', 'Red Ridge'],
-	['armor', 'Riverside', 'Red Ridge'], ['shoes', 'Riverside', 'Woodside'], ['books', 'Riverside', 'Woodside']];
+const PRICE_GAPS = [['wheat', 'Red Rock', 'Riverside'], ['bread', 'Red Rock', 'Riverside'], ['ore', 'Riverside', 'Red Rock'], ['metal', 'Riverside', 'Red Rock'], ['tools', 'Riverside', 'Red Rock'],
+	['armor', 'Riverside', 'Red Rock'], ['shoes', 'Riverside', 'Crestwood'], ['books', 'Riverside', 'Crestwood']];
 
 function parseArgs(argv) {
 	const opts = {worlds: 4, seed: 1};

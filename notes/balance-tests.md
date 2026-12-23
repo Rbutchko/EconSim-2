@@ -22,19 +22,19 @@ strays from it by about 15% for the staple goods, so a player can plan around th
 | Shoes, clothes, books | 1.5 to 1.8× | late spring, summer | winter |
 
 Looks off:
-- Riverside wool is nearly worthless: usually 1 (Red Ridge 22), down to about 0.15 in late fall, with over 1,000 piling
+- Riverside wool is nearly worthless: usually 1 (Red Rock 22), down to about 0.15 in late fall, with over 1,000 piling
   up from 14 ranches at their cap.
 - Riverside meat jumps around: usually 69, often over 500, against about 20 in the other villages.
-- Woodside has no market for skins about 70% of the time.
-- Woodside averages 217 households in years 3 to 11, over the 80 to 200 that `tools/check.js` expects.
+- Crestwood has no market for skins about 70% of the time.
+- Crestwood averages 217 households in years 3 to 11, over the 80 to 200 that `tools/check.js` expects.
 
 ## Trips (a simple trader, every good open, 6 worlds, 3 years from arrival, starting with 3 gold)
 
 - A cartload earns 6 to 10 gold typically. 1 in 5 loses money.
 - The best tenth of cartloads earn about 70% of all the profit: meat into Riverside, and books.
 - After 3 years the trader has about 900 gold (170 to 1,860).
-- Best routes: Riverside to Red Ridge (books, clothes, wool) and Woodside to Red Ridge (shoes, books), 10 to 17 gold a
-  cartload, rarely a loss. Between Riverside and Woodside, either way, often loses.
+- Best routes: Riverside to Red Rock (books, clothes, wool) and Crestwood to Red Rock (shoes, books), 10 to 17 gold a
+  cartload, rarely a loss. Between Riverside and Crestwood, either way, often loses.
 - Sales in winter earn under 1 gold typically; in summer and fall 7 to 12.
 - Books and armor often don't sell out: about half their cartloads still had some left after 30 ticks.
 - The trader's second year (the world's fourth, just after upkeep reaches 3×) earns almost nothing.
@@ -46,10 +46,10 @@ By themselves they strike about once every 3.6 years in a world, from year 12. A
 | Disaster | Households | Back | Prices |
 |---|---|---|---|
 | Blight, Riverside | −1 to −7% | within about a year | bread about 2× for 1 to 4 months |
-| Blight, Woodside | −20 to −48% | 2 to 4 years | bread 1.6 to 2× |
-| Blight, Red Ridge | −18 to −38% | mostly not within 5 years | bread 2 to 2.6× (once 4×) |
+| Blight, Crestwood | −20 to −48% | 2 to 4 years | bread 1.6 to 2× |
+| Blight, Red Rock | −18 to −38% | mostly not within 5 years | bread 2 to 2.6× (once 4×) |
 | Mine collapse, Riverside | −5% | about half a year | ore 3 to 8×, metal 2 to 10×; mines rebuilt in about 2 seasons |
-| Tannery fire | barely | | leather 3 to 6× (once 29× in Red Ridge), shoes about 2× |
+| Tannery fire | barely | | leather 3 to 6× (once 29× in Red Rock), shoes about 2× |
 
 A blight spoils the stored grain at once: the village's food stocks fall to about 60%, and 40% a season later. The other
 villages hardly feel it (bread there up 2 to 11%).
@@ -62,7 +62,7 @@ Busy: the share of ticks a firm made a lot.
 |---|---|---|---|
 | Hunters | 91% | 97 / 84 / 89 / 96 | |
 | Farms | 75% | 55 / 86 / 71 / 86 | |
-| Ranches | 73% | 74 / 70 / 75 / 74 | Woodside's 42%, Riverside's 94% |
+| Ranches | 73% | 74 / 70 / 75 / 74 | Crestwood's 42%, Riverside's 94% |
 | Foresters | 60% | 69 / 49 / 52 / 71 | |
 | Fletchers | 54% | | |
 | Mines | 49% | 74 / 27 / 33 / 61 | |
@@ -77,9 +77,9 @@ Busy: the share of ticks a firm made a lot.
 | Bookmakers | 25% | | shelves full |
 | Armorers | 22% | | shelves full |
 
-Red Ridge's trades are the least busy, even the ones it's known for (smiths 32%, mines 28%, armorers 12%). Mills and
+Red Rock's trades are the least busy, even the ones it's known for (smiths 32%, mines 28%, armorers 12%). Mills and
 bakers work about 10 to 17 ticks and then sit 35 to 45. Households without clothes / shoes at the end: Riverside 16%,
-Woodside 61%, Red Ridge 50%.
+Crestwood 61%, Red Rock 50%.
 
 ## A village that dies (2 of 54 worlds)
 
@@ -87,7 +87,7 @@ In seeds 7 and 102, Riverside lost almost every firm between ticks 870 and 915, 
 starved out by year 6 with about 100,000 wheat that nobody milled. Firms closed short of tools (farms, mints, cobblers,
 tanners, mills, ranches, foresters) or lumber (smiths, bakers, refineries): every trade pays its upkeep in tools or
 lumber, foresters need tools, and smiths need lumber. Trading in Riverside stopped about 20 ticks before the closures.
-Before the 12-20 changes, Red Ridge died the same way in 1 of 16 worlds (seed 11, around tick 1440).
+Before the 12-20 changes, Red Rock died the same way in 1 of 16 worlds (seed 11, around tick 1440).
 
 It isn't the starting prices or stocks: both fall at the same moment, nearly three years in, long after the starting
 values are forgotten. From the same state at tick 840, a small change decides it either way: about 2,000 extra lumber or
@@ -102,10 +102,10 @@ wheat and 20 labor for 300 flour) usually sells for 5 to 35% less than its input
 wheat is cheap after the harvest (busy 8% of winter, 50% of summer). Idle mills hold about 15,000 in savings and their
 upkeep is small, so they don't close.
 
-| Tried (12 worlds, the world's 8th year; collapses in 48 worlds to tick 1200) | Mills busy | Households R / W / RR | Collapses |
+| Tried (12 worlds, the world's 8th year; collapses in 48 worlds to tick 1200) | Mills busy | Households R / C / RR | Collapses |
 |---|---|---|---|
 | As it is | 28% | 336 / 258 / 152 | 1 |
-| Mills capped at 6 / 4 / 3 | 59% | 318 / 199 / 27 | 26 (Red Ridge starves) |
+| Mills capped at 6 / 4 / 3 | 59% | 318 / 199 / 27 | 26 (Red Rock starves) |
 | Mills capped at 8 / 6 / 6 | 42% | 340 / 235 / 129 | 1 |
 | Mill upkeep 8 tools (was 4) | 35% | 353 / 223 / 141 | 1 |
 | Winter wheat 0.75 (was 0.5) | 30% | 351 / 285 / 169 | 0 |

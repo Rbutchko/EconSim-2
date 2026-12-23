@@ -35,7 +35,7 @@ Nobody comes. The sun moves a little. There's bread in the cart behind you, and 
 
 > Eat some of the bread
   [only with 2 bread in the cart. leads to critter]
-> Save it for Red Ridge
+> Save it for Red Rock
   [leads to stranger (after 7 ticks)]
 
 # critter
@@ -81,11 +81,11 @@ You leave the cart at the edge of the clearing. Before you are halfway to the fi
 
 # hideoutArmed
 title: Not Worth a Fight
-unlocks: The plans show who works where in Red Ridge and Woodside. You can now look into their records on the Village tab while you're there. (WIP)
+unlocks: The plans show who works where in Red Rock and Crestwood. You can now look into their records on the Village tab while you're there. (WIP)
 
 They see the armor, and stop. You can watch them do the sum: three of them, one of you, and nothing they'd get out of it but bruises. They aren't looking for a fight. Nobody is, really. The tallest one shrugs. "You're late," he says, as if you were one of theirs, and waves you inside.
 
-In the patched tent, on a camp table, are plans: every workshop in Red Ridge and Woodside, who owns it, how many work there, and where they keep their stores. Some are crossed out. You take in as much as you can.
+In the patched tent, on a camp table, are plans: every workshop in Red Rock and Crestwood, who owns it, how many work there, and where they keep their stores. Some are crossed out. You take in as much as you can.
 
 Through the wall you hear two voices. [The next part of the plan: for the author to write.] (WIP)
 
@@ -110,11 +110,11 @@ You hold out your purse. The tall one weighs it in his hand, takes a good part o
 
 # hideoutRobbed
 title: Plans, and a Price
-unlocks: The plans show who works where in Red Ridge and Woodside. You can now look into their records on the Village tab while you're there. (WIP)
+unlocks: The plans show who works where in Red Rock and Crestwood. You can now look into their records on the Village tab while you're there. (WIP)
 
 They're very polite about it. They take everything in the cart, down to the last sack, and tell you to wait in one of the tents until they've gone.
 
-In the patched tent, on a camp table, are plans: every workshop in Red Ridge and Woodside, who owns it, how many work there, and where they keep their stores. Some are crossed out. You take in as much as you can.
+In the patched tent, on a camp table, are plans: every workshop in Red Rock and Crestwood, who owns it, how many work there, and where they keep their stores. Some are crossed out. You take in as much as you can.
 
 Through the wall you hear two voices. [The next part of the plan: for the author to write.] (WIP)
 
@@ -122,11 +122,11 @@ When it's quiet, you walk back to an empty cart. It could have been worse. You k
 
 # hideoutBroken
 title: Nothing to Take
-unlocks: The plans show who works where in Red Ridge and Woodside. You can now look into their records on the Village tab while you're there. (WIP)
+unlocks: The plans show who works where in Red Rock and Crestwood. You can now look into their records on the Village tab while you're there. (WIP)
 
 They throw back the cover and find nothing at all. The tall one swears. Somebody kicks a wheel, and then they're all at the cart with whatever comes to hand, as if it had done it on purpose. Then they shove you into one of the tents and ride off.
 
-In the patched tent, on a camp table, are plans: every workshop in Red Ridge and Woodside, who owns it, how many work there, and where they keep their stores. Some are crossed out. You take in as much as you can.
+In the patched tent, on a camp table, are plans: every workshop in Red Rock and Crestwood, who owns it, how many work there, and where they keep their stores. Some are crossed out. You take in as much as you can.
 
 Through the wall you hear two voices. [The next part of the plan: for the author to write.] (WIP)
 

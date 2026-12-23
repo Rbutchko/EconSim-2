@@ -266,6 +266,8 @@ function start(numFirms=startFirms, villageSetup=VILLAGE_SETUP) {
 			for(let i=0; i<count; i++) {
 				let firm = newFirm(type, village);
 				if(!firm) break; // the village has no room for more
+				for(let resource in village.gifts[type])
+					firm.get(resource, village.gifts[type][resource]);
 				for(let resource in firm.producedGoods) { // not a household's grain
 					if(resource == 'money') continue; // the mint
 					firm.sell[resource] = STARTING_PRICES[resource];

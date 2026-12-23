@@ -8,14 +8,14 @@
 // Reading should stay a reward, so scenes are spread out: only one waits at a time, and after each message it's quiet for a while.
 // A scene that misses its moment isn't saved up. It comes the next time it fits. If several fit at once, the first one here wins.
 //
-// when: {arrive: 'Red Ridge'}, {leave: 'Riverside'} (on the road from there), {buy: 'flour'} (just bought), {has: 'wheat'} (in the cart, or an order or a plan for it), or
+// when: {arrive: 'Red Rock'}, {leave: 'Riverside'} (on the road from there), {buy: 'flour'} (just bought), {has: 'wheat'} (in the cart, or an order or a plan for it), or
 //   {season: 'spring', before: 20}, from so many ticks before it begins. With after: 40, it still fits until so many ticks after
 // now: true opens it right away, also when it should be quiet, because the player has to face it. Without it, it waits at the top of the page until they click it
 // music: true starts the music (music.js) when it's first read, unless the player has turned the music off
 // night: true makes it night, see "day and night" below. '## night' in story/scenes.txt: what it says instead if the player sees it at night
 // important: true gives it the seal that letters have, for a big moment in the story
-// art: a picture in img/places. Placeholders have WIP in their name, and say so on the page. To replace one, add the final
-//   picture without WIP in its name, and change the name here
+// art: a picture in img/places, or a place's own, from PLACES in villages.js. Placeholders have WIP in their name, and say so on
+//   the page. To replace one, add the final picture without WIP in its name, and change the name (a place's own, in PLACES)
 // goods, firms: the descriptions to read on with. Leave out what there isn't
 // opens: what the player can do from now on, like a letter's (see letters.js), e.g. {people: ['The mine lodge']}. Say so in the text
 
@@ -28,23 +28,23 @@ const SCENES = [
 		// the player starts in Riverside, so it's seen the first time they leave, looking back
 		id: 'leaving Riverside',
 		when: {leave: 'Riverside'},
-		art: 'riverside-WIP.svg',
+		art: placeCalled('Riverside').art,
 		now: true,
 		music: true, // the music starts here, the first time (music.js)
-		night: true, // and night falls, until the player sets out from where they spend it (Red Ridge, usually)
+		night: true, // and night falls, until the player sets out from where they spend it (Red Rock, usually)
 	},
 	{
-		id: 'arrive Red Ridge',
-		when: {arrive: 'Red Ridge'},
-		art: 'red-ridge-WIP.svg',
+		id: 'arrive Red Rock',
+		when: {arrive: 'Red Rock'},
+		art: placeCalled('Red Rock').art,
 		now: true,
 		firms: ['mine'],
 		opens: {people: ['The mine lodge']},
 	},
 	{
-		id: 'arrive Woodside',
-		when: {arrive: 'Woodside'},
-		art: 'woodside-WIP.svg',
+		id: 'arrive Crestwood',
+		when: {arrive: 'Crestwood'},
+		art: placeCalled('Crestwood').art,
 		now: true,
 		goods: ['lumber'],
 	}
@@ -78,8 +78,7 @@ function keepQuiet(player, length=QUIET_TICKS) {
 // Night is a moment in the story, not a time of day: ticks aren't hours. A scene with night: true makes it night (leaving
 // Riverside the first time). It stays night at the next place the player arrives at, and turns to day when they set out from it
 // again. While it's night, the pictures that have a night version show it (map-ui.js and messages-ui.js)
-const NIGHT_ART = {'riverside-WIP.svg': 'riverside-night-WIP.svg', 'red-ridge-WIP.svg': 'red-ridge-night-WIP.svg', 'woodside-WIP.svg': 'woodside-night-WIP.svg'};
-const byNight = (art, night)=> (night && NIGHT_ART[art]) || art;
+const byNight = (art, night)=> (night && (PLACES.find(place => place.art == art) || {}).nightArt) || art; // from PLACES in villages.js
 
 // Was this scene or letter seen at night? A letter is written at night if it's sent then, and the one still to be sent is
 // read in the night or day it is now. Then it says its nightText, under its nightTitle, where it has them ('## night' in the story files)

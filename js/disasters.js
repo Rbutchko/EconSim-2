@@ -113,7 +113,7 @@ function maybeStartDisaster(village) {
 	}
 }
 
-// also for testing: startDisaster(villages[2], 'blight', 20) starts one in Red Ridge in 20 ticks
+// also for testing: startDisaster(villages[2], 'blight', 20) starts one in Red Rock in 20 ticks
 function startDisaster(village, kind, warning) {
 	let disaster = {kind, village, warnedAt: ticks, starts: ticks + warning, ends: ticks + warning + DISASTERS[kind].lasts};
 	village.disaster = disaster;

@@ -37,7 +37,7 @@ const MOMENTS = {
 	},
 	stranger: {},
 
-	// in Red Ridge afterwards
+	// in Red Rock afterwards
 	advice: {
 		gives: {food: 2},
 		opens: {
@@ -52,7 +52,7 @@ const MOMENTS = {
 	}
 ,
 
-	// The hideout (SPOTS in map-ui.js), after Jones told of it. The player arrives, and this happens at once. Armor means nobody
+	// The hideout (PLACES in villages.js), after Jones told of it. The player arrives, and this happens at once. Armor means nobody
 	// wants a fight; without it they take what's in the cart, and break the cart if there's nothing. Either way the player finds
 	// the plans, and hears what comes next
 	hideout: {
@@ -61,7 +61,7 @@ const MOMENTS = {
 	},
 	hideoutArmed: {
 		art: 'hideout-WIP.svg',
-		opens: {records: ['Red Ridge', 'Woodside'] },
+		opens: {records: ['Red Rock', 'Crestwood'] },
 	},
 	hideoutCaught: {
 		art: 'hideout-WIP.svg',
@@ -78,11 +78,11 @@ const MOMENTS = {
 	hideoutRobbed: {
 		art: 'hideout-WIP.svg',
 		takesAll: true,
-		opens: {records: ['Red Ridge', 'Woodside'] },
+		opens: {records: ['Red Rock', 'Crestwood'] },
 	},
 	hideoutBroken: {
 		art: 'hideout-WIP.svg',
-		opens: {records: ['Red Ridge', 'Woodside'] },
+		opens: {records: ['Red Rock', 'Crestwood'] },
 		then: [{to: 'hideoutMended', has: {tools: 1}}, {to: 'hideoutLimping'}]
 	},
 	hideoutMended: {

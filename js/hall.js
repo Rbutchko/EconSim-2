@@ -56,7 +56,7 @@ const HALL_ASKS = [
 		opens: yearTick(SPRING, 2) + 5, starts: yearTick(WINTER, 2) + 5, ends: yearTick(SUMMER, 0) + 5},   // metal is cheapest in late winter and dearest in early summer
 	{id: 'merick', name: 'Merick', trade: 'mint', kind: 'con', ofMoney: 0.25, random: true}, // the sorcerer (the author, 2026-12-22)
 	// the steward of Riverside (the author, 2026-12-22): at the top of the hall from when he has his metal until the trouble
-	// on the Red Ridge road (the cut pin, 'wheel' in road.js), and only for a player who comes to the hall then. He pays back
+	// on the Red Rock road (the cut pin, 'wheel' in road.js), and only for a player who comes to the hall then. He pays back
 	// only once the player has come back from that trouble: what Jones calls strange (people.js) needs the same moments
 	{id: 'steward', name: 'The steward', trade: 'noble', kind: 'debt', good: 'money', ofMoney: 0.5, window: true, after: 'metal', due: YEAR_LENGTH,
 		closes: (player)=> (player.momentsSeen || []).includes('wheel'),
@@ -76,14 +76,14 @@ const HALL_ASKS = [
 	// Asking a question is final: coming back to the hall returns to where the player stopped.
 	// The ore: a woman makes a scene at a shopkeeper's stall over poor ore. Buyer beware, or handing over ore from the cart
 	// (handOver: a load of it, a full cart, this far under Riverside's usual price, the proceeds to the player), wins the shopkeeper's
-	// thanks: a letter of introduction to the miners of Red Ridge (letterName; its words under ## letter), who give ore for
+	// thanks: a letter of introduction to the miners of Red Rock (letterName; its words under ## letter), who give ore for
 	// it once there's room for all of it in the cart (gift). Saying he has to make ends meet gets the player named in her lawsuit
 	{id: 'ore', name: 'The ore dispute', trade: 'mine', kind: 'dispute', random: true,
 		questions: ['promised', 'want', 'supply', 'why'],
 		steps: {promised: ['beware', 'pay'], want: ['handover', 'notmine'], supply: ['endsmeet'], why: ['endsmeet']},
 		does: {beware: {letter: true}, handover: {handOver: true, letter: true}, endsmeet: {charge: {trips: 1, share: 0.1} } }, // a trip's worth, or a tenth if they have less (the author)
 		handOver: {load: 200, off: 0.25}, // a load is a full cart (the author): CART_SIZE in player.js, and ore weighs 1
-		letterName: 'Letter of introduction to the miners of Red Ridge', gift: {good: 'ore', amount: 200, from: 'The mine lodge'}, buttons: {} }, // buttons: from story/hall.txt
+		letterName: 'Letter of introduction to the miners of Red Rock', gift: {good: 'ore', amount: 200, from: 'The mine lodge'}, buttons: {} }, // buttons: from story/hall.txt
 	// the wine: a woman says a wine merchant's foreign vintage is undrinkable. Asking how he knows it's good, then whether
 	// he tried it, then why he won't have some now: he can't bring himself to, the authorities take him away, and she pays a
 	// reward. Examining the wine, or asking why she bought it, gets nowhere

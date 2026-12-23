@@ -52,7 +52,7 @@ Share of upkeeps where each fires, across the three villages (6 seeds):
 | A quarter of the labor instead (mines25) | 1 of 6 | The same jam, less often |
 | Half, plus mines and foresters start with 4× the tools (minesStart) | 5 of 6 | The bigger stocks didn't prevent the jam; the cause wasn't found |
 | Mines only, foresters unchanged (minesOnly) | 0 of 6 alone, 2 of 6 with smaller cushions | |
-| Mines only, the labor's worth in lumber instead of tools (minesLumber) | 0 of 6, also combined (Red Ridge fell to 38–47 households in two seeds with cushions and health, then recovered) | Safe, but **decouples nothing**: lumber is made of labor too. Riverside's foresters nearly triple (17 → 46) |
+| Mines only, the labor's worth in lumber instead of tools (minesLumber) | 0 of 6, also combined (Red Rock fell to 38–47 households in two seeds with cushions and health, then recovered) | Safe, but **decouples nothing**: lumber is made of labor too. Riverside's foresters nearly triple (17 → 46) |
 
 - **The tools loop jams.** Mines need tools to dig ore, foresters need tools to cut lumber, and smiths need metal from that ore
   and that lumber to make tools. Tools were a small share of each recipe, so the loop had slack.
@@ -60,7 +60,7 @@ Share of upkeeps where each fires, across the three villages (6 seeds):
   1. Ore runs out, then the smiths' tools, then lumber.
   2. With no tools for sale, the farms can't pay their tools upkeep. All 48 go bankrupt within about 20 ticks, and then the
      village dies.
-- Red Ridge and Woodside never failed this way.
+- Red Rock and Crestwood never failed this way.
 - **Not recommended as it stands.** It needs slack in the tools loop first, for example:
   - a firm survives a missed tools upkeep instead of going bankrupt, or
   - smiths keep a reserve of metal and lumber.
@@ -77,7 +77,7 @@ Share of upkeeps where each fires, across the three villages (6 seeds):
 - **Year-round median money stays about the same,** because the poor die and are replaced. Nobody becomes dirt poor overall,
   but the spring is much leaner.
 - With 150 / 15, Riverside died of the tools jam above in 1 seed of 6. With 100 / 10, none of the 6 died.
-- **Coupling:** the cushions don't decouple anything. In Red Ridge they make ore, metal and tools follow wheat more: correlation
+- **Coupling:** the cushions don't decouple anything. In Red Rock they make ore, metal and tools follow wheat more: correlation
   goes from about 0.2 to about 0.4. Labor's price follows food more closely when stores are small.
 
 ### 3. Hunger as a slow illness (security under K)
@@ -85,7 +85,7 @@ Share of upkeeps where each fires, across the three villages (6 seeds):
 Health starts at 1 and has a floor of 0.4. Each hungry upkeep takes off 0.15. Each fed upkeep adds back 0.05, or 0.08 when
 the household isn't lacking meat. Health scales the ordinary work, and the meat and book bonuses add on top.
 
-| | Riverside, K = 2 / 3 / 5 | Red Ridge | Woodside |
+| | Riverside, K = 2 / 3 / 5 | Red Rock | Crestwood |
 |---|---|---|---|
 | sick (health under 0.8) | 5% / 9% / 15% | 4% / 6% / 8% | 7% / 10% / 14% |
 | at the floor of 0.4 | 2% / 3% / 9% | 1% / 2% / 5% | 2% / 4% / 8% |
@@ -95,7 +95,7 @@ the household isn't lacking meat. Health scales the ordinary work, and the meat 
 - **Yes, poor households spiral.** Half to three-quarters of the households at the floor are still there one upkeep later.
   - Sick households' usual earnings are negative: −50 to −150, while healthy ones earn +150 to +350. They work at a loss or not
     at all, stay without money, stay hungry and stay sick.
-  - Many end in death: households lost per year roughly double in Riverside and rise about half in Woodside. Woodside ends 8%
+  - Many end in death: households lost per year roughly double in Riverside and rise about half in Crestwood. Crestwood ends 8%
     smaller.
   - The survivors are richer: median money rises 15–40%.
 - **It isn't seasonal.** Spring health is about the same as the year's average (0.959 against 0.956 in Riverside). Food security
@@ -111,7 +111,7 @@ The hired labor in each lot was cut: cobbler 8 → 0, tailor 15 → 8, armorer 1
   - Households −1 to +6% (Riverside +6%, past chance).
   - Masters are as rich as before.
   - Ordinary households' median money falls 20–26%, because there are fewer wages.
-  - Cobblers' shops close where labor was most of their cost: Red Ridge 9.7 → 7.1, Woodside 11.9 → 6.3.
+  - Cobblers' shops close where labor was most of their cost: Red Rock 9.7 → 7.1, Crestwood 11.9 → 6.3.
 - **With a living in the floor** (the removed labor's value added to the lowest price, the `living` variant):
   - The workshops roughly double: Riverside cobblers 16 → 36 and tailors 10 → 24; masters 39 → 81.
   - Households +5–11%, and money is about as before.
@@ -158,9 +158,9 @@ The same trade as `notes/seasonal-storage.md`: buy wheat at the harvest and sell
 | households against no trader | −18% | −19% | −20% | +30% |
 | hungry upkeeps in winter | | 9–16% (unchanged 2–4%) | | |
 
-  - Riverside at 25% and Woodside at 25–100% show the same pattern, smaller.
-  - Red Ridge at 100% ends up 22–29% smaller in years 4–5.
-  - Over a whole year Riverside and Woodside even out to about ±5%.
+  - Riverside at 25% and Crestwood at 25–100% show the same pattern, smaller.
+  - Red Rock at 100% ends up 22–29% smaller in years 4–5.
+  - Over a whole year Riverside and Crestwood even out to about ±5%.
 - **Why:** with small stores, the harvest isn't a surplus. It's what the village eats through the winter, so buying it out
   takes the winter's food. Selling it back in spring lowers the spring price, but the deaths have already happened.
 - One cart is noise, as before.
@@ -173,7 +173,7 @@ The same trade as `notes/seasonal-storage.md`: buy wheat at the harvest and sell
 ## What I'd recommend
 
 1. **Use smaller cushions:** a food store of 150 and a rainy-day fund of 15. It's the one change that makes the spring visibly
-   leaner (spring hunger rises 1.5–3× in Woodside and Red Ridge, a little in Riverside; spring money falls by half or more) while villages keep their size.
+   leaner (spring hunger rises 1.5–3× in Crestwood and Red Rock, a little in Riverside; spring money falls by half or more) while villages keep their size.
    - First make the tools loop survive a shortage: a firm that misses a tools upkeep shouldn't go bankrupt at once. This
      setting hit the Riverside tools jam once in 6 seeds, and the unchanged world never did.
 2. **Health, if it's wanted, with K = 2 or 3.** It works and costs nothing to run. But it's an illness of poverty, not of
@@ -192,7 +192,7 @@ The same trade as `notes/seasonal-storage.md`: buy wheat at the harvest and sell
 
 - Six seeds per variant. Masters' and firms' counts move a lot from seed to seed, so only the starred differences in the
   tables are reliable.
-- The recipe swaps use Riverside's usual prices in year 2 (labor about 13, tools about 14, lumber about 5). In Red Ridge,
+- The recipe swaps use Riverside's usual prices in year 2 (labor about 13, tools about 14, lumber about 5). In Red Rock,
   where labor costs about twice as much, the swap made mines cheaper.
 - Blights were forced only in Riverside. Random disasters still happen in every run, the same way across variants with the
   same seed until the worlds drift apart.
