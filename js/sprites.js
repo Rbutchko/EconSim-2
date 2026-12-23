@@ -4,7 +4,7 @@
 // .png unless an extension is given. Upper or lower case matters on GitHub Pages
 const icons = {
 	'money' : 'SGI_59',
-	'bread' : 'SGI_164.PNG',
+	'bread' : 'bread-brioche.png', // cut from Edouard Manet's The Brioche (1870), brightened. The Met, public domain: metmuseum.org/art/collection/search/436946
 	'ore'   : 'SGI_65',
 	'lumber': 'SGI_122',
 	'metal' : 'SGI_84',
@@ -39,6 +39,7 @@ const icons = {
 	'armorer' : 'SGI_174',
 	'bookmaker': 'SGI_91',
 	'noble'   : 'SGI_35',
+	'hall'	  : 'SGI_137', // the merchant hall's scales
 	'soldier' : 'SGI_63.PNG',
 	'pop'	  : 'SGI_157',
 	'camp'	  : 'camp-green.png', // the hideout on the map: SGI_133 with the sand around the tent made green
