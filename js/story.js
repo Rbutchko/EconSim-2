@@ -191,6 +191,8 @@ const STORY_PLACES = {
 				let block = readBlock(part, ['unlocks']);
 				putFields(tells, block.fields);
 				tells.text = longText(block.text);
+			} else if(kind == 'first') { // '## first visit'
+				person.firstVisit = longText(readBlock(part).text);
 			} else if(kind == 'idle') {
 				(person.idle = person.idle || {sayings: []}).opening = longText(readBlock(part).text);
 			} else if(kind == 'saying') {
@@ -207,7 +209,7 @@ const STORY_PLACES = {
 			} else if(kind == 'spots' && person.spots) {
 				putFields(person.spots, readBlock(part, ['offer', 'take']).fields);
 			} else if(kind == 'stock' || kind == 'season' || kind == 'ranches') {
-				// any 'name: words' lines: the stock levels (plenty, enough, running low, almost none), the seasons, or how the ranches are doing
+				// any 'name: words' lines: the stock levels (plenty, enough, running low, almost none, completely out), the seasons, or how the ranches are doing
 				let lines = {};
 				for(let line of part.lines) {
 					let field = line.match(/^\s*([A-Za-z][A-Za-z ]*?)\s*:\s+(.*?)\s*$/);

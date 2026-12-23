@@ -2,6 +2,8 @@
 [Where they live, what they sell and when they tell things are in js/people.js, under the same name.]
 [about: the words under their name. The text: what the player sees when they visit.]
 [## tells: what they tell once, in the story. ## stock: what they say about how much their trade has left. ## season: about the time of year.]
+[completely out, under ## stock: for when there's none left for the player to buy. Without it they say their almost none line then. The baker says it instead of the text.]
+[## first visit: what comes after the text the first time the player visits, and never again.]
 [## idle: how a visit starts when there's nothing in particular to tell. ## saying: one of the things they might say then. When each saying fits is in js/people.js.]
 [## and the name of a scene: what comes after a choice, on a visit with choices, like the mysterious sheep. ## story: one of the stories told at an inn.]
 [# trade gone: what news-tellers say when a trade has died out in a village. {trade}, {village} and {good} are filled in.]
@@ -9,7 +11,7 @@
 # Jones
 about: A farmer, and a friend
 
-Jones is leaning on the gate as if it were the one holding still. There's a chair for you in the kitchen, as always, and a question about the road before you've sat down in it. (WIP)
+Jones sees you coming while you're still a little ways off, and hurries over to wave you in. "Sit down," he says.
 
 ## tells strange
 You put the cut pin on the kitchen table. Jones picks it up, turns it over twice, and puts it down very carefully, as if it might go off.
@@ -92,29 +94,34 @@ almost none: "Next week, maybe. Metal's hard to come by." (WIP)
 # The baker
 about: Sells food for the road
 
-The baker has flour up to the elbows and is already wrapping something in a cloth for you. "You're the one who drives to Red Rock. You need the kind with a thick crust. It keeps." (WIP)
+"Ah, the merchant. If you're looking for hardtack, any baker will do. But if you or your customers really want to enjoy life, make sure to buy bread from me."
 
 ## stock
-plenty: "Take as much as you can carry, please. I baked for a village twice this size." (WIP)
-enough: "Business is fine. People eat every day, that's the nice thing about them." (WIP)
-running low: "The shelves empty faster than I can fill them, these days." (WIP)
-almost none: "You're lucky. There were people at the door before it was light." (WIP)
+plenty: "Please, take it off my hands before it goes stale."
+enough: "Like what you see?"
+running low: "It's a strange feeling, when good times for me mean bad times for the town. Better get some bread now, if you might need it later."
+almost none: "I'm sorry, I can't sell you more than a few right now."
+completely out: "Even if I had a little bread, I wouldn't sell it to you. You should be going and getting some, to bring here."
 
 # The smith
 about: Sells tools
 
-It's hot in the smithy, and the smith doesn't look up until the piece on the anvil is done. Then she looks at your wheels first, and at you second. (WIP)
+It's smoky in the smithy when you arrive. You can barely see your hand in front of your face, and you can barely hear anything over the clang of hammers, too. As you push your way past other customers and piles of equipment, you reach the front, where the smith greets you.
+
+## first visit
+"Ah," he says. "Your cart broke down, huh?"
 
 ## stock
 plenty: "There's a wall full of hammers behind you. Tell your friends." (WIP)
 enough: "I make them, they break them, I make them again. It's a living." (WIP)
-running low: "Everyone wants tools at once. They could have thought of it last month." (WIP)
-almost none: "I can hardly keep a hammer for myself." (WIP)
+running low: "It's good for business, but it's kind of worrisome when the supply of tools is low."
+almost none: "It's good for business, but it's kind of worrisome when the supply of tools is low."
+completely out: "I barely have enough tools to keep making them. I can't part with any right now."
 
 # The mine lodge
 about: Where the miners eat, and argue (WIP)
 
-The lodge is long and low and smells of smoke and wet wool. Somebody shouts your name before you're through the door, and a dozen dusty hands wave you over to the long table. The foreman makes room on the bench beside him. (WIP)
+The wind is howling while you walk up to a rickety wooden shack, dug into the middle of a stretch of red wasteland. Somebody shouts your name as you walk in the door, and a dozen dusty hands wave you over to the long table, where the foreman makes room on the bench beside him.
 
 # trade gone
 
@@ -123,7 +130,7 @@ The lodge is long and low and smells of smoke and wet wool. Somebody shouts your
 # The carter
 about: Has an old cart for sale (WIP)
 
-The carter is under a cart in the yard, and slides out on a board to look at you. "Jones sent you? Then you want the old one by the shed. The wheels are sound, I put new rims on them in spring. The box has seen some weather, but it'll carry a load as well as yours." He names his price and doesn't blink. "It's worth it to someone who knows the roads." (WIP)
+The carter is under a cart in the yard, and slides out on a board to look at you. "Jones sent you? Then you want the old one by the shed. The wheels are sound, I put new rims on them in spring. The box has seen some weather, but it'll carry a load as well as yours." He names his price. "It's worth it to someone who knows the roads." (WIP)
 
 ## sold
 [what the carter says on visits after the cart is bought. about: the words under his name from then on]

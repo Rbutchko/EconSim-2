@@ -7,6 +7,9 @@
 // trade: what they do, which also gives them their picture
 // about (in story/people.txt): a few words under their name. The text there: what the player sees when they visit
 // stock (## stock there): what they say about how much their trade has left to sell. It's true: it comes from the village's real stock
+//   'completely out' there is for when nobody here has any for the player to buy. Without it, that's their almost none line
+// pitch: true if their text is about buying from them, so it's left out when they're completely out
+// firstVisit (## first visit there): what comes after the text the first time the player visits, and never again
 // season (## season there): what they say about the time of year. Leave it out for nothing
 // rumors: true for someone who hears of disasters, and asks the player to help (disasters.js)
 // sells: 'food', 'tools' or 'armor', for the player's own corner of the cart (SUPPLIES in player.js)
@@ -75,6 +78,7 @@ const PEOPLE = [
 	{
 		name: 'The baker', village: 'Riverside', trade: 'baker',
 		sells: 'food',
+		pitch: true,
 		goods: ['bread'], firms: ['baker']
 	},
 	{
@@ -184,6 +188,15 @@ function toTell(player, person) {
 	return Object.keys(person.tells || {}).filter(name => player.told && !player.told.includes(name) && mayTell(player, person.tells[name]) );
 }
 
+// is there nothing left here of what a trade makes, for the player to buy?
+const isSoldOut = (village, type)=> !supplySellers(village, Object.keys(RECIPES[type].producedGoods).find(good => good != 'money') ).length;
+// has the player not been to see them before? Asked once a visit: from then on they have
+function isFirstVisit(player, person) {
+	let id = person.name + ': first visit', first = !player.visitScenes.includes(id);
+	if(first) player.visitScenes.push(id);
+	return first;
+}
+
 // A visit with scenes, or one of its scenes: {title, text, replies: [{say, to}]}, where to is the next scene, or nothing to leave
 const hasScenes = (person)=> !!(person.scenes || person.stories);
 function sceneVisit(player, person, name) {
@@ -241,11 +254,13 @@ function visitOf(player, person, village) {
 	if(tells.length)
 		return {story: true, goods: person.goods, firms: person.firms, text: [person.text].concat(tells.map(name => person.tells[name].text.trim() +
 			(person.tells[name].opens && person.tells[name].opens.inWords ? '\n\n' + person.tells[name].opens.inWords : '') ) ).join('\n\n')};
-	let stock = made && person.stock && person.stock[made.level], season = person.season && person.season[getSeasonName(currentSeason)];
+	let none = isSoldOut(village, person.trade) && person.stock && person.stock['completely out'];
+	let opening = [none && person.pitch ? '' : person.text, isFirstVisit(player, person) && person.firstVisit];
+	let stock = none || (made && person.stock && person.stock[made.level]), season = person.season && person.season[getSeasonName(currentSeason)];
 	let particular = [person.news && tradeNews(player), person.ranches && ranchNews(village, person.ranches), askFrom(player, person) && textFor(DISASTERS[askFrom(player, person).kind].asks.offer, askFrom(player, person) ), spotOffer(player, person) > 0 && person.spots.offer]
 		.concat(person.rumors ? hearRumors(player, village) : []).filter(part => part);
 	if(particular.length || !person.idle)
-		return {text: [person.text].concat(particular, stock, season).filter(part => part).join('\n\n'), goods: person.goods, firms: person.firms};
+		return {text: opening.concat(particular, stock, season).filter(part => part).join('\n\n'), goods: person.goods, firms: person.firms};
 	let saying = idleSaying(player, person, [stock, season].filter(line => line).map(text => ({text}) ) );
 	return {text: [person.idle.opening].concat(saying ? saying.text : []).join('\n\n'), goods: (saying && saying.goods) || person.goods, firms: (saying && saying.firms) || person.firms, topics: saying && saying.topics};
 }
