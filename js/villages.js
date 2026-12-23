@@ -14,13 +14,15 @@ class Village {
 	// output: firm type -> how much those firms make here compared to normal, e.g. {'farm': 0.8, 'mine': 1.5}
 	// caps: replaces the normal limits, e.g. {'farm': 35}
 	// nobles: how many noble houses, if not NOBLE_HOUSES
+	// gifts: goods its first firms start with on top of the usual, e.g. {'ranch': {'wheat': 600}}
 	// knownFor: what the player is told about it
-	constructor({name, output={}, caps={}, nobles=NOBLE_HOUSES, knownFor=''}) {
+	constructor({name, output={}, caps={}, nobles=NOBLE_HOUSES, gifts={}, knownFor=''}) {
 		this.name = name;
 		this.houses = nobles;
 		this.knownFor = knownFor;
 		this.output = output;
 		this.caps = Object.assign({}, FIRM_CAPS, caps);
+		this.gifts = gifts;
 
 		this.marketPrices = {}; // resource -> average price paid in the last round it was traded
 		this.usualPrices = {};  // resource -> what it has usually sold for over about the last year, see logPrices
@@ -104,6 +106,7 @@ const VILLAGE_SETUP = [
 //   output: firm type -> how much those firms make here compared to normal
 //   caps: the most firms of a type it can have, if not the normal limits (FIRM_CAPS)
 //   nobles: how many noble houses, if not NOBLE_HOUSES
+//   gifts: goods its first firms start with on top of the usual, by firm type
 //
 // roads, moment, about: for a place without a market
 //   roads: the villages it has roads to
@@ -126,6 +129,8 @@ const SPECIALTY = 1.5;
 // Riverside has room for 24 mints, being the biggest: with 12, like the others, money was scarce there, and it was cheaper
 // in coins for everything, so carrying ore, tools or shoes there hardly paid. Money is still worth different amounts in each
 // village, but the ordinary trades work. Crestwood has 37 farms, so its ranches get grain and its noble can afford meat
+// Crestwood's first ranches start with three carts of grain each: wheat triples in price in the first winter there, and without
+// it nearly all of them had gone hungry and closed before the player arrived
 const PLACES = [
 	{
 		name: 'Riverside', x: 100, y: 72, icon: 'farm',
@@ -143,7 +148,8 @@ const PLACES = [
 		market: {
 			knownFor: 'lumber and wool, and its clothes, shoes and books (WIP)',
 			output: {'farm': 0.85, 'ranch': 1.4, 'forester': 1.5, 'mine': 0.8, 'tailor': SPECIALTY, 'cobbler': SPECIALTY, 'bookmaker': SPECIALTY},
-			caps: {'farm': 37, 'ranch': 14}
+			caps: {'farm': 37, 'ranch': 14},
+			gifts: {'ranch': {'wheat': 600}}
 		}
 	},
 	{
