@@ -19,7 +19,7 @@
 //   the village's real stock. {good, amount}, and under '## spots' in story/people.txt offer: what they say then, take: the button
 // tells: what they have to tell the player once, in the story, at the start of a visit. {name: {ifSeen: [moments, see
 //   road.js: after one of these], or ifDone: the name of a letter's quest, opens: like a letter's (leave it out for nothing)}}.
-//   The words are under '## tells' and its name in story/people.txt.
+//   The words are under '## tells' and its name in story/people.txt. With an 'intro' there, the visit starts with that instead of the text
 //   A letter's quest can ask the player to come and hear it: {talk, tells}
 // news: true for someone who tells the player when a trade has died out in a village they know, see TRADE_GONE
 // goods, firms: the descriptions to read on with. Leave out what there isn't
@@ -252,7 +252,7 @@ function visitOf(player, person, village) {
 		openUp(player, person.tells[name].opens || {});
 	}
 	if(tells.length)
-		return {story: true, goods: person.goods, firms: person.firms, text: [person.text].concat(tells.map(name => person.tells[name].text.trim() +
+		return {story: true, goods: person.goods, firms: person.firms, text: [person.tells[tells[0]].intro || person.text].concat(tells.map(name => person.tells[name].text.trim() +
 			(person.tells[name].opens && person.tells[name].opens.inWords ? '\n\n' + person.tells[name].opens.inWords : '') ) ).join('\n\n')};
 	let none = isSoldOut(village, person.trade) && person.stock && person.stock['completely out'];
 	let opening = [none && person.pitch ? '' : person.text, isFirstVisit(player, person) && person.firstVisit];

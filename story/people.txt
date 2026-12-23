@@ -1,7 +1,7 @@
 [The people the player can visit, at the top of the Village tab. How to write in these files: story/README.md]
 [Where they live, what they sell and when they tell things are in js/people.js, under the same name.]
 [about: the words under their name. The text: what the player sees when they visit.]
-[## tells: what they tell once, in the story. ## stock: what they say about how much their trade has left. ## season: about the time of year.]
+[## tells: what they tell once, in the story. With an intro: line, that visit starts with it instead of the text. ## stock: what they say about how much their trade has left. ## season: about the time of year.]
 [completely out, under ## stock: for when there's none left for the player to buy. Without it they say their almost none line then. The baker says it instead of the text.]
 [## first visit: what comes after the text the first time the player visits, and never again.]
 [## idle: how a visit starts when there's nothing in particular to tell. ## saying: one of the things they might say then. When each saying fits is in js/people.js.]
@@ -25,6 +25,7 @@ Jones pours you something warm, and doesn't pour one for himself.
 He taps the pin with one finger. "Men who cut a pin want you stopped somewhere quiet, where nobody will see. So don't stop where they'd choose. Not in a hollow, not where the trees come down close to the road, and never for a stranger waving you down. Keep moving, and be in before dark." He looks you up and down. "And get yourself some armor. A good leather coat, a cap with some iron in it. Nobody picks a fight with someone who looks ready for one. The armorer here doesn't sell to just anyone, but when the time comes, I'll put in a word." (WIP)
 
 ## tells hideout
+intro: Jones doesn't come out to meet you this time. He's standing in the shadow of the barn, and he looks up the road and down it before he beckons you over, without a word. Then he takes you in by the back door. (WIP)
 unlocks: There is a new place on the Map tab: the old camp Jones told you about. The roads there go from Red Rock and Riverside. You can also visit the armorer in Riverside now. (WIP)
 
 Jones waits until the door is shut before he says anything.

@@ -188,7 +188,7 @@ const STORY_PLACES = {
 					warnStory('people', piece.name + ' has "' + part.name + '", but nothing to tell by that name in js/people.js yet');
 					continue;
 				}
-				let block = readBlock(part, ['unlocks']);
+				let block = readBlock(part, ['intro', 'unlocks']);
 				putFields(tells, block.fields);
 				tells.text = longText(block.text);
 			} else if(kind == 'first') { // '## first visit'
