@@ -121,8 +121,8 @@ function answerMessage(player, ask, step) {
 // a step's button: one that goes on, or one that settles it
 function addStep(ask, step, add) {
 	let offer = ask.does && ask.does[step] && ask.does[step].handOver && handOverOffer(player, ask);
-	if(offer && offer.amount < 1) // only with ore in the cart
-		return add(ask.buttons.noore || 'You have no ' + ask.gift.good + ' in the cart to hand over (WIP)', ()=> {}, false);
+	if(offer && offer.amount < 1) // only with a full cart of ore
+		return add(fillHall(ask.buttons.noore || 'You need a full cart of ' + ask.gift.good + ' to hand over (WIP)', offer), ()=> {}, false);
 	if(!canTake(player, ask, step) ) { // not enough in the cart yet: it waits for another visit
 		let uses = ask.does[step].uses;
 		return add(fillHall(ask.buttons['no' + uses.good] || 'You need ' + uses.amount + ' ' + uses.good + ' in your cart (WIP)', uses), ()=> {}, false);

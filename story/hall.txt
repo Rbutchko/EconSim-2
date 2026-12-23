@@ -181,7 +181,7 @@ You keep going. The ravens watch you all the way to the door. (WIP)
 
 # The ore dispute
 hear: See what the shouting by the door is about (WIP)
-[the author's idea, 2026-12-22: a random encounter. There's time for one question, to her or to him, and the answer decides how it can be settled. Buyer beware, or handing over ore from the cart at a quarter under the usual price, gets a letter of introduction to the miners of Red Ridge; at the mine lodge it brings 200 ore once there's room in the cart for all of it. Saying he has to make ends meet gets you named in her lawsuit: a trip's worth, or a tenth of your money if you don't have that much. The question buttons are the author's words; the rest is WIP]
+[the author's idea, 2026-12-22: a random encounter. There's time for one question, to her or to him, and the answer decides how it can be settled. Buyer beware, or handing over a full cart of ore at a quarter under the usual price, gets a letter of introduction to the miners of Red Ridge; at the mine lodge it brings 200 ore once there's room in the cart for all of it. Saying he has to make ends meet gets you named in her lawsuit: a trip's worth, or a tenth of your money if you don't have that much. The question buttons are the author's words; the rest is WIP]
 By the door of the hall, a woman is berating a shopkeeper, loud enough that half the hall has stopped to listen. He sold her ore, she says, and it's poor stuff, more slag than iron, and she wants her money back. The shopkeeper looks your way, as if another merchant might settle it. You can tell there's only time to ask one of them one question before this turns into something worse. (WIP)
 
 ## promised
@@ -211,9 +211,9 @@ button: The merchant should pay
 You tell him merchants should look after their customers, and they'll pay him back with more business. He grumbles, but he gives her money back, and that's the end of it. (WIP)
 
 ## handover
-button: Hand over {amount} ore from your cart, sold at {price} each
-noore: You have no ore in your cart to hand over (WIP)
-You have a cart of ore outside. She can have it, at less than the usual price. She looks it over, sack by sack, and finally nods. You get {money} for {amount} ore. (WIP)
+button: Hand over a full cart of ore, {amount}, sold at {price} each
+noore: Hand over a full cart of ore: you need {load} in your cart (WIP)
+You have a full cart of ore outside. She can have it, at less than the usual price. She looks it over, sack by sack, and finally nods. You get {money} for {amount} ore. (WIP)
 
 The shopkeeper thanks you for helping him out, and writes you a letter of introduction to the miners of Red Ridge. (WIP)
 

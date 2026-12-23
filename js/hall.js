@@ -69,14 +69,14 @@ const HALL_ASKS = [
 	// (letter: the letter of introduction; handOver: ore from the cart; sued, reward: a trip's worth, see tripWorth).
 	// Asking a question is final: coming back to the hall returns to where the player stopped.
 	// The ore: a woman makes a scene at a shopkeeper's stall over poor ore. Buyer beware, or handing over ore from the cart
-	// (handOver: at most this much, this far under Riverside's usual price, the proceeds to the player), wins the shopkeeper's
+	// (handOver: a load of it, a full cart, this far under Riverside's usual price, the proceeds to the player), wins the shopkeeper's
 	// thanks: a letter of introduction to the miners of Red Ridge (letterName; its words under ## letter), who give ore for
 	// it once there's room for all of it in the cart (gift). Saying he has to make ends meet gets the player named in her lawsuit
 	{id: 'ore', name: 'The ore dispute', trade: 'mine', kind: 'dispute', random: true,
 		questions: ['promised', 'want', 'supply', 'why'],
 		steps: {promised: ['beware', 'pay'], want: ['handover', 'notmine'], supply: ['endsmeet'], why: ['endsmeet']},
 		does: {beware: {letter: true}, handover: {handOver: true, letter: true}, endsmeet: {sued: true} },
-		handOver: {most: 20, off: 0.25},
+		handOver: {load: 200, off: 0.25}, // a load is a full cart (the author): CART_SIZE in player.js, and ore weighs 1
 		letterName: 'Letter of introduction to the miners of Red Ridge', gift: {good: 'ore', amount: 200, from: 'The mine lodge'}, buttons: {} }, // buttons: from story/hall.txt
 	// the wine: a woman says a wine merchant's foreign vintage is undrinkable. Asking how he knows it's good, then whether
 	// he tried it, then why he won't have some now: he can't bring himself to, the authorities take him away, and she pays a
@@ -286,7 +286,7 @@ const canTake = (player, ask, step)=> { let uses = ask.does && ask.does[step] &&
 function handOverOffer(player, ask) {
 	let good = ask.gift.good, village = hallVillage();
 	let price = roundMoney( (village.usualPrices[good] || marketPrice(village, good) ) * (1 - ask.handOver.off) );
-	return {amount: Math.min(ask.handOver.most, Math.floor(player.inventory[good] || 0) ), price};
+	return {amount: (player.inventory[good] || 0) >= ask.handOver.load ? ask.handOver.load : 0, price, load: ask.handOver.load}; // all of a load, or nothing
 }
 // a last step: what it does, and back to the hall. Returns the numbers for its words: {amount, money}, {cost} or {reward}
 function settle(player, ask, end) {
