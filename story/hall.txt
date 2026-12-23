@@ -269,3 +269,40 @@ button: Why did the woman buy it?
 She was going to have a celebratory drink with friends, she says, but she tried a little first, and it was undrinkable. (WIP)
 
 It doesn't settle anything, and the two of them are still arguing when you go back to your desk. (WIP)
+
+# The warehouse full of water
+hear: Sit with the young cloth merchant at the next desk (WIP)
+[an old tale the author heard, 2026-12-22, made a short dilemma by Claude: all of it WIP, to rewrite. Advising the barrels brings a trip's worth half a year later, under Check on your decisions; the other two answers cost and bring nothing. Core: the victim uses the cheat's own trick, backed by collateral nobody inspects]
+The young cloth merchant at the next desk hasn't touched his ledger all morning. In a foreign port, he tells you, he sold every bolt he had, and met a beautiful woman who was kind to him. Then a sudden family emergency: she borrowed all his earnings, and when he came to collect, her door stayed shut. "What would you do?" he asks. (WIP)
+
+## lesson
+button: Count it as a lesson, and be wiser next time (WIP)
+He nods slowly, and goes back to his ledger. It's an expensive lesson, but he'll remember it. (WIP)
+
+## magistrate
+button: Take her before the magistrate of that port (WIP)
+He sails off to try. Word comes back months later: the magistrate didn't believe a foreigner over a woman of the town, and he came home poorer still. (WIP)
+
+## barrels
+button: Go back looking rich: barrels of seawater, registered at the customs house as valuable cargo (WIP)
+He stares at you, and then he starts to grin. He'll take his friend's advice, he says, and send word how it goes. (WIP)
+
+## later
+A letter comes from the young cloth merchant. The customs house told her he was rich, so she paid back his first loan at once, to win back his trust. Then pirates took another of his shipments, he told her, and he needed cash fast. She lent him twice what she took, with his warehouse of barrels as security. He sailed home with it. When she opens them, she'll find seawater with a little oil on top. He sends you a share, with his thanks. (WIP)
+
+# The ten chests
+hear: Hear out the traveler by the door (WIP)
+[an old tale the author heard, 2026-12-22, made a short dilemma by Claude: all of it WIP, to rewrite. The chests bring a trip's worth now; lending the fare costs 10 wheat's worth and brings nothing; the steward, nothing. Core: the cheat's good name is his real asset, so he pays to protect it at the moment it seems most valuable]
+A traveler stands by the door of the hall, worn from the road. Before he left, he says, he gave his savings to a man known all over town for his honesty. Now that man says he has never seen him before, and nobody here believes a stranger over him. (WIP)
+
+## steward
+button: Take it to the steward (WIP)
+The steward hears him out, and sides with the man of good name, as everyone does. The traveler thanks you anyway. (WIP)
+
+## fare
+button: Lend him his fare home (WIP)
+You give him {cost}. He swears he'll pay it back, and you watch him go. You don't expect to see it again. (WIP)
+
+## chests
+button: Fill ten fine chests with stones, and ask the honest man to guard them (WIP)
+You carry the first chest into the honest man's house, and tell him nine more are coming. Just then the traveler walks in, as you arranged, and asks for his money. Afraid a quarrel will cost him the chests, the honest man greets him like an old friend and pays him in full. The other nine chests never arrive. The traveler presses {reward} into your hand. (WIP)

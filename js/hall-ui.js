@@ -34,7 +34,7 @@ function hallVisit(player) {
 	parts.push(HALL.text || '');
 	for(let deal of dealsGoing(player) ) {
 		let ask = askById(deal.id);
-		if(ask.kind == 'event') continue; // nothing to say until the young have flown
+		if(ask.kind == 'event' || ask.kind == 'dispute') continue; // nothing to say until it comes back
 		parts.push(ask.kind == 'debt' ? 'Under way: your loan to ' + midName(ask.name) + ', due ' + hallTime(deal.end) + '. (WIP)'
 			: 'Under way: your deal with ' + midName(ask.name) + ' in ' + ask.good + ', until ' + hallTime(deal.end) + '. (WIP)');
 	}
@@ -87,6 +87,8 @@ function resultsMessage(player) {
 	let results = collectResults(player);
 	let parts = results.map( ({deal, ask})=> {
 		let gain = roundMoney(deal.payout - deal.stake), values = {name: midName(ask.name), good: ask.good};
+		if(deal.back) // a dispute's thanks, come back later
+			return [fillHall(ask.later, values), 'You got ' + coinsText(deal.payout) + '. (WIP)'].join('\n\n');
 		if(deal.found) // what was under the raven's nest
 			return [fillHall(ask.fall, values), 'You found ' + coinsText(deal.payout) + '. (WIP)'].join('\n\n');
 		if(deal.repaid) // a loan paid back, as it was lent

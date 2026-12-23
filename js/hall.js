@@ -84,7 +84,20 @@ const HALL_ASKS = [
 	{id: 'wine', name: 'High class wine', trade: 'noble', kind: 'dispute', random: true,
 		questions: ['good', 'examine', 'bought'],
 		steps: {good: ['tried'], tried: ['drink'] },
-		does: {drink: {reward: true} }, buttons: {} }
+		does: {drink: {reward: true} }, buttons: {} },
+	// two old tales the author heard (2026-12-22), as short dilemmas, all WIP until rewritten. The warehouse full of water:
+	// a young cloth merchant was cheated in a foreign port by a woman who borrowed his earnings. Advising him to go back
+	// looking rich, with barrels of seawater registered as valuable cargo, brings a share of what he gets back, later
+	// (later: after this long, under Check on your decisions). The cheat's own trick, backed by collateral nobody inspects
+	{id: 'warehouse', name: 'The warehouse full of water', trade: 'tailor', kind: 'dispute', random: true,
+		questions: ['lesson', 'magistrate', 'barrels'],
+		does: {barrels: {later: SEASON_LENGTH * 2, reward: true} }, steps: {}, buttons: {} },
+	// the ten chests: a traveler left his savings with a man known for his honesty, who now denies ever meeting him.
+	// Playing the wise woman's trick, carrying in the first of ten chests of stones, makes the cheat pay in full to keep
+	// his good name, and the traveler shares his thanks. Lending him the fare home costs a little (pay: in wheat's worth)
+	{id: 'chests', name: 'The ten chests', trade: 'noble', kind: 'dispute', random: true,
+		questions: ['steward', 'fare', 'chests'],
+		does: {fare: {pay: 10}, chests: {reward: true} }, steps: {}, buttons: {} }
 ];
 // every step of a dispute, the last ones too
 const disputeSteps = (ask)=> [...new Set(ask.questions.concat(...Object.values(ask.steps) ) )];
@@ -94,7 +107,7 @@ const ANY_TIME = Infinity; // the start of an offer that has no window: never re
 const askById = (id)=> HALL_ASKS.find(ask => ask.id == id);
 // what each person has to say, in story/hall.txt: an offer with no window can't run out of time, and one that comes to
 // nothing has no result
-const hallParts = (ask)=> ask.kind == 'dispute' ? disputeSteps(ask).concat(ask.letterName ? ['letter'] : []) : ask.kind == 'gift' ? ['yes', 'no'] : ask.kind == 'event' ? ['up', 'reach', 'down', 'fall', 'timeout', 'missed'] : ask.kind == 'debt' ? ['why', 'yes', 'no', 'stall', 'press', 'letgo', 'repaid'] : ask.kind == 'con' ? ['yes', 'no'] : ask.starts === undefined ? ['yes', 'no', 'gain', 'loss'] : ['yes', 'no', 'timeout', 'missed', 'gain', 'loss'];
+const hallParts = (ask)=> ask.kind == 'dispute' ? disputeSteps(ask).concat(ask.letterName ? ['letter'] : [], Object.values(ask.does || {}).some(does => does.later) ? ['later'] : []) : ask.kind == 'gift' ? ['yes', 'no'] : ask.kind == 'event' ? ['up', 'reach', 'down', 'fall', 'timeout', 'missed'] : ask.kind == 'debt' ? ['why', 'yes', 'no', 'stall', 'press', 'letgo', 'repaid'] : ask.kind == 'con' ? ['yes', 'no'] : ask.starts === undefined ? ['yes', 'no', 'gain', 'loss'] : ['yes', 'no', 'timeout', 'missed', 'gain', 'loss'];
 
 const hallVillage = ()=> villages.find(village => village.name == HALL_VILLAGE);
 // the hall's picture: a raven once the player let the nest be and the young flew (the author, 2026-12-22: the merchants
@@ -280,6 +293,17 @@ function settle(player, ask, end) {
 		player.inventory.money = roundMoney(player.inventory.money - cost);
 		values.cost = cost;
 	}
+	if(does.pay) { // in wheat at Riverside's usual price, as much as they have
+		let cost = Math.min(wheatWorth(does.pay), player.inventory.money);
+		player.inventory.money = roundMoney(player.inventory.money - cost);
+		values.cost = cost;
+	}
+	if(does.later) { // it comes back later, under Check on your decisions
+		hall.deals.push({id: ask.id, step: end, start: ticks, end: ticks + does.later, stake: 0, phase: 'later', good: 'money'});
+		hall.answered[ask.id] = end;
+		delete hall.heard[ask.id];
+		return values;
+	}
 	if(does.reward) { // a trip's worth
 		let reward = tripWorth(player) || wheatWorth(REWARD_BEFORE_TRIPS);
 		player.inventory.money = roundMoney(player.inventory.money + reward);
@@ -365,6 +389,10 @@ function tickHall(player) {
 			Object.assign(deal, {phase: 'over', payout: wheatWorth(askById(deal.id).found), found: true, amount: 1});
 			player.finished.push({note: '<i class="fas fa-landmark"></i> The ravens have left the merchant hall in ' + HALL_VILLAGE + '. You can check on it there. (WIP)'});
 		}
+		else if(deal.phase == 'later' && ticks >= deal.end) { // a dispute's thanks, come back: a trip's worth, as of now
+			Object.assign(deal, {phase: 'over', payout: tripWorth(player) || wheatWorth(REWARD_BEFORE_TRIPS), back: true, amount: 1});
+			player.finished.push({note: '<i class="fas fa-landmark"></i> Word has come for you at the merchant hall in ' + HALL_VILLAGE + ', about ' + askById(deal.id).name.replace(/^The /, 'the ') + '. (WIP)'});
+		}
 		else if(deal.phase == 'lent' && ticks >= deal.end) {
 			deal.phase = 'due';
 			player.finished.push({note: '<i class="fas fa-landmark"></i> ' + askById(deal.id).name + '\'s loan is due. You can check on it at the merchant hall in ' + HALL_VILLAGE + '. (WIP)'});
@@ -448,7 +476,7 @@ function collectResults(player) {
 		player.inventory.money = roundMoney(player.inventory.money + deal.payout);
 		let ask = askById(deal.id);
 		player.trades.push({good: ask.good, from: village, village, tick: ticks, amount: deal.amount, cost: deal.stake, revenue: deal.payout,
-			hall: ask.kind == 'event' ? ask.name : ask.kind == 'debt' ? ask.name + '\'s loan' : ask.name + (ask.kind == 'short' ? '\'s short in ' : '\'s loan for ') + ask.good});
+			hall: ask.kind == 'event' || ask.kind == 'dispute' ? ask.name : ask.kind == 'debt' ? ask.name + '\'s loan' : ask.name + (ask.kind == 'short' ? '\'s short in ' : '\'s loan for ') + ask.good});
 	}
 	hall.deals = hall.deals.filter(deal => !done.includes(deal) );
 	hall.past.push(...done);
