@@ -130,7 +130,8 @@ const SPECIALTY = 1.5;
 // in coins for everything, so carrying ore, tools or shoes there hardly paid. Money is still worth different amounts in each
 // village, but the ordinary trades work. Crestwood has 37 farms, so its ranches get grain and its noble can afford meat
 // Crestwood's first ranches start with three carts of grain each: wheat triples in price in the first winter there, and without
-// it nearly all of them had gone hungry and closed before the player arrived
+// it nearly all of them had gone hungry and closed before the player arrived. It has 3 hunters, not 5: they sell the same
+// meat and skins but need no grain, so in dear winters they stayed and the ranches went
 const PLACES = [
 	{
 		name: 'Riverside', x: 100, y: 72, icon: 'farm',
@@ -148,7 +149,7 @@ const PLACES = [
 		market: {
 			knownFor: 'lumber and wool, and its clothes, shoes and books (WIP)',
 			output: {'farm': 0.85, 'ranch': 1.4, 'forester': 1.5, 'mine': 0.8, 'tailor': SPECIALTY, 'cobbler': SPECIALTY, 'bookmaker': SPECIALTY},
-			caps: {'farm': 37, 'ranch': 14},
+			caps: {'farm': 37, 'ranch': 14, 'hunter': 3},
 			gifts: {'ranch': {'wheat': 600}}
 		}
 	},
