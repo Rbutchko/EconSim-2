@@ -69,4 +69,7 @@ He sets two sacks on the counter. "Which one's the better flour?"
 ...
 ```
 
+A story for the inn in Crestwood is simpler still: write it in `people.txt` under `# The inn`, as `## story` and its name. It's in the
+game at once, with a button of its own.
+
 The notes under the choices in `road.txt` already say what each one needs and where it leads today.

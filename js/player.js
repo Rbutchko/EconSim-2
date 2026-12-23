@@ -67,6 +67,7 @@ class Player extends Firm {
 		this.reliefs = [];      // the ones they said they'd help with: {disaster, given, since}
 		this.reliefsOver = [];  // of those, the ones that are over that Jones hasn't talked about yet
 		this.spotted = {};      // person's name -> the tick they last helped out with goods, see people.js
+		this.visitScenes = [];  // the scenes and stories seen on visits, like 'Mysterious sheep: runs', see people.js
 
 		this.name = '';         // signs their letters
 		this.unlocked = false;  // everything opened by the button for testing, see village-ui.js

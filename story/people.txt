@@ -3,7 +3,8 @@
 [about: the words under their name. The text: what the player sees when they visit.]
 [## tells: what they tell once, in the story. ## stock: what they say about how much their trade has left. ## season: about the time of year.]
 [## idle: how a visit starts when there's nothing in particular to tell. ## saying: one of the things they might say then. When each saying fits is in js/people.js.]
-[# trade gone, at the end: what news-tellers say when a trade has died out in a village. {trade}, {village} and {good} are filled in.]
+[## and the name of a scene: what comes after a choice, on a visit with choices, like the mysterious sheep. ## story: one of the stories told at an inn.]
+[# trade gone: what news-tellers say when a trade has died out in a village. {trade}, {village} and {good} are filled in.]
 
 # Jones
 about: A farmer, and a friend
@@ -129,3 +130,90 @@ The carter is under a cart in the yard, and slides out on a board to look at you
 about: Mends carts, and sold you his old one (WIP)
 
 The carter pats the old cart's side as if it were a horse. "Load one good to a cart, and keep them close behind you. Two carts on the road look like a merchant worth robbing, so don't dawdle." (WIP)
+
+# The inn
+[in Crestwood. The words are the author's, 2026-12-22, and so are both stories. To add another, write '## story' and its name, like the two below, and it's in the game: nothing is needed in the code. The name is its title, and is on its button. Once heard, it isn't offered again.]
+[listen: the button for a story. leave: the button to go]
+about: The only one in Crestwood (WIP)
+listen: Listen to "{story}" (WIP)
+leave: Leave
+
+Crestwood is a small town, so it only has the one inn, but it makes up for it in warmth. The fires are roaring, but here ranch hands laugh heartily with farmers and tailors. In the far corner a chair is left empty, adorned with a purple sash, a tradition observed across the land.
+
+## story The widow's chest
+[the name is Claude's, for now. The capital has no name yet]
+
+One day when he was getting back from a long trip, the Lost King sat under the big oak tree in the capital (WIP) and finally had a second to himself. Now, the Lost King would always hear the petitions of anyone who came to him. A poor widow came to plead her case. She reported how two merchants came and offered her money to hold onto a chest for them. One day one merchant came and took the chest, and later the other merchant came back and demanded it, and was now suing the widow for the funds, and she was desperate.
+
+The Lost King said since she had made the deal with both merchants and would return the chest- but only to both merchants together.
+
+When he summoned the merchant suing, he immediately was so overcome with fear, and a simple search of his person revealed where his accomplice was staying. So the Lost King dismissed the lawsuit, found the accomplice, and threw both merchants in prison.
+
+## story The sheep and the raven
+[its wheat is the hint for the mysterious sheep below]
+
+Once there was a sheep who was minding her own business, when a raven thought it would start using her wool as fluff for the nest. The raven would perch on the back of the sheep where she couldn't get to it, and would pull out chunks of wool at its leisure.
+
+The sheep in frustration cried out "I know you know better, I saw you acting so kind to the dog. But you don't bring me offerings like wheat you attack me- and if you plucked from a dog's back, it would turn and tear you apart!"
+
+The Raven replied "I despise the weak, and yield to the strong. I know who I can bully, and who I must flatter."
+
+# Mysterious sheep
+[in Crestwood. The words are the author's, 2026-12-22. The first two answers lead to runs, the third to grain. It's only there with wheat in the cart, and uses none up]
+about: Down a little path (WIP)
+
+Down a little path towards the countryside you are walking and a sheep jumps out of the thicket.
+
+"Baaaah" says the sheep.
+
+> "Hello Mr. Sheep. How are you?"
+> "Baaaaah"
+> Offer the sheep some grain
+
+## runs
+The sheep looks at you with expectant eyes. You try to get a little closer, but it shies off and runs away.
+
+## runs again
+[every time after the first]
+The sheep looks at you with dim recognition. You try to get a little closer, but it shies off and runs away.
+
+## grain
+The sheep waddles up to you to nuzzle the grain, pushing sticks and thorns out of the way. You give it some pets as it comes and starts eating out of your hands, its bizarre eyes fixed on the feed. Its wool feels so coarse in your hand. It's tough to believe you are wearing wool right now.
+
+> "How did you get all the way into this thicket? You're a long way from home."
+  [leads to rancher]
+
+## rancher
+[from here on it's Mr. Sheep, below, that you visit]
+Back in town, towing your mostly willing companion behind you, a rancher calls out to the sheep. You pet it goodbye as the rancher starts talking.
+
+"I can see you've made a friend" he says. "Come by anytime you want to say hi. If you don't have grain on you, just stop by the barn there and I'll grab you some."
+
+# Mr. Sheep
+[the mysterious sheep, once you've made friends. The rancher tells how the ranches are doing: first a line from ranches, then one from stock, about their wool. All of it's true]
+[ranches: none and one: how many are left. hungry: a quarter of them or more have stopped, mostly for want of grain. stopped: the same, but mostly for want of money to pay for work. unsold: half or more have more than anyone buys. grain dear, grain cheap: what it costs here now. steady: none of these]
+about: At the barn, with the rancher (WIP)
+
+The rancher has a handful of grain ready for you at the barn door. Mr. Sheep comes trotting over and eats it out of your hand. (WIP)
+
+> "Hello Mr. Sheep. How are you?"
+> "Baaaaah"
+
+## answers
+"Baaaah" says Mr. Sheep.
+
+## ranches
+none: "There isn't a ranch working around here any more," says the rancher. "It's only this one and me now, and the empty barns." (WIP)
+one: "There's only the one ranch left around here," says the rancher. "We could do with a few more." (WIP)
+hungry: "There are {count} ranches around here, and {stopped} of them have stopped," says the rancher. "Mostly they can't pay for the grain. You can't shear a hungry sheep twice." (WIP)
+stopped: "There are {count} ranches around here, and {stopped} of them have stopped," says the rancher. "Mostly there's no money to pay the hands." (WIP)
+unsold: "We've {count} ranches around here, and more to sell than anyone wants to buy," says the rancher. "No sense shearing for the moths." (WIP)
+grain dear: "The {count} ranches around here are getting by," says the rancher, "but grain's dear, and a sheep never asks what it costs." (WIP)
+grain cheap: "Grain's cheap, so there's plenty in the troughs," says the rancher. "The {count} ranches around here are doing fine." (WIP)
+steady: "Nothing to complain about," says the rancher. "There are {count} ranches around here, and the sheep are fed." (WIP)
+
+## stock
+plenty: "If it's wool you want, we've got it up to the rafters." (WIP)
+enough: "There's wool enough for whoever comes asking." (WIP)
+running low: "There isn't a lot of wool left to sell, mind." (WIP)
+almost none: "Don't ask me for wool, though. There's hardly any left." (WIP)
