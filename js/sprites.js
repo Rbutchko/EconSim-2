@@ -42,7 +42,7 @@ const icons = {
 	'soldier' : 'SGI_63.PNG',
 	'pop'	  : 'SGI_157',
 	'camp'	  : 'camp-green.png', // the hideout on the map: SGI_133 with the sand around the tent made green
-	'raven'	  : 'raven.png', // the merchant hall's emblem once the ravens have flown (hall.js). Placeholder art by Claude (WIP)
+	'raven'	  : 'raven.png', // the merchant hall's emblem once the ravens have flown (hall.js). The raven holding a coin, for now, until its final art (the author, 2026-12-22)
 
 	'winter':'SGI_170',
 	'spring':'SGI_64',
