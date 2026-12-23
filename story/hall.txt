@@ -15,6 +15,7 @@ hear: Hear an offer, from {name} (WIP)
 none: Nobody is waiting to see you (WIP)
 results: Check on your decisions (WIP)
 leave: Leave the hall (WIP)
+leave for now: Leave it for now (WIP)
 agree: Agree, and put in {stake} (WIP)
 cantafford: You don't have {stake} to put in (WIP)
 wait: Ask {name} to wait while you think it over (WIP)
@@ -25,6 +26,7 @@ back: Back to the hall (WIP)
 [The hall's other short lines: on its card, under results, in the notes when something waits there, and why the price moved. Filled in: {name} as in the middle of a sentence (the miller), {who} as at the start (The miller), {good} and {Good}, {stake}, {payout}, {gain} (how much was gained or lost), {from} and {to} (prices, or seasons in cheaper, dearer and otherway), {start}, {end}, {deadline}, {village}]
 card result: A result is waiting for you (WIP)
 card waiting: {who} is waiting for your answer (WIP)
+card unsettled: You left something unsettled here (WIP)
 card none: Merchants come here with offers (WIP)
 under way loan: Under way: your loan to {name}, due {end}. (WIP)
 under way deal: Under way: your deal with {name} in {good}, until {end}. (WIP)
@@ -335,7 +337,7 @@ hear: See what the master of the house is looking at (WIP)
 [the author's idea, 2026-12-22: a random encounter, only once tools are open. Offering to do it for a gold piece, he holds you to the whole building. Standing by your word takes a load of tools, a full cart (the button waits until you have them), and the other merchants raise money: the tools' worth back and a trip's worth. Backing out, or leaving it to the auction, gets nothing. All of it WIP]
 When you arrive, the master of the house is standing out front, frowning at the doors. They're starting to rot, he tells you, and need to be replaced. He's going to hold an auction to see who is up to repairing "the whole thing." Unless, he says, looking at you, someone wants to make him an offer right now. (WIP)
 
-## offer
+## propose
 button: Offer to do it for a gold piece (WIP)
 "Done!" He shakes your hand before you've finished. "The whole thing, then. I'll expect the roof patched by spring, and the shutters while you're at it." You meant the doors. He meant the whole merchant building. (WIP)
 

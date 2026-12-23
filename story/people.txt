@@ -125,5 +125,7 @@ about: Has an old cart for sale (WIP)
 The carter is under a cart in the yard, and slides out on a board to look at you. "Jones sent you? Then you want the old one by the shed. The wheels are sound, I put new rims on them in spring. The box has seen some weather, but it'll carry a load as well as yours." He names his price and doesn't blink. "It's worth it to someone who knows the roads." (WIP)
 
 ## sold
-[what the carter says on visits after the cart is bought]
+[what the carter says on visits after the cart is bought. about: the words under his name from then on]
+about: Mends carts, and sold you his old one (WIP)
+
 The carter pats the old cart's side as if it were a horse. "Load one good to a cart, and keep them close behind you. Two carts on the road look like a merchant worth robbing, so don't dawdle." (WIP)
