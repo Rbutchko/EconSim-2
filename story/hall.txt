@@ -1,8 +1,8 @@
 [The merchant hall in Riverside, on the Village tab. How to write in these files: story/README.md]
-[What each offer does, and when it can be heard, is in js/hall.js, under HALL_ASKS. All of it is Claude's placeholder text, marked (WIP).]
+[What each offer does, and when it can be heard, is in js/hall.js, under HALL_ASKS. Every word the hall shows is in this file. Claude's placeholder text is marked (WIP).]
 [In an offer and its answers these are filled in: {name} who it is (as in the middle of a sentence: the miller), {good}, {amount}, {stake} what it takes, {start} when the trade starts (also the last moment to answer), {end} when it ends, {most} the most a short gives back (double the stake), {owed} what a loan pays back, {share} its share on top.]
 [# hall: what the player sees on arriving. ## results: the opening when they check on their decisions.]
-[A person: their offer, then ## yes (they agreed), ## no (turned it down), ## timeout (time ran out while you were talking to them), ## missed (they ran out of time while you were away thinking, said on the next visit), ## gain and ## loss (with the results).]
+[A person: a hear: line under their name if their button should say something else than "Hear an offer", then their offer, then ## yes (they agreed), ## no (turned it down), ## timeout (time ran out while you were talking to them), ## missed (they ran out of time while you were away thinking, said on the next visit), ## gain and ## loss (with the results). Someone whose offer has no deadline (Merick) has no ## timeout or ## missed, and one whose offer comes to nothing has no results either.]
 
 # hall
 The merchant hall smells of wax and wet wool. Merchants talk in twos and threes under the high windows, and a clerk keeps a ledger of who has come to see whom. Here people bring plans for the market a season from now, and look for someone to put money into them. (WIP)
@@ -21,11 +21,34 @@ wait: Ask {name} to wait while you think it over (WIP)
 decline: Turn it down (WIP)
 back: Back to the hall (WIP)
 
+# lines
+[The hall's other short lines: on its card, under results, in the notes when something waits there, and why the price moved. Filled in: {name} as in the middle of a sentence (the miller), {who} as at the start (The miller), {good} and {Good}, {stake}, {payout}, {gain} (how much was gained or lost), {from} and {to} (prices, or seasons in cheaper, dearer and otherway), {start}, {end}, {deadline}, {village}]
+card result: A result is waiting for you (WIP)
+card waiting: {who} is waiting for your answer (WIP)
+card none: Merchants come here with offers (WIP)
+under way loan: Under way: your loan to {name}, due {end}. (WIP)
+under way deal: Under way: your deal with {name} in {good}, until {end}. (WIP)
+countdown story: {who} would like an answer before your next trip to Red Ridge. (WIP)
+countdown: {who} can wait for your answer until {deadline}. (WIP)
+got: You got {payout}. (WIP)
+found: You found {payout}. (WIP)
+repaid: You lent {stake} and got {payout} back. (WIP)
+gain: You put in {stake} and got back {payout}: a gain of {gain}. (WIP)
+loss: You put in {stake} and got back {payout}: a loss of {gain}. (WIP)
+moved: {Good} went from {from} to {to} between {start} and {end}.
+cheaper: More {good} is made in {to} than in {from}, so it got cheaper.
+dearer: Less {good} is made in {to} than in {from}, so it got dearer.
+other way: The season would have pushed it the other way, but this year other things moved it more. (WIP)
+note found: The ravens have left the merchant hall in {village}. You can check on it there. (WIP)
+note word: Word has come for you at the merchant hall in {village}, about {name}. (WIP)
+note due: {who}'s loan is due. You can check on it at the merchant hall in {village}. (WIP)
+note over: {who}'s deal in {good} is over. The result waits for you at the merchant hall in {village}. (WIP)
+
 # Jones
 [a short in wheat: early spring, when wheat is dearest, to mid summer, when the harvest has come in]
 Jones is at a table by the window, turning his hat round and round in his hands. He looks happy to see a friendly face.
 
-"Every winter I worry about the same thing. Wheat gets dear in spring, because the barns are emptying. But once the harvest comes in, there's wheat everywhere, and the price falls. So here's my plan. Come {start}, I sell {amount} sacks of my wheat at spring prices, and in {end}, after the harvest, I buy {amount} back. If the price has fallen, the difference is profit."
+"Every year I worry about the same thing. Wheat gets dear in spring, because the barns are emptying. But once the harvest comes in, there's wheat everywhere, and the price falls. So here's my plan. Come {start}, I sell {amount} sacks of my wheat at spring prices, and in {end}, after the harvest, I buy {amount} back. If the price has fallen, the difference is profit."
 
 He puts the hat down. "Selling first and buying back later is called selling short. It pays when the price falls, and it costs you when the price rises. I need someone to stand behind it with {stake}, in case I'm wrong about the harvest. You get your money back, plus what the price falls on {amount} sacks, up to {most} in all. If wheat gets dearer instead, you could lose the lot." (WIP)
 
@@ -39,7 +62,7 @@ Jones shakes your hand twice, the way he does. "Then I'll sell when spring comes
 "Sorry, we ran out of time, but we'll get the chance to try again. Don't worry." (WIP)
 
 ## missed
-Jones waves from across the hall. "Spring came before we settled it, so I sold my wheat my own way. No harm done. I'll be back next winter: the harvest always worries me." (WIP)
+Jones waves from across the hall. "Spring came before we settled it, so I sold my wheat my own way. No harm done. I'll be back come summer: the harvest always worries me." (WIP)
 
 ## gain
 Jones is grinning before you've sat down. "Wheat everywhere, just like I said. Here's your share of it." (WIP)
@@ -65,10 +88,266 @@ The miller shrugs, as if he'd expected it. "Someone else will have the share, th
 "Sorry, we ran out of time, but we'll get the chance to try again. Don't worry." (WIP)
 
 ## missed
-The miller doesn't look up from his book. "Winter's almost over, and I bought what I could without you. Ask me again next fall." (WIP)
+The miller doesn't look up from his book. "Winter's almost over, and I bought what I could without you. Ask me again next spring." (WIP)
 
 ## gain
 The miller counts the coins out twice. "The season did its work. Your money, and the share on top." (WIP)
 
 ## loss
 The miller counts out what there is. "Metal stayed cheaper than it should have. That's all it brought. I don't like it either." (WIP)
+
+# Merick
+hear: See what the commotion outside the hall is about (WIP)
+[the author's words, 2026-12-22. Paying gets nothing back, for now: he's meant to turn up again later, in an inn somewhere. A random encounter: one of these comes, picked at random, once nobody at the top of the hall is waiting.]
+There's a commotion immediately outside the merchant hall, and the crowd parts around you as you get closer to investigate. There a man dressed in strange foreign clothes you dont recognize is speaking from on top of a stand.
+
+As you approach people ooo and aww and cower back in fear as the man suddenly makes fire appear to come out of his robes.
+
+"I am the sorcerer Merick, from a far distant land, passing through on my way to Cathay. There I have a brand new machine waiting for me. This magic is nothing - I have a machine that can turn lead to precious metal. I am looking for an investor to get me to Cathay and back, and fund some lead procurement. Any takers?
+
+## yes
+Merick bows low, and the coins vanish into his robes. "Watch for me, friend. When I come back from Cathay, you will be paid in gold." The crowd breaks up, and by the time you reach the hall doors he is gone. (WIP)
+
+## no
+Merick shrugs and turns back to the crowd. "Who else here dreams of gold?" (WIP)
+
+# The steward
+agree button: Give {stake} as a loan, due in a year
+decline button: Decline
+why button: What's it for?
+press button: Press the issue
+let go button: Let it go
+[the author's words, 2026-12-22. He's at the top of the hall from when letter 5's metal is in until the trouble on the Red Ridge road, for a player who comes to the hall then: after that the chance is gone. He asks half your money. A year later the loan shows under Check on your decisions. Until you've come back from the trouble on the Red Ridge road (Jones's 'strange' talk needs the same), he puts you off; after that, he pays it back. 'What's it for?' only shows with a reason to be suspicious, and nothing gives one yet.]
+"Thanks again for taking that iron in. I really appreciate it."
+
+"Its not a problem, but can I ask why?"
+
+"Oh, just that there had been some problems at the mine, and I wanted to make sure the supply was constant."
+
+He started looking at some of the other merchants.
+
+"As a thank you, I thought I'd come to you first for business. I am looking to get a decent loan over the next year or so. Could you spare it for me? I am the steward, so it is the lowest risk you'll ever find
+
+## why
+"I'm not at liberty to disclose, he said. Business, you know. My reputation and position should be enough to vouch for it."
+
+## yes
+"Oh thanks, the steward says. I will see you next year"
+
+## no
+"Is money tight?" he says, "no worries, I'll ask someone else. I thought i would help you out. "
+
+## stall
+[when the loan is due and you haven't come back from the Red Ridge road yet]
+"Wellz it turns out this important work needs more time" he said impatiently. "I will have it for you soon."
+
+## press
+"I think you forget what exactly I do, stranger. Do you want me to have a talk with the lord about investigating your permits?"
+
+He throws up his hands.
+
+"Thats all it is with merchants. Money this money that- no other priorities at all. And You'll have your money, just be patient.
+
+## let go
+"I knew you'd see reason" he smiles "now just be patient"
+
+## repaid
+[later, when there's an inventory: add 'mysterious foreign coin' to it]
+At the door of the stewards office some underling meets you and counts out the coins you are owed, some particularly worn and grimey coins in the offer. The steward himself apparently doesnt see fit to talk with you. When you are sorting them later, you notice a strange forign coin in the lot.
+
+# The raven's nest
+hear: Sit down at your desk to see petitioners (WIP)
+agree button: Go up the ladder (WIP)
+reach button: Reach for the gold
+down button: Go back down
+[the author's words, 2026-12-22. A random encounter, only in spring. There's no choice to stay down: the others talk the newest merchant into going up. Reaching for the gold gives a small amount (10 wheat's worth at Riverside's usual price), and the raven doesn't come back. Going back down, the coins under the nest are found at the start of fall (50 wheat's worth), under Check on your decisions.]
+When you go to sit down at your desk to start seeing petitioners, you suddenly hear flapping around the top of the building. In the little atrium there, kind of a steeple, you notice a small nest over by the side and a large black bird near it.
+
+You're not the only one who's noticed it. Several of the other merchants are discussing what to do. Any volunteers? Someone says.
+
+Then the eyes turn to you. You're the newest member of the house, after all, and the ladder is already against the wall. (WIP)
+
+## up
+Perched at the top of a rickety ladder, you manage to get your head over the nest and look down inside. Luckily, the large black bird isn't here to bother you. You can see small little eggs, maybe 3 or 4 inside. You also see something glinting.
+
+"Why do birds care so much for these shiny things?"
+
+## reach
+You close your fingers around the glint and climb back down with a coin. The nest is disturbed, and the raven doesn't come back. (WIP)
+
+## down
+You have a discussion with the other merchants where you mention you think that the bird is building a family and you'd prefer to just let it be. They look at you a bit strangely, but eventually everyone has sympathy on the little eggs and prefer not to disrupt the bird.
+
+## fall
+You're perched back on the top of a familiar rickety ladder, going now to take down an empty nest. The nestlings have all flown the coop. In fact, they were almost like little mascots for the merchants in the house. You've heard that someone's even making a little raven to go by the door as an emblem. As youre taking the next down, you remember the glint you saw previously. Under the feathers coating the bottom of the nest, you find quite a few coins actually. It seems like the mother had been collecting them this whole time
+
+"Is that what it did all day? Just collect this stuff one by one?"
+
+## timeout
+By the time you come back, one of the other merchants has gone up the ladder instead. (WIP)
+
+## missed
+The nest in the steeple is gone, and nobody mentions it. (WIP)
+
+# The ravens by the door
+hear: Head in to see petitioners (WIP)
+agree button: Give them some bread (WIP)
+decline button: Keep going (WIP)
+[the author's idea, 2026-12-22, lines by Claude to rewrite. A random encounter, once there's a personal inventory (it doesn't come yet). Giving bread uses one of your own loaves and makes you 'Patron of the ravens of Riverside', for the story to use later.]
+On your way to the merchant hall, you find a gang of ravens on the rooftops by the door. They watch you with interest, heads tilted, as you come up the street. (WIP)
+
+## yes
+You tear up a loaf and toss them the pieces. They drop down and eat happily, squabbling over the crusts. After that, you notice they follow you around town, and seem to greet you whenever you come by the hall. (WIP)
+
+## no
+You keep going. The ravens watch you all the way to the door. (WIP)
+
+# The ore dispute
+hear: See what the shouting by the door is about (WIP)
+[the author's idea, 2026-12-22: a random encounter. There's time for one question, to her or to him, and the answer decides how it can be settled. Buyer beware, or handing over a full cart of ore at a quarter under the usual price, gets a letter of introduction to the miners of Red Ridge; at the mine lodge it brings 200 ore once there's room in the cart for all of it. Saying he has to make ends meet gets you named in her lawsuit: a trip's worth, or a tenth of your money if you don't have that much. The question buttons are the author's words; the rest is WIP]
+By the door of the hall, a woman is berating a shopkeeper, loud enough that half the hall has stopped to listen. He sold her ore, she says, and it's poor stuff, more slag than iron, and she wants her money back. The shopkeeper looks your way, as if another merchant might settle it. You can tell there's only time to ask one of them one question before this turns into something worse. (WIP)
+
+## promised
+button: Ask her: "What did the merchant tell you?"
+She opens her mouth, then closes it. "He said twenty sacks of ore, and I got twenty sacks." He never said a word about the quality, she admits. (WIP)
+
+## want
+button: Ask her: "What do you want to make this right?"
+"Fresh ore," she says. "Good ore, that I can actually use." (WIP)
+
+## supply
+button: Ask her: "Don't you know the ore supply has been tough recently?"
+"I don't care how tough it's been. I paid for ore, and I want my goods." (WIP)
+
+## why
+button: Ask him: "Why did this happen?"
+"I had to get a new supplier," he says. "The old one couldn't keep up." (WIP)
+
+## beware
+button: Buyer beware
+"it seems like you didnt get any promises about the quality, just the amount. So he fulfilled his side of the bargain."
+
+She leaves in a fury. When she's gone, the shopkeeper thanks you, and says he'll make some introductions. He writes you a letter of introduction to the miners of Red Ridge. (WIP)
+
+## pay
+button: The merchant should pay
+You tell him merchants should look after their customers, and they'll pay him back with more business. He grumbles, but he gives her money back, and that's the end of it. (WIP)
+
+## handover
+button: Hand over a full cart of ore, {amount}, sold at {price} each
+noore: Hand over a full cart of ore: you need {load} in your cart (WIP)
+You have a full cart of ore outside. She can have it, at less than the usual price. She looks it over, sack by sack, and finally nods. You get {money} for {amount} ore. (WIP)
+
+The shopkeeper thanks you for helping him out, and writes you a letter of introduction to the miners of Red Ridge. (WIP)
+
+## notmine
+button: It isn't my problem
+You shrug and go back to your desk. She glares at you on her way out. (WIP)
+
+## endsmeet
+button: He has to make ends meet
+"Then he can make them in court," she says, "and you with him." She names you in her lawsuit too. It costs you {cost} before it's over. (WIP)
+
+## letter
+button: Show the letter of introduction (WIP)
+noroom: Show the letter of introduction: make room for 200 ore first (WIP)
+nostock: Show the letter of introduction: the mines don't have 200 ore to spare right now (WIP)
+The foreman reads the letter twice, then passes it down the table. They've heard of you, they say, and anyone who stands up for an honest merchant is welcome here. In appreciation, they load 200 ore onto your cart. Good quality, they promise. (WIP)
+
+# High class wine
+hear: See what the argument over the wine is about (WIP)
+[the author's idea, 2026-12-22: a random encounter, with time for one question. How do you know the wine is good? leads to two follow-ups, one at a time, and then the wine merchant is taken to jail and the woman pays you a reward, one trip's worth (with no trip yet that made money, 25 wheat's worth). Examining the wine, or asking why she bought it, gets you nowhere: nothing gained or lost. The scene, the buttons and the line about the bottle are the author's; the rest is WIP]
+"This is absolutely undrinkable! It is a complete disgrace that you sell this! I know you put something in it!"
+
+"Excuse me! I have sold the best wines to many nobles and notables, and have taken this bottle from the other side of the world! I thought you were one who had the taste to appreciate this complex foreign vintage. But clearly you don't."
+
+"You lie! This is absolutelt undrinkable"
+
+The argument shows no sign of slowing down as you look over towards the dispute, a hand on your head.
+
+Ask one question:
+
+## good
+button: How do you know the wine is good?
+"Good?" He holds the bottle up to the light as if it were a jewel. "It is exquisite. Complex, rare, a vintage few in this whole kingdom will ever taste." (WIP)
+
+## tried
+button: Did you try it?
+"I... of course. Of course I did." His eyes dart to the door, and his voice has gone thin. (WIP)
+
+## drink
+button: ...why dont you have some now.
+He pours a little into a cup and raises it. It stops short of his lips. He stares into it for a long moment, and puts it down. He can't bring himself to drink it.
+
+Someone has already gone for the authorities. They lead him away, still clutching the bottle, and the woman presses {reward} into your hand for your trouble. (WIP)
+
+## examine
+button: Take some time to examine the wine
+The bottle is cloudy and the wine looks strange, but the wine merchant says thats how it is supposed to look- they give it that color for decoration.
+
+You get nowhere, and the two of them are still arguing when you go back to your desk. (WIP)
+
+## bought
+button: Why did the woman buy it?
+She was going to have a celebratory drink with friends, she says, but she tried a little first, and it was undrinkable. (WIP)
+
+It doesn't settle anything, and the two of them are still arguing when you go back to your desk. (WIP)
+
+# The warehouse full of water
+hear: Sit with the young cloth merchant at the next desk (WIP)
+[an old tale the author heard, 2026-12-22, made a short dilemma by Claude: all of it WIP, to rewrite. Advising the barrels brings a trip's worth half a year later, under Check on your decisions; the other two answers cost and bring nothing. Core: the victim uses the cheat's own trick, backed by collateral nobody inspects]
+The young cloth merchant at the next desk hasn't touched his ledger all morning. In a foreign port, he tells you, he sold every bolt he had, and met a beautiful woman who was kind to him. Then a sudden family emergency: she borrowed all his earnings, and when he came to collect, her door stayed shut. "What would you do?" he asks. (WIP)
+
+## lesson
+button: Count it as a lesson, and be wiser next time (WIP)
+He nods slowly, and goes back to his ledger. It's an expensive lesson, but he'll remember it. (WIP)
+
+## magistrate
+button: Take her before the magistrate of that port (WIP)
+He sails off to try. Word comes back months later: the magistrate didn't believe a foreigner over a woman of the town, and he came home poorer still. (WIP)
+
+## barrels
+button: Go back looking rich: barrels of seawater, registered at the customs house as valuable cargo (WIP)
+He stares at you, and then he starts to grin. He'll take his friend's advice, he says, and send word how it goes. (WIP)
+
+## later
+A letter comes from the young cloth merchant. The customs house told her he was rich, so she paid back his first loan at once, to win back his trust. Then pirates took another of his shipments, he told her, and he needed cash fast. She lent him twice what she took, with his warehouse of barrels as security. He sailed home with it. When she opens them, she'll find seawater with a little oil on top. He sends you a share, with his thanks. (WIP)
+
+# The ten chests
+hear: Hear out the traveler by the door (WIP)
+[an old tale the author heard, 2026-12-22, made a short dilemma by Claude: all of it WIP, to rewrite. The chests bring a trip's worth now; lending the fare costs 10 wheat's worth and brings nothing; the steward, nothing. Core: the cheat's good name is his real asset, so he pays to protect it at the moment it seems most valuable]
+A traveler stands by the door of the hall, worn from the road. Before he left, he says, he gave his savings to a man known all over town for his honesty. Now that man says he has never seen him before, and nobody here believes a stranger over him. (WIP)
+
+## steward
+button: Take it to the steward (WIP)
+The steward hears him out, and sides with the man of good name, as everyone does. The traveler thanks you anyway. (WIP)
+
+## fare
+button: Lend him his fare home (WIP)
+You give him {cost}. He swears he'll pay it back, and you watch him go. You don't expect to see it again. (WIP)
+
+## chests
+button: Fill ten fine chests with stones, and ask the honest man to guard them (WIP)
+You carry the first chest into the honest man's house, and tell him nine more are coming. Just then the traveler walks in, as you arranged, and asks for his money. Afraid a quarrel will cost him the chests, the honest man greets him like an old friend and pays him in full. The other nine chests never arrive. The traveler presses {reward} into your hand. (WIP)
+
+# The rotting doors
+hear: See what the master of the house is looking at (WIP)
+[the author's idea, 2026-12-22: a random encounter, only once tools are open. Offering to do it for a gold piece, he holds you to the whole building. Standing by your word takes a load of tools, a full cart (the button waits until you have them), and the other merchants raise money: the tools' worth back and a trip's worth. Backing out, or leaving it to the auction, gets nothing. All of it WIP]
+When you arrive, the master of the house is standing out front, frowning at the doors. They're starting to rot, he tells you, and need to be replaced. He's going to hold an auction to see who is up to repairing "the whole thing." Unless, he says, looking at you, someone wants to make him an offer right now. (WIP)
+
+## offer
+button: Offer to do it for a gold piece (WIP)
+"Done!" He shakes your hand before you've finished. "The whole thing, then. I'll expect the roof patched by spring, and the shutters while you're at it." You meant the doors. He meant the whole merchant building. (WIP)
+
+## auction
+button: Leave it to the auction (WIP)
+You wish him luck with it, and go in. (WIP)
+
+## stand
+button: Stand by your word: use a full cart of tools, {amount} (WIP)
+notools: Stand by your word: you need a full cart of tools, {amount} (WIP)
+It takes far more than a gold piece's worth of work, but the hall has never looked better. The other merchants noticed. They take up a collection for you: {refund} for the tools, and {reward} more for keeping your word. (WIP)
+
+## backout
+button: Go back on your word (WIP)
+"I see," says the master of the house. He holds his auction after all. (WIP)

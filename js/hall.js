@@ -4,7 +4,8 @@
 // No DOM in here, so it also runs in Node; the page is in hall-ui.js. Its words are in story/hall.txt.
 //
 // Time doesn't stop while the player thinks (the world will be shared one day), so each offer has a window: it can be heard
-// from `opens` until the trade starts (`starts`), and the player can ask the person to wait while they look at the charts.
+// from `opens` until the trade starts (`starts`), about three seasons (the author, 2026-12-22: one was too short to read and
+// decide), and the player can ask the person to wait while they look at the charts.
 // If the window closes while they were still thinking, the person says so on the next visit, and comes back the next year.
 //
 // The deals are real trades with the trades of Riverside, at the market price, the way the people sell their supplies
@@ -20,23 +21,111 @@ const yearTick = (season, third)=> (season - 1) * SEASON_LENGTH + third * THIRD;
 const HALL = {name: 'The merchant hall', village: HALL_VILLAGE, trade: 'noble', hall: true};
 // the buttons' words, under # buttons in story/hall.txt
 const HALL_BUTTONS = {};
+// the hall's other short lines (the card, results, notes, why the price moved), under # lines in story/hall.txt.
+// {name} and the rest are filled in; tools/story.js checks every one has its words
+const HALL_LINE_KEYS = ['cardresult', 'cardwaiting', 'cardnone', 'underwayloan', 'underwaydeal', 'countdownstory', 'countdown',
+	'got', 'found', 'repaid', 'gain', 'loss', 'moved', 'cheaper', 'dearer', 'otherway', 'notefound', 'noteword', 'notedue', 'noteover'];
+const HALL_LINES = {};
+const hallLine = (key, values={})=> fillHall(HALL_LINES[key] || '', values);
 
 // Who comes to the hall, and with what. Their words are in story/hall.txt, under their name.
 //   name, trade: who they are, and their picture
 //   kind: 'short' sells `amount` of the good now and buys it back later, so it pays when the price falls.
-//         'loan' lends them the money to buy the good now and sell it later; they pay it back with a share on top
+//         'loan' lends them the money to buy the good now and sell it later; they pay it back with a share on top.
+//         'con' takes the money, and nothing comes of it (for now: the author means to meet them again later, see todo2.txt)
+//         'event' isn't an offer but something that happens at the hall, with choices of its own (the raven's nest)
+//         'debt' is lent for `due` ticks. When it's due it shows as a result to check on; it's only paid back once `paysWhen`
+//         holds, and until then they put the player off
 //   good, amount: what the deal is in. The money it takes is `amount` of the good at Riverside's usual price
+//   ofMoney: instead, it takes this share of the player's money when they hear it, so it can never ruin them (the author)
 //   share: for a loan, what they pay on top of it
-//   opens, starts, ends: times of year. Heard from opens until starts; the trade starts at starts and ends at ends
+//   opens, starts, ends: times of year. Heard from opens until starts; the trade starts at starts and ends at ends.
+//         Without them, the offer can be heard any time, with no hurry
+// Who comes first, in three tiers (the author, 2026-12-22):
+//   window: the top of the hall for as long as its window lasts, ahead of everyone (the steward's loan)
+//   (none): the top of the hall otherwise, in this list's order: Jones and the miller, and story beats to come
+//   random: a random encounter, once nobody above is waiting. Which one comes is picked at random, and kept until it's
+//           answered or gone, so the hall doesn't change its mind between two looks
+//   needs: only when this holds (the ravens by the door wait for a personal inventory)
+//   after: heard only once the letter quest with this name is done. closes: once this holds, it's gone for good if the
+//         player hasn't answered
 const HALL_ASKS = [
 	{id: 'jones', name: 'Jones', trade: 'farm', kind: 'short', good: 'wheat', amount: 20,
-		opens: yearTick(WINTER, 0), starts: yearTick(SPRING, 0), ends: yearTick(SUMMER, 1) + 5}, // wheat is dearest in early spring and cheapest in mid summer
+		opens: yearTick(SUMMER, 0), starts: yearTick(SPRING, 0), ends: yearTick(SUMMER, 1) + 5}, // wheat is dearest in early spring and cheapest in mid summer
 	{id: 'miller', name: 'The miller', trade: 'mill', kind: 'loan', good: 'metal', amount: 10, share: 0.2,
-		opens: yearTick(FALL, 0), starts: yearTick(WINTER, 2) + 5, ends: yearTick(SUMMER, 0) + 5}   // metal is cheapest in late winter and dearest in early summer
+		opens: yearTick(SPRING, 2) + 5, starts: yearTick(WINTER, 2) + 5, ends: yearTick(SUMMER, 0) + 5},   // metal is cheapest in late winter and dearest in early summer
+	{id: 'merick', name: 'Merick', trade: 'mint', kind: 'con', ofMoney: 0.25, random: true}, // the sorcerer (the author, 2026-12-22)
+	// the steward of Riverside (the author, 2026-12-22): at the top of the hall from when he has his metal until the trouble
+	// on the Red Ridge road (the cut pin, 'wheel' in road.js), and only for a player who comes to the hall then. He pays back
+	// only once the player has come back from that trouble: what Jones calls strange (people.js) needs the same moments
+	{id: 'steward', name: 'The steward', trade: 'noble', kind: 'debt', good: 'money', ofMoney: 0.5, window: true, after: 'metal', due: YEAR_LENGTH,
+		closes: (player)=> (player.momentsSeen || []).includes('wheel'),
+		paysWhen: (player)=> ['advice', 'afterStranger'].some(moment => (player.momentsSeen || []).includes(moment) )},
+	// a raven's nest in the hall's little steeple (the author, 2026-12-22), only in spring. Reaching for the glint brings a
+	// little money now (small, in wheat at Riverside's usual price), and the raven leaves. Letting it be, the coins under
+	// the nest are found at the start of fall (found, the same way)
+	{id: 'raven', name: 'The raven\'s nest', trade: 'noble', kind: 'event', good: 'money', random: true, small: 10, found: 50,
+		opens: yearTick(SPRING, 0), starts: yearTick(SUMMER, 0), foundAt: yearTick(FALL, 0)},
+	// a gang of ravens by the hall's door (the author, 2026-12-22), once there's a personal inventory to carry bread in.
+	// Giving them some makes the player a patron of the ravens of Riverside, for the story to use later (hall.badges)
+	{id: 'ravens', name: 'The ravens by the door', trade: 'noble', kind: 'gift', good: 'bread', random: true,
+		badge: 'Patron of the ravens of Riverside', needs: (player)=> false}, // the personal inventory, when there is one
+	// A dispute: two people arguing at the hall, and time for one question (the author, 2026-12-22). steps: what each step
+	// leads to, the questions first: a step with nothing after it settles the dispute, with what it does under does
+	// (letter: the letter of introduction; handOver: ore from the cart; sued, reward: a trip's worth, see tripWorth).
+	// Asking a question is final: coming back to the hall returns to where the player stopped.
+	// The ore: a woman makes a scene at a shopkeeper's stall over poor ore. Buyer beware, or handing over ore from the cart
+	// (handOver: a load of it, a full cart, this far under Riverside's usual price, the proceeds to the player), wins the shopkeeper's
+	// thanks: a letter of introduction to the miners of Red Ridge (letterName; its words under ## letter), who give ore for
+	// it once there's room for all of it in the cart (gift). Saying he has to make ends meet gets the player named in her lawsuit
+	{id: 'ore', name: 'The ore dispute', trade: 'mine', kind: 'dispute', random: true,
+		questions: ['promised', 'want', 'supply', 'why'],
+		steps: {promised: ['beware', 'pay'], want: ['handover', 'notmine'], supply: ['endsmeet'], why: ['endsmeet']},
+		does: {beware: {letter: true}, handover: {handOver: true, letter: true}, endsmeet: {sued: true} },
+		handOver: {load: 200, off: 0.25}, // a load is a full cart (the author): CART_SIZE in player.js, and ore weighs 1
+		letterName: 'Letter of introduction to the miners of Red Ridge', gift: {good: 'ore', amount: 200, from: 'The mine lodge'}, buttons: {} }, // buttons: from story/hall.txt
+	// the wine: a woman says a wine merchant's foreign vintage is undrinkable. Asking how he knows it's good, then whether
+	// he tried it, then why he won't have some now: he can't bring himself to, the authorities take him away, and she pays a
+	// reward. Examining the wine, or asking why she bought it, gets nowhere
+	{id: 'wine', name: 'High class wine', trade: 'noble', kind: 'dispute', random: true,
+		questions: ['good', 'examine', 'bought'],
+		steps: {good: ['tried'], tried: ['drink'] },
+		does: {drink: {reward: true} }, buttons: {} },
+	// two old tales the author heard (2026-12-22), as short dilemmas, all WIP until rewritten. The warehouse full of water:
+	// a young cloth merchant was cheated in a foreign port by a woman who borrowed his earnings. Advising him to go back
+	// looking rich, with barrels of seawater registered as valuable cargo, brings a share of what he gets back, later
+	// (later: after this long, under Check on your decisions). The cheat's own trick, backed by collateral nobody inspects
+	{id: 'warehouse', name: 'The warehouse full of water', trade: 'tailor', kind: 'dispute', random: true,
+		questions: ['lesson', 'magistrate', 'barrels'],
+		does: {barrels: {later: SEASON_LENGTH * 2, reward: true} }, steps: {}, buttons: {} },
+	// the ten chests: a traveler left his savings with a man known for his honesty, who now denies ever meeting him.
+	// Playing the wise woman's trick, carrying in the first of ten chests of stones, makes the cheat pay in full to keep
+	// his good name, and the traveler shares his thanks. Lending him the fare home costs a little (pay: in wheat's worth)
+	{id: 'chests', name: 'The ten chests', trade: 'noble', kind: 'dispute', random: true,
+		questions: ['steward', 'fare', 'chests'],
+		does: {fare: {pay: 10}, chests: {reward: true} }, steps: {}, buttons: {} },
+	// the rotting doors (the author, 2026-12-22): the master of the house will auction the repair of "the whole thing".
+	// Offering to do it for a gold piece, he holds the player to the whole building. Standing by their word takes tools from
+	// the cart (uses: the button waits until there are enough), and the other merchants raise money: the tools' worth at
+	// Riverside's usual price back (refund) and a trip's worth. Only once tools are open in the story
+	{id: 'doors', name: 'The rotting doors', trade: 'noble', kind: 'dispute', random: true, needs: (player)=> isOpen(player, 'goods', 'tools'),
+		questions: ['offer', 'auction'], steps: {offer: ['stand', 'backout']},
+		does: {stand: {uses: {good: 'tools', amount: 200}, refund: true, reward: true} }, buttons: {} } // a load is a full cart (the author): CART_SIZE in player.js, and tools weigh 1
 ];
+// every step of a dispute, the last ones too
+const disputeSteps = (ask)=> [...new Set(ask.questions.concat(...Object.values(ask.steps) ) )];
+// has the player a reason to be suspicious of the steward? Shows 'What's it for?' (the author: nothing gives one yet)
+const suspicious = (player)=> false;
+const ANY_TIME = Infinity; // the start of an offer that has no window: never reached
 const askById = (id)=> HALL_ASKS.find(ask => ask.id == id);
+// what each person has to say, in story/hall.txt: an offer with no window can't run out of time, and one that comes to
+// nothing has no result
+const hallParts = (ask)=> ask.kind == 'dispute' ? disputeSteps(ask).concat(ask.letterName ? ['letter'] : [], Object.values(ask.does || {}).some(does => does.later) ? ['later'] : []) : ask.kind == 'gift' ? ['yes', 'no'] : ask.kind == 'event' ? ['up', 'reach', 'down', 'fall', 'timeout', 'missed'] : ask.kind == 'debt' ? ['why', 'yes', 'no', 'stall', 'press', 'letgo', 'repaid'] : ask.kind == 'con' ? ['yes', 'no'] : ask.starts === undefined ? ['yes', 'no', 'gain', 'loss'] : ['yes', 'no', 'timeout', 'missed', 'gain', 'loss'];
 
 const hallVillage = ()=> villages.find(village => village.name == HALL_VILLAGE);
+// the hall's picture: a raven once the player let the nest be and the young flew (the author, 2026-12-22: the merchants
+// made it their emblem), otherwise the hall's own
+const hallSprite = (player)=> player && player.hall && player.hall.past.some(deal => deal.found) ? 'raven' : HALL.trade;
 const atHall = (player)=> !!player.village && player.village.name == HALL_VILLAGE;
 
 // the player's dealings at the hall, made the first time they're needed
@@ -45,6 +134,8 @@ const atHall = (player)=> !!player.village && player.village.name == HALL_VILLAG
 //   deals: those they said yes to, until the result is collected
 //   missed: ids of offers they were still thinking about when the window closed, for the next visit
 //   said: what the last person said as they left, for the top of the hall
+//   paid: id -> {tick, stake}, money given to someone like Merick, which came to nothing. For meeting them again later
+//   random: the id of the random encounter waiting now. badges: what the player is known for, like the ravens' patron
 function hallOf(player) {
 	return player.hall = player.hall || {heard: {}, answered: {}, deals: [], missed: [], said: '', past: []};
 }
@@ -63,15 +154,58 @@ const hallTime = (tick)=> ['early ', 'mid ', 'late '][Math.floor(tick % SEASON_L
 // the start of the offer that can be heard now, or null: inside its window, and never answered. Each person asks once: a
 // yes or a no is final (the author, 2026-12-21). If time runs out while the player thinks, they ask again the next year
 function openOffer(player, ask) {
+	if(ask.needs && !ask.needs(player) ) return null;
+	if(ask.after) return questOffer(player, ask);
+	if(ask.starts === undefined) return hallOf(player).answered[ask.id] !== undefined || (ask.ofMoney && player.inventory.money < 1) ? null : ANY_TIME; // nothing to ask a share of
 	let start = nextStart(ask);
 	if(ticks < start - windowLength(ask) || hallOf(player).answered[ask.id] !== undefined) return null;
 	return start;
 }
-// the people waiting to be heard now, in order
-const waitingAsks = (player)=> HALL_ASKS.filter(ask => openOffer(player, ask) !== null);
+// an offer that follows the story: from when its quest is done until it closes. Then it's gone for good, unanswered
+function questOffer(player, ask) {
+	let hall = hallOf(player);
+	if(hall.answered[ask.id] !== undefined || !player.lettersSent || !questDone(player, ask.after) ) return null; // not without the story
+	if(ask.closes(player) ) {
+		hall.answered[ask.id] = 'gone';
+		return null;
+	}
+	return ANY_TIME;
+}
+
+// the people waiting to be heard now, in order: a window's first, then the top of the hall, and only when nobody there
+// is waiting, one random encounter
+function waitingAsks(player) {
+	let open = HALL_ASKS.filter(ask => openOffer(player, ask) !== null);
+	let top = open.filter(ask => ask.window).concat(open.filter(ask => !ask.window && !ask.random) );
+	if(top.length) return top;
+	let pick = randomPick(player, open);
+	return pick ? [pick] : [];
+}
+// the random encounter waiting now: picked at random from those open, and kept while it's open.
+// Math.random, not the simulation's rng, so it doesn't change the world
+function randomPick(player, open) {
+	let hall = hallOf(player), kept = open.find(ask => ask.id == hall.random);
+	if(kept) return kept;
+	let pick = open.length ? open[Math.floor(Math.random() * open.length)] : null;
+	hall.random = pick && pick.id;
+	return pick;
+}
+
+// a gift, like bread for the ravens: one of the player's own (the food in their corner of the cart, until there's a
+// personal inventory), and a badge to remember it by
+function giveTo(player, ask) {
+	let hall = hallOf(player);
+	if(player.supplies && player.supplies.food > 0) player.supplies.food--;
+	(hall.badges = hall.badges || []).push(ask.badge);
+	hall.answered[ask.id] = openOffer(player, ask);
+	delete hall.heard[ask.id];
+	hall.said = ask.yes || '';
+}
 
 // what the deal takes: amount of the good at the usual price. Fixed when the offer is first heard
-function stakeFor(ask) {
+function stakeFor(ask, player) {
+	if(['event', 'gift', 'dispute'].includes(ask.kind) ) return 0; // no money is asked
+	if(ask.ofMoney) return roundMoney(player.inventory.money * ask.ofMoney);
 	let village = hallVillage(), price = village.usualPrices[ask.good] || village.marketPrices[ask.good] || MIN_PRICE;
 	return roundMoney(ask.amount * price);
 }
@@ -80,8 +214,8 @@ function hearOffer(player, ask) {
 	let start = openOffer(player, ask), hall = hallOf(player);
 	if(start === null) return null;
 	if(!hall.heard[ask.id] || hall.heard[ask.id].start != start)
-		hall.heard[ask.id] = {start, stake: stakeFor(ask)};
-	return {ask, start, end: endOf(ask, start), stake: hall.heard[ask.id].stake};
+		hall.heard[ask.id] = {start, stake: stakeFor(ask, player)};
+	return {ask, start, end: start == ANY_TIME ? ANY_TIME : endOf(ask, start), stake: hall.heard[ask.id].stake};
 }
 // is someone still waiting for the player's answer, after they asked for time to think?
 const thinkingAbout = (player)=> HALL_ASKS.filter(ask => {
@@ -91,10 +225,15 @@ const thinkingAbout = (player)=> HALL_ASKS.filter(ask => {
 
 // ---- answers ----
 function agreeTo(player, ask) {
+	if(['event', 'gift', 'dispute'].includes(ask.kind) ) return false; // they have their own choices: reachForIt, letItBe, giveTo, settle
 	let offer = hearOffer(player, ask), hall = hallOf(player);
 	if(!offer || player.inventory.money < offer.stake) return false;
 	player.inventory.money = roundMoney(player.inventory.money - offer.stake);
-	hall.deals.push({id: ask.id, start: offer.start, end: offer.end, stake: offer.stake, phase: 'waiting'});
+	if(ask.kind == 'con') // gone, with nothing to show for it. Kept, for meeting them again later
+		(hall.paid = hall.paid || {})[ask.id] = {tick: ticks, stake: offer.stake};
+	else if(ask.kind == 'debt') // lent now, due in a while
+		hall.deals.push({id: ask.id, start: ticks, end: ticks + ask.due, stake: offer.stake, phase: 'lent', good: 'money'});
+	else hall.deals.push({id: ask.id, start: offer.start, end: offer.end, stake: offer.stake, phase: 'waiting'});
 	hall.answered[ask.id] = offer.start;
 	delete hall.heard[ask.id];
 	hall.said = ask.yes || '';
@@ -106,6 +245,122 @@ function turnDown(player, ask) {
 	hall.answered[ask.id] = offer.start;
 	delete hall.heard[ask.id];
 	hall.said = ask.no || '';
+}
+
+// ---- the raven's nest ----
+const wheatWorth = (amount)=> roundMoney(amount * (hallVillage().usualPrices.wheat || hallVillage().marketPrices.wheat || MIN_PRICE) );
+// taking the glint: a little money now, and the raven doesn't come back
+function reachForIt(player, ask) {
+	let hall = hallOf(player), got = wheatWorth(ask.small);
+	player.inventory.money = roundMoney(player.inventory.money + got);
+	hall.answered[ask.id] = openOffer(player, ask);
+	delete hall.heard[ask.id];
+	hall.said = ask.reach || '';
+	return got;
+}
+// letting it be: what's under the nest waits until the start of fall
+function letItBe(player, ask) {
+	let hall = hallOf(player), fall = ticks - ticks % YEAR_LENGTH + ask.foundAt;
+	if(fall <= ticks) fall += YEAR_LENGTH;
+	hall.deals.push({id: ask.id, start: ticks, end: fall, stake: 0, phase: 'nesting', good: 'money'});
+	hall.answered[ask.id] = openOffer(player, ask);
+	delete hall.heard[ask.id];
+	hall.said = ask.down || '';
+}
+
+// ---- a dispute, like the ore ----
+// a step taken: kept, since there's only time for one question, even if the player leaves and comes back. Returns the step
+// the player is at: this one, or where they were if they'd already gone another way
+function takeStep(player, ask, step) {
+	let hall = hallOf(player), at = (hall.asked = hall.asked || {})[ask.id];
+	hearOffer(player, ask);
+	if(at ? (ask.steps[at] || []).includes(step) : ask.questions.includes(step) ) hall.asked[ask.id] = step;
+	return hall.asked[ask.id];
+}
+const askedOf = (player, ask)=> (hallOf(player).asked || {})[ask.id];
+const isLastStep = (ask, step)=> !(ask.steps[step] || []).length;
+// what one of the player's trips brings in (the author, 2026-12-22): the median profit of their last five that made
+// money, or 0 before there's one
+function tripWorth(player) {
+	let profits = (player.trips || []).filter(visit => !visit.held).slice(0, 5).map(tripProfit).filter(profit => profit > 0).sort( (a, b)=> a - b);
+	return profits.length ? roundMoney(profits[Math.floor(profits.length / 2)]) : 0;
+}
+const REWARD_BEFORE_TRIPS = 25; // in wheat at Riverside's usual price, for a reward before any trip has made money (WIP)
+// can the player take this step now? Only with what it uses in the cart
+const canTake = (player, ask, step)=> { let uses = ask.does && ask.does[step] && ask.does[step].uses; return !uses || (player.inventory[uses.good] || 0) >= uses.amount; };
+// how much ore the player can hand over now, and for how much: {amount, price}
+function handOverOffer(player, ask) {
+	let good = ask.gift.good, village = hallVillage();
+	let price = roundMoney( (village.usualPrices[good] || marketPrice(village, good) ) * (1 - ask.handOver.off) );
+	return {amount: (player.inventory[good] || 0) >= ask.handOver.load ? ask.handOver.load : 0, price, load: ask.handOver.load}; // all of a load, or nothing
+}
+// a last step: what it does, and back to the hall. Returns the numbers for its words: {amount, money}, {cost} or {reward}
+function settle(player, ask, end) {
+	let hall = hallOf(player), values = {}, does = (ask.does || {})[end] || {};
+	if(does.handOver) { // into the market under the usual price, and the money to the player
+		let {amount, price} = handOverOffer(player, ask), sold = hallSell(hallVillage(), ask.gift.good, amount, price);
+		useCargo(player, ask.gift.good, sold.sold);
+		player.inventory.money = roundMoney(player.inventory.money + sold.money);
+		Object.assign(values, {amount: sold.sold, money: sold.money});
+	}
+	if(does.sued) { // named in the lawsuit: a trip's worth, or a tenth of their money if they don't have that much
+		let trip = tripWorth(player), cost = roundMoney(trip > 0 && trip <= player.inventory.money ? trip : player.inventory.money / 10);
+		player.inventory.money = roundMoney(player.inventory.money - cost);
+		values.cost = cost;
+	}
+	if(does.uses) { // out of the cart, and their worth back if refund
+		let {good, amount} = does.uses, worth = roundMoney(amount * (hallVillage().usualPrices[good] || marketPrice(hallVillage(), good) ) );
+		useCargo(player, good, amount);
+		if(does.refund) {
+			player.inventory.money = roundMoney(player.inventory.money + worth);
+			values.refund = worth;
+		}
+		values.amount = amount;
+	}
+	if(does.pay) { // in wheat at Riverside's usual price, as much as they have
+		let cost = Math.min(wheatWorth(does.pay), player.inventory.money);
+		player.inventory.money = roundMoney(player.inventory.money - cost);
+		values.cost = cost;
+	}
+	if(does.later) { // it comes back later, under Check on your decisions
+		hall.deals.push({id: ask.id, step: end, start: ticks, end: ticks + does.later, stake: 0, phase: 'later', good: 'money'});
+		hall.answered[ask.id] = end;
+		delete hall.heard[ask.id];
+		return values;
+	}
+	if(does.reward) { // a trip's worth
+		let reward = tripWorth(player) || wheatWorth(REWARD_BEFORE_TRIPS);
+		player.inventory.money = roundMoney(player.inventory.money + reward);
+		values.reward = reward;
+	}
+	if(does.letter) (hall.badges = hall.badges || []).push(ask.letterName);
+	hall.answered[ask.id] = end;
+	delete hall.heard[ask.id];
+	return values;
+}
+
+// the letter at the mine lodge: what's needed to show it now. {room, stock, can}. Asked again on each visit until it's shown
+function letterOffer(player, person) {
+	let ask = HALL_ASKS.find(ask => ask.gift && ask.gift.from == person.name);
+	if(!ask || !player.hall || !(player.hall.badges || []).includes(ask.letterName) || (player.hall.shown || []).includes(ask.letterName) ) return null;
+	let {good, amount} = ask.gift, village = player.village;
+	let stock = supplySellers(village, good).reduce( (sum, firm)=> sum + firm.inventory[good], 0);
+	return {ask, room: player.roomFor(good) >= amount, stock: stock >= amount, can: player.roomFor(good) >= amount && stock >= amount};
+}
+// they take the letter and give the ore, out of what the mines here really have: free, like Jones's spot
+function showLetter(player, person) {
+	let offer = letterOffer(player, person);
+	if(!offer || !offer.can) return false;
+	let {good, amount} = offer.ask.gift, left = amount;
+	(player.hall.shown = player.hall.shown || []).push(offer.ask.letterName);
+	loadCargo(player, good, amount, 0);
+	for(let firm of supplySellers(player.village, good).sort( (a, b)=> b.inventory[good] - a.inventory[good]) ) {
+		let share = Math.min(left, Math.floor(firm.inventory[good]) );
+		firm.give(player, good, share);
+		left -= share;
+		if(left <= 0) break;
+	}
+	return true;
 }
 
 // ---- trades with the village, at the market price ----
@@ -126,8 +381,8 @@ function hallBuy(village, good, amount, money) {
 	return {bought, spent: roundMoney(bought * price), price};
 }
 // sells up to amount of good to the trades that use it, as far as their money goes (half of it at most): {sold, money, price}
-function hallSell(village, good, amount) {
-	let price = marketPrice(village, good), left = amount, sold = 0;
+function hallSell(village, good, amount, price=marketPrice(village, good) ) {
+	let left = amount, sold = 0;
 	for(let firm of usersOf(village, good).sort( (a, b)=> b.inventory.money - a.inventory.money) ) {
 		let take = Math.min(left, Math.floor(firm.inventory.money / 2 / price) );
 		if(take <= 0) continue;
@@ -154,10 +409,22 @@ function tickHall(player) {
 			delete hall.heard[id];
 		}
 	for(let deal of hall.deals) {
-		if(deal.phase == 'waiting' && ticks >= deal.start) startDeal(deal, askById(deal.id), village);
+		if(deal.phase == 'nesting' && ticks >= deal.end) { // the young have flown: the coins under the nest
+			Object.assign(deal, {phase: 'over', payout: wheatWorth(askById(deal.id).found), found: true, amount: 1});
+			player.finished.push({note: '<i class="fas fa-landmark"></i> ' + hallLine('notefound', {village: HALL_VILLAGE})});
+		}
+		else if(deal.phase == 'later' && ticks >= deal.end) { // a dispute's thanks, come back: a trip's worth, as of now
+			Object.assign(deal, {phase: 'over', payout: tripWorth(player) || wheatWorth(REWARD_BEFORE_TRIPS), back: true, amount: 1});
+			player.finished.push({note: '<i class="fas fa-landmark"></i> ' + hallLine('noteword', {village: HALL_VILLAGE, name: askById(deal.id).name.replace(/^The /, 'the ')})});
+		}
+		else if(deal.phase == 'lent' && ticks >= deal.end) {
+			deal.phase = 'due';
+			player.finished.push({note: '<i class="fas fa-landmark"></i> ' + hallLine('notedue', {village: HALL_VILLAGE, who: askById(deal.id).name})});
+		}
+		else if(deal.phase == 'waiting' && ticks >= deal.start) startDeal(deal, askById(deal.id), village);
 		else if(deal.phase == 'going' && ticks >= deal.end) {
 			endDeal(deal, askById(deal.id), village);
-			player.finished.push({note: '<i class="fas fa-landmark"></i> ' + askById(deal.id).name + '\'s deal in ' + deal.good + ' is over. The result waits for you at the merchant hall in ' + HALL_VILLAGE + '. (WIP)'});
+			player.finished.push({note: '<i class="fas fa-landmark"></i> ' + hallLine('noteover', {village: HALL_VILLAGE, who: askById(deal.id).name, good: deal.good})});
 		}
 	}
 }
@@ -207,30 +474,38 @@ function endDeal(deal, ask, village) {
 function seasonWhy(good, start, end, startPrice, endPrice) {
 	let from = Math.floor(start % YEAR_LENGTH / SEASON_LENGTH) + 1, to = Math.floor(end % YEAR_LENGTH / SEASON_LENGTH) + 1;
 	let madeThen = SEASONS[from][good], madeNow = SEASONS[to][good];
-	if(endPrice < startPrice && madeNow > madeThen)
-		return 'More ' + good + ' is made in ' + getSeasonName(to) + ' than in ' + getSeasonName(from) + ', so it got cheaper.';
-	if(endPrice > startPrice && madeNow < madeThen)
-		return 'Less ' + good + ' is made in ' + getSeasonName(to) + ' than in ' + getSeasonName(from) + ', so it got dearer.';
-	return 'The season would have pushed it the other way, but this year other things moved it more. (WIP)';
+	let values = {good, from: getSeasonName(from), to: getSeasonName(to)};
+	if(endPrice < startPrice && madeNow > madeThen) return hallLine('cheaper', values);
+	if(endPrice > startPrice && madeNow < madeThen) return hallLine('dearer', values);
+	return hallLine('otherway', values);
 }
 
 // ---- results ----
-const resultsWaiting = (player)=> hallOf(player).deals.filter(deal => deal.phase == 'over');
+const resultsWaiting = (player)=> hallOf(player).deals.filter(deal => deal.phase == 'over' || deal.phase == 'due');
 const dealsGoing = (player)=> hallOf(player).deals.filter(deal => deal.phase != 'over');
 
 // pays the player what the finished deals brought, and returns them: [{deal, ask}]. Each goes into the player's trades too,
-// so it shows with the others on the Letters tab (marked hall, so quests and relief don't count it as goods brought)
+// so it shows with the others on the Letters tab (marked hall, so quests and relief don't count it as goods brought).
+// A loan that's due is paid back if it can be; otherwise it stays, and is in stalled: [{deal, ask}]
 function collectResults(player) {
-	let hall = hallOf(player), done = resultsWaiting(player), village = hallVillage();
+	let hall = hallOf(player), village = hallVillage(), stalled = [];
+	for(let deal of hall.deals.filter(deal => deal.phase == 'due') ) {
+		let ask = askById(deal.id);
+		if(ask.paysWhen(player) ) Object.assign(deal, {phase: 'over', payout: deal.stake, repaid: true, amount: 1});
+		else stalled.push({deal, ask});
+	}
+	let done = hall.deals.filter(deal => deal.phase == 'over');
 	for(let deal of done) {
 		player.inventory.money = roundMoney(player.inventory.money + deal.payout);
 		let ask = askById(deal.id);
 		player.trades.push({good: ask.good, from: village, village, tick: ticks, amount: deal.amount, cost: deal.stake, revenue: deal.payout,
-			hall: ask.name + (ask.kind == 'short' ? '\'s short in ' : '\'s loan for ') + ask.good});
+			hall: ask.kind == 'event' || ask.kind == 'dispute' ? ask.name : ask.kind == 'debt' ? ask.name + '\'s loan' : ask.name + (ask.kind == 'short' ? '\'s short in ' : '\'s loan for ') + ask.good});
 	}
 	hall.deals = hall.deals.filter(deal => !done.includes(deal) );
 	hall.past.push(...done);
-	return done.map(deal => ({deal, ask: askById(deal.id)}) );
+	let results = done.map(deal => ({deal, ask: askById(deal.id)}) );
+	results.stalled = stalled;
+	return results;
 }
 
 // {name}, {good} and the rest, filled in. Amounts as plain text (coinsText), since the message shows text, not HTML

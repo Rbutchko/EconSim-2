@@ -197,21 +197,26 @@ const STORY_PLACES = {
 		kind[restOf(piece.name).toLowerCase()] = longText(readBlock(piece).text);
 	},
 	hall: (piece)=> {
-		if(keyOf(piece.name) == 'buttons') { // the words on the hall's buttons
+		if(['buttons', 'lines'].includes(keyOf(piece.name) ) ) { // the words on the hall's buttons, and its other short lines
+			let into = keyOf(piece.name) == 'buttons' ? HALL_BUTTONS : HALL_LINES;
 			for(let line of piece.lines) {
 				let field = line.match(/^\s*([A-Za-z][A-Za-z ]*?)\s*:\s+(.*?)\s*$/);
-				if(field) HALL_BUTTONS[keyOf(field[1])] = field[2];
+				if(field) into[keyOf(field[1])] = field[2];
 			}
 			return;
 		}
 		let target = keyOf(piece.name) == 'hall' ? HALL : findBy(HALL_ASKS, 'name', piece.name);
 		if(!target) return 'there is nobody called "' + piece.name + '" in HALL_ASKS in js/hall.js yet';
-		let main = readBlock(piece);
+		// the words on a button, if not the usual: hear brings them in, the others answer them
+		let main = readBlock(piece, ['hear', 'agreebutton', 'declinebutton', 'waitbutton', 'whybutton', 'pressbutton', 'letgobutton', 'reachbutton', 'downbutton', 'countdown']);
+		for(let key in main.fields) target[key] = main.fields[key].value;
 		if(main.text) target[target == HALL ? 'text' : 'offer'] = longText(main.text);
-		const PARTS = target == HALL ? ['results'] : ['yes', 'no', 'timeout', 'missed', 'gain', 'loss'];
+		const PARTS = target == HALL ? ['results'] : hallParts(target);
 		for(let part of piece.parts) {
-			let kind = firstOf(part.name);
-			if(PARTS.includes(kind) ) target[kind] = longText(readBlock(part).text);
+			let kind = keyOf(part.name); // '## let go' is letgo
+			let block = readBlock(part, ['button', 'noore', 'notools', 'noroom', 'nostock']); // a part can carry the words of the button that leads to it
+			for(let key in block.fields) (target.buttons = target.buttons || {})[key == 'button' ? kind : key] = block.fields[key].value;
+			if(PARTS.includes(kind) ) target[kind] = longText(block.text);
 			else warnStory('hall', piece.name + ' has a part "' + part.name + '" that the hall doesn\'t have');
 		}
 	},

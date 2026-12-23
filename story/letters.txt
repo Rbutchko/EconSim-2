@@ -9,7 +9,7 @@
 # opening
 title: On Merchants (WIP)
 hint: Winter is coming, and farms grow less wheat in winter. What do you think that will do to the price? (WIP)
-unlocks: You have a cart, and a contact in the wheat trade: Jones, a farmer in Riverside. You can visit him on the Village tab. Buy when it's cheap, and sell when it's dear. (WIP)
+unlocks: You have a cart with 75 sacks of wheat in it, a few coins, and a contact in the wheat trade: Jones, a farmer in Riverside. You can visit him on the Village tab. Buy when it's cheap, and sell when it's dear. (WIP)
 
 Merchants have often been looked down on by their communities. Honorable work was making things, or harvesting them from the ground. Not working at all was something the nobility was entitled to, since they owned the land and the fruits it produced. Merchants walked an uneasy, untrustworthy third path. They didn't make anything themselves, so it seemed they contributed nothing, and yet they accumulated money, which had a power of its own.
 

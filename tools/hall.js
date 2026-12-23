@@ -14,8 +14,9 @@ function load() {
 	const order = fs.readFileSync(REPO + '/index.html', 'utf8').match(/js\/[\w-]+\.js/g);
 	const files = ['main', 'villages', 'needs', 'events', 'firms', 'nobles', 'masters', 'pricing', 'trade', 'buy', 'market', 'village-report', 'trips', 'scenes', 'disasters', 'letters', 'road', 'people', 'hall', 'player']
 		.sort( (a, b)=> order.indexOf('js/' + a + '.js') - order.indexOf('js/' + b + '.js') );
-	const code = files.map(f => fs.readFileSync(REPO + '/js/' + f + '.js', 'utf8') ).join('\n');
-	return vm.runInNewContext('(function(){"use strict";' + code + '\nreturn c=>eval(c)})()', {console: {log() {}, error() {}}});
+	const code = files.concat('story').map(f => fs.readFileSync(REPO + '/js/' + f + '.js', 'utf8') ).join('\n'); // and the hall's words, for why prices moved
+	const storySources = {hall: fs.readFileSync(REPO + '/story/hall.txt', 'utf8')};
+	return vm.runInNewContext('(function(){"use strict";' + code + '\napplyStory("hall", storySources.hall);\nreturn c=>eval(c)})()', {console: {log() {}, error() {}}, storySources});
 }
 
 function run({seed}) {
