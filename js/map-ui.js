@@ -30,6 +30,9 @@ let chosenPlace; // the village described next to the map
 const placeAt = (x, y)=> ({left: x / MAP_WIDTH * 100 + '%', top: y / MAP_HEIGHT * 100 + '%'});
 
 function setupMap() {
+	loadAllArt();
+	// back from another app or tab: draw everything again, since some of it may have changed or failed to load while it was away
+	document.addEventListener('visibilitychange', ()=> { if(!document.hidden && player) drawAll(); });
 	let roads = '';
 	villages.forEach( (village, i)=> {
 		for(let j=0; j<i; j++)
@@ -82,13 +85,61 @@ function drawStatus() {
 	$('#banner-art').toggle(!!banner).toggleClass('on-road', onRoad).css('background-image', artImage(banner) ).html(!banner ? '' : onRoad
 		? '<b><i class="fas fa-route"></i> ' + going + '<small class="road-left">' + ticksToGo() + hopesInWords(true) + '</small></b>' // what the cargo should bring there (player-ui.js)
 		: '<b>' + pin + place.name + '</b>');
-	$('#cart-status').html( (banner ? '' : '<b class="mr-3">' + pin + (place ? (player.at ? 'At ' : 'In ') + placeName(place) : player.stuck ? 'Stuck on the road to ' + tripName() : 'On the road to ' + tripName() + ', ' + ticksToGo() ) + '</b>') +
+	player.settleCarts();
+	setHTML($('#cart-status'),  (banner ? '' : '<b class="mr-3">' + pin + (place ? (player.at ? 'At ' : 'In ') + placeName(place) : player.stuck ? 'Stuck on the road to ' + tripName() : 'On the road to ' + tripName() + ', ' + ticksToGo() ) + '</b>') +
 		(place || banner ? '' : hopesInWords() ) +
-		'<span class="status-item">' + cartWithGoods(player) + ' Cart ' + Math.ceil(player.load() ) + ' / ' + CART_SIZE + '</span>' +
+		'<span class="status-item">' + cartWithGoods(player, '', player.allCarts(), 'bar') + (player.carts.length > 1 ? ' Carts ' : ' Cart ') + Math.ceil(player.load() ) + ' / ' + player.capacity() + '</span>' +
 		(player.needsFood() ? '<span class="ml-3 supplies status-item" title="Your own things, in a corner of the cart"><span' + (player.supplies.food == 0 ? ' class="loss"' : '') + '>Food ' + player.supplies.food + ' / ' + SUPPLIES.food.room +
 			'</span> &middot; Tools ' + player.supplies.tools + ' / ' + SUPPLIES.tools.room +
 			(isOpen(player, 'people', 'The armorer') ? ' &middot; Armor ' + player.supplies.armor + ' / ' + SUPPLIES.armor.room : '') + '</span>' : '') +
 		'<span class="ml-3 status-item" title="Your money">' + coins(player.inventory.money, 2, true) + '</span>');
+}
+
+// ---- the cart picker ----
+// With more than one cart, the carts at "now" on a good's chart (Market tab) open a row of all of them, each with the icon of the
+// good it holds (the author, 2026-12-21: "the cart right by the now button"). The ones picked are what the Market's buttons trade
+// with, and what new plans on the chart are for. A buy fills the picked carts left to right. A tap picks a cart or puts it back
+// (at least one stays picked). A cart with plans of its own, or a trade going on, is on its own schedule, so it doesn't join
+// others: a tap on it, or on another cart while it's picked, picks just the one tapped (the author, 2026-12-21). Those carts wear
+// a little clock (oneCart in display.js)
+let cartMenuOpen = false;
+function setupCartPicker() {
+	// on the press, not the click: the chart is drawn anew every tick, and a redraw between press and release would lose a click
+	$('#chart-wrap').on('pointerdown', '.now-carts', (evt)=> {
+		evt.preventDefault();
+		cartMenuOpen = !cartMenuOpen;
+		drawPlans(chosenGood);
+	});
+	$('#cart-menu').on('pointerdown', '.cart-pick', (evt)=> {
+		let i = $(evt.currentTarget).data('cart');
+		if(!player.picked.includes(i) && (player.cartBusy(i) || player.picked.some(other => player.cartBusy(other) ) ) )
+			player.picked = [i]; // a switch, not a group: one of them has its own plans
+		else if(!player.picked.includes(i) ) player.picked = player.picked.concat([i]).sort( (a, b)=> a - b);
+		else if(player.picked.length > 1) player.picked = player.picked.filter(other => other != i);
+		drawAll();
+	});
+	$('#cart-menu').on('pointerdown', '.cart-menu-close', ()=> {
+		cartMenuOpen = false;
+		drawPlans(chosenGood);
+	});
+}
+// under the carts at "now", inside the chart (drawPlans in market-ui.js)
+function drawCartMenu() {
+	let menu = $('#cart-menu'), button = $('#chart-plans .now-carts'), open = cartMenuOpen && player.carts.length > 1 && button.length > 0;
+	menu.toggle(open);
+	if(!open) return;
+	let wrap = $('#chart-wrap'), at = button.offset(), from = wrap.offset();
+	// its right edge under the button's, since "now" is near the chart's right side
+	menu.css({right: Math.max(0, wrap.outerWidth() - (at.left - from.left + button.outerWidth() ) ), top: at.top - from.top + button.outerHeight() + 4});
+	setHTML(menu, '<div class="cart-menu-row">' + player.carts.map( (cart, i)=> '<button class="cart-pick' + (player.picked.includes(i) ? ' picked' : '') + '" data-cart="' + i + '" aria-pressed="' + player.picked.includes(i) + '">' +
+		oneCart(player, i, '', 'menu') + '<small>Cart ' + (i + 1) + (cart.good ? ': ' + Math.floor(cart.amount) + ' ' + cart.good : ': empty') + '</small></button>').join('') +
+		'<button class="cart-menu-close" aria-label="Close"><i class="fas fa-times"></i></button></div>' +
+		'<div class="cart-menu-note">Tap carts to pick them. A cart with <i class="fas fa-clock"></i> has its own plans, so it\'s picked on its own.</div>');
+}
+// which carts the Market's buttons are for, in words: "Trading with cart 2." or "Trading with carts 1 and 2."
+function pickedInWords() {
+	let names = player.picked.map(i => i + 1);
+	return 'Trading with ' + (names.length == 1 ? 'cart ' + names[0] : 'carts ' + names.slice(0, -1).join(', ') + ' and ' + names[names.length - 1]) + '.';
 }
 
 // where the cart is headed
@@ -137,7 +188,29 @@ function artOf(village) {
 	let scene = SCENES.find(scene => scene.art && (scene.when.arrive || scene.when.leave) == village.name); // Riverside's scene comes on leaving it
 	return scene && hasSeen(village) ? byNight(scene.art, player.night) : null; // the night version while it's night (scenes.js)
 }
-const artImage = (art)=> art ? 'url("img/places/' + art + '")' : '';
+const artImage = (art)=> art ? 'url("' + loadArt(art) + '")' : '';
+
+// The places' pictures are loaded once up front and kept, so arriving somewhere doesn't wait on the network. A phone can lose a
+// picture's download while the page is in the background, and the page never asks for it again by itself, so a picture that
+// failed is asked for again a few seconds later, with a new address so it isn't the failed answer (the author, 2026-12-21:
+// Riverside's picture didn't show after a trip made with the phone on something else)
+const ART_RETRY = 3000, ART_TRIES = 20;
+const artLoads = {}; // picture -> {url, tries, image, failedAt}: the address to show it from
+function loadArt(art) {
+	let load = artLoads[art];
+	if(load && (!load.failedAt || Date.now() - load.failedAt < ART_RETRY || load.tries >= ART_TRIES) ) return load.url;
+	let tries = load ? load.tries + 1 : 0, url = 'img/places/' + art + (tries ? '?try=' + tries : '');
+	let image = new Image();
+	load = artLoads[art] = {url, tries, image, failedAt: 0};
+	image.onerror = ()=> { load.failedAt = Date.now(); setTimeout( ()=> { if(typeof player != 'undefined' && player) drawStatus(); }, ART_RETRY + 50); };
+	image.src = url;
+	return url;
+}
+// every place's picture, by day and by night, at the start
+function loadAllArt() {
+	let arts = SCENES.map(scene => scene.art).concat(Object.values(SPOTS).map(spot => spot.art) ).filter(art => art);
+	for(let art of arts.concat(arts.map(art => NIGHT_ART[art]).filter(art => art) ) ) loadArt(art);
+}
 
 // behind the description on the map
 function drawPlaceArt(village) {

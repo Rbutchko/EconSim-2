@@ -84,7 +84,7 @@ function openMessage(message) {
 	player.unread = player.unread.filter(other => other != message);
 	$('#message-title').html(sealOf(message) + titleOf(player, message) );
 	let art = message.art && byNight(message.art, (player.nightScenes || []).includes(message) ); // a scene seen at night keeps its night picture
-	$('#message-art').html(!art ? '' : '<img src="img/places/' + art + '" alt="">' + (art.includes('WIP') ? '<small>Placeholder art (WIP)</small>' : '') );
+	$('#message-art').html(!art ? '' : '<img src="' + loadArt(art) + '" alt="">' + (art.includes('WIP') ? '<small>Placeholder art (WIP)</small>' : '') );
 	showText(message);
 	let more = isLetter(message) || message.person ? '' : descriptionsOf(message).map(paragraphs).join(''); // on a visit, asked for instead
 	$('#message-more').html(more ? '<details><summary>Read more</summary>' + more + '</details>' : '');
@@ -112,6 +112,15 @@ function drawChoices(message) {
 				buySupplies(player, kind);
 				openMessage(visitTo(message.person) );
 			}, offer.amount > 0);
+	}
+	if(message.person && message.person.sellsCart) {
+		let offer = cartOffer(player, message.person);
+		if(!offer.sold)
+			add('Buy the old cart for ' + coins(offer.price), ()=> {
+				buyCart(player, message.person);
+				openMessage(visitTo(message.person) );
+				drawAll();
+			}, player.inventory.money >= offer.price);
 	}
 	let talk = message.person && !message.story; // a story told today stands alone: their offers and requests wait for the next visit
 	if(talk && spotOffer(player, message.person) > 0)

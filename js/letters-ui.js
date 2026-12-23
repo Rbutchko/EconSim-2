@@ -93,7 +93,8 @@ function drawLetters() {
 	let side = sideQuests(player);
 	$('#side-quests').toggle(side.length > 0).html('<div class="small text-muted mt-2">On the side (WIP)</div>' + describeQuests(side) );
 	// the opening has no quests, so its hint stays until the first letter
-	$('#letter-hint').html( (last < 0 ? OPENING.hint : !quests.some(quest => quest.done) && LETTERS[last].hint) || '');
+	// with a second cart, a letter's 'cart hint' takes the place of its hint (the carter in people.js)
+	$('#letter-hint').html( (last < 0 ? OPENING.hint : player.carts.length > 1 && LETTERS[last].carthint || !quests.some(quest => quest.done) && LETTERS[last].hint) || '');
 	$('#letter-after').toggle(!questsDone && !!nextLetter(player) );
 	$('#letter-money').toggle(!!letter);
 	$('#send-letter').toggle(!!letter);

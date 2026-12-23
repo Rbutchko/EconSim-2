@@ -91,7 +91,7 @@ const STORY_PLACES = {
 	letters: (piece)=> {
 		let target = keyOf(piece.name) == 'opening' ? OPENING : findBy(LETTERS, 'id', restOf(piece.name) || piece.name);
 		if(!target) return 'there is no letter called "' + piece.name + '" in js/letters.js yet';
-		let main = readBlock(piece, ['title', 'hint', 'unlocks']);
+		let main = readBlock(piece, ['title', 'hint', 'carthint', 'unlocks']);
 		putFields(target, main.fields);
 		if(main.text) target.text = longText(main.text);
 		for(let part of piece.parts) {
@@ -175,6 +175,8 @@ const STORY_PLACES = {
 					continue;
 				}
 				saying.text = longText(readBlock(part).text);
+			} else if(kind == 'sold' && person.sellsCart) {
+				person.sold = longText(readBlock(part).text);
 			} else if(kind == 'spots' && person.spots) {
 				putFields(person.spots, readBlock(part, ['offer', 'take']).fields);
 			} else if(kind == 'stock' || kind == 'season') {

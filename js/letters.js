@@ -122,6 +122,9 @@ const LETTERS = [
 		trips: 5,
 		keepTrips: 3,
 		quests: [{sell: 500, from: 'Woodside', to: 'Woodside', name: 'woodside'}, {talk: 'Jones', tells: 'hideout', wait: YEAR_LENGTH}],
+		opens: {
+			people: ['The carter'] // an old cart for sale, which Jones told of. Its hint for once it's bought is 'cart hint' in story/letters.txt
+		},
 		inserts: {
 			road: [
 				{ifSeen: 'stranger' },

@@ -173,8 +173,9 @@ const formatBool = (bool)=> bool ? 'Yes' : 'No';
 // The player's cart, drawn as a few lines: a box on two wheels with a shaft. In the color of the text around it.
 // full: how full it is, 0 to 1, shown as a load inside the box. arrow: 'in' (loading, a buy) or 'out' (unloading, a sale), above it
 let cartIcons = 0; // each drawing's clip needs its own id
-function cartIcon(full=0, arrow='') {
-	let id = 'cart-load-' + cartIcons++, level = 14 - 9 * Math.min(Math.max(full, 0), 1);
+// key: for a cart drawn again and again in the same place, so the drawing comes out the same and isn't redrawn (setHTML)
+function cartIcon(full=0, arrow='', key='') {
+	let id = 'cart-load-' + (key || cartIcons++), level = 14 - 9 * Math.min(Math.max(full, 0), 1);
 	let arrows = {in: '<path d="M17 -7 V1 M13.5 -2.5 L17 1 L20.5 -2.5"/>', out: '<path d="M17 1 V-7 M13.5 -3.5 L17 -7 L20.5 -3.5"/>'};
 	return '<svg class="cart-icon' + (arrow ? ' cart-' + arrow : '') + '" viewBox="0 ' + (arrow ? -8 : 2) + ' 32 ' + (arrow ? 30 : 20) + '" aria-hidden="true">' +
 		'<clipPath id="' + id + '"><path d="M6 5 H28 L26 14 H8 Z"/></clipPath>' +
@@ -183,10 +184,16 @@ function cartIcon(full=0, arrow='') {
 		'<circle cx="12" cy="16.5" r="3.5"/><circle cx="22" cy="16.5" r="3.5"/><path d="M12 13 V20 M8.5 16.5 H15.5 M22 13 V20 M18.5 16.5 H25.5"/>' +
 		(arrow ? arrows[arrow] : '') + '</g></svg>';
 }
-// the cart and what's in it: up to two goods' icons just above it, and how many more. empty: words for an empty cart, under it
-function cartWithGoods(player, empty='') {
-	let carried = player.goods().filter(good => player.inventory[good] > 0);
-	return '<span class="cart-with">' + cartIcon(player.load() / CART_SIZE) +
-		(carried.length ? '<span class="cart-goods">' + carried.slice(0, 2).map(good => getSprite(good, 'xs') ).join('') + (carried.length > 2 ? '+' + (carried.length - 2) : '') + '</span>'
-			: empty ? '<span class="cart-empty">' + empty + '</span>' : '') + '</span>';
+// a cart and what's in it: its good's icon just above it (one good to a cart). empty: words for an empty cart, under it
+// key: as for cartIcon
+function oneCart(player, i, empty='', key='') {
+	let cart = player.carts[i], full = cart.good ? cart.amount * weightOf(cart.good) / CART_SIZE : 0;
+	// with more than one cart, a little clock over one that has plans of its own (cartBusy in player.js)
+	let busy = player.carts.length > 1 && player.cartBusy(i) ? '<i class="fas fa-clock cart-plans-badge" title="Has its own plans"></i>' : '';
+	return '<span class="cart-with"><span class="cart-body">' + cartIcon(full, '', key && key + '-' + i) + busy + '</span>' +
+		(cart.good ? '<span class="cart-goods">' + getSprite(cart.good, 'xs') + '</span>' : empty ? '<span class="cart-empty">' + empty + '</span>' : '') + '</span>';
+}
+// the carts picked (the ones the Market's buttons are for), or the ones given, side by side
+function cartWithGoods(player, empty='', carts=player.picked, key='') {
+	return carts.filter(i => i < player.carts.length).map(i => oneCart(player, i, empty, key) ).join('');
 }

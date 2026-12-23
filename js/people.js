@@ -10,6 +10,8 @@
 // season (## season there): what they say about the time of year. Leave it out for nothing
 // rumors: true for someone who hears of disasters, and asks the player to help (disasters.js)
 // sells: 'food', 'tools' or 'armor', for the player's own corner of the cart (SUPPLIES in player.js)
+// sellsCart: has an old cart to sell, one more load for the caravan (see cartOffer below). After it's sold, a visit is the text under
+//   '## sold' in story/people.txt
 // spots: helps a player who has almost no money left with some of what they make, once a year at most. It comes out of
 //   the village's real stock. {good, amount}, and under '## spots' in story/people.txt offer: what they say then, take: the button
 // tells: what they have to tell the player once, in the story, at the start of a visit. {name: {ifSeen: [moments, see
@@ -71,8 +73,38 @@ const PEOPLE = [
 	{
 		name: 'The mine lodge', village: 'Red Ridge', trade: 'mine',
 		goods: ['ore'], firms: ['mine']
+	},
+	{
+		name: 'The carter', village: 'Woodside', trade: 'forester',
+		sellsCart: true // opened by letter 7, which Jones's word about the cart is in
 	}
 ];
+
+// ---- the carter's old cart ----
+const CART_TRIPS = 6; // what it costs, in good trips (goodTrip in letters.js), like the letters: so it keeps up with how much trading pays
+// {price, sold}: worked out the first time the player hears it, so it doesn't change while they save up
+function cartOffer(player, person) {
+	player.cartsBought = player.cartsBought || [];
+	player.cartPrices = player.cartPrices || {};
+	if(!player.cartPrices[person.name]) player.cartPrices[person.name] = roundCoins(CART_TRIPS * goodTrip(player) );
+	return {price: player.cartPrices[person.name], sold: player.cartsBought.includes(person.name)};
+}
+// the money goes to the foresters here, the wood the carter works with; with none, to the village's firms
+function buyCart(player, person) {
+	let offer = cartOffer(player, person);
+	if(offer.sold || player.inventory.money < offer.price) return false;
+	let village = player.village, paid = village.firms().filter(firm => firm.type() == 'forester');
+	if(!paid.length) paid = village.firms();
+	player.inventory.money -= offer.price;
+	for(let firm of paid) firm.inventory.money += offer.price / paid.length;
+	player.inventory.money = roundMoney(player.inventory.money);
+	player.cartsBought.push(person.name);
+	player.addCart();
+	// both picked at first, so the next buy fills both (the author, 2026-12-21). Not if a cart already has plans of its own,
+	// since those stay on their own (the cart picker in map-ui.js)
+	if(!player.allCarts().some(i => player.cartBusy(i) ) ) player.picked = player.allCarts();
+	return true;
+}
 
 // What news-tellers say when a village has none of a trade left: {trade}, {village} and {good} are filled in
 let TRADE_GONE = ''; // the words are in story/people.txt, under trade gone
@@ -103,6 +135,7 @@ function toTell(player, person) {
 // the story comes first, and alone (story: true): news, rumors, requests and offers wait for the next visit, so it isn't lost
 // among them (the author). Without a story, news and rumors come after the greeting. With none of that, it's idle talk (see idle above)
 function visitOf(player, person, village) {
+	if(person.sellsCart && cartOffer(player, person).sold && person.sold) return {text: person.sold}; // after the cart is sold
 	let made = tradeReport(village, person.trade).makes[0], tells = toTell(player, person);
 	for(let name of tells) {
 		player.told.push(name);
@@ -143,7 +176,7 @@ function spotOffer(player, person) {
 	let price = Math.max(player.village.marketPrices[spots.good] || 0, MIN_PRICE);
 	if(player.worth(player.village) > spots.amount * price) return 0;
 	let stock = supplySellers(player.village, spots.good).reduce( (sum, firm)=> sum + firm.inventory[spots.good], 0);
-	return Math.max(0, Math.floor(Math.min(spots.amount, player.roomFor(spots.good), stock) ) );
+	return Math.max(0, Math.floor(Math.min(spots.amount, player.roomFor(spots.good, player.allCarts() ), stock) ) ); // into any cart with room
 }
 
 // from the farms (or whoever makes it) here, the ones with the most first. Free: it costs the cart nothing
