@@ -8,7 +8,7 @@
 // Reading should stay a reward, so scenes are spread out: only one waits at a time, and after each message it's quiet for a while.
 // A scene that misses its moment isn't saved up. It comes the next time it fits. If several fit at once, the first one here wins.
 //
-// when: {arrive: 'Red Ridge'}, {leave: 'Riverside'} (on the road from there), {buy: 'flour'} (just bought), {has: 'wheat'} (in the cart, or an order or a plan for it), or
+// when: {arrive: 'Red Rock'}, {leave: 'Riverside'} (on the road from there), {buy: 'flour'} (just bought), {has: 'wheat'} (in the cart, or an order or a plan for it), or
 //   {season: 'spring', before: 20}, from so many ticks before it begins. With after: 40, it still fits until so many ticks after
 // now: true opens it right away, also when it should be quiet, because the player has to face it. Without it, it waits at the top of the page until they click it
 // music: true starts the music (music.js) when it's first read, unless the player has turned the music off
@@ -31,20 +31,20 @@ const SCENES = [
 		art: 'riverside-WIP.svg',
 		now: true,
 		music: true, // the music starts here, the first time (music.js)
-		night: true, // and night falls, until the player sets out from where they spend it (Red Ridge, usually)
+		night: true, // and night falls, until the player sets out from where they spend it (Red Rock, usually)
 	},
 	{
-		id: 'arrive Red Ridge',
-		when: {arrive: 'Red Ridge'},
-		art: 'red-ridge-WIP.svg',
+		id: 'arrive Red Rock',
+		when: {arrive: 'Red Rock'},
+		art: 'red-rock-WIP.svg',
 		now: true,
 		firms: ['mine'],
 		opens: {people: ['The mine lodge']},
 	},
 	{
-		id: 'arrive Woodside',
-		when: {arrive: 'Woodside'},
-		art: 'woodside-WIP.svg',
+		id: 'arrive Crestline',
+		when: {arrive: 'Crestline'},
+		art: 'crestline-WIP.svg',
 		now: true,
 		goods: ['lumber'],
 	}
@@ -78,7 +78,7 @@ function keepQuiet(player, length=QUIET_TICKS) {
 // Night is a moment in the story, not a time of day: ticks aren't hours. A scene with night: true makes it night (leaving
 // Riverside the first time). It stays night at the next place the player arrives at, and turns to day when they set out from it
 // again. While it's night, the pictures that have a night version show it (map-ui.js and messages-ui.js)
-const NIGHT_ART = {'riverside-WIP.svg': 'riverside-night-WIP.svg', 'red-ridge-WIP.svg': 'red-ridge-night-WIP.svg', 'woodside-WIP.svg': 'woodside-night-WIP.svg'};
+const NIGHT_ART = {'riverside-WIP.svg': 'riverside-night-WIP.svg', 'red-rock-WIP.svg': 'red-rock-night-WIP.svg', 'crestline-WIP.svg': 'crestline-night-WIP.svg'};
 const byNight = (art, night)=> (night && NIGHT_ART[art]) || art;
 
 // Was this scene or letter seen at night? A letter is written at night if it's sent then, and the one still to be sent is

@@ -37,7 +37,7 @@ const MOMENTS = {
 	},
 	stranger: {},
 
-	// in Red Ridge afterwards
+	// in Red Rock afterwards
 	advice: {
 		gives: {food: 2},
 		opens: {
@@ -61,7 +61,7 @@ const MOMENTS = {
 	},
 	hideoutArmed: {
 		art: 'hideout-WIP.svg',
-		opens: {records: ['Red Ridge', 'Woodside'] },
+		opens: {records: ['Red Rock', 'Crestline'] },
 	},
 	hideoutCaught: {
 		art: 'hideout-WIP.svg',
@@ -78,11 +78,11 @@ const MOMENTS = {
 	hideoutRobbed: {
 		art: 'hideout-WIP.svg',
 		takesAll: true,
-		opens: {records: ['Red Ridge', 'Woodside'] },
+		opens: {records: ['Red Rock', 'Crestline'] },
 	},
 	hideoutBroken: {
 		art: 'hideout-WIP.svg',
-		opens: {records: ['Red Ridge', 'Woodside'] },
+		opens: {records: ['Red Rock', 'Crestline'] },
 		then: [{to: 'hideoutMended', has: {tools: 1}}, {to: 'hideoutLimping'}]
 	},
 	hideoutMended: {

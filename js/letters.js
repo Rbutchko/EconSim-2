@@ -15,7 +15,7 @@
 // sign: the player reads this one before it goes out, and signs it with their name
 //
 // opens: what the player can do after sending it. Leave out a line that doesn't change anything.
-//   villages, goods, tabs: lists of names, like ['Woodside', 'Red Ridge'], or EVERYTHING
+//   villages, goods, tabs: lists of names, like ['Crestline', 'Red Rock'], or EVERYTHING
 //   records: the villages whose trades the player may look into, on the Village tab, while they're there
 //   people: names of who the player can visit, see people.js
 //   places: places on the map that aren't villages, see SPOTS in map-ui.js
@@ -26,14 +26,14 @@
 //
 // What to do next. It's shown at the bottom of the letter, and at the top of the Letters tab until the next letter goes out (above the tabs, only a slim bar once it can be sent):
 // quests: what has to be done before the next letter can be sent. Leave it out for none. The kinds there are:
-//   {visit: 'Red Ridge'}   done if they've ever been there
-//   {travel: 'Red Ridge'}   they have to go there after this letter is sent
+//   {visit: 'Red Rock'}   done if they've ever been there
+//   {travel: 'Red Rock'}   they have to go there after this letter is sent
 //   {planned: 'buy', good: 'wheat', in: 'Riverside'}   a trade planned on the chart went through there (in part is enough), after this letter. good and in can be left out
 //   {stopBy: 'Riverside'}   they have to be there at some point after doing the quests above it (a sale counts from when it's all sold),
 //     because the next letter is about what happened there
-//   {sell: 100, good: 'ore', from: 'Red Ridge', to: 'Woodside'}   counted from when this letter is sent. from can be left out. Without to, anywhere but where it's from
+//   {sell: 100, good: 'ore', from: 'Red Rock', to: 'Crestline'}   counted from when this letter is sent. from can be left out. Without to, anywhere but where it's from
 //   {bring: 400, good: 'metal', to: 'Riverside'}   the same, but it may come from anywhere except the village itself
-//   leave out good for any goods: {sell: 200, from: 'Woodside', to: 'Woodside'} is trading within Woodside
+//   leave out good for any goods: {sell: 200, from: 'Crestline', to: 'Crestline'} is trading within Crestline
 //   name: for a quest that something else waits for, like what Jones tells in people.js
 //   {talk: 'Jones', tells: 'strange'}   visit them, to hear what they have to tell (tells in people.js). It only shows up
 //     once the player may hear it (see tells in people.js), but the next letter waits for it all the same.
@@ -75,9 +75,9 @@ const LETTERS = [
 		id: '2',
 		price: 100,
 		keep: 400,
-		quests: [{travel: 'Red Ridge'}], // however they get there: planning the trip is offered, not required (the author)
+		quests: [{travel: 'Red Rock'}], // however they get there: planning the trip is offered, not required (the author)
 		opens: {
-			villages: ['Woodside', 'Red Ridge'],
+			villages: ['Crestline', 'Red Rock'],
 			tabs: ['map'],
 		},
 	},
@@ -85,7 +85,7 @@ const LETTERS = [
 		id: '3',
 		trips: 1,
 		keepTrips: 3,
-		quests: [{sell: 100, good: 'bread', to: 'Red Ridge'}],
+		quests: [{sell: 100, good: 'bread', to: 'Red Rock'}],
 		opens: {
 			goods: ['flour', 'bread'],
 		},
@@ -94,7 +94,7 @@ const LETTERS = [
 		id: '4',
 		trips: 2,
 		keepTrips: 3,
-		quests: [{sell: 100, good: 'ore', from: 'Red Ridge'}, {stopBy: 'Riverside'}], // the next letter tells of the steward there
+		quests: [{sell: 100, good: 'ore', from: 'Red Rock'}, {stopBy: 'Riverside'}], // the next letter tells of the steward there
 		opens: {
 			goods: ['ore', 'metal', 'tools'],
 		},
@@ -113,8 +113,8 @@ const LETTERS = [
 		id: '6',
 		trips: 4,
 		keepTrips: 3,
-		quests: [{travel: 'Red Ridge'}, {talk: 'Jones', tells: 'strange'}],
-		onRoad: {to: 'Red Ridge', after: 5, moment: 'wheel', arrival: [{to: 'afterStranger', ifSeen: 'stranger'}, {to: 'advice'}]},
+		quests: [{travel: 'Red Rock'}, {talk: 'Jones', tells: 'strange'}],
+		onRoad: {to: 'Red Rock', after: 5, moment: 'wheel', arrival: [{to: 'afterStranger', ifSeen: 'stranger'}, {to: 'advice'}]},
 		opens: {
 			inWords: ''
 		},
@@ -123,7 +123,7 @@ const LETTERS = [
 		id: '7',
 		trips: 5,
 		keepTrips: 3,
-		quests: [{sell: 500, from: 'Woodside', to: 'Woodside', name: 'woodside'}, {talk: 'Jones', tells: 'hideout', wait: YEAR_LENGTH}],
+		quests: [{sell: 500, from: 'Crestline', to: 'Crestline', name: 'crestline'}, {talk: 'Jones', tells: 'hideout', wait: YEAR_LENGTH}],
 		opens: {
 			people: ['The carter'] // an old cart for sale, which Jones told of. Its hint for once it's bought is 'cart hint' in story/letters.txt
 		},

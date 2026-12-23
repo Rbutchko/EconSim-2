@@ -42,7 +42,7 @@ capped.
 
 Cobblers, every input and output cut in proportion:
 
-| Cobbler lot | Busy | Cobblers (Riverside / Woodside / Red Ridge) | Shoes, Riverside |
+| Cobbler lot | Busy | Cobblers (Riverside / Crestline / Red Rock) | Shoes, Riverside |
 |---|---|---|---|
 | As it is (3 shoes) | 41% | 18 / 5 / 4 | 70 |
 | Half (1.5) | 39% | 32 / 17 / 3 | 132 |
@@ -65,7 +65,7 @@ passes. New workshops are limited only by masters' wealth, and a smaller lot mak
 | Refineries | 27% → 51% | 15 → 20 |
 | Smiths | 26% → 41% | 8 → 15 |
 
-Red Ridge went badly in some seeds (tools at 500, clothes at 800 in the final year).
+Red Rock went badly in some seeds (tools at 500, clothes at 800 in the final year).
 
 **Holding the number down works:** cobblers a third the size, with no more than twice as many as usually open
 (36 / 10 / 8): busy 64%, shoes 91 in Riverside. Nothing else got worse.
@@ -156,7 +156,7 @@ all counted in lots, so it all shrinks in proportion.
 | Variant | Busy, most trades | Villages |
 |---|---|---|
 | Inputs for 3 lots, not 6 | about as it is | fine |
-| Inputs for 2 lots | 12–30% | Red Ridge dies in every seed |
+| Inputs for 2 lots | 12–30% | Red Rock dies in every seed |
 | At most 2 lots' inputs a market | lower almost everywhere (farms 74% → 55%) | growth down |
 | At most 1 lot a market | 5–30% | 10 of 18 villages die |
 
@@ -165,7 +165,7 @@ Buying in big batches isn't the cause. Holding it back starves the firms.
 ## Judging lots by a running average of costs (the author)
 
 A firm judges whether a lot is worth making by a running average of what its inputs cost (its lowest price follows the
-same average). Busy fell nearly everywhere, and the smaller villages shrank: Woodside 2.71× → 0.98×, Red Ridge 1.90× →
+same average). Busy fell nearly everywhere, and the smaller villages shrank: Crestline 2.71× → 0.98×, Red Rock 1.90× →
 0.65× with a memory of about 20 markets. "Not worth making" stayed at about a third of idle time, so the one-market lag
 explained above isn't what causes it. Why firms so often find a lot not worth making is still unknown. Two candidates:
 expected output changes with the seasons (`expectedOutput`), and a firm too broke for its upkeep sells below cost
@@ -173,7 +173,7 @@ expected output changes with the seasons (`expectedOutput`), and a firm too brok
 
 Note on the check itself: "worth making" already uses today's input prices. The firm's lowest price uses the quote from
 the last market, because prices are set after trading and inputs are bought during it. It's the order of things, not a
-choice recorded anywhere. Passing costs on at once might feed the loop of price floors in Red Ridge's first year
+choice recorded anywhere. Passing costs on at once might feed the loop of price floors in Red Rock's first year
 (`labour-experiments.md`).
 
 ## Capital (the author, 2026-12-20)
@@ -212,7 +212,7 @@ Six seeds, six years, final year:
 | | As it is | Capital | Capital, levels last 60 periods |
 |---|---|---|---|
 | Closures a world | 192 | 248 | 237 |
-| Growth, Riverside / Woodside / Red Ridge | 3.71× / 2.71× / 1.90× | 1.80× / 1.76× / 2.03× | 1.98× / 1.78× / 2.64× |
+| Growth, Riverside / Crestline / Red Rock | 3.71× / 2.71× / 1.90× | 1.80× / 1.76× / 2.03× | 1.98× / 1.78× / 2.64× |
 | Levels lost a world | — | 811 | 726 |
 | Cobblers in Riverside, busy | 18, 41% | 6, 34% | 18, 42% |
 | Foresters busy | 33% | 49% | 59% |
@@ -226,7 +226,7 @@ Six seeds, six years, final year:
 - **Levels are lost all the time,** 700–800 a world. The buffer is in constant use, and closures still rise.
 - **Households grow much less in Riverside,** about 2× in six years against 3.7×. That's the household boom reined in,
   which `labour-experiments.md` wanted, but it isn't what capital was for.
-- **Red Ridge does better** with levels that last 60 periods (2.64× against 1.90×).
+- **Red Rock does better** with levels that last 60 periods (2.64× against 1.90×).
 
 ## Capital, version 2 (the author)
 
@@ -243,7 +243,7 @@ Changes from version 1:
 Six seeds, six years, final year. In the last three rows a full set costs about the same (900 upkeep periods' worth),
 and wears about one base upkeep again per period when full:
 
-| | Closures | Growth R / W / RR | Cobblers in Riverside, busy | Tailors, busy | Mills / bakers busy |
+| | Closures | Growth R / C / RR | Cobblers in Riverside, busy | Tailors, busy | Mills / bakers busy |
 |---|---|---|---|---|---|
 | As it is | 192 | 3.71 / 2.71 / 1.90 | 18, 41% | 34% | 24% / 38% |
 | 3 levels, small (30 periods), dearer each | 194* | 3.31 / 2.82 / 1.88 | 17, 46% | 39% | 22% / 32% |
@@ -254,7 +254,7 @@ and wears about one base upkeep again per period when full:
 
 \* with salvage.
 
-- **It makes villages sturdier.** Closures fall by up to a third, no village dies, and Red Ridge grows more than it does
+- **It makes villages sturdier.** Closures fall by up to a third, no village dies, and Red Rock grows more than it does
   now (up to 2.94× against 1.90×). Six levels at equal cost does best on closures; six that get dearer keeps growth closest
   to now.
 - **It doesn't make firms busier,** apart from the guild trades a little, and the trades that make capital goods (with
@@ -267,7 +267,7 @@ and wears about one base upkeep again per period when full:
 The idea: heavier base upkeep should close unproductive firms through the forces already there, with capital carrying the
 good ones through bad patches. No special rule to close idle firms. Six equal levels, six seeds, six years:
 
-| Base upkeep | Closures | Growth R / W / RR | Villages under 20 households | Mines / refineries / foresters busy | Mills / bakers busy | Cobblers in Riverside |
+| Base upkeep | Closures | Growth R / C / RR | Villages under 20 households | Mines / refineries / foresters busy | Mills / bakers busy | Cobblers in Riverside |
 |---|---|---|---|---|---|---|
 | ×1 | 123 | 2.94 / 2.38 / 2.94 | 0 of 18 | 32% / 28% / 33% | 23% / 32% | 12 |
 | ×1.5 | 237 | 1.88 / 2.10 / 1.52 | 2 | 46% / 51% / 56% | 25% / 40% | 2 |
@@ -305,7 +305,7 @@ working on thin margins, near the lowest price that covers their inputs.
 
 Six equal levels (each 150 upkeep periods' worth), six seeds, six years:
 
-| | Closures | Growth R / W / RR | Farms R / W / RR | Tailors / cobblers busy |
+| | Closures | Growth R / C / RR | Farms R / C / RR | Tailors / cobblers busy |
 |---|---|---|---|---|
 | As it is | 192 | 3.71 / 2.71 / 1.90 | 48 / 37 / 9 | 34% / 41% |
 | Wear (before) | 123 | 2.94 / 2.38 / 2.94 | 48 / 37 / 23 | 38% / 49% |
@@ -315,8 +315,8 @@ Six equal levels (each 150 upkeep periods' worth), six seeds, six years:
 | Same, faster replacement | 172 | 2.94 / 2.14 / 2.08 | 43 / 30 / 20 | 20% / 52% |
 
 - **Replacement works well.** Few closures, growth close to the game as it is, and no village lost.
-- **Artisan goods as capital cost the farms.** Riverside and Woodside lose farms, and tailors get less busy, not more
-  (Woodside's are nearly idle). Farms' work clothes take clothes households need, and a household short of clothes works
+- **Artisan goods as capital cost the farms.** Riverside and Crestline lose farms, and tailors get less busy, not more
+  (Crestline's are nearly idle). Farms' work clothes take clothes households need, and a household short of clothes works
   a fifth less. The risk noted beforehand. Books for mills and bakers didn't make bookmakers busier.
 
 ## Why firms close (six seeds, six years; "year −1" and "0" are before the player arrives)
@@ -324,23 +324,23 @@ Six equal levels (each 150 upkeep periods' worth), six seeds, six years:
 **The game as it is:**
 - **The clothing chain collapses before the player arrives.** About 17 ranches, 21 tanners, 11 tailors and 17 cobblers
   close per world in the first year, nearly all for want of money. At the end, **45% / 77% / 81% of households go without
-  clothes** (Riverside / Woodside / Red Ridge), and about as many without shoes. The game already runs short of clothes.
-- **Farms close for want of money,** 29 a world (22 for money), spread across the years. In Red Ridge farms fall from 26 to
+  clothes** (Riverside / Crestline / Red Rock), and about as many without shoes. The game already runs short of clothes.
+- **Farms close for want of money,** 29 a world (22 for money), spread across the years. In Red Rock farms fall from 26 to
   9; in Riverside new ones fill up to the cap of 48. Wheat that sells for little against wages leaves the poorer farms
   unable to keep going.
 
-**With capital (six equal levels, replaced when worn out):** farms close 11 times a world, and Red Ridge keeps all 27.
+**With capital (six equal levels, replaced when worn out):** farms close 11 times a world, and Red Rock keeps all 27.
 Capital protects farms well.
 
 **With artisan goods as capital:** farms close 16 times a world, and the ones that close aren't replaced (Riverside stops
-at 43, Woodside drifts down to 32). A farm opens another only with every level held for a season, and work clothes are
+at 43, Crestline drifts down to 32). A farm opens another only with every level held for a season, and work clothes are
 seldom for sale. Extra demand for clothes "ruins things" because the clothing chain is already broken: more clothes
 can't be made, so the farms' clothes come out of households' backs.
 
-**Why heavier upkeep collapses everything, if upkeep is so small:** with upkeep ×3 (no capital), Woodside's farms close
+**Why heavier upkeep collapses everything, if upkeep is so small:** with upkeep ×3 (no capital), Crestline's farms close
 from tick 83, money in hand, with no tools for sale. Every firm suddenly needs three times the tools, and the smiths can't
 make that many. Firms close because the goods aren't for sale, not because they can't afford them. It's knife-edge: in
-one run Riverside and Woodside scraped through, in another every village died before the player arrived. Upkeep is small
+one run Riverside and Crestline scraped through, in another every village died before the player arrived. Upkeep is small
 next to a firm's money, but not next to what the village can make of the upkeep goods.
 
 **Upkeep in a lump:** firms already buy their upkeep goods ahead, two payments' worth, so a payment never falls on them
@@ -380,7 +380,7 @@ A firm decides its price x, then before the market day offers its stock in five 
 x + 10% (or x + 20%). Nothing changes during the day. Compared with a gradient (each lot 3% or 6% dearer, so a big stock
 reaches far above x) and with prices that fall slowly (at most 5% a market day instead of 15%). Six seeds, six years.
 
-| Variant | Closures | Households at the end R / W / RR | Villages under 20 | Red Ridge farms (start → end) |
+| Variant | Closures | Households at the end R / C / RR | Villages under 20 | Red Rock farms (start → end) |
 |---|---|---|---|---|
 | The game as it is | 192 | 336 / 216 / 98 | 0 of 18 | 26 → 9 |
 | Range x − 5% to x + 10% | 150 | 367 / 271 / 152 | 0 | 25 → 27 |
@@ -423,8 +423,8 @@ New firms a world over 7½ years, by where they came from, and how busy the firm
 | Cobblers | – | 32 | 1 | 75% |
 | Mints | 13 | – | 0 | 75% |
 
-Firm counts in seed 1 (start / when the player arrives / six years later), Riverside, Woodside, Red Ridge:
-foresters 9/9/9 in every village, refineries 16/16/16 (Red Ridge 16/16/14), smiths 8/8/8 (Red Ridge 8/8/6), mines 7/7/7.
+Firm counts in seed 1 (start / when the player arrives / six years later), Riverside, Crestline, Red Rock:
+foresters 9/9/9 in every village, refineries 16/16/16 (Red Rock 16/16/14), smiths 8/8/8 (Red Rock 8/8/6), mines 7/7/7.
 
 **Three kinds of trade:**
 1. **Frozen (foresters, mines, refineries, smiths, fletchers):** the firms the village starts with, unchanged for 7½
@@ -446,7 +446,7 @@ from what the firm spends on inputs. Unpaid rent becomes arrears, and a firm owi
 capital, or is evicted if it has none. Smaller start: 6 mills, 16 bakers, 5 foresters, 4 mines, 7 refineries, 4 smiths
 per 100 (was 10, 22, 9, 7, 16, 8).
 
-| Variant | Closures | Households R / W / RR | Villages under 20 | Upstream busy (forester / mine / refinery / smith) |
+| Variant | Closures | Households R / C / RR | Villages under 20 | Upstream busy (forester / mine / refinery / smith) |
 |---|---|---|---|---|
 | Range only | 112 | 398 / 242 / 150 | 0 | 30 / 39 / 33 / 30% |
 | Range, smaller start | 138 | 337 / 286 / 114 | 1 | 40 / 44 / 48 / 43% |
@@ -456,12 +456,12 @@ per 100 (was 10, 22, 9, 7, 16, 8).
 | + rent 10%, capital | 184 | 204 / 197 / 67 | 4 | 39 / 47 / 57 / 36% |
 | + rent 50%, 40% to the king | everything dies | | 18 | |
 
-**Rent makes the upstream trades busier, but it kills the poor villages.** Red Ridge's farms go from 26 to 0–14.
+**Rent makes the upstream trades busier, but it kills the poor villages.** Red Rock's farms go from 26 to 0–14.
 Rent is a share of a lot's cost, so it takes most from trades with thin margins: farms in poor villages pay the same
 share of their costs as a rich bakery and can't. Real land rent is the other way around: it's what the land yields
 above the cost of working it, so poor land pays little.
 
-**At half a lot, rent drains the money.** With the king's 40% share, 467,000 left Woodside in 400 ticks, against about
+**At half a lot, rent drains the money.** With the king's 40% share, 467,000 left Crestline in 400 ticks, against about
 740,000 in circulation. Households couldn't pay wages or buy food. Rent has to stay in the village, and be small.
 
 **The smaller start alone** makes the upstream trades 40–48% busy, without rent.
@@ -474,7 +474,7 @@ slower in this tool.
 Every firm's upkeep goes from 1× to 3× over two years, starting a year in; each new amount is set a period ahead so
 firms can buy for it. Households' upkeep is unchanged.
 
-| Variant | Closures | Households R / W / RR | Villages under 20 | Busy forester / mine / refinery / smith | New refineries / smiths |
+| Variant | Closures | Households R / C / RR | Villages under 20 | Busy forester / mine / refinery / smith | New refineries / smiths |
 |---|---|---|---|---|---|
 | Upkeep ×3 at once (no range) | everything dies | | 18 | | |
 | Phased in, no range | 416 | 370 / 211 / 49 | 3 | 40 / 51 / 53 / 40% | 6 / 2 |
@@ -492,7 +492,7 @@ later years), which is upkeep doing its job.
 
 A firm that can't pay the rent loses a level of capital, and with none left it closes.
 
-| Rent per period | Closures | Households R / W / RR | Villages under 20 | Closed for rent / levels lost a world |
+| Rent per period | Closures | Households R / C / RR | Villages under 20 | Closed for rent / levels lost a world |
 |---|---|---|---|---|
 | 5% of a lot | 135 | 315 / 145 / 75 | 1 | 178 / 161 |
 | 10% | 196 | 122 / 173 / 7 | 5 | 252 / 255 |
@@ -502,7 +502,7 @@ Still the same problem as before: rent as a share of costs is hardest on thin ma
 
 ## Putting it together: the price range with upkeep tripled, phased in
 
-| Variant | Closures | Households R / W / RR | Villages under 20 | Busy forester / mine / refinery / smith | Tanner / tailor / cobbler |
+| Variant | Closures | Households R / C / RR | Villages under 20 | Busy forester / mine / refinery / smith | Tanner / tailor / cobbler |
 |---|---|---|---|---|---|
 | Game as it is | 192 | 336 / 216 / 98 | 0 | 33 / 37 / 27 / 26% | 40 / 34 / 41% |
 | Range (5 batches) | 112 | 398 / 242 / 150 | 0 | 30 / 39 / 33 / 30% | 36 / 35 / 35% |
@@ -550,7 +550,7 @@ And capital creates its own demand upstream: Riverside has about 28 foresters wi
 
 Output a firm is comfortable holding / most it holds before stopping / lots of inputs bought ahead; as it is 8 / 16 / 6.
 
-| Stocks | Closures | Households R / W / RR | Villages under 20 |
+| Stocks | Closures | Households R / C / RR | Villages under 20 |
 |---|---|---|---|
 | 8 / 16 / 6 (as it is) | 247 | 416 / 257 / 148 | 0 |
 | 4 / 8 / 6 | 249 | 377 / 230 / 89 | 2 |

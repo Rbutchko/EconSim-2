@@ -32,7 +32,7 @@ const VARIANTS = {
 	// trades without masters, halved: do they multiply too?
 	upstream2: {mill: {scale: 1/2}, smith: {scale: 1/2}, refinery: {scale: 1/2}, forester: {scale: 1/2}},
 	// cobblers a third the size, but no more than twice as many as usually open: does holding the number down make them busy?
-	cobbler3cap: {cobbler: {scale: 1/3}, caps: {Riverside: {cobbler: 36}, Woodside: {cobbler: 10}, 'Red Ridge': {cobbler: 8}}},
+	cobbler3cap: {cobbler: {scale: 1/3}, caps: {Riverside: {cobbler: 36}, Crestline: {cobbler: 10}, 'Red Rock': {cobbler: 8}}},
 	// expansion by savings and demand, no margin check (the author): a firm opens another once it has the money and has been
 	// busy at least this share of the time lately. Households keep their own rule
 	busy60: {expandWhenBusy: 0.6},

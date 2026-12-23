@@ -30,7 +30,7 @@ card unsettled: You left something unsettled here (WIP)
 card none: Merchants come here with offers (WIP)
 under way loan: Under way: your loan to {name}, due {end}. (WIP)
 under way deal: Under way: your deal with {name} in {good}, until {end}. (WIP)
-countdown story: {who} would like an answer before your next trip to Red Ridge. (WIP)
+countdown story: {who} would like an answer before your next trip to Red Rock. (WIP)
 countdown: {who} can wait for your answer until {deadline}. (WIP)
 got: You got {payout}. (WIP)
 found: You found {payout}. (WIP)
@@ -119,7 +119,7 @@ decline button: Decline
 why button: What's it for?
 press button: Press the issue
 let go button: Let it go
-[the author's words, 2026-12-22. He's at the top of the hall from when letter 5's metal is in until the trouble on the Red Ridge road, for a player who comes to the hall then: after that the chance is gone. He asks half your money. A year later the loan shows under Check on your decisions. Until you've come back from the trouble on the Red Ridge road (Jones's 'strange' talk needs the same), he puts you off; after that, he pays it back. 'What's it for?' only shows with a reason to be suspicious, and nothing gives one yet.]
+[the author's words, 2026-12-22. He's at the top of the hall from when letter 5's metal is in until the trouble on the Red Rock road, for a player who comes to the hall then: after that the chance is gone. He asks half your money. A year later the loan shows under Check on your decisions. Until you've come back from the trouble on the Red Rock road (Jones's 'strange' talk needs the same), he puts you off; after that, he pays it back. 'What's it for?' only shows with a reason to be suspicious, and nothing gives one yet.]
 "Thanks again for taking that iron in. I really appreciate it."
 
 "Its not a problem, but can I ask why?"
@@ -140,7 +140,7 @@ He started looking at some of the other merchants.
 "Is money tight?" he says, "no worries, I'll ask someone else. I thought i would help you out. "
 
 ## stall
-[when the loan is due and you haven't come back from the Red Ridge road yet]
+[when the loan is due and you haven't come back from the Red Rock road yet]
 "Wellz it turns out this important work needs more time" he said impatiently. "I will have it for you soon."
 
 ## press
@@ -206,7 +206,7 @@ You keep going. The ravens watch you all the way to the door. (WIP)
 
 # The ore dispute
 hear: See what the shouting by the door is about (WIP)
-[the author's idea, 2026-12-22: a random encounter. There's time for one question, to her or to him, and the answer decides how it can be settled. Buyer beware, or handing over a full cart of ore at a quarter under the usual price, gets a letter of introduction to the miners of Red Ridge; at the mine lodge it brings 200 ore once there's room in the cart for all of it. Saying he has to make ends meet gets you named in her lawsuit: a trip's worth, or a tenth of your money if you don't have that much. The question buttons are the author's words; the rest is WIP]
+[the author's idea, 2026-12-22: a random encounter. There's time for one question, to her or to him, and the answer decides how it can be settled. Buyer beware, or handing over a full cart of ore at a quarter under the usual price, gets a letter of introduction to the miners of Red Rock; at the mine lodge it brings 200 ore once there's room in the cart for all of it. Saying he has to make ends meet gets you named in her lawsuit: a trip's worth, or a tenth of your money if you don't have that much. The question buttons are the author's words; the rest is WIP]
 By the door of the hall, a woman is berating a shopkeeper, loud enough that half the hall has stopped to listen. He sold her ore, she says, and it's poor stuff, more slag than iron, and she wants her money back. The shopkeeper looks your way, as if another merchant might settle it. You can tell there's only time to ask one of them one question before this turns into something worse. (WIP)
 
 ## promised
@@ -229,7 +229,7 @@ button: Ask him: "Why did this happen?"
 button: Buyer beware
 "it seems like you didnt get any promises about the quality, just the amount. So he fulfilled his side of the bargain."
 
-She leaves in a fury. When she's gone, the shopkeeper thanks you, and says he'll make some introductions. He writes you a letter of introduction to the miners of Red Ridge. (WIP)
+She leaves in a fury. When she's gone, the shopkeeper thanks you, and says he'll make some introductions. He writes you a letter of introduction to the miners of Red Rock. (WIP)
 
 ## pay
 button: The merchant should pay
@@ -240,7 +240,7 @@ button: Hand over a full cart of ore, {amount}, sold at {price} each
 noore: Hand over a full cart of ore: you need {load} in your cart (WIP)
 You have a full cart of ore outside. She can have it, at less than the usual price. She looks it over, sack by sack, and finally nods. You get {money} for {amount} ore. (WIP)
 
-The shopkeeper thanks you for helping him out, and writes you a letter of introduction to the miners of Red Ridge. (WIP)
+The shopkeeper thanks you for helping him out, and writes you a letter of introduction to the miners of Red Rock. (WIP)
 
 ## notmine
 button: It isn't my problem

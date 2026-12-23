@@ -34,7 +34,7 @@ const PEOPLE = [
 		news: true,
 		tells: {
 			strange: {ifSeen: ['advice', 'afterStranger'] },
-			hideout: {ifDone: 'woodside', opens: {places: ['The hideout'], people: ['The armorer'] } }
+			hideout: {ifDone: 'crestline', opens: {places: ['The hideout'], people: ['The armorer'] } }
 		},
 		spots: {
 			good: 'wheat', amount: 25, // a start, not a living: the story starts the player with 75 wheat and a few coins
@@ -66,16 +66,16 @@ const PEOPLE = [
 		goods: ['bread'], firms: ['baker']
 	},
 	{
-		name: 'The smith', village: 'Red Ridge', trade: 'smith',
+		name: 'The smith', village: 'Red Rock', trade: 'smith',
 		sells: 'tools',
 	},
 
 	{
-		name: 'The mine lodge', village: 'Red Ridge', trade: 'mine',
+		name: 'The mine lodge', village: 'Red Rock', trade: 'mine',
 		goods: ['ore'], firms: ['mine']
 	},
 	{
-		name: 'The carter', village: 'Woodside', trade: 'forester',
+		name: 'The carter', village: 'Crestline', trade: 'forester',
 		sellsCart: true // opened by letter 7, which Jones's word about the cart is in
 	}
 ];

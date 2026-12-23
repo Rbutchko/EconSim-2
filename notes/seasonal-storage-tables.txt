@@ -1,7 +1,7 @@
 Drift by chance, root mean square of null runs (one unit traded once), years 1-5 after the trader came:
   Riverside  households ±1.4% ±2.4% ±5.8% ±4.6% ±4.7%   wheat price ±2% ±6% ±10% ±11% ±10%   swing ±7% ±12% ±18% ±14% ±16%   (18 runs)
-  Red Ridge  households ±1.3% ±4.2% ±5.0% ±7.4% ±8.3%   wheat price ±2% ±11% ±11% ±15% ±21%   swing ±17% ±20% ±14% ±20% ±17%   (18 runs)
-  Woodside   households ±2.2% ±8.7% ±6.7% ±8.7% ±10.3%   wheat price ±2% ±8% ±8% ±26% ±23%   swing ±8% ±17% ±10% ±25% ±19%   (18 runs)
+  Red Rock   households ±1.3% ±4.2% ±5.0% ±7.4% ±8.3%   wheat price ±2% ±11% ±11% ±15% ±21%   swing ±17% ±20% ±14% ±20% ±17%   (18 runs)
+  Crestline  households ±2.2% ±8.7% ±6.7% ±8.7% ±10.3%   wheat price ±2% ±8% ±8% ±26% ±23%   swing ±8% ±17% ±10% ±25% ±19%   (18 runs)
 
 Riverside: normal wheat volume 5982 a market day, usual price 9.440. Money in gold (100 units). * past chance (|z| > 3)
   size          bought/yr  carts  buy at  sell at  per unit (vs 1 cart)  profit/yr gold   by year            unsold | wheat price y1-y5          swing y1-y5                bread y1-y5               households y1-y5             firms y4 | y5
@@ -18,7 +18,7 @@ Riverside: normal wheat volume 5982 a market day, usual price 9.440. Money in go
   200% a day       205952 1029.8   3.835    9.288        5.454 (0.30)         10970   6771/8994/17145     14311 | +25%* -23%* -26%* -40%* -48%*-18%* +6%  +19%  +62%* +7% +16%* -11%* -9%  -27%* -44%*-7%* -8%* -2%  +15%* +39%*   mill+4 baker+6 | mill+5 baker+14 refinery+13 smith+4 cobbler+7
   400% a day       288594 1443.0   5.841    9.199        3.358 (0.19)          6079   3702/6310/8224     322005 | +44%* -4%  -3%  -36%* -54%*-15%* -7%  +12%  +81%* +0% +30%* +8%  +10%  -15%  -44%*-10%* -23%* -24%* -3%  +35%* - | mill+7 forester+18 smith+8
 
-Red Ridge: normal wheat volume 1451 a market day, usual price 13.835. Money in gold (100 units). * past chance (|z| > 3)
+Red Rock: normal wheat volume 1451 a market day, usual price 13.835. Money in gold (100 units). * past chance (|z| > 3)
   size          bought/yr  carts  buy at  sell at  per unit (vs 1 cart)  profit/yr gold   by year            unsold | wheat price y1-y5          swing y1-y5                bread y1-y5               households y1-y5             firms y4 | y5
   1 cart              200    1.0   3.866   26.946       23.081 (1.00)            46   50/41/48                0 | +0%  +0%  -2%  +12%  -9%   -1%  -3%  +1%  +12%  -5%   +0%  +2%  -4%  +14%  -8%  -0%  +1%  +3%  +2%  -4%      - | -
   5 carts            1000    5.0   4.047   26.468       22.421 (0.97)           224   216/224/233             0 | +0%  -2%  -1%  +7%  +0%    -0%  -16%  +1%  +16%  +2%  +0%  -2%  -1%  +7%  -0%   +0%  +1%  +3%  +4%  +2%      - | -
@@ -33,7 +33,7 @@ Red Ridge: normal wheat volume 1451 a market day, usual price 13.835. Money in g
   200% a day        58979  294.9   6.203   13.143        6.940 (0.30)          4059   2989/3932/5256        359 | +25%* -7%  -8%  -37%* -34%*-26%* +38%  +44%* +65%* +4% +18%* +5%  +4%  -23%* -28% -4%* -14%* -1%  +1%  +5%     - | -
   400% a day        85280  426.4   9.234   12.918        3.684 (0.16)          2493   4107/2418/955       53634 | +43%* +37%* +23%* -30%* -52%*-17%  +34%  +31%* +75%* +31% +31%* +58%* +34%* -11%  -38%*-4%* -26%* -27%* -25%* +4%   mill-8 baker-5 | mill-8
 
-Woodside: normal wheat volume 2501 a market day, usual price 11.563. Money in gold (100 units). * past chance (|z| > 3)
+Crestline: normal wheat volume 2501 a market day, usual price 11.563. Money in gold (100 units). * past chance (|z| > 3)
   size          bought/yr  carts  buy at  sell at  per unit (vs 1 cart)  profit/yr gold   by year            unsold | wheat price y1-y5          swing y1-y5                bread y1-y5               households y1-y5             firms y4 | y5
   1 cart              200    1.0   3.323   22.534       19.212 (1.00)            38   34/37/44                0 | -0%  -3%  +3%  -6%  -2%    -2%  +6%  -2%  +3%  -5%    -0%  -3%  +2%  -6%  -1%   +0%  +2%  +1%  +1%  +6%      - | -
   5 carts            1000    5.0   3.277   22.243       18.966 (0.99)           190   167/187/215             0 | -0%  -4%  -3%  -8%  +9%    +0%  +6%  -2%  +19%  +6%   +0%  -5%  -3%  -9%  +10%  -0%  +3%  +2%  +2%  -1%      - | -

@@ -27,7 +27,7 @@ const ROOT = path.join(__dirname, '..');
 const CORE_FILES = ['main.js', 'villages.js', 'needs.js', 'events.js', 'firms.js', 'nobles.js', 'masters.js', 'pricing.js', 'trade.js', 'buy.js', 'market.js', 'village-report.js', 'trips.js', 'scenes.js', 'disasters.js', 'letters.js', 'road.js', 'people.js', 'player.js'];
 const PAGE_ORDER = fs.readFileSync(path.join(ROOT, 'index.html'), 'utf8').match(/js\/[\w-]+\.js/g);
 CORE_FILES.sort( (a, b)=> PAGE_ORDER.indexOf('js/' + a) - PAGE_ORDER.indexOf('js/' + b) );
-const VILLAGES = ['Riverside', 'Red Ridge', 'Woodside'];
+const VILLAGES = ['Riverside', 'Red Rock', 'Crestline'];
 const TYPES = ['mine', 'smith', 'forester', 'farm', 'mill', 'baker', 'refinery', 'mint', 'ranch', 'tailor', 'tanner', 'cobbler', 'hunter', 'fletcher', 'armorer', 'bookmaker', 'pop', 'noble'];
 const KEY = ['farm', 'mill', 'baker', 'forester', 'mine', 'refinery', 'smith', 'ranch', 'tanner', 'cobbler'];
 const GOOD = 'wheat', CART = 200, YEAR = 300, SEASON = 75, BIN = 15;

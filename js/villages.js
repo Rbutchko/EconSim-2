@@ -91,17 +91,17 @@ const VILLAGE_SETUP = [
 // three villages with different land. Only players carry goods between them.
 // The page uses these; in Node, try them with  node tools/sim.js --villages
 // Each village is good at something, so goods cost different amounts in each, and carrying them pays. Riverside has the best
-// land and exports grain. Woodside makes clothes, shoes and books cheaply, Red Ridge tools and armor. SPECIALTY: how much more
+// land and exports grain. Crestline makes clothes, shoes and books cheaply, Red Rock tools and armor. SPECIALTY: how much more
 // a workshop makes in a village that's good at it
 const SPECIALTY = 1.5;
 // Riverside has room for 24 mints, being the biggest: with 12, like the others, money was scarce there, and it was cheaper
 // in coins for everything, so carrying ore, tools or shoes there hardly paid. Money is still worth different amounts in each
-// village, but the ordinary trades work. Woodside has 37 farms, so its ranches get grain and its noble can afford meat
+// village, but the ordinary trades work. Crestline has 37 farms, so its ranches get grain and its noble can afford meat
 const THREE_VILLAGES = [
 	{name: 'Riverside', knownFor: 'wheat', output: {'farm': 1.25, 'forester': 0.8, 'mine': 0.7}, caps: {'farm': 48, 'mine': 16, 'ranch': 14, 'mint': 24}, nobles: 3},
-	{name: 'Woodside', knownFor: 'lumber and wool, and its clothes, shoes and books (WIP)', output: {'farm': 0.85, 'ranch': 1.4, 'forester': 1.5, 'mine': 0.8,
+	{name: 'Crestline', knownFor: 'lumber and wool, and its clothes, shoes and books (WIP)', output: {'farm': 0.85, 'ranch': 1.4, 'forester': 1.5, 'mine': 0.8,
 		'tailor': SPECIALTY, 'cobbler': SPECIALTY, 'bookmaker': SPECIALTY}, caps: {'farm': 37, 'ranch': 14} },
-	{name: 'Red Ridge', knownFor: 'ore, and its tools and armor (WIP)', output: {'farm': 0.8, 'forester': 0.9, 'mine': 1.5, 'smith': SPECIALTY, 'armorer': SPECIALTY}, caps: {'farm': 27, 'mine': 14} }
+	{name: 'Red Rock', knownFor: 'ore, and its tools and armor (WIP)', output: {'farm': 0.8, 'forester': 0.9, 'mine': 1.5, 'smith': SPECIALTY, 'armorer': SPECIALTY}, caps: {'farm': 27, 'mine': 14} }
 ];
 
 let villages = [];

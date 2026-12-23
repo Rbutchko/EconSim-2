@@ -5,15 +5,15 @@
 // All roads take the same time, so they're drawn the same length
 const PLACES = {
 	'Riverside': {x: 100, y: 72, icon: 'farm'},
-	'Woodside':  {x: 67,  y: 15, icon: 'forester'},
-	'Red Ridge': {x: 133, y: 15, icon: 'mine'}
+	'Crestline':  {x: 67,  y: 15, icon: 'forester'},
+	'Red Rock': {x: 133, y: 15, icon: 'mine'}
 };
 // Places that aren't villages, for as long as the story needs them. One is on the map once the story opens it (places in
 // letters.js), and the cart can stop there, but there's no market. Its moment (road.js) happens on arrival. roads: the villages
 // it has roads to. Once the player has been and gone on to somewhere else, it's gone from the map
 const SPOTS = {
-	'The hideout': {x: 167, y: 70, icon: 'camp', moment: 'hideout', roads: ['Red Ridge', 'Riverside'], art: 'hideout-WIP.svg',
-		about: 'An old charcoal burners\' camp in the hills, between Red Ridge and Riverside. Jones says there have been fires there at night. (WIP)'}
+	'The hideout': {x: 167, y: 70, icon: 'camp', moment: 'hideout', roads: ['Red Rock', 'Riverside'], art: 'hideout-WIP.svg',
+		about: 'An old charcoal burners\' camp in the hills, between Red Rock and Riverside. Jones says there have been fires there at night. (WIP)'}
 };
 const spotsOpen = ()=> Object.keys(SPOTS).filter(name => {
 	let spot = SPOTS[name];

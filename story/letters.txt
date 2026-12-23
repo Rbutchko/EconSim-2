@@ -40,7 +40,7 @@ Love,
 
 # letter 2
 title: Back on the Road (WIP)
-hint: Farms do poorly around Red Ridge. What would people there pay for wheat? You can plan your trades here and choose "Go once your trades here are done" on the Map: you set off by yourself once they're done. (WIP)
+hint: Farms do poorly around Red Rock. What would people there pay for wheat? You can plan your trades here and choose "Go once your trades here are done" on the Map: you set off by yourself once they're done. (WIP)
 
 Dear Mom and Dad,
 
@@ -53,18 +53,18 @@ Love,
 {name}
 
 ## unlocks
-The roads to Woodside and Red Ridge are open to you. There is a new tab, Map: click a village there to view it, and travel if you like. Wheat may be dearer there, or cheaper. (WIP)
+The roads to Crestline and Red Rock are open to you. There is a new tab, Map: click a village there to view it, and travel if you like. Wheat may be dearer there, or cheaper. (WIP)
 
 You can plan the trip too: plan your trades, then choose "Go once your trades here are done" on the Map, and you set off when the last of them goes through.
 
 # letter 3
 title: Blue Skies and Green Grass (WIP)
-hint: Miners work up an appetite, and not much grows around Red Ridge. (WIP)
+hint: Miners work up an appetite, and not much grows around Red Rock. (WIP)
 unlocks: The miller and the baker will do business with you: you can now trade flour and bread. They are made from wheat, so what happens to them when wheat gets dearer? (WIP)
 
 Dear Mom and Dad,
 
-Life as a wheat merchant isn't bad, you know? I had the chance to see the rest of the valley a little: very blue skies, and green grass everywhere. Not as green as Riverside, where the little canals they ingeniously built allow some impressive farming (all that belongs to the local nobles), but plenty green. Red Ridge is a little more dusty, and plenty of people work in the mines there.
+Life as a wheat merchant isn't bad, you know? I had the chance to see the rest of the valley a little: very blue skies, and green grass everywhere. Not as green as Riverside, where the little canals they ingeniously built allow some impressive farming (all that belongs to the local nobles), but plenty green. Red Rock is a little more dusty, and plenty of people work in the mines there.
 
 It seems like there's a lot of opportunity in the food trade. Already the farmer I got to meet in Riverside, Jones is the name, heard about where I was coming from and introduced me to a local baker and miller. I don't quite like the miller, but it seems like it'll open up new opportunities for business. I really think the wheat trade might be ideal.
 
@@ -77,11 +77,11 @@ Love,
 {name}
 
 ## night
-[Night letter 3: write it here, under a title: line if it gets a new title. Most players send this letter from Red Ridge in the dark.]
+[Night letter 3: write it here, under a title: line if it gets a new title. Most players send this letter from Red Rock in the dark.]
 
 # letter 4
 title: A Different Breed (WIP)
-hint: Anywhere will do, as long as it leaves Red Ridge. The miners say Woodside usually pays the most for ore. (WIP)
+hint: Anywhere will do, as long as it leaves Red Rock. The miners say Crestline usually pays the most for ore. (WIP)
 unlocks: The foreman put in a good word for you: you can now trade ore, metal and tools. (WIP)
 
 Dear Mom and Dad,
@@ -90,7 +90,7 @@ These miners are a different breed. I think the foreman could tell I was intimid
 
 It seemed strange, then, that he was actually eager to talk to me, patting me on the shoulder and inviting me to meet the guys. They are an incredibly tough bunch, but friendly, and eager for news. They all asked me to stop by when I am in town.
 
-They told me that anything I can do to get ore out of town would be helping them out. The big issue is that Red Ridge already produces plenty of ore, and they want it gone. They promised me a warm reception when I get back if I take a hundred ore off their hands.
+They told me that anything I can do to get ore out of town would be helping them out. The big issue is that Red Rock already produces plenty of ore, and they want it gone. They promised me a warm reception when I get back if I take a hundred ore off their hands.
 
 I want to be popular here. I put aside some more money, and I hope it makes a difference too.
 
@@ -121,13 +121,13 @@ There is a new tab, Holdings. For now it holds only the fallow field by the cana
 
 # letter 6
 title: Something in the Air (WIP)
-hint: Nobody in Riverside has heard from Red Ridge in a while. Don't go with an empty cart. (WIP)
+hint: Nobody in Riverside has heard from Red Rock in a while. Don't go with an empty cart. (WIP)
 
 Dear Mom and Dad,
 
 The steward has his metal. He counted every bar of it himself, thanked me very politely, and still didn't tell me what it's for.
 
-Something is a little strange here lately. Carts from Red Ridge used to come in nearly every day, and now the road is quiet. Jones says one of the drivers came back last week on foot, and wouldn't say what had happened. When I asked around at the market, people suddenly had a lot to do.
+Something is a little strange here lately. Carts from Red Rock used to come in nearly every day, and now the road is quiet. Jones says one of the drivers came back last week on foot, and wouldn't say what had happened. When I asked around at the market, people suddenly had a lot to do.
 
 It's probably nothing. But I keep thinking of the foreman and his men, and that nobody seems to know how they are. So I'm going to drive up there and see for myself.
 
@@ -139,9 +139,9 @@ Love,
 
 # letter 7
 title: Providence (WIP)
-hint: Buy in Woodside when something is cheap there, keep it in the cart, and sell it there again when it's dear. You can plan both on the chart ahead of time: drag in from the bottom for a time of year. (WIP)
+hint: Buy in Crestline when something is cheap there, keep it in the cart, and sell it there again when it's dear. You can plan both on the chart ahead of time: drag in from the bottom for a time of year. (WIP)
 cart hint: Tap the carts by "now" on a good's chart to pick the ones you trade with: the Market's buttons and new plans are for those. Each cart holds one good, and a buy fills the picked carts left to right. Try picking both, and take two full loads back to Riverside at once. (WIP)
-unlocks: In Woodside you can visit the carter on the Village tab. He has an old cart for sale. (WIP)
+unlocks: In Crestline you can visit the carter on the Village tab. He has an old cart for sale. (WIP)
 
 Dear Mom and Dad,
 
@@ -149,9 +149,9 @@ You know that people have always loved to help me, for some reason. Perhaps it's
 
 {road}
 
-We don't know what caused it, but Jones thinks something is up in Riverside. I think I will leave town for a little while and trade within Woodside, to get to know it a little better. I can keep the goods on my wagon and wait for the right moment, like I did when I first arrived in Riverside. I wonder what changes there with the seasons.
+We don't know what caused it, but Jones thinks something is up in Riverside. I think I will leave town for a little while and trade within Crestline, to get to know it a little better. I can keep the goods on my wagon and wait for the right moment, like I did when I first arrived in Riverside. I wonder what changes there with the seasons.
 
-Jones says there's an old cart for sale in Woodside, if I go and see the carter. It won't be cheap, more than a few good trips' worth. But with two carts I could carry twice as much on every road. (WIP)
+Jones says there's an old cart for sale in Crestline, if I go and see the carter. It won't be cheap, more than a few good trips' worth. But with two carts I could carry twice as much on every road. (WIP)
 
 Jones's trick should help with that. I can tell the market in spring what I mean to do in autumn, and get on with other things in the meantime. (WIP)
 
@@ -160,13 +160,13 @@ Love,
 {name}
 
 ## road stranger
-On the way to Red Ridge my wheel came off. Somebody had cut the pin. I waited most of a day, and then a stranger with a mule came along, fixed it without a word, and was gone before I could even thank them. So if you ever meet someone with a mule and a hammer, thank them for me. (WIP)
+On the way to Red Rock my wheel came off. Somebody had cut the pin. I waited most of a day, and then a stranger with a mule came along, fixed it without a word, and was gone before I could even thank them. So if you ever meet someone with a mule and a hammer, thank them for me. (WIP)
 
 ## road critter
-On the way to Red Ridge my wheel came off. Somebody had cut the pin. While I sat eating my bread, a little thief ran off with a loaf, and led me straight to a bag of tools somebody had left by the road. And in Red Ridge the foreman found me a proper pin, and sent me off with bread besides. I owe him. (WIP)
+On the way to Red Rock my wheel came off. Somebody had cut the pin. While I sat eating my bread, a little thief ran off with a loaf, and led me straight to a bag of tools somebody had left by the road. And in Red Rock the foreman found me a proper pin, and sent me off with bread besides. I owe him. (WIP)
 
 ## road juryRigged
-On the way to Red Ridge my wheel came off. Somebody had cut the pin. I beat a new one out of a piece of metal between two stones. It was the ugliest thing I have ever made, and it held all the way to Red Ridge, where the foreman gave me a proper one and wouldn't take a coin for it. I owe him. (WIP)
+On the way to Red Rock my wheel came off. Somebody had cut the pin. I beat a new one out of a piece of metal between two stones. It was the ugliest thing I have ever made, and it held all the way to Red Rock, where the foreman gave me a proper one and wouldn't take a coin for it. I owe him. (WIP)
 
 ## road
-On the way to Red Ridge my wheel came off. Somebody had cut the pin. Luckily I had tools in the cart, and had it back on in no time. Still, the foreman in Red Ridge found me a proper pin, and wouldn't take a coin for it. I owe him. (WIP)
+On the way to Red Rock my wheel came off. Somebody had cut the pin. Luckily I had tools in the cart, and had it back on in no time. Still, the foreman in Red Rock found me a proper pin, and wouldn't take a coin for it. I owe him. (WIP)

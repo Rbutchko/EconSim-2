@@ -13,7 +13,7 @@ Jones is leaning on the gate as if it were the one holding still. There's a chai
 ## tells strange
 You put the cut pin on the kitchen table. Jones picks it up, turns it over twice, and puts it down very carefully, as if it might go off.
 
-"That's no accident. Somebody stood there with a saw." For a while there is only the clock. "I'll tell you something. It's not only the road. Things have been strange here too, since the spring. The steward buys up every bar of metal that comes in, and nobody's ever seen any of it again. There are men at the market who don't buy anything, they just watch who's selling. And last week someone asked me which carts go up to Red Ridge, and when. Nicely. Too nicely."
+"That's no accident. Somebody stood there with a saw." For a while there is only the clock. "I'll tell you something. It's not only the road. Things have been strange here too, since the spring. The steward buys up every bar of metal that comes in, and nobody's ever seen any of it again. There are men at the market who don't buy anything, they just watch who's selling. And last week someone asked me which carts go up to Red Rock, and when. Nicely. Too nicely."
 
 Jones pours you something warm, and doesn't pour one for himself.
 
@@ -22,11 +22,11 @@ Jones pours you something warm, and doesn't pour one for himself.
 He taps the pin with one finger. "Men who cut a pin want you stopped somewhere quiet, where nobody will see. So don't stop where they'd choose. Not in a hollow, not where the trees come down close to the road, and never for a stranger waving you down. Keep moving, and be in before dark." He looks you up and down. "And get yourself some armor. A good leather coat, a cap with some iron in it. Nobody picks a fight with someone who looks ready for one. The armorer here doesn't sell to just anyone, but when the time comes, I'll put in a word." (WIP)
 
 ## tells hideout
-unlocks: There is a new place on the Map tab: the old camp Jones told you about. The roads there go from Red Ridge and Riverside. You can also visit the armorer in Riverside now. (WIP)
+unlocks: There is a new place on the Map tab: the old camp Jones told you about. The roads there go from Red Rock and Riverside. You can also visit the armorer in Riverside now. (WIP)
 
 Jones waits until the door is shut before he says anything.
 
-"Remember what I said about the road? A carter told me something last week, and he made me promise not to say where I heard it. There's an old charcoal burners' camp up in the hills, off the Red Ridge road. Nobody's burned charcoal there in twenty years. But there've been fires there at night, and horses, and men who don't buy anything at the market." He looks at you for a long moment. "If it were me, I'd leave it alone. But you won't. So if you go, be careful." (WIP)
+"Remember what I said about the road? A carter told me something last week, and he made me promise not to say where I heard it. There's an old charcoal burners' camp up in the hills, off the Red Rock road. Nobody's burned charcoal there in twenty years. But there've been fires there at night, and horses, and men who don't buy anything at the market." He looks at you for a long moment. "If it were me, I'd leave it alone. But you won't. So if you go, be careful." (WIP)
 
 ## spots
 offer: "You look like someone who's been counting the same coins twice. Take a few sacks of wheat, and pay me back when the road's been kinder. Or don't. It's only wheat." (WIP)
@@ -91,7 +91,7 @@ almost none: "Next week, maybe. Metal's hard to come by." (WIP)
 # The baker
 about: Sells food for the road
 
-The baker has flour up to the elbows and is already wrapping something in a cloth for you. "You're the one who drives to Red Ridge. You need the kind with a thick crust. It keeps." (WIP)
+The baker has flour up to the elbows and is already wrapping something in a cloth for you. "You're the one who drives to Red Rock. You need the kind with a thick crust. It keeps." (WIP)
 
 ## stock
 plenty: "Take as much as you can carry, please. I baked for a village twice this size." (WIP)
