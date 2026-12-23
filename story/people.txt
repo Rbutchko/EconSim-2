@@ -158,16 +158,16 @@ The sheep in frustration cried out "I know you know better, I saw you acting so 
 
 The Raven replied "I despise the weak, and yield to the strong. I know who I can bully, and who I must flatter."
 
-## story The unicorn and the lion
+## story The unicorn and the bear
 [the author's, 2026-12-22, exit words too. The name is Claude's, for now]
 later: yes
 leave: "Be careful what you wish for"
 
 In the ancient times the unicorn was the king of the forest. He patrolled his land every day, carefully walking over the burrows of the smaller creatures. At night he would stand watch as they would curl up beside him for warmth.
 
-But, seeing he was so gentle, the creatures grew bored of the unicorn, not bothering to rise when he approached, and openly talking of other kings around him. They had heard of a massive king, the lion, who was fearsome and exotic.
+But, seeing he was so gentle, the creatures grew bored of the unicorn, not bothering to rise when he approached, and openly talking of other kings around him. They had heard of a massive king, the bear, who was fearsome and exotic.
 
-So they left to find a lion, and when they did, he set upon them and killed many, batting them around with his paws for fun before swallowing the creatures in huge bites. They went to go home, but they could not find the way back.
+So they left to find a bear, and when they did, he set upon them and killed many, batting them around with his paws for fun before swallowing the creatures in huge bites. They went to go home, but they could not find the way back.
 
 ## bottle
 [the author's idea, 2026-12-22: it turns up by chance, like the unicorn. The innkeeper proudly shows the strange green bottle of very expensive wine he bought to celebrate when the Lost King returns. It's one of the wine merchant's, from High class wine in hall.txt. All the words here are Claude's placeholders]
