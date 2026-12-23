@@ -81,7 +81,9 @@ function scheduleTick() {
 	let speed = tickLength();
 	window.clearTimeout(nextTick);
 	nextTick = window.setTimeout( ()=> {
-		tick();
+		// a mistake somewhere in a tick mustn't stop the clock for good: it's told in the browser's console, and time goes on
+		try { tick(); }
+		catch(error) { console.error('Something went wrong in tick ' + ticks + ':', error); }
 		scheduleTick();
 	}, speed);
 }
