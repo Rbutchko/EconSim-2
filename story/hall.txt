@@ -356,12 +356,12 @@ button: Go back on your word (WIP)
 
 # The envoy of the Lost King
 hear: See who has just come into the hall (WIP)
-[the author's idea, 2026-12-22: a random encounter. Holding the chest, the envoy finds the king's property in it and fines you two trips' worth, or half your money if you have less. Saying no, nothing happens. The other merchant's question and your answer, "get better friends", are the author's; the rest is WIP]
+[the author's idea, 2026-12-22: a random encounter. Holding the chest, the envoy finds the king's property in it and fines you two trips' worth, or half your money if you have less. Saying no, nothing happens. The other merchant's question and your answer, "get better friends", are the author's, and it ends with that answer; the rest is WIP]
 The doors bang open, and a man in a travel-stained coat strides in, a seal on a chain around his neck. The merchant at the next desk goes pale the moment he sees him. He leans over to you and whispers: would you hold onto a chest for him, just for a little while? (WIP)
 
 ## hold
 button: Agree to hold the chest (WIP)
-You slide the chest under your desk. The man with the seal announces that he is an envoy of the Lost King. He is here to investigate reports that the king's personal property is being sold as keepsakes. If anyone has a right to the king's property in his absence, he says, it is his followers. He orders everyone outside while he searches the hall. (WIP)
+You slide the chest under your desk. The man with the seal announces that he is an envoy of the Lost King. He is here to investigate reports that the king's personal property is being sold as keepsakes. If anyone has a right to the king's property in his absence, he says, it is his retainers. He orders everyone outside while he searches the hall. (WIP)
 
 It doesn't take him long to find the chest. He says he is being generous, because you have different customs where you come from, but he fines you heavily for dealing in stolen property: {cost}. (WIP)
 
@@ -369,8 +369,7 @@ When the envoy has gone, the merchant from the next desk sidles up and asks what
 
 ## friends
 button: "Get better friends." (WIP)
-He opens his mouth, closes it, and goes back to his desk. (WIP)
 
 ## refuse
 button: Refuse (WIP)
-He nods and turns away. The man with the seal announces that he is an envoy of the Lost King. He is here to investigate reports that the king's personal property is being sold as keepsakes. If anyone has a right to the king's property in his absence, he says, it is his followers. He orders everyone outside while he searches the hall. He finds nothing of yours, and after a while he lets everyone back in. (WIP)
+He nods and turns away. The man with the seal announces that he is an envoy of the Lost King. He is here to investigate reports that the king's personal property is being sold as keepsakes. If anyone has a right to the king's property in his absence, he says, it is his retainers. He orders everyone outside while he searches the hall. He finds nothing of yours, and after a while he lets everyone back in. (WIP)

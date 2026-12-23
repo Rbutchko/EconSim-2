@@ -146,6 +146,7 @@ function addStep(ask, step, add) {
 		if(at == step && !isLastStep(ask, step) && ask.does && ask.does[step]) doStep(player, ask, step); // it happens now, whatever comes next
 		if(at != step || !isLastStep(ask, step) ) return openMessage(answerMessage(player, ask, at) );
 		let values = coinValues(settle(player, ask, step) );
+		if(!(ask[step] || '').trim() ) return openMessage(hallVisit(player) ); // a last step with nothing more to say: back to the hall
 		openMessage({person: HALL, hall: 'timeout', ask, title: hallTitle(ask.trade, ask.name), text: fillHall(ask[step], values)});
 	});
 }

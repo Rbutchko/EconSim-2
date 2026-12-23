@@ -96,7 +96,7 @@ const HALL_ASKS = [
 	// trips' worth, or half their money if they have less (charge, as soon as it's found: there's no getting out of it).
 	// Saying no, nothing happens
 	{id: 'envoy', name: 'The envoy of the Lost King', trade: 'noble', kind: 'dispute', random: true,
-		questions: ['hold', 'refuse'], steps: {hold: ['friends']},
+		questions: ['hold', 'refuse'], steps: {hold: ['friends']}, quiet: ['friends'], // it ends at that answer, with nothing more said (the author)
 		does: {hold: {charge: {trips: 2, share: 0.5} } }, buttons: {} },
 	// two old tales the author heard (2026-12-22), as short dilemmas, all WIP until rewritten. The warehouse full of water:
 	// a young cloth merchant was cheated in a foreign port by a woman who borrowed his earnings. Advising him to go back

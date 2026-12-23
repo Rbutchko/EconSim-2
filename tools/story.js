@@ -61,7 +61,7 @@ for(const ask of HALL_ASKS) {
 	// a step's words are kept under its name, so it can't have the name of something else the ask has
 	for(const step of ask.kind == 'dispute' ? disputeSteps(ask) : [])
 		if(ASK_FIELDS.has(step) ) clashes.push(ask.name + ' has a step called "' + step + '", which would write over its ' + step + ': rename it in js/hall.js and story/hall.txt');
-	for(const part of hallParts(ask) ) need('hall.txt: # ' + ask.name + ', ## ' + part, ask[part]);
+	for(const part of hallParts(ask).filter(part => !(ask.quiet || []).includes(part) ) ) need('hall.txt: # ' + ask.name + ', ## ' + part, ask[part]);
 }
 
 console.log(warnings.length ? 'Not in the game yet:\n  ' + warnings.join('\n  ') : 'Every piece in the story files is in the game.');
