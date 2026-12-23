@@ -156,7 +156,7 @@ waits three seasons first (`FOUND_WAIT_SEASONS`), so a player who hears of it fr
 
 Every firm belongs to a village and trades only with firms in the same one. A village (`js/villages.js`) has its own
 prices, rents, and limits on farms and mints, and it can make some firms more or less productive than normal. The page
-runs the three in `PLACES` (`THREE_VILLAGES`): Riverside has good farmland, Crestline good forests and Red Rock good mines. Each has its own noble
+runs the three in `PLACES` (`THREE_VILLAGES`): Riverside has good farmland, Crestwood good forests and Red Rock good mines. Each has its own noble
 and its own market day. Firms never trade between villages; only the player does. In Node, `tools/sim.js` runs a single
 village with normal land (`VILLAGE_SETUP`), or all three with `--villages`.
 

@@ -577,7 +577,7 @@ IDEAS
 - ravens stand for merchants (the author, 2026-12-22): both collect shiny things one by one (the raven's nest in the merchant hall). maybe the game's icon is a raven with a coin
 - the innkeeper who keeps a bottle to celebrate the lost king's return (the author, 2026-12-22): imply it's one of the no-good con bottles from the high class wine dispute at the merchant hall
 - other limits on the merchant hall's encounters (the author, 2026-12-22), besides the spacing in time: perhaps some only come again after the player has left Riverside and come back, so a visit can't be stretched out to hear one after another
-- a stranglehold on the ranch industry of crestline (the author, 2026-12-22): perhaps a story thing. it could be why skins are nearly free there (see the skins to investigate, near the top)
+- a stranglehold on the ranch industry of crestwood (the author, 2026-12-22): perhaps a story thing. it could be why skins are nearly free there (see the skins to investigate, near the top)
 - reputation places you nearer the front of the buyers' line (the author, 2026-12-22): on a market day, a player with a good name gets to buy before others
     > what we know: buyers go in random order today, the player included (doTrades in js/trade.js), so moving them within the shuffled list costs almost nothing to run
     > in 4 test worlds, buying first cost about 4% less than now, and last about 3% more. leather filled in about 8 ticks instead of 13. it only helps buying: sales go by price

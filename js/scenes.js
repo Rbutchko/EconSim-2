@@ -42,9 +42,9 @@ const SCENES = [
 		opens: {people: ['The mine lodge']},
 	},
 	{
-		id: 'arrive Crestline',
-		when: {arrive: 'Crestline'},
-		art: placeCalled('Crestline').art,
+		id: 'arrive Crestwood',
+		when: {arrive: 'Crestwood'},
+		art: placeCalled('Crestwood').art,
 		now: true,
 		goods: ['lumber'],
 	}
