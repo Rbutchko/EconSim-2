@@ -141,11 +141,11 @@ leave: Leave
 Crestwood is a small town, so it only has the one inn, but it makes up for it in warmth. The fires are roaring, but here ranch hands laugh heartily with farmers and tailors. In the far corner a chair is left empty, adorned with a purple sash, a tradition observed across the land.
 
 ## story The widow's chest
-[the name is Claude's, for now. The capital has no name yet]
+[the name is Claude's, for now. The capital is just "the capital" until the author names it, see ideas in todo2.txt]
 
-One day when he was getting back from a long trip, the Lost King sat under the big oak tree in the capital (WIP) and finally had a second to himself. Now, the Lost King would always hear the petitions of anyone who came to him. A poor widow came to plead her case. She reported how two merchants came and offered her money to hold onto a chest for them. One day one merchant came and took the chest, and later the other merchant came back and demanded it, and was now suing the widow for the funds, and she was desperate.
+One day when he was getting back from a long trip, the Lost King sat under the big oak tree in the capital and finally had a second to himself. Now, the Lost King would always hear the petitions of anyone who came to him. A poor widow came to plead her case. She reported how two merchants came and offered her money to hold onto a chest for them. One day one merchant came and took the chest, and later the other merchant came back and demanded it, and was now suing the widow for the funds, and she was desperate.
 
-The Lost King said since she had made the deal with both merchants and would return the chest- but only to both merchants together.
+The Lost King said that since she had made the deal with both merchants, she would return the chest, but only to both merchants together.
 
 When he summoned the merchant suing, he immediately was so overcome with fear, and a simple search of his person revealed where his accomplice was staying. So the Lost King dismissed the lawsuit, found the accomplice, and threw both merchants in prison.
 
