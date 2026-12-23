@@ -5,9 +5,9 @@
 // what the hall's card says under its name
 function hallAbout(player) {
 	let waiting = thinkingAbout(player);
-	if(resultsWaiting(player).length) return 'A result is waiting for you (WIP)';
-	if(waiting.length) return waiting[0].name + ' is waiting for your answer (WIP)';
-	return 'Merchants come here with offers (WIP)';
+	if(resultsWaiting(player).length) return hallLine('cardresult');
+	if(waiting.length) return hallLine('cardwaiting', {who: waiting[0].name});
+	return hallLine('cardnone');
 }
 
 // the card, first among the people. Only in Riverside, and from the start
@@ -35,8 +35,7 @@ function hallVisit(player) {
 	for(let deal of dealsGoing(player) ) {
 		let ask = askById(deal.id);
 		if(ask.kind == 'event' || ask.kind == 'dispute') continue; // nothing to say until it comes back
-		parts.push(ask.kind == 'debt' ? 'Under way: your loan to ' + midName(ask.name) + ', due ' + hallTime(deal.end) + '. (WIP)'
-			: 'Under way: your deal with ' + midName(ask.name) + ' in ' + ask.good + ', until ' + hallTime(deal.end) + '. (WIP)');
+		parts.push(hallLine(ask.kind == 'debt' ? 'underwayloan' : 'underwaydeal', {name: midName(ask.name), good: ask.good, end: hallTime(deal.end)}) );
 	}
 	return {person: HALL, hall: 'arrive', title: hallTitle(hallSprite(player), HALL.name), text: parts.filter(part => part.trim() ).join('\n\n')};
 }
@@ -57,12 +56,12 @@ function offerMessage(player, ask) {
 // A gentle countdown: when they need the answer by, in words, and the year with the window shaded and the marker moving
 // through it, like the bar at the top of the page. No ticking number, no red, no sound (the author)
 function countdownHTML(offer) {
-	if(offer.ask.after) return '<div id="hall-countdown"><p class="mb-1">' + offer.ask.name + ' would like an answer before your next trip to Red Ridge. (WIP)</p></div>';
+	if(offer.ask.after) return '<div id="hall-countdown"><p class="mb-1">' + hallLine('countdownstory', {who: offer.ask.name}) + '</p></div>';
 	if(offer.start == ANY_TIME) return ''; // no hurry
 	let ask = offer.ask, from = offer.start - windowLength(ask), share = (tick)=> tick % YEAR_LENGTH / YEAR_LENGTH * 100;
 	let spans = [[share(from), share(offer.start) || 100]];
 	if(spans[0][1] < spans[0][0]) spans = [[spans[0][0], 100], [0, spans[0][1]]]; // across the turn of the year
-	return '<div id="hall-countdown"><p class="mb-1">' + (ask.countdown ? fillHall(ask.countdown, {deadline: hallTime(offer.start)}) : ask.name + ' can wait for your answer until ' + hallTime(offer.start) + '. (WIP)') + '</p>' +
+	return '<div id="hall-countdown"><p class="mb-1">' + fillHall(ask.countdown || HALL_LINES.countdown, {who: ask.name, deadline: hallTime(offer.start)}) + '</p>' +
 		'<div class="season-year hall-year" aria-hidden="true"><i class="winter"></i><i class="spring"></i><i class="summer"></i><i class="fall"></i>' +
 		spans.map( ([left, right])=> '<span class="hall-window" style="left: ' + left + '%; width: ' + (right - left) + '%"></span>').join('') +
 		'<span class="season-marker" style="left: ' + share(ticks) + '%"></span></div></div>';
@@ -87,16 +86,18 @@ function resultsMessage(player) {
 	let results = collectResults(player);
 	let parts = results.map( ({deal, ask})=> {
 		let gain = roundMoney(deal.payout - deal.stake), values = {name: midName(ask.name), good: ask.good};
+		let sums = {stake: coinsText(deal.stake), payout: coinsText(deal.payout), gain: coinsText(Math.abs(gain) ), Good: capitalize(ask.good || ''), good: ask.good,
+			from: coinsText(deal.startPrice || 0), to: coinsText(deal.endPrice || 0), start: hallTime(deal.start), end: hallTime(deal.end)};
 		if(deal.back) // a dispute's thanks, come back later
-			return [fillHall(ask.later, values), 'You got ' + coinsText(deal.payout) + '. (WIP)'].join('\n\n');
+			return [fillHall(ask.later, values), hallLine('got', sums)].join('\n\n');
 		if(deal.found) // what was under the raven's nest
-			return [fillHall(ask.fall, values), 'You found ' + coinsText(deal.payout) + '. (WIP)'].join('\n\n');
+			return [fillHall(ask.fall, values), hallLine('found', sums)].join('\n\n');
 		if(deal.repaid) // a loan paid back, as it was lent
-			return [fillHall(ask.repaid, values), 'You lent ' + coinsText(deal.stake) + ' and got ' + coinsText(deal.payout) + ' back. (WIP)'].join('\n\n');
+			return [fillHall(ask.repaid, values), hallLine('repaid', sums)].join('\n\n');
 		let line = gain >= 0 ? ask.gain : ask.loss;
 		return [fillHall(line, values),
-			'You put in ' + coinsText(deal.stake) + ' and got back ' + coinsText(deal.payout) + ': ' + (gain >= 0 ? 'a gain of ' + coinsText(gain) : 'a loss of ' + coinsText(-gain) ) + '. (WIP)',
-			capitalize(ask.good) + ' went from ' + coinsText(deal.startPrice) + ' to ' + coinsText(deal.endPrice) + ' between ' + hallTime(deal.start) + ' and ' + hallTime(deal.end) + '. ' + deal.why].join('\n\n');
+			hallLine(gain >= 0 ? 'gain' : 'loss', sums),
+			hallLine('moved', sums) + ' ' + deal.why].join('\n\n');
 	});
 	let stalled = results.stalled[0]; // one at a time: they put the player off, and the player answers
 	if(stalled) parts.push(fillHall(stalled.ask.stall, {name: midName(stalled.ask.name)}) );

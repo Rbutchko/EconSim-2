@@ -1,5 +1,5 @@
 [The merchant hall in Riverside, on the Village tab. How to write in these files: story/README.md]
-[What each offer does, and when it can be heard, is in js/hall.js, under HALL_ASKS. All of it is Claude's placeholder text, marked (WIP).]
+[What each offer does, and when it can be heard, is in js/hall.js, under HALL_ASKS. Every word the hall shows is in this file. Claude's placeholder text is marked (WIP).]
 [In an offer and its answers these are filled in: {name} who it is (as in the middle of a sentence: the miller), {good}, {amount}, {stake} what it takes, {start} when the trade starts (also the last moment to answer), {end} when it ends, {most} the most a short gives back (double the stake), {owed} what a loan pays back, {share} its share on top.]
 [# hall: what the player sees on arriving. ## results: the opening when they check on their decisions.]
 [A person: a hear: line under their name if their button should say something else than "Hear an offer", then their offer, then ## yes (they agreed), ## no (turned it down), ## timeout (time ran out while you were talking to them), ## missed (they ran out of time while you were away thinking, said on the next visit), ## gain and ## loss (with the results). Someone whose offer has no deadline (Merick) has no ## timeout or ## missed, and one whose offer comes to nothing has no results either.]
@@ -20,6 +20,29 @@ cantafford: You don't have {stake} to put in (WIP)
 wait: Ask {name} to wait while you think it over (WIP)
 decline: Turn it down (WIP)
 back: Back to the hall (WIP)
+
+# lines
+[The hall's other short lines: on its card, under results, in the notes when something waits there, and why the price moved. Filled in: {name} as in the middle of a sentence (the miller), {who} as at the start (The miller), {good} and {Good}, {stake}, {payout}, {gain} (how much was gained or lost), {from} and {to} (prices, or seasons in cheaper, dearer and otherway), {start}, {end}, {deadline}, {village}]
+card result: A result is waiting for you (WIP)
+card waiting: {who} is waiting for your answer (WIP)
+card none: Merchants come here with offers (WIP)
+under way loan: Under way: your loan to {name}, due {end}. (WIP)
+under way deal: Under way: your deal with {name} in {good}, until {end}. (WIP)
+countdown story: {who} would like an answer before your next trip to Red Ridge. (WIP)
+countdown: {who} can wait for your answer until {deadline}. (WIP)
+got: You got {payout}. (WIP)
+found: You found {payout}. (WIP)
+repaid: You lent {stake} and got {payout} back. (WIP)
+gain: You put in {stake} and got back {payout}: a gain of {gain}. (WIP)
+loss: You put in {stake} and got back {payout}: a loss of {gain}. (WIP)
+moved: {Good} went from {from} to {to} between {start} and {end}.
+cheaper: More {good} is made in {to} than in {from}, so it got cheaper.
+dearer: Less {good} is made in {to} than in {from}, so it got dearer.
+other way: The season would have pushed it the other way, but this year other things moved it more. (WIP)
+note found: The ravens have left the merchant hall in {village}. You can check on it there. (WIP)
+note word: Word has come for you at the merchant hall in {village}, about {name}. (WIP)
+note due: {who}'s loan is due. You can check on it at the merchant hall in {village}. (WIP)
+note over: {who}'s deal in {good} is over. The result waits for you at the merchant hall in {village}. (WIP)
 
 # Jones
 [a short in wheat: early spring, when wheat is dearest, to mid summer, when the harvest has come in]

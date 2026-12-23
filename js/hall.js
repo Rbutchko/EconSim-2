@@ -21,6 +21,12 @@ const yearTick = (season, third)=> (season - 1) * SEASON_LENGTH + third * THIRD;
 const HALL = {name: 'The merchant hall', village: HALL_VILLAGE, trade: 'noble', hall: true};
 // the buttons' words, under # buttons in story/hall.txt
 const HALL_BUTTONS = {};
+// the hall's other short lines (the card, results, notes, why the price moved), under # lines in story/hall.txt.
+// {name} and the rest are filled in; tools/story.js checks every one has its words
+const HALL_LINE_KEYS = ['cardresult', 'cardwaiting', 'cardnone', 'underwayloan', 'underwaydeal', 'countdownstory', 'countdown',
+	'got', 'found', 'repaid', 'gain', 'loss', 'moved', 'cheaper', 'dearer', 'otherway', 'notefound', 'noteword', 'notedue', 'noteover'];
+const HALL_LINES = {};
+const hallLine = (key, values={})=> fillHall(HALL_LINES[key] || '', values);
 
 // Who comes to the hall, and with what. Their words are in story/hall.txt, under their name.
 //   name, trade: who they are, and their picture
@@ -405,20 +411,20 @@ function tickHall(player) {
 	for(let deal of hall.deals) {
 		if(deal.phase == 'nesting' && ticks >= deal.end) { // the young have flown: the coins under the nest
 			Object.assign(deal, {phase: 'over', payout: wheatWorth(askById(deal.id).found), found: true, amount: 1});
-			player.finished.push({note: '<i class="fas fa-landmark"></i> The ravens have left the merchant hall in ' + HALL_VILLAGE + '. You can check on it there. (WIP)'});
+			player.finished.push({note: '<i class="fas fa-landmark"></i> ' + hallLine('notefound', {village: HALL_VILLAGE})});
 		}
 		else if(deal.phase == 'later' && ticks >= deal.end) { // a dispute's thanks, come back: a trip's worth, as of now
 			Object.assign(deal, {phase: 'over', payout: tripWorth(player) || wheatWorth(REWARD_BEFORE_TRIPS), back: true, amount: 1});
-			player.finished.push({note: '<i class="fas fa-landmark"></i> Word has come for you at the merchant hall in ' + HALL_VILLAGE + ', about ' + askById(deal.id).name.replace(/^The /, 'the ') + '. (WIP)'});
+			player.finished.push({note: '<i class="fas fa-landmark"></i> ' + hallLine('noteword', {village: HALL_VILLAGE, name: askById(deal.id).name.replace(/^The /, 'the ')})});
 		}
 		else if(deal.phase == 'lent' && ticks >= deal.end) {
 			deal.phase = 'due';
-			player.finished.push({note: '<i class="fas fa-landmark"></i> ' + askById(deal.id).name + '\'s loan is due. You can check on it at the merchant hall in ' + HALL_VILLAGE + '. (WIP)'});
+			player.finished.push({note: '<i class="fas fa-landmark"></i> ' + hallLine('notedue', {village: HALL_VILLAGE, who: askById(deal.id).name})});
 		}
 		else if(deal.phase == 'waiting' && ticks >= deal.start) startDeal(deal, askById(deal.id), village);
 		else if(deal.phase == 'going' && ticks >= deal.end) {
 			endDeal(deal, askById(deal.id), village);
-			player.finished.push({note: '<i class="fas fa-landmark"></i> ' + askById(deal.id).name + '\'s deal in ' + deal.good + ' is over. The result waits for you at the merchant hall in ' + HALL_VILLAGE + '. (WIP)'});
+			player.finished.push({note: '<i class="fas fa-landmark"></i> ' + hallLine('noteover', {village: HALL_VILLAGE, who: askById(deal.id).name, good: deal.good})});
 		}
 	}
 }
@@ -468,11 +474,10 @@ function endDeal(deal, ask, village) {
 function seasonWhy(good, start, end, startPrice, endPrice) {
 	let from = Math.floor(start % YEAR_LENGTH / SEASON_LENGTH) + 1, to = Math.floor(end % YEAR_LENGTH / SEASON_LENGTH) + 1;
 	let madeThen = SEASONS[from][good], madeNow = SEASONS[to][good];
-	if(endPrice < startPrice && madeNow > madeThen)
-		return 'More ' + good + ' is made in ' + getSeasonName(to) + ' than in ' + getSeasonName(from) + ', so it got cheaper.';
-	if(endPrice > startPrice && madeNow < madeThen)
-		return 'Less ' + good + ' is made in ' + getSeasonName(to) + ' than in ' + getSeasonName(from) + ', so it got dearer.';
-	return 'The season would have pushed it the other way, but this year other things moved it more. (WIP)';
+	let values = {good, from: getSeasonName(from), to: getSeasonName(to)};
+	if(endPrice < startPrice && madeNow > madeThen) return hallLine('cheaper', values);
+	if(endPrice > startPrice && madeNow < madeThen) return hallLine('dearer', values);
+	return hallLine('otherway', values);
 }
 
 // ---- results ----
