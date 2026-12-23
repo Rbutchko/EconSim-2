@@ -17,7 +17,7 @@ const THIRD = SEASON_LENGTH / 3;  // early, mid or late in a season
 const yearTick = (season, third)=> (season - 1) * SEASON_LENGTH + third * THIRD;
 
 // The hall itself, as the Village tab shows it. Its words (text, nobody, results) are in story/hall.txt, under # hall
-const HALL = {name: 'The merchant hall', village: HALL_VILLAGE, trade: 'noble', hall: true};
+const HALL = {name: 'The merchant hall', village: HALL_VILLAGE, trade: 'hall', hall: true};
 // the buttons' words, under # buttons in story/hall.txt
 const HALL_BUTTONS = {};
 
