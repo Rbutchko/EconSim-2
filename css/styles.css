@@ -675,6 +675,7 @@ hr {
 		width: calc(100% + 20px);
 	}
 	#banner-art {
+		background-position: center 60%; /* a lower strip of the picture, so the town shows and not the sky */
 		border-width: 2px 2px 0 0;
 		flex: 1;
 		margin-right: 8px;
@@ -686,6 +687,11 @@ hr {
 	}
 	#banner-right .season-box {
 		margin-right: 8px;
+	}
+}
+@media (max-width: 479px) { /* narrower, so more of the picture's height shows: the name covers the bottom of it */
+	#banner-art {
+		background-position: center 85%;
 	}
 }
 @media (max-width: 767px) {
