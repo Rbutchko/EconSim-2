@@ -192,9 +192,9 @@ function questDone(player, name) {
 	return i >= 0 && i in player.lettersSent && checkQuest(player, LETTERS[i].quests.find(quest => quest.name == name), player.lettersSent[i]).done;
 }
 
-// the quests at the bottom of the player's i-th letter. None for one that isn't sent yet
+// the quests at the bottom of the player's i-th letter. None for one that isn't sent yet, or without the story
 function questsOf(player, i) {
-	if(!(i in player.lettersSent) ) return [];
+	if(!player.lettersSent || !(i in player.lettersSent) ) return [];
 	let results = [];
 	for(let quest of LETTERS[i].quests || [])
 		results.push(checkQuest(player, quest, player.lettersSent[i], results.slice() ) );

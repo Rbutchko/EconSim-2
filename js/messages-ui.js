@@ -13,7 +13,7 @@ const sealOf = (message)=> isLetter(message) || message.important ? '<span class
 const paragraphs = (text)=> text.trim().split(/\n\s*\n/).map(paragraph => '<p>' + paragraph + '</p>').join('');
 
 // sealed ones first, otherwise oldest first
-const nextUnread = ()=> player.unread.find(sealOf) || player.unread[0];
+const nextUnread = ()=> player.unread && (player.unread.find(sealOf) || player.unread[0]); // none without the story (?skipstory)
 
 function setupMessages() {
 	$('#message').on('click', '.message-card', ()=> openMessage(nextUnread()) );
@@ -77,11 +77,11 @@ function openMessage(message) {
 	reading = player.reading = true;
 	$('#trade-toasts').hide(); // not over the text. Time goes on, so they come back when it's closed
 	lastOpened = message;
-	if(player.unread.includes(message) ) {
+	if(player.unread && player.unread.includes(message) ) { // without the story there are visits, but no letters or scenes
 		keepQuiet(player); // it may have waited a while
 		if(message.music) cueMusic(); // the first time it's read, not when read again
+		player.unread = player.unread.filter(other => other != message);
 	}
-	player.unread = player.unread.filter(other => other != message);
 	$('#message-title').html(sealOf(message) + titleOf(player, message) );
 	let art = message.art && byNight(message.art, (player.nightScenes || []).includes(message) ); // a scene seen at night keeps its night picture
 	$('#message-art').html(!art ? '' : '<img src="' + loadArt(art) + '" alt="">' + (art.includes('WIP') ? '<small>Placeholder art (WIP)</small>' : '') );
