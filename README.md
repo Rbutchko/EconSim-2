@@ -190,7 +190,7 @@ to the page's address.
   cartful or sells all you have, at about the market price.
 - **Orders.** On the Advanced Orders tab (hidden until the story introduces it, so only in `?skipstory` for now), give an amount, and the most you'll pay or the least you'll take. An order stays open
   until it fills or you leave. The Market tab's one-click orders are also called off if the price runs away from them. You buy and sell on market day like any firm, against the same sellers and buyers.
-- **Speed.** A tick takes 3 seconds, 1, or a quarter, the same on the road as in a village. This only changes how fast the page
+- **Speed.** A tick takes 3 seconds, 1, a half or a quarter, the same on the road as in a village. This only changes how fast the page
   runs, not the simulation. In a shared world there will be one speed for everyone.
 - **Trip reports** (`js/trips.js`). On the road the status line says what to expect from the last prices you heard. After
   selling, the sale's note at the bottom says what the trip made, and fades out like the others. Clicking it opens the whole report
