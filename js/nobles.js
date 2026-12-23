@@ -133,9 +133,10 @@ class Noble extends Firm {
 				this.recruit(volunteer);
 		}
 	}
-	// a trade that's gone from the village, and would pay. Only with money to spare beyond the men's pay
+	// a trade that's gone from the village, and would pay. Only with money to spare beyond the pay of the men it has: with one more
+	// man's too, like for luxuries, a noble without rents from dear meat took a year longer to bring back Crestwood's tanners
 	foundMissingTrade(pay) {
-		let village = this.village, reserve = pay * PAY_IN_RESERVE * (this.soldiers.length + 1);
+		let village = this.village, reserve = pay * PAY_IN_RESERVE * this.soldiers.length;
 		for(let type in RECIPES) {
 			if(type == 'pop' || type == 'noble') continue;
 			if(village.count(type) > 0) {
