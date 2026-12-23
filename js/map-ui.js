@@ -5,7 +5,7 @@
 // All roads take the same time, so they're drawn the same length
 const PLACES = {
 	'Riverside': {x: 100, y: 72, icon: 'farm'},
-	'Crestline':  {x: 67,  y: 15, icon: 'forester'},
+	'Crestwood':  {x: 67,  y: 15, icon: 'forester'},
 	'Red Rock': {x: 133, y: 15, icon: 'mine'}
 };
 // Places that aren't villages, for as long as the story needs them. One is on the map once the story opens it (places in

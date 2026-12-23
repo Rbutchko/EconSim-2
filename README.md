@@ -156,7 +156,7 @@ waits three seasons first (`FOUND_WAIT_SEASONS`), so a player who hears of it fr
 
 Every firm belongs to a village and trades only with firms in the same one. A village (`js/villages.js`) has its own
 prices, rents, and limits on farms and mints, and it can make some firms more or less productive than normal. The page
-runs `THREE_VILLAGES`: Riverside has good farmland, Crestline good forests and Red Rock good mines. Each has its own noble
+runs `THREE_VILLAGES`: Riverside has good farmland, Crestwood good forests and Red Rock good mines. Each has its own noble
 and its own market day. Firms never trade between villages; only the player does. In Node, `tools/sim.js` runs a single
 village with normal land (`VILLAGE_SETUP`), or all three with `--villages`.
 
@@ -256,8 +256,8 @@ and the `chart-band` styles, in commit 2459d6f.
 ## Who feeds whom
 
 Land is the limit: a village can have at most 40 farms, 8 mines and 8 ranches, with more of each where the land suits it
-(Riverside, the best land, 48 farms, 16 mines, 14 ranches and 24 mints; Crestline 37 farms and 14 ranches; Red Rock 14 mines).
-Each village also has a specialty: Riverside the best farmland, so it exports grain; Crestline's tailors, cobblers and
+(Riverside, the best land, 48 farms, 16 mines, 14 ranches and 24 mints; Crestwood 37 farms and 14 ranches; Red Rock 14 mines).
+Each village also has a specialty: Riverside the best farmland, so it exports grain; Crestwood's tailors, cobblers and
 bookmakers, and Red Rock's smiths and armorers, make half again as much (`SPECIALTY` in `js/villages.js`), so those goods
 are cheaper there. Tailors, cobblers, bookmakers and armorers each have a master: a household that
 gets what the workshop earns beyond what it needs, and whose family opens a new workshop only once it is truly wealthy

@@ -61,7 +61,7 @@ const MOMENTS = {
 	},
 	hideoutArmed: {
 		art: 'hideout-WIP.svg',
-		opens: {records: ['Red Rock', 'Crestline'] },
+		opens: {records: ['Red Rock', 'Crestwood'] },
 	},
 	hideoutCaught: {
 		art: 'hideout-WIP.svg',
@@ -78,11 +78,11 @@ const MOMENTS = {
 	hideoutRobbed: {
 		art: 'hideout-WIP.svg',
 		takesAll: true,
-		opens: {records: ['Red Rock', 'Crestline'] },
+		opens: {records: ['Red Rock', 'Crestwood'] },
 	},
 	hideoutBroken: {
 		art: 'hideout-WIP.svg',
-		opens: {records: ['Red Rock', 'Crestline'] },
+		opens: {records: ['Red Rock', 'Crestwood'] },
 		then: [{to: 'hideoutMended', has: {tools: 1}}, {to: 'hideoutLimping'}]
 	},
 	hideoutMended: {

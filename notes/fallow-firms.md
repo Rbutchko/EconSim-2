@@ -42,7 +42,7 @@ capped.
 
 Cobblers, every input and output cut in proportion:
 
-| Cobbler lot | Busy | Cobblers (Riverside / Crestline / Red Rock) | Shoes, Riverside |
+| Cobbler lot | Busy | Cobblers (Riverside / Crestwood / Red Rock) | Shoes, Riverside |
 |---|---|---|---|
 | As it is (3 shoes) | 41% | 18 / 5 / 4 | 70 |
 | Half (1.5) | 39% | 32 / 17 / 3 | 132 |
@@ -165,7 +165,7 @@ Buying in big batches isn't the cause. Holding it back starves the firms.
 ## Judging lots by a running average of costs (the author)
 
 A firm judges whether a lot is worth making by a running average of what its inputs cost (its lowest price follows the
-same average). Busy fell nearly everywhere, and the smaller villages shrank: Crestline 2.71× → 0.98×, Red Rock 1.90× →
+same average). Busy fell nearly everywhere, and the smaller villages shrank: Crestwood 2.71× → 0.98×, Red Rock 1.90× →
 0.65× with a memory of about 20 markets. "Not worth making" stayed at about a third of idle time, so the one-market lag
 explained above isn't what causes it. Why firms so often find a lot not worth making is still unknown. Two candidates:
 expected output changes with the seasons (`expectedOutput`), and a firm too broke for its upkeep sells below cost
@@ -212,7 +212,7 @@ Six seeds, six years, final year:
 | | As it is | Capital | Capital, levels last 60 periods |
 |---|---|---|---|
 | Closures a world | 192 | 248 | 237 |
-| Growth, Riverside / Crestline / Red Rock | 3.71× / 2.71× / 1.90× | 1.80× / 1.76× / 2.03× | 1.98× / 1.78× / 2.64× |
+| Growth, Riverside / Crestwood / Red Rock | 3.71× / 2.71× / 1.90× | 1.80× / 1.76× / 2.03× | 1.98× / 1.78× / 2.64× |
 | Levels lost a world | — | 811 | 726 |
 | Cobblers in Riverside, busy | 18, 41% | 6, 34% | 18, 42% |
 | Foresters busy | 33% | 49% | 59% |
@@ -315,8 +315,8 @@ Six equal levels (each 150 upkeep periods' worth), six seeds, six years:
 | Same, faster replacement | 172 | 2.94 / 2.14 / 2.08 | 43 / 30 / 20 | 20% / 52% |
 
 - **Replacement works well.** Few closures, growth close to the game as it is, and no village lost.
-- **Artisan goods as capital cost the farms.** Riverside and Crestline lose farms, and tailors get less busy, not more
-  (Crestline's are nearly idle). Farms' work clothes take clothes households need, and a household short of clothes works
+- **Artisan goods as capital cost the farms.** Riverside and Crestwood lose farms, and tailors get less busy, not more
+  (Crestwood's are nearly idle). Farms' work clothes take clothes households need, and a household short of clothes works
   a fifth less. The risk noted beforehand. Books for mills and bakers didn't make bookmakers busier.
 
 ## Why firms close (six seeds, six years; "year −1" and "0" are before the player arrives)
@@ -324,7 +324,7 @@ Six equal levels (each 150 upkeep periods' worth), six seeds, six years:
 **The game as it is:**
 - **The clothing chain collapses before the player arrives.** About 17 ranches, 21 tanners, 11 tailors and 17 cobblers
   close per world in the first year, nearly all for want of money. At the end, **45% / 77% / 81% of households go without
-  clothes** (Riverside / Crestline / Red Rock), and about as many without shoes. The game already runs short of clothes.
+  clothes** (Riverside / Crestwood / Red Rock), and about as many without shoes. The game already runs short of clothes.
 - **Farms close for want of money,** 29 a world (22 for money), spread across the years. In Red Rock farms fall from 26 to
   9; in Riverside new ones fill up to the cap of 48. Wheat that sells for little against wages leaves the poorer farms
   unable to keep going.
@@ -333,14 +333,14 @@ Six equal levels (each 150 upkeep periods' worth), six seeds, six years:
 Capital protects farms well.
 
 **With artisan goods as capital:** farms close 16 times a world, and the ones that close aren't replaced (Riverside stops
-at 43, Crestline drifts down to 32). A farm opens another only with every level held for a season, and work clothes are
+at 43, Crestwood drifts down to 32). A farm opens another only with every level held for a season, and work clothes are
 seldom for sale. Extra demand for clothes "ruins things" because the clothing chain is already broken: more clothes
 can't be made, so the farms' clothes come out of households' backs.
 
-**Why heavier upkeep collapses everything, if upkeep is so small:** with upkeep ×3 (no capital), Crestline's farms close
+**Why heavier upkeep collapses everything, if upkeep is so small:** with upkeep ×3 (no capital), Crestwood's farms close
 from tick 83, money in hand, with no tools for sale. Every firm suddenly needs three times the tools, and the smiths can't
 make that many. Firms close because the goods aren't for sale, not because they can't afford them. It's knife-edge: in
-one run Riverside and Crestline scraped through, in another every village died before the player arrived. Upkeep is small
+one run Riverside and Crestwood scraped through, in another every village died before the player arrived. Upkeep is small
 next to a firm's money, but not next to what the village can make of the upkeep goods.
 
 **Upkeep in a lump:** firms already buy their upkeep goods ahead, two payments' worth, so a payment never falls on them
@@ -423,7 +423,7 @@ New firms a world over 7½ years, by where they came from, and how busy the firm
 | Cobblers | – | 32 | 1 | 75% |
 | Mints | 13 | – | 0 | 75% |
 
-Firm counts in seed 1 (start / when the player arrives / six years later), Riverside, Crestline, Red Rock:
+Firm counts in seed 1 (start / when the player arrives / six years later), Riverside, Crestwood, Red Rock:
 foresters 9/9/9 in every village, refineries 16/16/16 (Red Rock 16/16/14), smiths 8/8/8 (Red Rock 8/8/6), mines 7/7/7.
 
 **Three kinds of trade:**
@@ -461,7 +461,7 @@ Rent is a share of a lot's cost, so it takes most from trades with thin margins:
 share of their costs as a rich bakery and can't. Real land rent is the other way around: it's what the land yields
 above the cost of working it, so poor land pays little.
 
-**At half a lot, rent drains the money.** With the king's 40% share, 467,000 left Crestline in 400 ticks, against about
+**At half a lot, rent drains the money.** With the king's 40% share, 467,000 left Crestwood in 400 ticks, against about
 740,000 in circulation. Households couldn't pay wages or buy food. Rent has to stay in the village, and be small.
 
 **The smaller start alone** makes the upstream trades 40–48% busy, without rent.

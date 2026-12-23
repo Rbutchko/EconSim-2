@@ -4,7 +4,7 @@
 // what a cart can hold, in weight: one load. Money weighs nothing
 const CART_SIZE = 200;
 // Each cart carries one good at a time, and a good can fill several carts (the author, 2026-12-21: "one good, called one load,
-// per cart"). The carts travel together, as a caravan. More come from the story: the carter in Crestline (people.js)
+// per cart"). The carts travel together, as a caravan. More come from the story: the carter in Crestwood (people.js)
 // goods not listed weigh 1. The more work has gone into a good, the more of its worth fits in a cart, so carrying finished goods pays
 // better than raw ones, like in history. Metal is the exception: it's dense, and the metal quest in letters.js counts on 100 a cart.
 // Fine goods go up slowly, because villages buy only a few of them (see todo2.txt)

@@ -42,9 +42,9 @@ const SCENES = [
 		opens: {people: ['The mine lodge']},
 	},
 	{
-		id: 'arrive Crestline',
-		when: {arrive: 'Crestline'},
-		art: 'crestline-WIP.svg',
+		id: 'arrive Crestwood',
+		when: {arrive: 'Crestwood'},
+		art: 'crestwood-WIP.svg',
 		now: true,
 		goods: ['lumber'],
 	}
@@ -78,7 +78,7 @@ function keepQuiet(player, length=QUIET_TICKS) {
 // Night is a moment in the story, not a time of day: ticks aren't hours. A scene with night: true makes it night (leaving
 // Riverside the first time). It stays night at the next place the player arrives at, and turns to day when they set out from it
 // again. While it's night, the pictures that have a night version show it (map-ui.js and messages-ui.js)
-const NIGHT_ART = {'riverside-WIP.svg': 'riverside-night-WIP.svg', 'red-rock-WIP.svg': 'red-rock-night-WIP.svg', 'crestline-WIP.svg': 'crestline-night-WIP.svg'};
+const NIGHT_ART = {'riverside-WIP.svg': 'riverside-night-WIP.svg', 'red-rock-WIP.svg': 'red-rock-night-WIP.svg', 'crestwood-WIP.svg': 'crestwood-night-WIP.svg'};
 const byNight = (art, night)=> (night && NIGHT_ART[art]) || art;
 
 // Was this scene or letter seen at night? A letter is written at night if it's sent then, and the one still to be sent is
