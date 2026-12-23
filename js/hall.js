@@ -197,7 +197,7 @@ const leftForNow = (player, ask)=> ask.kind == 'dispute' && !!hallOf(player).hea
 function randomPick(player, open) {
 	let hall = hallOf(player), kept = open.find(ask => ask.id == hall.random);
 	if(kept) return kept;
-	if(!mayMeetAnother(player) ) open = open.filter(ask => ask.starts !== undefined); // only those with a time of their own
+	if(!mayMeetAnother(hall.met || []) ) open = open.filter(ask => ask.starts !== undefined); // only those with a time of their own
 	let pick = open.length ? open[Math.floor(Math.random() * open.length)] : null;
 	hall.random = pick && pick.id;
 	if(pick && pick.starts === undefined) (hall.met = hall.met || []).push(ticks);
@@ -207,8 +207,9 @@ function randomPick(player, open) {
 // and no more than two in the first half of a year and one in the second. Those with a time of their own (the raven's
 // nest in spring), the story's (the steward) and the top of the hall (Jones, the miller) don't count
 const RANDOM_SPACING = {apart: SEASON_LENGTH, firstHalf: 2, secondHalf: 1};
-function mayMeetAnother(player) {
-	let met = hallOf(player).met || [], half = (tick)=> Math.floor(tick / (YEAR_LENGTH / 2) );
+// met: the ticks of the ones met so far. The inn in Crestwood keeps its own (people.js)
+function mayMeetAnother(met) {
+	let half = (tick)=> Math.floor(tick / (YEAR_LENGTH / 2) );
 	if(met.length && ticks - met[met.length - 1] < RANDOM_SPACING.apart) return false;
 	let inHalf = met.filter(tick => half(tick) == half(ticks) ).length;
 	return inHalf < (half(ticks) % 2 == 0 ? RANDOM_SPACING.firstHalf : RANDOM_SPACING.secondHalf);

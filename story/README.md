@@ -70,6 +70,7 @@ He sets two sacks on the counter. "Which one's the better flour?"
 ```
 
 A story for the inn in Crestwood is simpler still: write it in `people.txt` under `# The inn`, as `## story` and its name. It's in the
-game at once, with a button of its own.
+game at once, with a button of its own. With a line `later: yes` under the heading it turns up by chance instead, a season or more after the
+player has heard a first one. A line `leave: words` changes what its button to leave says.
 
 The notes under the choices in `road.txt` already say what each one needs and where it leads today.

@@ -132,7 +132,7 @@ about: Mends carts, and sold you his old one (WIP)
 The carter pats the old cart's side as if it were a horse. "Load one good to a cart, and keep them close behind you. Two carts on the road look like a merchant worth robbing, so don't dawdle." (WIP)
 
 # The inn
-[in Crestwood. The words are the author's, 2026-12-22, and so are both stories. To add another, write '## story' and its name, like the two below, and it's in the game: nothing is needed in the code. The name is its title, and is on its button. Once heard, it isn't offered again.]
+[in Crestwood. The words are the author's, 2026-12-22, and so are both stories. To add another, write '## story' and its name, like the two below, and it's in the game: nothing is needed in the code. The name is its title, and is on its button. Once heard, it isn't offered again. later: yes makes it turn up by chance, a season or more after the first story heard: one new thing at a time, spaced out like the random encounters at the merchant hall. leave: its own words on the button to go]
 [listen: the button for a story. leave: the button to go]
 about: The only one in Crestwood (WIP)
 listen: Listen to "{story}" (WIP)
@@ -157,6 +157,40 @@ Once there was a sheep who was minding her own business, when a raven thought it
 The sheep in frustration cried out "I know you know better, I saw you acting so kind to the dog. But you don't bring me offerings like wheat you attack me- and if you plucked from a dog's back, it would turn and tear you apart!"
 
 The Raven replied "I despise the weak, and yield to the strong. I know who I can bully, and who I must flatter."
+
+## story The unicorn and the lion
+[the author's, 2026-12-22, exit words too. The name is Claude's, for now]
+later: yes
+leave: "Be careful what you wish for"
+
+In the ancient times the unicorn was the king of the forest. He patrolled his land every day, carefully walking over the burrows of the smaller creatures. At night he would stand watch as they would curl up beside him for warmth.
+
+But, seeing he was so gentle, the creatures grew bored of the unicorn, not bothering to rise when he approached, and openly talking of other kings around him. They had heard of a massive king, the lion, who was fearsome and exotic.
+
+So they left to find a lion, and when they did, he set upon them and killed many, batting them around with his paws for fun before swallowing the creatures in huge bites. They went to go home, but they could not find the way back.
+
+## bottle
+[the author's idea, 2026-12-22: it turns up by chance, like the unicorn. The innkeeper proudly shows the strange green bottle of very expensive wine he bought to celebrate when the Lost King returns. It's one of the wine merchant's, from High class wine in hall.txt. All the words here are Claude's placeholders]
+[the two choices are only there if the player got the wine merchant caught. hear: the button at the inn]
+hear: See what the innkeeper keeps behind the bar (WIP)
+
+The innkeeper brings out a strange green bottle and sets it down in front of you with both hands. "From the other side of the world," he says proudly. "It cost me more than I'd like to say. I'm keeping it for the day the Lost King returns." (WIP)
+
+> Tell him what you know about that wine (WIP)
+  [leads to told]
+> Keep it to yourself (WIP)
+  [leads to kept]
+
+## bottle again
+[only for a player who saw the bottle first, and got the wine merchant caught afterwards: now they can tell him]
+The strange green bottle still has its place behind the bar. The innkeeper gives it a wipe when he sees you looking. (WIP)
+
+## told
+[the game remembers it, for reputation later]
+You tell him about the wine merchant in Riverside, who couldn't bring himself to drink his own wine. The innkeeper looks at the bottle for a long while. "Better to hear it now than on the day he comes back," he says. "Thank you." (WIP)
+
+## kept
+You tell him it's a handsome bottle. He beams, and puts it back where everyone can see it. (WIP)
 
 # Mysterious sheep
 [in Crestwood. The words are the author's, 2026-12-22. The first two answers lead to runs, the third to grain. It's only there with wheat in the cart, and uses none up]

@@ -28,10 +28,11 @@
 // For a visit that's more than talk, like the inn and the mysterious sheep (the author, 2026-12-22):
 // scenes: where a visit can go from here. {name: {choices, like the ones below}}, with the words under '## ' and the name in story/people.txt.
 //   '## ' and the name and 'again' is what it says once the player has seen it. A scene without choices has only a button to leave
+//   later: true for something that turns up at the inn by chance, see innLater. stays: there again while this is true, after it's been seen
 // choices: what the player can do, in the same order as the '> ' lines there. to: the scene it leads to. needs: only with this in the
-//   cart, like {wheat: 1}, which isn't used up
+//   cart, like {wheat: 1}, which isn't used up. only: only when this is true
 // stories: true for a place where people tell stories. Each '## story' and its name in story/people.txt is one, and nothing is
-//   needed here: a button to listen to it, that's gone once the player has heard it
+//   needed here: a button to listen to it, that's gone once the player has heard it. With 'later: yes' it turns up by chance
 // after, until: only there once the player has seen this scene, or until they have: a person's name, ': ', and the scene's
 // ranches (## ranches there): what they say about how the ranches are doing. It's true, see ranchNews
 // answers (## answers there): what comes back, whichever of the '> ' lines under their name the player says
@@ -93,7 +94,19 @@ const PEOPLE = [
 	// opened by arriving in Crestwood (scenes.js)
 	{
 		name: 'The inn', village: 'Crestwood', trade: 'inn',
-		stories: true
+		stories: true,
+		scenes: {
+			// the wine he bought for the day the Lost King returns (the author, 2026-12-22). A player who got the wine merchant caught
+			// at the merchant hall can tell him what it is, or not. If they hadn't when they saw it, they can come back to it once they have.
+			// For reputation, once there is any: player.visitScenes has 'The inn: told' if they told him, 'The inn: kept' if they didn't
+			bottle: {
+				later: true,
+				stays: (player)=> wineCaught(player) && !['told', 'kept'].some(name => player.visitScenes.includes('The inn: ' + name) ),
+				choices: [{only: (player)=> wineCaught(player), to: 'told'}, {only: (player)=> wineCaught(player), to: 'kept'}]
+			},
+			told: {},
+			kept: {}
+		}
 	},
 	{
 		name: 'Mysterious sheep', village: 'Crestwood', trade: 'ranch',
@@ -177,12 +190,31 @@ function sceneVisit(player, person, name) {
 	let scene = name ? person.scenes[name] : person, id = person.name + ': ' + name;
 	let text = scene.again && player.visitScenes.includes(id) ? scene.again : scene.text;
 	if(name && !player.visitScenes.includes(id) ) player.visitScenes.push(id);
-	let replies = scene.story || person.stories ? storiesLeft(player, person) : choicesOf(player, scene);
-	if(person.stories || !replies.length) replies = replies.concat({say: person.leave || 'Leave'});
+	if(scene.story && !scene.later && player.innTurns.since === null) player.innTurns.since = ticks;
+	let replies = choicesOf(player, scene).filter(choice => !choice.only || choice.only(player) );
+	if(!replies.length) replies = (person.stories ? innOffers(player, person) : []).concat({say: scene.leave || person.leave || 'Leave'});
 	return Object.assign({text, replies}, scene.story ? {title: name} : {});
 }
-const storiesLeft = (player, person)=> Object.keys(person.scenes || {}).filter(name => person.scenes[name].story && !player.visitScenes.includes(person.name + ': ' + name) )
-	.map(name => ({say: (person.listen || '{story}').replace('{story}', name), to: name}) );
+// what there is to hear or see at the inn now: the first stories not heard yet, then what has turned up
+function innOffers(player, person) {
+	let scenes = person.scenes, names = Object.keys(scenes), seen = (name)=> player.visitScenes.includes(person.name + ': ' + name);
+	let unseen = names.filter(name => !seen(name) ), later = innLater(player, person, unseen);
+	return unseen.filter(name => scenes[name].story && !scenes[name].later)
+		.concat(names.filter(name => name == later || (scenes[name].stays && seen(name) && scenes[name].stays(player) ) ) )
+		.map(name => ({say: scenes[name].hear || (person.listen || '{story}').replace('{story}', name), to: name}) );
+}
+// What turns up at the inn by chance, once the player has heard one of the first stories: one at a time, picked at random, and it
+// waits until they've seen it. Spaced out like the merchant hall's random encounters, by the same rule (RANDOM_SPACING in hall.js)
+// but on the inn's own clock: the first comes a season after that first story at least
+function innLater(player, person, unseen) {
+	let turns = player.innTurns, left = unseen.filter(name => person.scenes[name].later);
+	if(left.includes(turns.waiting) ) return turns.waiting;
+	if(!left.length || turns.since === null || ticks - turns.since < RANDOM_SPACING.apart || !mayMeetAnother(turns.met) ) return null;
+	turns.met.push(ticks);
+	return turns.waiting = left[Math.floor(Math.random() * left.length)]; // not the simulation's rng, so it doesn't change the world
+}
+// did the player get the wine merchant taken away, at the merchant hall? Only that answer settles it as 'drink' (hall.js)
+const wineCaught = (player)=> !!player.hall && player.hall.answered.wine == 'drink';
 
 // How a village's ranches are doing, in one of a rancher's lines. True: from the ranches there really are, whether they can work,
 // and what grain costs

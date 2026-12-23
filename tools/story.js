@@ -52,6 +52,8 @@ for(const person of PEOPLE) {
 	(person.choices || []).forEach( (choice, i)=> need('people.txt: # ' + person.name + ', choice ' + (i + 1), choice.say) );
 	for(const name in person.scenes || {}) {
 		need('people.txt: # ' + person.name + ', ## ' + name, person.scenes[name].text);
+		if(person.scenes[name].stays) need('people.txt: # ' + person.name + ', ## ' + name + ' again', person.scenes[name].again);
+		if(person.scenes[name].later && !person.scenes[name].story) need('people.txt: # ' + person.name + ', ## ' + name + ', its hear: line', person.scenes[name].hear);
 		(person.scenes[name].choices || []).forEach( (choice, i)=> need('people.txt: # ' + person.name + ', ## ' + name + ', choice ' + (i + 1), choice.say) );
 	}
 }

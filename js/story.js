@@ -170,11 +170,14 @@ const STORY_PLACES = {
 			let kind = firstOf(part.name), name = restOf(part.name);
 			let again = part.name.replace(/\s+again$/i, ''), scenes = person.scenes || {};
 			if(kind == 'story' && person.stories) { // a story to listen to: nothing more is needed in the code
-				(person.scenes = scenes)[name] = {story: true, text: longText(readBlock(part).text)};
+				let block = readBlock(part, ['later', 'leave']);
+				(person.scenes = scenes)[name] = {story: true, later: !!block.fields.later, text: longText(block.text)};
+				if(block.fields.leave) scenes[name].leave = block.fields.leave.value; // its own words on the button to leave
 			} else if(again != part.name && again in scenes) {
 				scenes[again].again = longText(readBlock(part).text);
 			} else if(part.name in scenes) {
-				let block = readBlock(part);
+				let block = readBlock(part, ['hear', 'leave']);
+				putFields(scenes[part.name], block.fields);
 				scenes[part.name].text = longText(block.text);
 				putChoices(piece.name + ', ' + part.name, scenes[part.name], block.choices);
 			} else if(kind == 'answers') {
