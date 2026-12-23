@@ -545,7 +545,7 @@ IDEAS
 - a hired carter (later, as a story reward): a second cart, or someone trusted to drive, follows a route by itself: buy here, go there, sell. not for the player's own cart, since the road is where the story happens and choosing where to go is the exploring
 
 - SEASONS AND CYCLES (the author, 2026-12-19): goods that peak and fall twice a year (a winter wheat bump; cobblers with two good seasons and two poor ones). cycles longer than a year: megaseasons, like two years of a 'great summer' then a 'great winter', with mild but steady effects on production. seasons pass too fast to write emergent seasonal events for; a megaseason would give room for them. more peaks a year would also make longer plans worth more
-    > megaseasons again (the author, 2026-12-22): a whole stretch of in-game years that is slightly winter coded, or spring coded, and so on, since an ordinary year might be too short, at least the way he plays, on fast (a year is 300 ticks: 5 minutes on normal, 75 seconds on fast)
+    > megaseasons again (the author, 2026-12-22): a whole stretch of in-game years that is slightly winter coded, or spring coded, and so on, since an ordinary year might be too short, at least the way he plays, on fast (a year is 300 ticks: 5 minutes on normal, 75 seconds at the fastest speed)
     > suggested by claude: start with the mood alone (what people say, how arriving somewhere reads, which petitioners turn up at the hall) before touching production
     > the author: if the game winds up being played on fast, megaseasons would probably be really needed
     > suggested by claude, and the author finds it interesting: it could suit the lost king, with the whole land in its winter while it waits for him
