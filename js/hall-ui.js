@@ -117,7 +117,14 @@ function drawEventChoices(message, add) {
 
 // a dispute: one question, its answer, and where it can go from there
 function answerMessage(player, ask, step) {
-	return {person: HALL, hall: 'answer', ask, question: step, title: hallTitle(ask.trade, ask.name), text: fillHall(ask[step], {name: midName(ask.name)}) };
+	let done = (hallOf(player).stepValues || {})[ask.id + ':' + step] || {}; // what the step did, like the envoy's fine
+	return {person: HALL, hall: 'answer', ask, question: step, title: hallTitle(ask.trade, ask.name), text: fillHall(ask[step], Object.assign({name: midName(ask.name)}, coinValues(done) ) )};
+}
+// the amounts a step did, in coins, for its words
+function coinValues(values) {
+	let out = Object.assign({}, values);
+	for(let key of ['money', 'cost', 'reward', 'refund']) if(key in out) out[key] = coinsText(out[key]);
+	return out;
 }
 // a step's button: one that goes on, or one that settles it
 function addStep(ask, step, add) {
@@ -131,9 +138,9 @@ function addStep(ask, step, add) {
 	add(fillHall(ask.buttons[step] || step + ' (WIP)', offer ? {amount: offer.amount, price: coinsText(offer.price)} : (ask.does && ask.does[step] && ask.does[step].uses) || {}), ()=> {
 		if(openOffer(player, ask) === null) return openMessage(hallVisit(player) ); // settled already
 		let at = takeStep(player, ask, step);
+		if(at == step && !isLastStep(ask, step) && ask.does && ask.does[step]) doStep(player, ask, step); // it happens now, whatever comes next
 		if(at != step || !isLastStep(ask, step) ) return openMessage(answerMessage(player, ask, at) );
-		let values = settle(player, ask, step);
-		for(let key of ['money', 'cost', 'reward', 'refund']) if(key in values) values[key] = coinsText(values[key]);
+		let values = coinValues(settle(player, ask, step) );
 		openMessage({person: HALL, hall: 'timeout', ask, title: hallTitle(ask.trade, ask.name), text: fillHall(ask[step], values)});
 	});
 }

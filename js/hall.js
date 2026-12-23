@@ -81,7 +81,7 @@ const HALL_ASKS = [
 	{id: 'ore', name: 'The ore dispute', trade: 'mine', kind: 'dispute', random: true,
 		questions: ['promised', 'want', 'supply', 'why'],
 		steps: {promised: ['beware', 'pay'], want: ['handover', 'notmine'], supply: ['endsmeet'], why: ['endsmeet']},
-		does: {beware: {letter: true}, handover: {handOver: true, letter: true}, endsmeet: {sued: true} },
+		does: {beware: {letter: true}, handover: {handOver: true, letter: true}, endsmeet: {charge: {trips: 1, share: 0.1} } }, // a trip's worth, or a tenth if they have less (the author)
 		handOver: {load: 200, off: 0.25}, // a load is a full cart (the author): CART_SIZE in player.js, and ore weighs 1
 		letterName: 'Letter of introduction to the miners of Red Ridge', gift: {good: 'ore', amount: 200, from: 'The mine lodge'}, buttons: {} }, // buttons: from story/hall.txt
 	// the wine: a woman says a wine merchant's foreign vintage is undrinkable. Asking how he knows it's good, then whether
@@ -91,6 +91,13 @@ const HALL_ASKS = [
 		questions: ['good', 'examine', 'bought'],
 		steps: {good: ['tried'], tried: ['drink'] },
 		does: {drink: {reward: true} }, buttons: {} },
+	// the envoy of the Lost King (the author, 2026-12-22): he shows up suddenly, and a fellow merchant goes pale and asks the
+	// player to hold onto a chest for him. Holding it, the envoy finds the king's property in it and fines the player two
+	// trips' worth, or half their money if they have less (charge, as soon as it's found: there's no getting out of it).
+	// Saying no, nothing happens
+	{id: 'envoy', name: 'The envoy of the Lost King', trade: 'noble', kind: 'dispute', random: true,
+		questions: ['hold', 'refuse'], steps: {hold: ['friends']},
+		does: {hold: {charge: {trips: 2, share: 0.5} } }, buttons: {} },
 	// two old tales the author heard (2026-12-22), as short dilemmas, all WIP until rewritten. The warehouse full of water:
 	// a young cloth merchant was cheated in a foreign port by a woman who borrowed his earnings. Advising him to go back
 	// looking rich, with barrels of seawater registered as valuable cargo, brings a share of what he gets back, later
@@ -186,9 +193,21 @@ function waitingAsks(player) {
 function randomPick(player, open) {
 	let hall = hallOf(player), kept = open.find(ask => ask.id == hall.random);
 	if(kept) return kept;
+	if(!mayMeetAnother(player) ) open = open.filter(ask => ask.starts !== undefined); // only those with a time of their own
 	let pick = open.length ? open[Math.floor(Math.random() * open.length)] : null;
 	hall.random = pick && pick.id;
+	if(pick && pick.starts === undefined) (hall.met = hall.met || []).push(ticks);
 	return pick;
+}
+// Random encounters are spaced out, so there's always more to come (the author, 2026-12-22): a season apart at least,
+// and no more than two in the first half of a year and one in the second. Those with a time of their own (the raven's
+// nest in spring), the story's (the steward) and the top of the hall (Jones, the miller) don't count
+const RANDOM_SPACING = {apart: SEASON_LENGTH, firstHalf: 2, secondHalf: 1};
+function mayMeetAnother(player) {
+	let met = hallOf(player).met || [], half = (tick)=> Math.floor(tick / (YEAR_LENGTH / 2) );
+	if(met.length && ticks - met[met.length - 1] < RANDOM_SPACING.apart) return false;
+	let inHalf = met.filter(tick => half(tick) == half(ticks) ).length;
+	return inHalf < (half(ticks) % 2 == 0 ? RANDOM_SPACING.firstHalf : RANDOM_SPACING.secondHalf);
 }
 
 // a gift, like bread for the ravens: one of the player's own (the food in their corner of the cart, until there's a
@@ -296,15 +315,25 @@ function handOverOffer(player, ask) {
 }
 // a last step: what it does, and back to the hall. Returns the numbers for its words: {amount, money}, {cost} or {reward}
 function settle(player, ask, end) {
-	let hall = hallOf(player), values = {}, does = (ask.does || {})[end] || {};
+	let hall = hallOf(player), values = doStep(player, ask, end);
+	if(!values.later) hall.answered[ask.id] = end;
+	delete hall.heard[ask.id];
+	return values;
+}
+// what a step does, once: a last one as it settles the dispute, another as soon as it's taken (the envoy's fine).
+// The numbers for its words are kept, for coming back to it: hall.stepValues
+function doStep(player, ask, end) {
+	let hall = hallOf(player), values = {}, does = (ask.does || {})[end] || {}, done = hall.stepValues = hall.stepValues || {};
+	if(done[ask.id + ':' + end]) return done[ask.id + ':' + end];
 	if(does.handOver) { // into the market under the usual price, and the money to the player
 		let {amount, price} = handOverOffer(player, ask), sold = hallSell(hallVillage(), ask.gift.good, amount, price);
 		useCargo(player, ask.gift.good, sold.sold);
 		player.inventory.money = roundMoney(player.inventory.money + sold.money);
 		Object.assign(values, {amount: sold.sold, money: sold.money});
 	}
-	if(does.sued) { // named in the lawsuit: a trip's worth, or a tenth of their money if they don't have that much
-		let trip = tripWorth(player), cost = roundMoney(trip > 0 && trip <= player.inventory.money ? trip : player.inventory.money / 10);
+	if(does.charge) { // a lawsuit or a fine: so many trips' worth, or a share of their money if they don't have that much
+		let trips = roundMoney(does.charge.trips * tripWorth(player) );
+		let cost = roundMoney(trips > 0 && trips <= player.inventory.money ? trips : player.inventory.money * does.charge.share);
 		player.inventory.money = roundMoney(player.inventory.money - cost);
 		values.cost = cost;
 	}
@@ -325,18 +354,15 @@ function settle(player, ask, end) {
 	if(does.later) { // it comes back later, under Check on your decisions
 		hall.deals.push({id: ask.id, step: end, start: ticks, end: ticks + does.later, stake: 0, phase: 'later', good: 'money'});
 		hall.answered[ask.id] = end;
-		delete hall.heard[ask.id];
-		return values;
+		values.later = true;
 	}
-	if(does.reward) { // a trip's worth
+	else if(does.reward) { // a trip's worth
 		let reward = tripWorth(player) || wheatWorth(REWARD_BEFORE_TRIPS);
 		player.inventory.money = roundMoney(player.inventory.money + reward);
 		values.reward = reward;
 	}
 	if(does.letter) (hall.badges = hall.badges || []).push(ask.letterName);
-	hall.answered[ask.id] = end;
-	delete hall.heard[ask.id];
-	return values;
+	return done[ask.id + ':' + end] = values;
 }
 
 // the letter at the mine lodge: what's needed to show it now. {room, stock, can}. Asked again on each visit until it's shown
