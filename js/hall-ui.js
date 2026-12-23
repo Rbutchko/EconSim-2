@@ -123,12 +123,16 @@ function addStep(ask, step, add) {
 	let offer = ask.does && ask.does[step] && ask.does[step].handOver && handOverOffer(player, ask);
 	if(offer && offer.amount < 1) // only with ore in the cart
 		return add(ask.buttons.noore || 'You have no ' + ask.gift.good + ' in the cart to hand over (WIP)', ()=> {}, false);
+	if(!canTake(player, ask, step) ) { // not enough in the cart yet: it waits for another visit
+		let uses = ask.does[step].uses;
+		return add(fillHall(ask.buttons['no' + uses.good] || 'You need ' + uses.amount + ' ' + uses.good + ' in your cart (WIP)', uses), ()=> {}, false);
+	}
 	add(fillHall(ask.buttons[step] || step + ' (WIP)', offer ? {amount: offer.amount, price: coinsText(offer.price)} : {}), ()=> {
 		if(openOffer(player, ask) === null) return openMessage(hallVisit(player) ); // settled already
 		let at = takeStep(player, ask, step);
 		if(at != step || !isLastStep(ask, step) ) return openMessage(answerMessage(player, ask, at) );
 		let values = settle(player, ask, step);
-		for(let key of ['money', 'cost', 'reward']) if(key in values) values[key] = coinsText(values[key]);
+		for(let key of ['money', 'cost', 'reward', 'refund']) if(key in values) values[key] = coinsText(values[key]);
 		openMessage({person: HALL, hall: 'timeout', ask, title: hallTitle(ask.trade, ask.name), text: fillHall(ask[step], values)});
 	});
 }

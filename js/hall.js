@@ -97,7 +97,14 @@ const HALL_ASKS = [
 	// his good name, and the traveler shares his thanks. Lending him the fare home costs a little (pay: in wheat's worth)
 	{id: 'chests', name: 'The ten chests', trade: 'noble', kind: 'dispute', random: true,
 		questions: ['steward', 'fare', 'chests'],
-		does: {fare: {pay: 10}, chests: {reward: true} }, steps: {}, buttons: {} }
+		does: {fare: {pay: 10}, chests: {reward: true} }, steps: {}, buttons: {} },
+	// the rotting doors (the author, 2026-12-22): the master of the house will auction the repair of "the whole thing".
+	// Offering to do it for a gold piece, he holds the player to the whole building. Standing by their word takes tools from
+	// the cart (uses: the button waits until there are enough), and the other merchants raise money: the tools' worth at
+	// Riverside's usual price back (refund) and a trip's worth. Only once tools are open in the story
+	{id: 'doors', name: 'The rotting doors', trade: 'noble', kind: 'dispute', random: true, needs: (player)=> isOpen(player, 'goods', 'tools'),
+		questions: ['offer', 'auction'], steps: {offer: ['stand', 'backout']},
+		does: {stand: {uses: {good: 'tools', amount: 20}, refund: true, reward: true} }, buttons: {} }
 ];
 // every step of a dispute, the last ones too
 const disputeSteps = (ask)=> [...new Set(ask.questions.concat(...Object.values(ask.steps) ) )];
@@ -273,6 +280,8 @@ function tripWorth(player) {
 	return profits.length ? roundMoney(profits[Math.floor(profits.length / 2)]) : 0;
 }
 const REWARD_BEFORE_TRIPS = 25; // in wheat at Riverside's usual price, for a reward before any trip has made money (WIP)
+// can the player take this step now? Only with what it uses in the cart
+const canTake = (player, ask, step)=> { let uses = ask.does && ask.does[step] && ask.does[step].uses; return !uses || (player.inventory[uses.good] || 0) >= uses.amount; };
 // how much ore the player can hand over now, and for how much: {amount, price}
 function handOverOffer(player, ask) {
 	let good = ask.gift.good, village = hallVillage();
@@ -292,6 +301,15 @@ function settle(player, ask, end) {
 		let trip = tripWorth(player), cost = roundMoney(trip > 0 && trip <= player.inventory.money ? trip : player.inventory.money / 10);
 		player.inventory.money = roundMoney(player.inventory.money - cost);
 		values.cost = cost;
+	}
+	if(does.uses) { // out of the cart, and their worth back if refund
+		let {good, amount} = does.uses, worth = roundMoney(amount * (hallVillage().usualPrices[good] || marketPrice(hallVillage(), good) ) );
+		useCargo(player, good, amount);
+		if(does.refund) {
+			player.inventory.money = roundMoney(player.inventory.money + worth);
+			values.refund = worth;
+		}
+		values.amount = amount;
 	}
 	if(does.pay) { // in wheat at Riverside's usual price, as much as they have
 		let cost = Math.min(wheatWorth(does.pay), player.inventory.money);
