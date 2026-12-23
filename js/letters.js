@@ -18,7 +18,7 @@
 //   villages, goods, tabs: lists of names, like ['Crestline', 'Red Rock'], or EVERYTHING
 //   records: the villages whose trades the player may look into, on the Village tab, while they're there
 //   people: names of who the player can visit, see people.js
-//   places: places on the map that aren't villages, see SPOTS in map-ui.js
+//   places: places on the map that aren't villages, see PLACES in villages.js
 //   abilities: things the player can do, like 'plans' (planning trades on a good's chart)
 //   inWords: how the game tells the player about it, from 'unlocks' in story/letters.txt. '' for nothing
 // onRoad: something happens on the next trip to a village, see road.js. {to: the village, after: ticks on the road, moment: its name,

@@ -1,33 +1,16 @@
 // The Map tab: the villages, the roads between them, and the cart. This is where the player travels.
 // It's built once and then only updated, so clicks aren't lost when a tick passes and the cart rolls smoothly.
 
-// Where each place is drawn, in the map's own units (it's 200 wide and 100 high), and its icon from sprites.js.
-// All roads take the same time, so they're drawn the same length
-const PLACES = {
-	'Riverside': {x: 100, y: 72, icon: 'farm'},
-	'Crestline':  {x: 67,  y: 15, icon: 'forester'},
-	'Red Rock': {x: 133, y: 15, icon: 'mine'}
-};
-// Places that aren't villages, for as long as the story needs them. One is on the map once the story opens it (places in
-// letters.js), and the cart can stop there, but there's no market. Its moment (road.js) happens on arrival. roads: the villages
-// it has roads to. Once the player has been and gone on to somewhere else, it's gone from the map
-const SPOTS = {
-	'The hideout': {x: 167, y: 70, icon: 'camp', moment: 'hideout', roads: ['Red Rock', 'Riverside'], art: 'hideout-WIP.svg',
-		about: 'An old charcoal burners\' camp in the hills, between Red Rock and Riverside. Jones says there have been fires there at night. (WIP)'}
-};
-const spotsOpen = ()=> Object.keys(SPOTS).filter(name => {
-	let spot = SPOTS[name];
-	return isOpen(player, 'places', name) && (!player.momentsSeen.includes(spot.moment) || player.at == spot || (!!player.destination && player.from == spot) );
-});
-// where a place is drawn: a village's, or one of those
-const mapPoint = (place)=> place.spot ? place : PLACES[place.name];
-for(let name in SPOTS) Object.assign(SPOTS[name], {name, spot: true});
+// Every place, with where it's drawn, is in PLACES in villages.js. The ones that aren't villages (SPOTS) are on the map once
+// the story opens them. One with a moment (road.js) is gone again once the player has been and gone on to somewhere else
+const spotsOpen = ()=> SPOTS.filter(spot => isOpen(player, 'places', spot.name)
+	&& (!player.momentsSeen.includes(spot.moment) || player.at == spot || (!!player.destination && player.from == spot) ) );
 
 const MAP_WIDTH = 200, MAP_HEIGHT = 100;
 
 let chosenPlace; // the village described next to the map
 
-const placeAt = (x, y)=> ({left: x / MAP_WIDTH * 100 + '%', top: y / MAP_HEIGHT * 100 + '%'});
+const placeAt = (point)=> ({left: point.x / MAP_WIDTH * 100 + '%', top: point.y / MAP_HEIGHT * 100 + '%'}); // {x, y}, in the map's units
 
 function setupMap() {
 	loadAllArt();
@@ -36,25 +19,26 @@ function setupMap() {
 	let roads = '';
 	villages.forEach( (village, i)=> {
 		for(let j=0; j<i; j++)
-			roads += roadHTML(PLACES[village.name], PLACES[villages[j].name], 'id="road-' + j + '-' + i + '" class="road"');
+			roads += roadHTML(placeCalled(village.name), placeCalled(villages[j].name), 'id="road-' + j + '-' + i + '" class="road"');
 	});
-	for(let name in SPOTS)
-		roads += SPOTS[name].roads.map( (village, j)=> roadHTML(SPOTS[name], PLACES[village], 'class="road spot-road-' + Object.keys(SPOTS).indexOf(name) + '"') ).join('');
+	SPOTS.forEach( (spot, i)=> {
+		roads += spot.roads.map(village => roadHTML(spot, placeCalled(village), 'class="road spot-road-' + i + '"') ).join('');
+	});
 	$('#map-drawing').html('<svg viewBox="0 0 ' + MAP_WIDTH + ' ' + MAP_HEIGHT + '" aria-hidden="true">' +
 		'<path class="river" d="M 0 88 C 40 78, 60 98, 100 91 S 160 82, 200 94"></path>' + roads + '<line id="road-done" pathLength="100"></line></svg>' +
-		villages.map( (village, i)=> '<button class="place" id="place-' + i + '">' + getSprite(PLACES[village.name].icon, 'md') + '<i class="fas fa-question unknown-icon"></i><span></span></button>').join('') +
-		Object.keys(SPOTS).map( (name, i)=> '<button class="place spot" id="spot-' + i + '">' + getSprite(SPOTS[name].icon, 'md') + '<span>' + name + '</span></button>').join('') +
+		villages.map( (village, i)=> '<button class="place" id="place-' + i + '">' + getSprite(placeCalled(village.name).icon, 'md') + '<i class="fas fa-question unknown-icon"></i><span></span></button>').join('') +
+		SPOTS.map( (spot, i)=> '<button class="place spot" id="spot-' + i + '">' + getSprite(spot.icon, 'md') + '<span>' + spot.name + '</span></button>').join('') +
 		'<div id="map-cart" title="Your cart">' + cartIcon() + '</div>');
 	villages.forEach( (village, i)=> {
-		$('#place-' + i).css(placeAt(PLACES[village.name].x, PLACES[village.name].y) ).click( ()=> {
+		$('#place-' + i).css(placeAt(placeCalled(village.name) ) ).click( ()=> {
 			if(!isOpen(player, 'villages', village.name) ) return;
 			chosenPlace = village; // the market shown stays the one the cart is at
 			drawAll();
 		});
 	});
-	Object.keys(SPOTS).forEach( (name, i)=> {
-		$('#spot-' + i).css(placeAt(SPOTS[name].x, SPOTS[name].y) ).click( ()=> {
-			chosenPlace = SPOTS[name];
+	SPOTS.forEach( (spot, i)=> {
+		$('#spot-' + i).css(placeAt(spot) ).click( ()=> {
+			chosenPlace = spot;
 			drawAll();
 		});
 	});
@@ -153,18 +137,18 @@ function ticksToGo() {
 function drawMap() {
 	if(!$('#map').hasClass('active') ) return;
 	let here = player.village || player.at;
-	let from = mapPoint(here || player.from); // the place they're in, or left last
-	let to = mapPoint(player.destination || here);
+	let from = placeCalled( (here || player.from).name); // the place they're in, or left last
+	let to = placeCalled( (player.destination || here).name);
 	let done = here ? 0 : 1 - (player.arrivesAt - ticks) / player.tripTime;
 	let cart = {x: from.x + (to.x - from.x) * done, y: from.y + (to.y - from.y) * done};
 	// on the road, the cart rolls to where it will be at the next tick over the whole tick, so it never stops; the road behind it too
 	let glide = here ? 300 : tickLength();
-	$('#map-cart').css(placeAt(cart.x, cart.y) ).css('transition-duration', glide + 'ms, ' + glide + 'ms, 0.6s').toggleClass('resting', !!here);
+	$('#map-cart').css(placeAt(cart) ).css('transition-duration', glide + 'ms, ' + glide + 'ms, 0.6s').toggleClass('resting', !!here);
 	$('#road-done').attr({x1: from.x, y1: from.y, x2: to.x, y2: to.y}).css({'stroke-dashoffset': 100 - done*100, 'transition-duration': glide + 'ms'});
 
 	if(player.destination)
 		chosenPlace = player.destination;
-	else if(!chosenPlace || (chosenPlace.spot && !spotsOpen().includes(chosenPlace.name) ) )
+	else if(!chosenPlace || (chosenPlace.spot && !spotsOpen().includes(chosenPlace) ) )
 		chosenPlace = here;
 
 	villages.forEach( (village, i)=> {
@@ -174,19 +158,17 @@ function drawMap() {
 		for(let j=0; j<i; j++)
 			$('#road-' + j + '-' + i).toggle(open && isOpen(player, 'villages', villages[j].name) );
 	});
-	Object.keys(SPOTS).forEach( (name, i)=> {
-		$('#spot-' + i).toggle(spotsOpen().includes(name) ).toggleClass('chosen', chosenPlace == SPOTS[name]);
-		$('.spot-road-' + i).toggle(spotsOpen().includes(name) );
+	SPOTS.forEach( (spot, i)=> {
+		$('#spot-' + i).toggle(spotsOpen().includes(spot) ).toggleClass('chosen', chosenPlace == spot);
+		$('.spot-road-' + i).toggle(spotsOpen().includes(spot) );
 	});
 	describePlace(chosenPlace);
 }
 
-// the picture from the scene of arriving there. A place the player hasn't seen has none yet
-function artOf(village) {
-	if(village.spot) // once they've been
-		return player.at == village || player.momentsSeen.includes(village.moment) ? byNight(village.art, player.night) : null;
-	let scene = SCENES.find(scene => scene.art && (scene.when.arrive || scene.when.leave) == village.name); // Riverside's scene comes on leaving it
-	return scene && hasSeen(village) ? byNight(scene.art, player.night) : null; // the night version while it's night (scenes.js)
+// its picture, the night version while it's night (scenes.js). A place the player hasn't seen has none yet
+function artOf(place) {
+	let seen = place.spot ? player.at == place || player.momentsSeen.includes(place.moment) : hasSeen(place);
+	return seen ? byNight(placeCalled(place.name).art, player.night) : null;
 }
 const artImage = (art)=> art ? 'url("' + loadArt(art) + '")' : '';
 
@@ -208,8 +190,8 @@ function loadArt(art) {
 }
 // every place's picture, by day and by night, at the start
 function loadAllArt() {
-	let arts = SCENES.map(scene => scene.art).concat(Object.values(SPOTS).map(spot => spot.art) ).filter(art => art);
-	for(let art of arts.concat(arts.map(art => NIGHT_ART[art]).filter(art => art) ) ) loadArt(art);
+	for(let place of PLACES)
+		for(let art of [place.art, place.nightArt]) if(art) loadArt(art);
 }
 
 // behind the description on the map

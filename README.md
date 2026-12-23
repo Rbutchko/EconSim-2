@@ -156,9 +156,12 @@ waits three seasons first (`FOUND_WAIT_SEASONS`), so a player who hears of it fr
 
 Every firm belongs to a village and trades only with firms in the same one. A village (`js/villages.js`) has its own
 prices, rents, and limits on farms and mints, and it can make some firms more or less productive than normal. The page
-runs `THREE_VILLAGES`: Riverside has good farmland, Crestline good forests and Red Rock good mines. Each has its own noble
+runs the three in `PLACES` (`THREE_VILLAGES`): Riverside has good farmland, Crestline good forests and Red Rock good mines. Each has its own noble
 and its own market day. Firms never trade between villages; only the player does. In Node, `tools/sim.js` runs a single
 village with normal land (`VILLAGE_SETUP`), or all three with `--villages`.
+
+`PLACES`, at the bottom of `js/villages.js`, has one entry for every place in the game: its name, where the map draws it, its
+pictures, and its market if it has one. The note above it says how to add a place.
 
 ## The player
 
@@ -196,7 +199,7 @@ to the page's address.
   canal in Riverside, which the Howards might lease one day. The second letter first notices the field; the steward explains it in the fourth.
 - **Day and night** (`scenes.js`) come with the story, not the clock. Leaving Riverside the first time makes it night, and the music
   starts. It stays night where the player arrives next (Red Rock, usually), and turns to day when they set out from there. While it's
-  night, pictures with a night version (`NIGHT_ART`) show it everywhere: the scene, the page behind, the banner and the Map tab.
+  night, pictures with a night version (`nightArt` in `PLACES`) show it everywhere: the scene, the page behind, the banner and the Map tab.
 - **The Village tab** (`js/village-report.js` works it out, `village-ui.js` draws it) shows the trades as a web of who supplies whom, with
   the few things that stand out above it. Click a trade for its details. It's written up every 15 ticks (`RECORDS_EVERY`), so there's time to read it. The story opens it for Riverside only, and only while you're there. When testing it also shows where all goods and money are.
 - **Testing.** The button at the bottom of the page unlocks everything and lets the story go on. `?skipstory` starts without the story.

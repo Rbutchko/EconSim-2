@@ -147,7 +147,7 @@ getting by should be easy and relaxing, with an open sky above that for anyone w
     > the old, hidden resources tab already lists everything the player has, so it could become this one. it needs an introduction in the story, like every tab
     > or it could live in the holdings tab (opened by letter 5, was 4, only the fallow field so far), so that tab has something useful in it before the first firm
 - wip idea: a page for each commodity, as the permanent home for the descriptions (they were under 'about' on the market page). could also hold its price graph, who makes it and who needs it
-- map: try real distances between villages (every road takes 10 ticks now), so a small profit nearby can beat a big one far away. changes how much trading earns, so balance it then. a new village needs a place on the map (PLACES in js/map-ui.js)
+- map: try real distances between villages (every road takes 10 ticks now), so a small profit nearby can beat a big one far away. changes how much trading earns, so balance it then. a new village needs a place on the map (PLACES in js/villages.js)
 - letter amounts were raised so letters 2 and 3 take about two sales or trips each (it was one). letters 4 and 5 mostly wait for their quests
 - bring back the little "last year" graphs in the market table on phones. they're really good, but they're hidden there for now, so the buy and sell buttons fit. look into how to fit them in
     > for example behind the price, faint, or on a second line under the good's name. the cart column, with what was paid, is hidden there too

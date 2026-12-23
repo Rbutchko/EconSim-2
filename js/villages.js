@@ -1,4 +1,5 @@
-// Villages: each one has its own market, its own limits on farms and mints, and its own land.
+// Villages, and at the bottom PLACES, every place of the game: to add one, look there.
+// Each village has its own market, its own limits on farms and mints, and its own land.
 // Every firm belongs to one village (firm.village) and only trades with firms in the same one.
 
 // most firms of a type a village can have: farms are limited by land, mints by royal licence
@@ -88,21 +89,88 @@ const VILLAGE_SETUP = [
 	{name: 'Village'}
 ];
 
-// three villages with different land. Only players carry goods between them.
-// The page uses these; in Node, try them with  node tools/sim.js --villages
-// Each village is good at something, so goods cost different amounts in each, and carrying them pays. Riverside has the best
-// land and exports grain. Crestline makes clothes, shoes and books cheaply, Red Rock tools and armor. SPECIALTY: how much more
-// a workshop makes in a village that's good at it
+// ---- the places of the game ----
+// Every place there is, written by hand: what it's called, where it's drawn, its picture, and what it's like. A village has a
+// market. A place without one, like the hideout, is only a stop on the road.
+//
+// name: what it's called everywhere in the code and the story files
+// x, y: where the Map tab draws it, in the map's own units (it's 200 wide and 100 high). Every road takes the same time, so the
+//   villages are drawn the same length apart
+// icon: its icon on the map, from sprites.js
+// art, nightArt: its pictures in img/places, by day and by night. Placeholders have WIP in their name, and say so on the page
+//
+// market: for a village. All of them have roads to each other
+//   knownFor: what the player is told about it
+//   output: firm type -> how much those firms make here compared to normal
+//   caps: the most firms of a type it can have, if not the normal limits (FIRM_CAPS)
+//   nobles: how many noble houses, if not NOBLE_HOUSES
+//
+// roads, moment, about: for a place without a market
+//   roads: the villages it has roads to
+//   moment: what happens when the player gets there, see road.js. Once they've been and gone on, the place is gone from the map.
+//     Leave it out for a place that stays: then nothing happens there yet
+//   about: what the Map tab says about it
+//   It's on the map once the story opens it (places in letters.js). Nobody can live there yet, and no scene comes on arriving:
+//   people.js and scenes.js only look at the village the player is in
+//
+// To add a place without a market: write its entry here, its moment in road.js if it has one, and open it with opens: {places: ['its name']}
+//   in a letter, a moment or what someone tells.
+// To add a village: write its entry here, add a color for its line on the charts (VILLAGE_COLORS in charts.js), and open it with
+//   opens: {villages: ['its name']}. It's one more economy to run and to balance, so run  npm run check  before and after.
+//   What the player sees the first time they arrive is a scene (scenes.js), and who lives there is in people.js
+
+// Only players carry goods between the villages. Each one is good at something, so goods cost different amounts in each, and
+// carrying them pays. Riverside has the best land and exports grain. Crestline makes clothes, shoes and books cheaply, Red Rock
+// tools and armor. SPECIALTY: how much more a workshop makes in a village that's good at it
 const SPECIALTY = 1.5;
 // Riverside has room for 24 mints, being the biggest: with 12, like the others, money was scarce there, and it was cheaper
 // in coins for everything, so carrying ore, tools or shoes there hardly paid. Money is still worth different amounts in each
 // village, but the ordinary trades work. Crestline has 37 farms, so its ranches get grain and its noble can afford meat
-const THREE_VILLAGES = [
-	{name: 'Riverside', knownFor: 'wheat', output: {'farm': 1.25, 'forester': 0.8, 'mine': 0.7}, caps: {'farm': 48, 'mine': 16, 'ranch': 14, 'mint': 24}, nobles: 3},
-	{name: 'Crestline', knownFor: 'lumber and wool, and its clothes, shoes and books (WIP)', output: {'farm': 0.85, 'ranch': 1.4, 'forester': 1.5, 'mine': 0.8,
-		'tailor': SPECIALTY, 'cobbler': SPECIALTY, 'bookmaker': SPECIALTY}, caps: {'farm': 37, 'ranch': 14} },
-	{name: 'Red Rock', knownFor: 'ore, and its tools and armor (WIP)', output: {'farm': 0.8, 'forester': 0.9, 'mine': 1.5, 'smith': SPECIALTY, 'armorer': SPECIALTY}, caps: {'farm': 27, 'mine': 14} }
+const PLACES = [
+	{
+		name: 'Riverside', x: 100, y: 72, icon: 'farm',
+		art: 'riverside-WIP.svg', nightArt: 'riverside-night-WIP.svg',
+		market: {
+			knownFor: 'wheat',
+			output: {'farm': 1.25, 'forester': 0.8, 'mine': 0.7},
+			caps: {'farm': 48, 'mine': 16, 'ranch': 14, 'mint': 24},
+			nobles: 3
+		}
+	},
+	{
+		name: 'Crestline', x: 67, y: 15, icon: 'forester',
+		art: 'crestline-WIP.svg', nightArt: 'crestline-night-WIP.svg',
+		market: {
+			knownFor: 'lumber and wool, and its clothes, shoes and books (WIP)',
+			output: {'farm': 0.85, 'ranch': 1.4, 'forester': 1.5, 'mine': 0.8, 'tailor': SPECIALTY, 'cobbler': SPECIALTY, 'bookmaker': SPECIALTY},
+			caps: {'farm': 37, 'ranch': 14}
+		}
+	},
+	{
+		name: 'Red Rock', x: 133, y: 15, icon: 'mine',
+		art: 'red-rock-WIP.svg', nightArt: 'red-rock-night-WIP.svg',
+		market: {
+			knownFor: 'ore, and its tools and armor (WIP)',
+			output: {'farm': 0.8, 'forester': 0.9, 'mine': 1.5, 'smith': SPECIALTY, 'armorer': SPECIALTY},
+			caps: {'farm': 27, 'mine': 14}
+		}
+	},
+	{
+		name: 'The hideout', x: 167, y: 70, icon: 'camp',
+		art: 'hideout-WIP.svg',
+		roads: ['Red Rock', 'Riverside'],
+		moment: 'hideout',
+		about: 'An old charcoal burners\' camp in the hills, between Red Rock and Riverside. Jones says there have been fires there at night. (WIP)'
+	}
 ];
+const placeCalled = (name)=> PLACES.find(place => place.name == name);
+
+// the villages, the way start() sets them up. The page uses these; in Node, try them with  node tools/sim.js --villages
+const THREE_VILLAGES = PLACES.filter(place => place.market).map(place => Object.assign({name: place.name}, place.market) );
+
+// the places without a market. The player's cart can stand at one (player.at), but there's no village there (player.village)
+const SPOTS = PLACES.filter(place => !place.market);
+for(let spot of SPOTS) spot.spot = true;
 
 let villages = [];
 

@@ -18,8 +18,8 @@ const SUPPLIES = {
 	tools: {good: 'tools', room: 1},
 	armor: {good: 'armor', room: 5, start: 0, perBuy: 1} // worn, not traded: see the hideout in road.js. Dear, so one piece at a time
 };
-// a place on the road (see SPOTS in map-ui.js) says so mid-sentence: "on the road to the hideout"
-const placeName = (place)=> place.spot ? place.name.toLowerCase() : place.name;
+// a place on the road (see SPOTS in villages.js) says so mid-sentence: "on the road to the hideout"
+const placeName = (place)=> place.name.replace(/^The /, 'the ');
 
 const TRAVEL_TIME = 10;      // ticks between any two villages
 const HUNGRY_DELAY = 3;      // and this much longer without food
@@ -84,7 +84,7 @@ class Player extends Firm {
 
 		this.village = null;    // where the cart is, null on the road
 		this.destination = null;
-		this.at = null;         // a place that isn't a village, where the cart stands (SPOTS in map-ui.js). There's no market there
+		this.at = null;         // a place that isn't a village, where the cart stands (SPOTS in villages.js). There's no market there
 		this.from = null;       // the place they last set out from, a village or one of those
 		this.slowedBy = 0;      // ticks the next trip takes longer, with the cart in a bad way, until they reach a village
 		this.arrivesAt = 0;
@@ -211,7 +211,7 @@ class Player extends Firm {
 
 	// ---- travel ----
 	// heard: {tick, prices}, what the player knows of the prices there. Normally from their last visit
-	// place: a village, or a place that isn't one (SPOTS in map-ui.js), like the hideout
+	// place: a village, or a place that isn't one (SPOTS in villages.js), like the hideout
 	travelTo(place, heard=this.news[place.name] || {tick: ticks, prices: {}}) {
 		let here = this.village || this.at;
 		if(!here || !canGo(this, here, place) ) return false;
