@@ -309,7 +309,7 @@ You carry the first chest into the honest man's house, and tell him nine more ar
 
 # The rotting doors
 hear: See what the master of the house is looking at (WIP)
-[the author's idea, 2026-12-22: a random encounter, only once tools are open. Offering to do it for a gold piece, he holds you to the whole building. Standing by your word takes 20 tools from your cart (the button waits until you have them), and the other merchants raise money: the tools' worth back and a trip's worth. Backing out, or leaving it to the auction, gets nothing. All of it WIP]
+[the author's idea, 2026-12-22: a random encounter, only once tools are open. Offering to do it for a gold piece, he holds you to the whole building. Standing by your word takes a load of tools, a full cart (the button waits until you have them), and the other merchants raise money: the tools' worth back and a trip's worth. Backing out, or leaving it to the auction, gets nothing. All of it WIP]
 When you arrive, the master of the house is standing out front, frowning at the doors. They're starting to rot, he tells you, and need to be replaced. He's going to hold an auction to see who is up to repairing "the whole thing." Unless, he says, looking at you, someone wants to make him an offer right now. (WIP)
 
 ## offer
@@ -321,8 +321,8 @@ button: Leave it to the auction (WIP)
 You wish him luck with it, and go in. (WIP)
 
 ## stand
-button: Stand by your word: use 20 tools from your cart (WIP)
-notools: Stand by your word: you need 20 tools in your cart (WIP)
+button: Stand by your word: use a full cart of tools, {amount} (WIP)
+notools: Stand by your word: you need a full cart of tools, {amount} (WIP)
 It takes far more than a gold piece's worth of work, but the hall has never looked better. The other merchants noticed. They take up a collection for you: {refund} for the tools, and {reward} more for keeping your word. (WIP)
 
 ## backout

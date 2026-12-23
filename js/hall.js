@@ -104,7 +104,7 @@ const HALL_ASKS = [
 	// Riverside's usual price back (refund) and a trip's worth. Only once tools are open in the story
 	{id: 'doors', name: 'The rotting doors', trade: 'noble', kind: 'dispute', random: true, needs: (player)=> isOpen(player, 'goods', 'tools'),
 		questions: ['offer', 'auction'], steps: {offer: ['stand', 'backout']},
-		does: {stand: {uses: {good: 'tools', amount: 20}, refund: true, reward: true} }, buttons: {} }
+		does: {stand: {uses: {good: 'tools', amount: 200}, refund: true, reward: true} }, buttons: {} } // a load is a full cart (the author): CART_SIZE in player.js, and tools weigh 1
 ];
 // every step of a dispute, the last ones too
 const disputeSteps = (ask)=> [...new Set(ask.questions.concat(...Object.values(ask.steps) ) )];

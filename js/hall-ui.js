@@ -127,7 +127,7 @@ function addStep(ask, step, add) {
 		let uses = ask.does[step].uses;
 		return add(fillHall(ask.buttons['no' + uses.good] || 'You need ' + uses.amount + ' ' + uses.good + ' in your cart (WIP)', uses), ()=> {}, false);
 	}
-	add(fillHall(ask.buttons[step] || step + ' (WIP)', offer ? {amount: offer.amount, price: coinsText(offer.price)} : {}), ()=> {
+	add(fillHall(ask.buttons[step] || step + ' (WIP)', offer ? {amount: offer.amount, price: coinsText(offer.price)} : (ask.does && ask.does[step] && ask.does[step].uses) || {}), ()=> {
 		if(openOffer(player, ask) === null) return openMessage(hallVisit(player) ); // settled already
 		let at = takeStep(player, ask, step);
 		if(at != step || !isLastStep(ask, step) ) return openMessage(answerMessage(player, ask, at) );
