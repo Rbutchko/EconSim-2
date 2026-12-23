@@ -16,6 +16,12 @@ every firm has a little round box that displays how much it's buying, for what c
 
 investigate why labor as an upkeep cost made the economy crash. what we know so far: upkeep is due even when a firm is idle, and one missed payment closes it. smiths waiting for a glut to sell went broke on wages, tools ran out, then every farm closed. question is whether the real problem is upkeep being all-or-nothing, or that a trade that dies out can never come back
 
+investigate why skins are nearly free (the author, 2026-12-22, after the demo test: 72 skins bought in Woodside for 0c). nothing decided yet, just look into it
+    > what we know: in 6 worlds over 4 years, skins in Woodside cost under 1c the whole time, and Riverside's median was about 0.1c to 9c. the cause is costPrice in js/pricing.js: when wool and meat already pay for the sheep, skins can go for next to nothing
+    > the author's view: it does make sense that skins are close to a waste product there. but why do the tanners do so poorly when skins are virtually free?
+    > the tanners, from 4 worlds over 2 years (medians): skins are a tiny part of their cost. a lot takes 4 skins, 1 lumber and 4 labor, and labor is about 94% of it when skins are free. labor costs about 16 to 18c in Woodside, against about 11c in Riverside. they clear about 8 to 14% over cost, under the 20% (EXPAND_MARGIN) needed before a new one opens, and hold 6 to 7 lots of unsold leather against a target of 4. so what holds them back seems to be demand (only 2 to 6 cobblers in Woodside), and the skins pile up
+    > one idea: give each by-product a small share of the lot's cost, so it never goes for nothing
+
 the rent purse: rents here in the technical meaning, the excess profits firms in a capped industry (farms by land, mints by licence) earn only because no more of them are allowed. eventually this money will go to outfitting pops as soldiers
 
 brainstorm how the player switches between villages: seeing the view of each one, and trading with the people there. merchants are on hold for now, the player may fill that role
