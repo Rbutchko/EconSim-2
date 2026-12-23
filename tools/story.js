@@ -6,7 +6,7 @@
 //
 // It reads the story files the way the game does (js/story.js), and lists every piece the game doesn't know yet (a letter
 // or moment still being written, or a name that's spelled differently), and everything the game has that still has no words.
-// The browser's console shows the first list too. Exits 1 if anything in the game has no words.
+// The browser's console shows the first list too. Exits 1 if anything in the game has no words, or a hall step's name clashes.
 
 'use strict';
 const fs = require('fs');
@@ -24,9 +24,9 @@ const context = {console, Math, storySources};
 vm.createContext(context);
 const code = FILES.map(file => fs.readFileSync(path.join(ROOT, 'js', file + '.js'), 'utf8') ).join('\n') + `
 for(const file of STORY_FILES) applyStory(file, storySources[file]);
-this.result = {warnings: storyWarnings, OPENING, LETTERS, SCENES, MOMENTS, PEOPLE, DISASTERS, HALL, HALL_ASKS, hallParts, HALL_LINES, HALL_LINE_KEYS};`;
+this.result = {warnings: storyWarnings, OPENING, LETTERS, SCENES, MOMENTS, PEOPLE, DISASTERS, HALL, HALL_ASKS, hallParts, disputeSteps, HALL_LINES, HALL_LINE_KEYS};`;
 vm.runInContext(code, context, {filename: 'story'});
-const {warnings, OPENING, LETTERS, SCENES, MOMENTS, PEOPLE, DISASTERS, HALL, HALL_ASKS, hallParts, HALL_LINES, HALL_LINE_KEYS} = context.result;
+const {warnings, OPENING, LETTERS, SCENES, MOMENTS, PEOPLE, DISASTERS, HALL, HALL_ASKS, hallParts, disputeSteps, HALL_LINES, HALL_LINE_KEYS} = context.result;
 
 // what the game has that has no words yet
 const missing = [];
@@ -52,13 +52,19 @@ for(const person of PEOPLE) {
 }
 for(const name in DISASTERS)
 	if(DISASTERS[name].help) need('disasters.txt: # ' + name + ', ## help', DISASTERS[name].help);
+const clashes = [];
+const ASK_FIELDS = new Set(['id', 'name', 'trade', 'kind', 'random', 'needs', 'questions', 'steps', 'does', 'buttons', 'gift', 'handOver', 'letterName', 'offer', 'hear', 'countdown', 'later', 'letter']);
 need('hall.txt: # hall', HALL.text);
 for(const key of HALL_LINE_KEYS) need('hall.txt: # lines, ' + key, HALL_LINES[key]);
 for(const ask of HALL_ASKS) {
 	need('hall.txt: # ' + ask.name + ', the offer', ask.offer);
+	// a step's words are kept under its name, so it can't have the name of something else the ask has
+	for(const step of ask.kind == 'dispute' ? disputeSteps(ask) : [])
+		if(ASK_FIELDS.has(step) ) clashes.push(ask.name + ' has a step called "' + step + '", which would write over its ' + step + ': rename it in js/hall.js and story/hall.txt');
 	for(const part of hallParts(ask) ) need('hall.txt: # ' + ask.name + ', ## ' + part, ask[part]);
 }
 
 console.log(warnings.length ? 'Not in the game yet:\n  ' + warnings.join('\n  ') : 'Every piece in the story files is in the game.');
 console.log(missing.length ? 'No words yet:\n  ' + missing.join('\n  ') : 'Everything in the game has its words.');
-process.exit(missing.length ? 1 : 0);
+if(clashes.length) console.log('Names that clash:\n  ' + clashes.join('\n  ') );
+process.exit(missing.length || clashes.length ? 1 : 0);

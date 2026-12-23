@@ -123,7 +123,7 @@ function drawPeople() {
 	$('#village-people').toggle(PEOPLE.some(person => isOpen(player, 'people', person.name) ) || atHall(player) ); // the merchant hall is open from the start
 	let people = player.village ? peopleIn(player, player.village) : [];
 	let card = (person, which)=> '<button class="person-card' + (person.families ? ' families' : '') + '" data-person="' + which + '">' + getSprite(person.trade, 'md') +
-		'<span><b>' + person.name + '</b><br><small>' + person.about + '</small></span></button>';
+		'<span><b>' + person.name + '</b><br><small>' + (person.families ? person.about : aboutOf(player, person) ) + '</small></span></button>';
 	let sign = player.village ? signOf(player, player.village) : '';
 	$('#village-trouble').toggle(sign != '').html('<i class="fas fa-exclamation-triangle"></i> ' + sign);
 	let tmpHTML = hallCard(player) + people.map(person => card(person, PEOPLE.indexOf(person) ) ).join('') + (player.village && familiesIn(player, player.village) ? card(FAMILIES, 'families') : '') ||

@@ -435,8 +435,11 @@ function drawPlans(good) {
 	let layout = goodChart.getChartLayoutInterface(), area = layout.getChartAreaBoundingBox(), chartHeight = $('#good-chart').height();
 	// the season it is now, under the chart where its name would be, with its icon. The other seasons are named by the chart itself
 	let season = getSeasonName(currentSeason), seasonStart = Math.floor(ticks / SEASON_LENGTH) * SEASON_LENGTH;
-	$('<div class="season-now">').css({left: layout.getXLocation(Math.max(seasonStart, ticks - YEAR_LENGTH) ), top: area.top + area.height + 4})
+	let seasonNow = $('<div class="season-now">').css({left: layout.getXLocation(Math.max(seasonStart, ticks - YEAR_LENGTH) ), top: area.top + area.height + 4})
 		.html(capitalize(season) + getSprite(season, 'xs') ).appendTo(plans);
+	// early in a season its start is at the chart's right edge: the name stays inside, so the page doesn't get wider than a phone
+	if(plans.width() > 0) // not while the tab is hidden
+		seasonNow.css('left', Math.min(parseFloat(seasonNow.css('left') ), plans.width() - seasonNow.outerWidth() / 2) );
 	// now, with the cart as it is: how full, and with what. On another village's chart, also where it is. Its label sits above the
 	// chart, so it doesn't cover the latest prices
 	if(viewYear > 0) { // a year or two from now: no now, and only the plans for that year (later-years.js)
@@ -551,6 +554,14 @@ function nearLine(good, point) {
 // where a time line set from this place on the chart would be drawn
 const nextTimeX = (layout, tick)=> planX(layout, nextTimeAt(tick) );
 
+// why no more of this good can be bought for the carts picked. One good to a cart, so one with something else in it has no room,
+// however little that is: then say what it holds (the author, 2026-12-22)
+function noRoomWords(good) {
+	let several = player.picked.length > 1, others = [...new Set(player.picked.map(i => player.carts[i] && player.carts[i].good).filter(other => other && other != good) )];
+	if(!others.length) return several ? 'Carts are full' : 'Cart is full';
+	return (several ? 'Carts hold ' : 'Cart holds ') + others.join(' and ');
+}
+
 // one button per good: sell it if it's in the cart, otherwise buy as much as fits; or cancel an order that's still open
 function drawTradeButton(button, good, here) {
 	let order = player.orders[good], price = viewed.marketPrices[good];
@@ -569,7 +580,7 @@ function drawTradeButton(button, good, here) {
 			.removeClass('btn-dark btn-outline-dark btn-success sold').addClass('btn-warning');
 	let text = order ? 'Cancel ' + (order.side == 'sell' ? 'selling ' : 'buying ') + order.amount + (order.planned ? ' at ' + coins(order.price) + (order.side == 'sell' ? ' or more' : ' or less') : '') + likelyGain(good, order.planned ? order.price / EASY_SELL : price, order.side == 'sell' ? order.amount : 0)
 		: !here ? '&ndash;' : amount > 0 ? (side == 'sell' ? 'Sell ' : 'Buy ') + amount + ' <span class="btn-price"><span class="btn-about">for about </span>' + coins(amount * price * (side == 'sell' ? EASY_SELL : 1), 2) + '</span>' + likelyGain(good, price, side == 'sell' ? amount : 0)
-		: player.roomFor(good) == 0 ? (player.picked.length > 1 ? 'Carts are full' : 'Cart is full') : 'Can\'t afford it';
+		: player.roomFor(good) == 0 ? noRoomWords(good) : 'Can\'t afford it';
 	setHTML(button, text)
 		.prop('disabled', !order && amount == 0)
 		.toggleClass('btn-dark', !order && side == 'buy').toggleClass('btn-success', !order && side == 'sell').toggleClass('btn-warning', !!order) // yellow while it's going on
