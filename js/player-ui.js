@@ -5,7 +5,7 @@ function tellFinished() {
 	if(reading) return;
 	let idle = !player.busy() && player.village; // so the player knows nothing more will happen by itself
 	for(let trade of player.finished.splice(0) ) {
-		let note = $('<div class="trade-toast trade-toast-' + (trade.side || 'note') + '" role="status">').html(trade.note ? trade.note : '<i class="fas fa-check"></i> ' +
+		let note = $('<div class="trade-toast trade-toast-' + (trade.side || 'note') + (trade.hall ? ' hall-note' : '') + '" role="status">').html(trade.note ? trade.note : '<i class="fas fa-check"></i> ' +
 			(trade.side == 'sell' ? 'Sold ' : 'Bought ') + trade.amount + ' ' + trade.good + ' for ' + coins(trade.money, 2) +
 			(trade.trip ? tripInWords(trade.trip) : '') +
 			(idle ? '<br><small>No other trades are planned or going on.</small>' : '') )

@@ -435,8 +435,11 @@ function drawPlans(good) {
 	let layout = goodChart.getChartLayoutInterface(), area = layout.getChartAreaBoundingBox(), chartHeight = $('#good-chart').height();
 	// the season it is now, under the chart where its name would be, with its icon. The other seasons are named by the chart itself
 	let season = getSeasonName(currentSeason), seasonStart = Math.floor(ticks / SEASON_LENGTH) * SEASON_LENGTH;
-	$('<div class="season-now">').css({left: layout.getXLocation(Math.max(seasonStart, ticks - YEAR_LENGTH) ), top: area.top + area.height + 4})
+	let seasonNow = $('<div class="season-now">').css({left: layout.getXLocation(Math.max(seasonStart, ticks - YEAR_LENGTH) ), top: area.top + area.height + 4})
 		.html(capitalize(season) + getSprite(season, 'xs') ).appendTo(plans);
+	// early in a season its start is at the chart's right edge: the name stays inside, so the page doesn't get wider than a phone
+	if(plans.width() > 0) // not while the tab is hidden
+		seasonNow.css('left', Math.min(parseFloat(seasonNow.css('left') ), plans.width() - seasonNow.outerWidth() / 2) );
 	// now, with the cart as it is: how full, and with what. On another village's chart, also where it is. Its label sits above the
 	// chart, so it doesn't cover the latest prices
 	if(viewYear > 0) { // a year or two from now: no now, and only the plans for that year (later-years.js)

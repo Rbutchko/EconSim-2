@@ -6,7 +6,9 @@
 function hallAbout(player) {
 	let waiting = thinkingAbout(player);
 	if(resultsWaiting(player).length) return hallLine('cardresult');
-	if(waiting.length) return hallLine('cardwaiting', {who: waiting[0].name});
+	let person = waiting.find(ask => ask.kind != 'dispute');
+	if(person) return hallLine('cardwaiting', {who: person.name});
+	if(waiting.length) return hallLine('cardunsettled');
 	return hallLine('cardnone');
 }
 
@@ -35,7 +37,7 @@ function hallVisit(player) {
 	for(let deal of dealsGoing(player) ) {
 		let ask = askById(deal.id);
 		if(ask.kind == 'event' || ask.kind == 'dispute') continue; // nothing to say until it comes back
-		parts.push(hallLine(ask.kind == 'debt' ? 'underwayloan' : 'underwaydeal', {name: midName(ask.name), good: ask.good, end: hallTime(deal.end)}) );
+		parts.push(hallLine(ask.kind == 'debt' ? 'underwayloan' : 'underwaydeal', {name: midName(ask.name), good: ask.good, end: hallTimeAhead(deal.end)}) );
 	}
 	return {person: HALL, hall: 'arrive', title: hallTitle(hallSprite(player), HALL.name), text: parts.filter(part => part.trim() ).join('\n\n')};
 }
@@ -61,7 +63,7 @@ function countdownHTML(offer) {
 	let ask = offer.ask, from = offer.start - windowLength(ask), share = (tick)=> tick % YEAR_LENGTH / YEAR_LENGTH * 100;
 	let spans = [[share(from), share(offer.start) || 100]];
 	if(spans[0][1] < spans[0][0]) spans = [[spans[0][0], 100], [0, spans[0][1]]]; // across the turn of the year
-	return '<div id="hall-countdown"><p class="mb-1">' + fillHall(ask.countdown || HALL_LINES.countdown, {who: ask.name, deadline: hallTime(offer.start)}) + '</p>' +
+	return '<div id="hall-countdown"><p class="mb-1">' + fillHall(ask.countdown || HALL_LINES.countdown, {who: ask.name, deadline: hallTimeAhead(offer.start)}) + '</p>' +
 		'<div class="season-year hall-year" aria-hidden="true"><i class="winter"></i><i class="spring"></i><i class="summer"></i><i class="fall"></i>' +
 		spans.map( ([left, right])=> '<span class="hall-window" style="left: ' + left + '%; width: ' + (right - left) + '%"></span>').join('') +
 		'<span class="season-marker" style="left: ' + share(ticks) + '%"></span></div></div>';
@@ -84,6 +86,9 @@ function timedOut(player, ask) {
 // ---- results ----
 function resultsMessage(player) {
 	let results = collectResults(player);
+	// the notes that a result waits at the hall have nothing more to say: those still to come, and those under this window
+	player.finished = player.finished.filter(note => !note.hall);
+	$('#trade-toasts .hall-note').remove();
 	let parts = results.map( ({deal, ask})=> {
 		let gain = roundMoney(deal.payout - deal.stake), values = {name: midName(ask.name), good: ask.good};
 		let sums = {stake: coinsText(deal.stake), payout: coinsText(deal.payout), gain: coinsText(Math.abs(gain) ), Good: capitalize(ask.good || ''), good: ask.good,
@@ -137,12 +142,16 @@ function addStep(ask, step, add) {
 		openMessage({person: HALL, hall: 'timeout', ask, title: hallTitle(ask.trade, ask.name), text: fillHall(ask[step], values)});
 	});
 }
+// or leave it for now, to go and get what it takes: it waits as they left it (askedOf in hall.js)
+const addLeave = (add)=> add(hallButton('leavefornow', 'Leave it for now'), ()=> openMessage(hallVisit(player) ) );
 function drawDisputeChoices(message, add) {
 	for(let question of message.ask.questions) addStep(message.ask, question, add);
+	addLeave(add);
 	return true;
 }
 function drawAnswerChoices(message, add) {
 	for(let step of message.ask.steps[message.question] || []) addStep(message.ask, step, add);
+	addLeave(add);
 	return true;
 }
 
@@ -211,9 +220,9 @@ function drawHallChoices(message, add) {
 		return true;
 	}
 	let waiting = waitingAsks(player);
-	if(waiting.length)
-		add(fillHall(waiting[0].hear || hallButton('hear', 'Hear an offer, from {name}'), {name: midName(waiting[0].name)}), ()=> again(offerMessage(player, waiting[0]) ) ); // a person can have their own words for it
-	else
+	for(let ask of waiting.filter( (ask, i)=> i == 0 || leftForNow(player, ask) ) ) // whoever is first, and a dispute left for now
+		add(fillHall(ask.hear || hallButton('hear', 'Hear an offer, from {name}'), {name: midName(ask.name)}), ()=> again(offerMessage(player, ask) ) ); // a person can have their own words for it
+	if(!waiting.length)
 		add(hallButton('none', 'Nobody is waiting to see you'), ()=> {}, false);
 	if(resultsWaiting(player).length)
 		add(hallButton('results', 'Check on your decisions'), ()=> again(resultsMessage(player) ) );

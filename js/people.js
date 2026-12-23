@@ -11,7 +11,7 @@
 // rumors: true for someone who hears of disasters, and asks the player to help (disasters.js)
 // sells: 'food', 'tools' or 'armor', for the player's own corner of the cart (SUPPLIES in player.js)
 // sellsCart: has an old cart to sell, one more load for the caravan (see cartOffer below). After it's sold, a visit is the text under
-//   '## sold' in story/people.txt
+//   '## sold' in story/people.txt, and the few words under their name are the about: line there
 // spots: helps a player who has almost no money left with some of what they make, once a year at most. It comes out of
 //   the village's real stock. {good, amount}, and under '## spots' in story/people.txt offer: what they say then, take: the button
 // tells: what they have to tell the player once, in the story, at the start of a visit. {name: {ifSeen: [moments, see
@@ -82,6 +82,8 @@ const PEOPLE = [
 
 // ---- the carter's old cart ----
 const CART_TRIPS = 6; // what it costs, in good trips (goodTrip in letters.js), like the letters: so it keeps up with how much trading pays
+// the few words under their name: others once their cart is sold
+const aboutOf = (player, person)=> person.sellsCart && person.soldAbout && (player.cartsBought || []).includes(person.name) ? person.soldAbout : person.about;
 // {price, sold}: worked out the first time the player hears it, so it doesn't change while they save up
 function cartOffer(player, person) {
 	player.cartsBought = player.cartsBought || [];

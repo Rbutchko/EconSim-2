@@ -176,7 +176,9 @@ const STORY_PLACES = {
 				}
 				saying.text = longText(readBlock(part).text);
 			} else if(kind == 'sold' && person.sellsCart) {
-				person.sold = longText(readBlock(part).text);
+				let block = readBlock(part, ['about']);
+				person.sold = longText(block.text);
+				if(block.fields.about) person.soldAbout = block.fields.about.value;
 			} else if(kind == 'spots' && person.spots) {
 				putFields(person.spots, readBlock(part, ['offer', 'take']).fields);
 			} else if(kind == 'stock' || kind == 'season') {

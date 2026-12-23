@@ -536,6 +536,12 @@ hr {
 	font-size: 0.75em;
 	font-weight: normal;
 }
+#banner-art .gain { /* lighter than elsewhere: it's on a dark picture */
+	color: #a6eda0;
+}
+#banner-art .loss {
+	color: #ffb8ad;
+}
 .time-of-year {
 	display: inline-block;
 	min-width: 6.3em; /* 'early summer', the longest */
@@ -688,7 +694,7 @@ hr {
 		text-align: center;
 		white-space: nowrap;
 	}
-	#banner-art i { /* no room for the pin */
+	#banner-art i:not(.coin) { /* no room for the pin */
 		display: none;
 	}
 }
