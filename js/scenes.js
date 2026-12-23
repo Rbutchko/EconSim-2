@@ -47,6 +47,7 @@ const SCENES = [
 		art: placeCalled('Crestwood').art,
 		now: true,
 		goods: ['lumber'],
+		opens: {people: ['The inn', 'Mysterious sheep', 'Mr. Sheep'], tabs: ['village']}, // the tab is open already: this puts a star on it
 	}
 ];
 

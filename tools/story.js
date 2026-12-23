@@ -49,6 +49,13 @@ for(const person of PEOPLE) {
 	need('people.txt: # ' + person.name, person.text);
 	for(const name in person.tells || {}) need('people.txt: # ' + person.name + ', ## tells ' + name, person.tells[name].text);
 	for(const saying of (person.idle || {}).sayings || []) need('people.txt: # ' + person.name + ', ## saying ' + saying.id, saying.text);
+	(person.choices || []).forEach( (choice, i)=> need('people.txt: # ' + person.name + ', choice ' + (i + 1), choice.say) );
+	for(const name in person.scenes || {}) {
+		need('people.txt: # ' + person.name + ', ## ' + name, person.scenes[name].text);
+		if(person.scenes[name].stays) need('people.txt: # ' + person.name + ', ## ' + name + ' again', person.scenes[name].again);
+		if(person.scenes[name].later && !person.scenes[name].story) need('people.txt: # ' + person.name + ', ## ' + name + ', its hear: line', person.scenes[name].hear);
+		(person.scenes[name].choices || []).forEach( (choice, i)=> need('people.txt: # ' + person.name + ', ## ' + name + ', choice ' + (i + 1), choice.say) );
+	}
 }
 for(const name in DISASTERS)
 	if(DISASTERS[name].help) need('disasters.txt: # ' + name + ', ## help', DISASTERS[name].help);

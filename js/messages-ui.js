@@ -105,6 +105,11 @@ function drawChoices(message) {
 	let buttons = $('#message-choices').empty();
 	let add = (text, onClick, enabled=true)=> $('<button class="btn btn-outline-dark choice">').html(text).prop('disabled', !enabled).click(onClick).appendTo(buttons);
 	if(message.hall) return drawHallChoices(message, add); // the merchant hall, hall-ui.js
+	if(message.replies) { // a visit with scenes, like the inn (people.js)
+		for(let reply of message.replies)
+			add(reply.say, ()=> reply.to ? openMessage(asVisit(message.person, sceneVisit(player, message.person, reply.to) ) ) : $('#message-reader').modal('hide') );
+		return true;
+	}
 	if(message.person && message.person.sells) {
 		let kind = message.person.sells, supply = SUPPLIES[kind], has = player.supplies[kind], offer = supplyOffer(player, kind);
 		add(has >= supply.room ? 'You have all the ' + kind + ' you need' : offer.amount == 0 ? 'You can\'t afford any ' + kind
@@ -163,6 +168,13 @@ function drawChoices(message) {
 		if(relief && relief.given > 0)
 			$('<div class="small text-muted w-100">').html('You\'ve given ' + relief.given + ' so far. (WIP)').appendTo(buttons);
 	}
+	if(message.person && message.person.answers)
+		for(let say of message.person.says) {
+			let button = add(say, ()=> {
+				$('<div class="asked">').html(paragraphs('<i>' + say + '</i>\n\n' + message.person.answers) ).appendTo('#message-more');
+				button.remove();
+			});
+		}
 	if(message.person) {
 		// what they can be asked about, one answer at a time, in any order; then goodbye. Each answer stays on the page below what was said
 		let topics = (message.goods || []).filter(good => GOOD_DESCRIPTIONS[good]).map(good => ({about: good, text: GOOD_DESCRIPTIONS[good]}) )
@@ -190,5 +202,5 @@ function drawChoices(message) {
 }
 
 // a visit to someone, as a message
-const visitTo = (person)=> Object.assign({person, title: getSprite(person.trade, 'md') + ' ' + person.name},
-	person.families ? {text: DISASTERS[familiesIn(player, player.village).kind].help} : visitOf(player, person, player.village) );
+const asVisit = (person, visit)=> Object.assign({person}, visit, {title: getSprite(person.trade, 'md') + ' ' + (visit.title || person.name)});
+const visitTo = (person)=> asVisit(person, person.families ? {text: DISASTERS[familiesIn(player, player.village).kind].help} : visitOf(player, person, player.village) );

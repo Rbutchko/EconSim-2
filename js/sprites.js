@@ -42,6 +42,7 @@ const icons = {
 	'hall'	  : 'SGI_137', // the merchant hall's scales
 	'soldier' : 'SGI_63.PNG',
 	'pop'	  : 'SGI_157',
+	'inn'	  : 'SGI_131', // the inn in Crestwood
 	'camp'	  : 'camp-green.png', // the hideout on the map: SGI_133 with the sand around the tent made green
 	'raven'	  : 'raven.png', // the merchant hall's emblem once the ravens have flown (hall.js). The raven holding a coin, for now, until its final art (the author, 2026-12-22)
 

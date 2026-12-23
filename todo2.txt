@@ -576,6 +576,11 @@ IDEAS
 - who is the mysterious stranger who rescues you on the way to red rock? (the author, 2026-12-22) in story/road.txt (# stranger) they're someone leading a mule, who fixes the wheel and says 'you're the second one this month'. they were never made the steward, and should stay a stranger now that the steward is suspect
 - ravens stand for merchants (the author, 2026-12-22): both collect shiny things one by one (the raven's nest in the merchant hall). maybe the game's icon is a raven with a coin
 - the innkeeper who keeps a bottle to celebrate the lost king's return (the author, 2026-12-22): imply it's one of the no-good con bottles from the high class wine dispute at the merchant hall
+    > built, in crestwood's inn (js/people.js, story/people.txt), with placeholder words. a player who got the wine merchant caught can tell him, or keep it to themselves
+    > for when there's reputation (the author): telling him gives a boost. the game already remembers it: player.visitScenes has 'The inn: told', or 'The inn: kept'
+- the unicorn's story at the inn (the author, 2026-12-22), two things to revisit later:
+    > bear or lion. it's a bear for now: lions also stand for rightful authority and are mostly a good symbol, while a bear is less exotic and has a worse name
+    > a better way to show the creatures losing their respect and consideration for the unicorn than not rising when he walks by
 - other limits on the merchant hall's encounters (the author, 2026-12-22), besides the spacing in time: perhaps some only come again after the player has left Riverside and come back, so a visit can't be stretched out to hear one after another
 - a stranglehold on the ranch industry of crestwood (the author, 2026-12-22): perhaps a story thing. it could be why skins are nearly free there (see the skins to investigate, near the top)
 - reputation places you nearer the front of the buyers' line (the author, 2026-12-22): on a market day, a player with a good name gets to buy before others

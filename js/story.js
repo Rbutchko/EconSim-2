@@ -86,6 +86,15 @@ function putNight(target, part) {
 	if(night.text.trim() ) target.nightText = longText(night.text);
 }
 
+// the words on a visit's choices, in the same order as in js/people.js
+function putChoices(name, scene, says) {
+	let choices = scene.choices || [];
+	says.forEach( (say, i)=> {
+		if(choices[i]) choices[i].say = say;
+		else warnStory('people', '"' + name + '" has a choice "' + say + '" that js/people.js doesn\'t have yet');
+	});
+}
+
 // how each file's pieces find their place
 const STORY_PLACES = {
 	letters: (piece)=> {
@@ -152,12 +161,28 @@ const STORY_PLACES = {
 		}
 		let person = findBy(PEOPLE, 'name', piece.name);
 		if(!person) return 'there is nobody called "' + piece.name + '" in js/people.js yet';
-		let main = readBlock(piece, ['about']);
+		let main = readBlock(piece, ['about', 'listen', 'leave']);
 		putFields(person, main.fields);
 		if(main.text) person.text = longText(main.text);
+		if(person.choices) putChoices(piece.name, person, main.choices);
+		else person.says = main.choices;
 		for(let part of piece.parts) {
 			let kind = firstOf(part.name), name = restOf(part.name);
-			if(kind == 'tells') {
+			let again = part.name.replace(/\s+again$/i, ''), scenes = person.scenes || {};
+			if(kind == 'story' && person.stories) { // a story to listen to: nothing more is needed in the code
+				let block = readBlock(part, ['later', 'leave']);
+				(person.scenes = scenes)[name] = {story: true, later: !!block.fields.later, text: longText(block.text)};
+				if(block.fields.leave) scenes[name].leave = block.fields.leave.value; // its own words on the button to leave
+			} else if(again != part.name && again in scenes) {
+				scenes[again].again = longText(readBlock(part).text);
+			} else if(part.name in scenes) {
+				let block = readBlock(part, ['hear', 'leave']);
+				putFields(scenes[part.name], block.fields);
+				scenes[part.name].text = longText(block.text);
+				putChoices(piece.name + ', ' + part.name, scenes[part.name], block.choices);
+			} else if(kind == 'answers') {
+				person.answers = longText(readBlock(part).text);
+			} else if(kind == 'tells') {
 				let tells = person.tells && (person.tells[name] || person.tells[Object.keys(person.tells).find(key => key.toLowerCase() == name.toLowerCase() )]);
 				if(!tells) {
 					warnStory('people', piece.name + ' has "' + part.name + '", but nothing to tell by that name in js/people.js yet');
@@ -181,8 +206,8 @@ const STORY_PLACES = {
 				if(block.fields.about) person.soldAbout = block.fields.about.value;
 			} else if(kind == 'spots' && person.spots) {
 				putFields(person.spots, readBlock(part, ['offer', 'take']).fields);
-			} else if(kind == 'stock' || kind == 'season') {
-				// any 'name: words' lines: the stock levels (plenty, enough, running low, almost none), or the seasons
+			} else if(kind == 'stock' || kind == 'season' || kind == 'ranches') {
+				// any 'name: words' lines: the stock levels (plenty, enough, running low, almost none), the seasons, or how the ranches are doing
 				let lines = {};
 				for(let line of part.lines) {
 					let field = line.match(/^\s*([A-Za-z][A-Za-z ]*?)\s*:\s+(.*?)\s*$/);
