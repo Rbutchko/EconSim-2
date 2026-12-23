@@ -6,7 +6,7 @@
 const fs=require('fs'),vm=require('vm'),path=require('path');
 const REPO=process.env.REPO=process.env.REPO||path.join(__dirname,'..'), {inParallel,serveWorker}=require(REPO+'/tools/parallel.js');
 const YEARS=3;
-const STRATEGIES=process.env.STRATEGIES?process.env.STRATEGIES.split(','):['towns','towns-fresh','hold-Riverside','hold-Crestline','hold-Red Rock']; // or STRATEGIES=towns,hold-Riverside
+const STRATEGIES=process.env.STRATEGIES?process.env.STRATEGIES.split(','):['towns','towns-fresh','hold-Riverside','hold-Crestwood','hold-Red Rock']; // or STRATEGIES=towns,hold-Riverside
 const EARLY=['wheat','flour','bread','ore','metal','tools'];
 function load(){
  const order=fs.readFileSync(REPO+'/index.html','utf8').match(/js\/[\w-]+\.js/g);

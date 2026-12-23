@@ -25,16 +25,16 @@ Looks off:
 - Riverside wool is nearly worthless: usually 1 (Red Rock 22), down to about 0.15 in late fall, with over 1,000 piling
   up from 14 ranches at their cap.
 - Riverside meat jumps around: usually 69, often over 500, against about 20 in the other villages.
-- Crestline has no market for skins about 70% of the time.
-- Crestline averages 217 households in years 3 to 11, over the 80 to 200 that `tools/check.js` expects.
+- Crestwood has no market for skins about 70% of the time.
+- Crestwood averages 217 households in years 3 to 11, over the 80 to 200 that `tools/check.js` expects.
 
 ## Trips (a simple trader, every good open, 6 worlds, 3 years from arrival, starting with 3 gold)
 
 - A cartload earns 6 to 10 gold typically. 1 in 5 loses money.
 - The best tenth of cartloads earn about 70% of all the profit: meat into Riverside, and books.
 - After 3 years the trader has about 900 gold (170 to 1,860).
-- Best routes: Riverside to Red Rock (books, clothes, wool) and Crestline to Red Rock (shoes, books), 10 to 17 gold a
-  cartload, rarely a loss. Between Riverside and Crestline, either way, often loses.
+- Best routes: Riverside to Red Rock (books, clothes, wool) and Crestwood to Red Rock (shoes, books), 10 to 17 gold a
+  cartload, rarely a loss. Between Riverside and Crestwood, either way, often loses.
 - Sales in winter earn under 1 gold typically; in summer and fall 7 to 12.
 - Books and armor often don't sell out: about half their cartloads still had some left after 30 ticks.
 - The trader's second year (the world's fourth, just after upkeep reaches 3×) earns almost nothing.
@@ -46,7 +46,7 @@ By themselves they strike about once every 3.6 years in a world, from year 12. A
 | Disaster | Households | Back | Prices |
 |---|---|---|---|
 | Blight, Riverside | −1 to −7% | within about a year | bread about 2× for 1 to 4 months |
-| Blight, Crestline | −20 to −48% | 2 to 4 years | bread 1.6 to 2× |
+| Blight, Crestwood | −20 to −48% | 2 to 4 years | bread 1.6 to 2× |
 | Blight, Red Rock | −18 to −38% | mostly not within 5 years | bread 2 to 2.6× (once 4×) |
 | Mine collapse, Riverside | −5% | about half a year | ore 3 to 8×, metal 2 to 10×; mines rebuilt in about 2 seasons |
 | Tannery fire | barely | | leather 3 to 6× (once 29× in Red Rock), shoes about 2× |
@@ -62,7 +62,7 @@ Busy: the share of ticks a firm made a lot.
 |---|---|---|---|
 | Hunters | 91% | 97 / 84 / 89 / 96 | |
 | Farms | 75% | 55 / 86 / 71 / 86 | |
-| Ranches | 73% | 74 / 70 / 75 / 74 | Crestline's 42%, Riverside's 94% |
+| Ranches | 73% | 74 / 70 / 75 / 74 | Crestwood's 42%, Riverside's 94% |
 | Foresters | 60% | 69 / 49 / 52 / 71 | |
 | Fletchers | 54% | | |
 | Mines | 49% | 74 / 27 / 33 / 61 | |
@@ -79,7 +79,7 @@ Busy: the share of ticks a firm made a lot.
 
 Red Rock's trades are the least busy, even the ones it's known for (smiths 32%, mines 28%, armorers 12%). Mills and
 bakers work about 10 to 17 ticks and then sit 35 to 45. Households without clothes / shoes at the end: Riverside 16%,
-Crestline 61%, Red Rock 50%.
+Crestwood 61%, Red Rock 50%.
 
 ## A village that dies (2 of 54 worlds)
 

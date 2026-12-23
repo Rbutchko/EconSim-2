@@ -13,7 +13,7 @@ months? And how much can be traded that way before the market is saturated and e
 
 Wheat is far from steady over the year. The same shape shows up in all three villages, every year:
 
-| | Riverside | Red Rock | Crestline |
+| | Riverside | Red Rock | Crestwood |
 |---|---|---|---|
 | Mean price (money units) | 8.9 | 12.9 | 10.9 |
 | Winter (ticks 0–75), share of the year's mean | 0.89 | 1.11 | 1.03 |
@@ -59,7 +59,7 @@ Profit per unit against the size. "vs 1 cart" is the profit per unit as a share 
 |---|---|---|
 | Riverside | about 620 (100% of a day's volume, every market day of the harvest) | 620–1,000 carts: about **12,000 gold a year** |
 | Red Rock (1,450 a day) | about 170 (100%) | 170–300 carts: about **3,800–4,100 gold a year** |
-| Crestline (2,500 a day) | about 280 (100%) | about 280 carts: about **5,000 gold a year** |
+| Crestwood (2,500 a day) | about 280 (100%) | about 280 carts: about **5,000 gold a year** |
 
 - **One cart earns 36–46 gold a year,** if bought at the harvest low and sold at the spring peak. Wheat costs 2.7–3.9 and sells for
   20.7–27. A cart costs only 5–8 gold to fill.
@@ -73,7 +73,7 @@ Profit per unit against the size. "vs 1 cart" is the profit per unit as a share 
   can't take all the stock back: it sells at under 10, with hundreds of thousands left unsold.
 - **For a shared world:** if players share these windows, the limits above are for all of them together. In Riverside about 600 carts
   a year, or roughly 12,000 gold, can be made this way before the trade stops paying more. In Red Rock it's about 170–300 carts, or
-  4,000 gold. In Crestline it's about 280 carts, or 5,000 gold. Per unit falls to half at the same point.
+  4,000 gold. In Crestwood it's about 280 carts, or 5,000 gold. Per unit falls to half at the same point.
 
 ## Answer 2: the effect on the village
 
@@ -86,7 +86,7 @@ Season-average wheat price in Riverside, the second year of trading, against the
 | 100% a day (620 carts) | 11.9 | 11.7 | 2.4 | 6.8 |
 | 400% a day (1,440 carts) | 11.7 | 6.7 | 4.2 | 16.0 |
 
-- **The spring peak comes down a lot.** At 100% a day it falls by 40% in all three villages: Red Rock 26 → 16.5, Crestline 19 → 12.
+- **The spring peak comes down a lot.** At 100% a day it falls by 40% in all three villages: Red Rock 26 → 16.5, Crestwood 19 → 12.
 - **The peak doesn't go away, it moves.** Winter and fall get dearer, because the trader's buying has taken the harvest's surplus off
   the market. Sales in spring leave the village full of wheat, so the next harvest comes into a glut. The summer price falls by
   half or more.
@@ -102,9 +102,9 @@ Season-average wheat price in Riverside, the second year of trading, against the
   Riverside grows: +15% in year 4 and +39% in year 5, with more mills, bakers, refineries and cobblers. That is cheap food after a
   big final sale, as in the market-influence booms.
 - **At 400% a day all three villages lose about a quarter of their households** in years 2–4. The trader is then buying out the
-  harvest. Mills and bakers close (Red Rock mills −8, Crestline −8 mills and −8 bakers).
+  harvest. Mills and bakers close (Red Rock mills −8, Crestwood −8 mills and −8 bakers).
 - **Firms:** below 50% a day, nothing past chance. At 50–100% in Riverside, about +8–10 refineries, from cheap food at the end.
-- **After it stops:** wheat in Riverside is still about 33% cheaper the year after (100% a day). Red Rock and Crestline are back
+- **After it stops:** wheat in Riverside is still about 33% cheaper the year after (100% a day). Red Rock and Crestwood are back
   within chance.
 - **Bread follows wheat,** at about two-thirds of its moves.
 - **Neighbors:** not measured separately. In `market-influence.md` they never moved past chance, since villages don't trade with each other.
@@ -118,7 +118,7 @@ Season-average wheat price in Riverside, the second year of trading, against the
 - **Two places where many players would notice each other:**
   1. The windows are narrow. Everyone wants the same few market days around tick 210 and tick 100.
   2. Past about a quarter of a day's volume a market day, everyone's profit per unit falls together. That's about 40 carts in Red
-     Rock, 70 in Crestline and 170 in Riverside, each market day of the harvest.
+     Rock, 70 in Crestwood and 170 in Riverside, each market day of the harvest.
 - **A natural cap.** Total profit stops growing at about one day's volume a market day. Beyond that the trade starts to starve the
   village and then loses money. Grain merchants who overreach get punished without any rule for it.
 - **Nobody in the village does this yet.** Households lay in only about a season's eating (see `buyStore` in `js/firms.js`), and no

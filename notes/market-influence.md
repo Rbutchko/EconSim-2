@@ -46,7 +46,7 @@ A change marked *lasting* is still there in year 3, two years after a flow stopp
 Daily volume is units traded per market day; there are 100 market days a year. Money is in coins: 1 gold = 100, and the player
 starts with 300.
 
-| | Riverside | Crestline | Red Rock |
+| | Riverside | Crestwood | Red Rock |
 |---|---|---|---|
 | wheat | 5982/day, stock 42k (7 days), 5.3 | 2501/day, 27k (11 days), 7.7 | 1451/day, 19k (13 days), 9.9 |
 | flour | 4253, 54k (13 d), 7.7 | 2093, 50k (24 d), 10.8 | 1232, 42k (34 d), 14.3 |
@@ -67,7 +67,7 @@ year is 100 times that. A cell reads "noise ≤ x" when nothing happened up to t
 
 ### Selling in (a flow for a year)
 
-| | Riverside | Crestline | Red Rock |
+| | Riverside | Crestwood | Red Rock |
 |---|---|---|---|
 | wheat | noise ≤1%; shock 5% (250/d, 13g); **boom 25%** (1250/d, 66g) | noise ≤1%; shock 5%; **boom 25%** (500/d, 38g) | noise ≤5%; **boom 25%** (290/d, 29g), lasting |
 | flour | noise ≤5%; **boom 25%** (900/d, 70g) | shock 5%; boom 25–100% (400/d, 43g) | shock 5%; **boom 25%** (210/d, 30g), lasting |
@@ -80,7 +80,7 @@ year is 100 times that. A cell reads "noise ≤ x" when nothing happened up to t
 
 ### Buying out (a flow for a year)
 
-| | Riverside | Crestline | Red Rock |
+| | Riverside | Crestwood | Red Rock |
 |---|---|---|---|
 | wheat | noise ≤5%; **harm 25%** (1030/d, 54g), lasting; **collapse 100%** (2230/d, 118g) | shock 25%; **collapse 100%** (1030/d, 80g) | shock 25%; harm 100% (590/d, 57g), lasting |
 | flour | noise ≤5%; harm 25% (800/d, 62g); **collapse 100%** (1550/d, 119g) | noise ≤5%; **collapse 25%** (400/d, 43g) | harm 25%; **collapse 100%** (435/d, 62g) |
@@ -93,21 +93,21 @@ year is 100 times that. A cell reads "noise ≤ x" when nothing happened up to t
 
 ### One pulse (a share of the village's stock, once)
 
-- **25% of the stock is noise nearly everywhere.** Exceptions: a few price shocks, and food in Red Rock and Crestline.
+- **25% of the stock is noise nearly everywhere.** Exceptions: a few price shocks, and food in Red Rock and Crestwood.
 - **A whole stock of food bought out at once collapses the village.** This held for bread in all three villages (in Riverside 70k
-  units, about 6,500 gold) and for flour in Red Rock. A whole stock sold in booms bread in Crestline and flour and bread in Red Rock,
+  units, about 6,500 gold) and for flour in Red Rock. A whole stock sold in booms bread in Crestwood and flour and bread in Red Rock,
   and restructures Riverside.
 - **Three stocks of flour or bread sold in** make a boom everywhere. Bought out, they collapse everything except wheat. Wheat only
   harms, because the trader can't buy more than the farms offer at twice the price.
 - **Metal and tools pulses of 100–300% restructure Riverside** (refineries −8 when metal is sold in; refineries +9 to +11 and foresters
-  +8 when it is bought). In Red Rock and Crestline they only move the price.
+  +8 when it is bought). In Red Rock and Crestwood they only move the price.
 
 ## What surprised me
 
 1. **Food is the lever; everything else is mostly price.** Taking away about 25% of a village's daily bread or flour, every market
    day for a year, starves 15–25% of its households. Adding as much grows it 10–30%. Outside Riverside, industrial goods hardly ever
    change anything but their own price, even at 3× the daily volume.
-2. **Booms are boom-and-bust where the land is good.** Cheap food grows Riverside and Crestline fast. When the flow stops, they shrink
+2. **Booms are boom-and-bust where the land is good.** Cheap food grows Riverside and Crestwood fast. When the flow stops, they shrink
    back to the baseline or below (Riverside flour 100%: +28% in year 2, −11% in year 3). Food prices then overshoot above normal in
    year 3: this happened in 19 of the 27 food-selling flows. The village came to depend on the deliveries, so their end is a small
    famine of its own. **Red Rock, which has poor farmland, keeps the growth**: in most of these runs households are still +12–28% two years later. It
@@ -120,7 +120,7 @@ year is 100 times that. A cell reads "noise ≤ x" when nothing happened up to t
 5. **Buying industrial goods in Riverside creates firms without harm.** Buying lumber, tools or metal makes foresters and smiths
    expand and stay (+26 foresters and +26 smiths at 300% tools). Demand from outside is good for Riverside, as long as it isn't for food.
 6. **Robustness follows the days of stock.** Riverside keeps about a week of ore, metal and wheat. Red Rock keeps 1–2 months of ore
-   and tools, and Crestline 45 days of lumber. Crestline's foresters (output 1.5×) supplied a buyer taking 3× the normal lumber with no
+   and tools, and Crestwood 45 days of lumber. Crestwood's foresters (output 1.5×) supplied a buyer taking 3× the normal lumber with no
    effect at all.
 7. **Meat is a small market that can be cornered harmlessly.** Buying 3× the daily meat volume doubles or triples its price, but
    households just eat bread, so almost nothing else happens.
@@ -130,7 +130,7 @@ year is 100 times that. A cell reads "noise ≤ x" when nothing happened up to t
 9. **Neighbors never feel it**, because villages don't trade with each other. Their only change is the random numbers drifting
    apart, which is noise (z ≈ 2–4 at most, in a handful of the ~400 groups).
 10. **One unit changes the future.** A single unit sold shifts the random stream for the whole world. After that, a given season
-    can differ by ±18% in households and ±25% in prices, and yearly means by ±2–6% (Crestline ±12% in year 2). Each village's
+    can differ by ±18% in households and ±25% in prices, and yearly means by ±2–6% (Crestwood ±12% in year 2). Each village's
     economy is chaotic in its details and stable in its averages. For multiplayer, a world can only be repeated tick for tick
     if every action is repeated with it.
 
@@ -138,17 +138,17 @@ year is 100 times that. A cell reads "noise ≤ x" when nothing happened up to t
 
 - **One player is noise for the staples.** A cart holds 200 and a round trip takes about 20 ticks, so a single shuttling player
   moves about 30 units per market day. That's 0.5% of Riverside's wheat and 2% of Red Rock's bread. A player only makes a
-  visible price shock (20–40%, recovered within a year) in the small markets: meat, tools and lumber in Crestline and Red Rock,
+  visible price shock (20–40%, recovered within a year) in the small markets: meat, tools and lumber in Crestwood and Red Rock,
   where 30 units is 15–35% of the day's trade. That's a good place to *show* a player their footprint early on.
 - **Restructuring takes about a quarter of the daily volume, kept up for a season or more.** For Red Rock food that's about 300
   units per market day, about 10 carts in rotation, worth 30–50 gold per market day. For Riverside it's 4× that. This is the
   scale of a freehold of several firms, a guild of players, or a delivery contract, not a single trader. It's a good natural
   threshold for "you now matter to this village".
 - **Helping is easy to overdo.** Food at 5–25% of the daily volume grows a village. Stopping suddenly undoes it with interest in
-  Riverside and Crestline. Delivery contracts (see the note in `todo2.txt`) might taper off, give notice, or come with a penalty,
+  Riverside and Crestwood. Delivery contracts (see the note in `todo2.txt`) might taper off, give notice, or come with a penalty,
   and Jones could warn about the dependency. Red Rock is where food aid really helps.
 - **Harm is the multiplayer risk.** Starving a village means buying out 25% of its bread or flour every market day for a year,
-  or one whole village stock at once. In Crestline or Red Rock that costs about 4,000–9,000 gold over a year at up to twice the
+  or one whole village stock at once. In Crestwood or Red Rock that costs about 4,000–9,000 gold over a year at up to twice the
   price, and the coins paid in make everything dearer for the village too. That's far beyond an early player, but within reach
   of a rich group. Possible guards, all historical: an export ban or a noble's grain reserve when bread goes past some level,
   a price ceiling in dearth, or the noble buying back.

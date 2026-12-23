@@ -18,7 +18,7 @@ It's dark by the time you reach Red Rock, but you can feel the road turn to red 
 
 The miners have a lodge, and you are welcome to visit it: it's at the top of the Village tab. (WIP)
 
-# arrive Crestline
+# arrive Crestwood
 title: Not Much of a Forest
 
 You had expected a dark forest, with spirits in it. Instead the trees stand apart in the dry grass, each with its own patch of shade, and somebody here could tell you which branch will make a good axe handle. The houses are mud brick. Wood is for tools, and for the fire. (WIP)

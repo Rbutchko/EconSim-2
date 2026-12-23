@@ -56,7 +56,7 @@ Health of the world (years 3-6, means over seeds; * past chance against the unch
     minesOnly (6)                                113           94         1552         10.7          2.1         4128         3455         27.4         4160            52
     minesStart+cushion150+health (6)             113           84         1632         41.2*         5.9*        4814         3511         35.3*        3864            59
     minesStart (6)                               117           98         1609         10.5          1.4         4226         3270         25.4         4176            38
-  Crestline
+  Crestwood
     variant                                households       lowest     jobs/day    h.lost/yr    closed/yr        money       median      masters master money         secs
     base (6)                                     170          134         2488         24.5          4.2         3056         1913         28.3         4166            47
     cushion100 (6)                               165          123*        2691*        69.0*         9.6*        3134         2114         34.3*        3875            60
@@ -139,7 +139,7 @@ Spring pinch
     minesOnly (6)                                184           66        21.0%        1.000        1.000         0.0%         0.0%         0.0%            0            0            0         0.83         4130         1.85 
     minesStart+cushion150+health (6)              91*          39*       45.7%*       0.931*       0.908*       13.1%*        5.0%*       58.2%*         413*         -35          604*        0.74*        1776*        1.94*
     minesStart (6)                               180           60        21.1%        1.000        1.000         0.0%         0.0%         0.0%            0            0            0         0.80         4003         1.86 
-  Crestline
+  Crestwood
     variant                                      food     spr food      spr <20       health   spr health         sick     at floor   stay floor   sick money    sick earn    well earn     spr jobs   spr median    spr wheat
     base (6)                                     166           54        28.8%        1.000        1.000         0.0%         0.0%         0.0%            0            0            0         0.79         2519         1.84 
     cushion100 (6)                                62*          28*       56.0%*       1.000        1.000         0.0%         0.0%         0.0%            0            0            0         0.80          761*        1.96*
@@ -222,7 +222,7 @@ How often each hunger signal fires, share of upkeeps (all year / spring / fall).
     minesOnly (6)                               6.0%         9.5%         1.0%         3.9%         6.5%         5.1%         8.6%         2.2%         7.6%        12.4% 
     minesStart+cushion150+health (6)           10.4%*       22.0%*        3.1%*        8.0%*       16.1%*       10.1%*       20.2%*        5.8%*       14.2%*       27.4%*
     minesStart (6)                              6.1%         9.2%         1.1%         3.8%         6.4%         5.1%         8.6%         2.1%         7.6%        12.4% 
-  Crestline
+  Crestwood
     variant                                     stock    stock spr   stock fall        sec<2    sec<2 spr        sec<3    sec<3 spr   sec<3 fall        sec<5    sec<5 spr
     base (6)                                    8.8%        14.3%         1.7%         6.2%        10.5%         8.0%        13.5%         2.8%        11.4%        18.8% 
     cushion100 (6)                             13.7%*       28.3%*        1.9%        11.2%*       22.2%*       14.0%*       26.6%*        3.7%*       18.9%*       34.1%*
@@ -305,7 +305,7 @@ Firms (mean count)
     minesOnly (6)                               27.0         11.1         21.6          7.0          9.0         17.4          8.0          4.7          7.9          5.8         10.7          6.1          5.0          5.0 
     minesStart+cushion150+health (6)            27.0         10.2         20.4          7.2          9.6*        17.8          6.5*         7.1*         7.7         11.0*        13.2          6.1          5.4          4.9 
     minesStart (6)                              27.0         11.7         23.1          7.0          9.1         17.8          7.8          4.2          7.0          5.7          8.8          6.3          4.8          5.0 
-  Crestline
+  Crestwood
     variant                                      farm         mill        baker         mine     forester     refinery        smith        ranch       tanner       tailor      cobbler      armorer    bookmaker       hunter
     base (6)                                    37.0         14.9         25.9          7.3          9.0         18.4          8.1          7.0          8.6          5.1         11.9          6.7          4.8          5.0 
     cushion100 (6)                              37.0         11.4*        22.3*         7.6          8.5*        22.0*         9.8         11.4*        13.8         10.4*        11.5          7.7          5.3          5.0 
@@ -388,7 +388,7 @@ Prices (mean)
     minesOnly (6)                              14.02        20.08        23.11         3.45*        7.97        12.79        10.77        81.33       103.95       464.76 
     minesStart+cushion150+health (6)           18.24*       27.12*       35.08*        5.43*        9.21*       20.04*       17.02*       91.87       140.95       821.56*
     minesStart (6)                             14.66        20.72        23.52         3.48*        6.08*       12.75        10.36        69.21        97.11       476.63 
-  Crestline
+  Crestwood
     variant                                     wheat        bread        labor          ore       lumber        metal        tools      clothes        shoes        books
     base (6)                                   11.47        16.13        17.59         7.32         3.91        15.82        15.56        33.34        61.84       271.66 
     cushion100 (6)                             12.73*       18.27*       21.46*        9.65*        4.87*       21.61*       22.44*       31.74        67.33       319.07 
@@ -471,7 +471,7 @@ Coupling to wheat over the year: correlation of the 15-tick price with wheat's (
     minesOnly (6)                               0.86         0.50         0.42         0.12         0.10         0.18         0.53         0.35         0.26 
     minesStart+cushion150+health (6)            0.88*        0.50         0.31*        0.27         0.27*        0.29         0.62         0.43         0.16 
     minesStart (6)                              0.85         0.48         0.24*        0.09*        0.08         0.13         0.68         0.41         0.31 
-  Crestline
+  Crestwood
     variant                                     bread        labor       lumber          ore        metal        tools      clothes        shoes        books
     base (6)                                    0.85         0.44         0.30         0.13         0.05         0.07         0.53         0.39         0.33 
     cushion100 (6)                              0.85         0.42         0.25         0.22*        0.18*        0.17         0.43         0.16         0.19 
@@ -554,7 +554,7 @@ Coupling: slope (how many % the good moves for 1% of wheat)
     minesOnly (6)                               0.65         0.29         0.19         0.09         0.08         0.13         0.33         0.21         0.15 
     minesStart+cushion150+health (6)            0.75*        0.52*        0.31*        0.33*        0.35*        0.35*        0.50*        0.37*        0.14 
     minesStart (6)                              0.63         0.27         0.11*        0.07         0.06         0.09         0.39         0.23         0.17 
-  Crestline
+  Crestwood
     variant                                     bread        labor       lumber          ore        metal        tools      clothes        shoes        books
     base (6)                                    0.63         0.28         0.15         0.10         0.04         0.06         0.41         0.29         0.21 
     cushion100 (6)                              0.70*        0.47*        0.26         0.27*        0.24*        0.23         0.48         0.16         0.19 
@@ -654,7 +654,7 @@ minesLumber+cushion150+health (6 seeds), Riverside. First bad winter: one blight
 Drift by chance, root mean square of null runs (one unit traded once), years 1-5 after the trader came:
   Riverside  households ±2.8% ±3.4% ±2.8% ±3.4% ±4.0%   wheat price ±4% ±7% ±8% ±6% ±4%   swing ±6% ±11% ±13% ±13% ±13%   (18 runs)
   Red Rock  households ±3.4% ±4.7% ±4.7% ±3.8% ±5.4%   wheat price ±2% ±16% ±8% ±17% ±13%   swing ±7% ±15% ±12% ±16% ±13%   (18 runs)
-  Crestline   households ±5.0% ±3.6% ±4.1% ±3.6% ±3.0%   wheat price ±7% ±14% ±10% ±12% ±13%   swing ±12% ±13% ±16% ±12% ±19%   (18 runs)
+  Crestwood   households ±5.0% ±3.6% ±4.1% ±3.6% ±3.0%   wheat price ±7% ±14% ±10% ±12% ±13%   swing ±12% ±13% ±16% ±12% ±19%   (18 runs)
 
 Riverside: normal wheat volume 4913 a market day, usual price 10.924. Money in gold (100 units). * past chance (|z| > 3)
   size          bought/yr  carts  buy at  sell at  per unit (vs 1 cart)  profit/yr gold   by year            unsold | wheat price y1-y5          swing y1-y5                bread y1-y5               households y1-y5             firms y4 | y5
@@ -668,7 +668,7 @@ Red Rock: normal wheat volume 1140 a market day, usual price 19.066. Money in go
   25% a day          6750   33.8   8.023   27.665       19.642 (0.71)          1328   1013/1810/1160          0 | +0%  -5%  -4%  -10%  -1%   -4%  -7%  +7%  -17%  +21%  +1%  -4%  -6%  -9%  -3%   +0%  +1%  -2%  -2%  -3%      - | -
   100% a day        26124  130.6   8.652   24.532       15.880 (0.57)          3993   1289/7873/2817       2836 | +6%* -28%* -1%  +1%  -37%* -33%* +2%  -20%* +0%  +11% +5%* -27%* +3%  +16%  -33%*-3%  +9%* -7%  -29%* -22%*   - | -
 
-Crestline: normal wheat volume 2750 a market day, usual price 11.730. Money in gold (100 units). * past chance (|z| > 3)
+Crestwood: normal wheat volume 2750 a market day, usual price 11.730. Money in gold (100 units). * past chance (|z| > 3)
   size          bought/yr  carts  buy at  sell at  per unit (vs 1 cart)  profit/yr gold   by year            unsold | wheat price y1-y5          swing y1-y5                bread y1-y5               households y1-y5             firms y4 | y5
   1 cart              200    1.0   4.670   21.161       16.491 (1.00)            33   33/35/31                0 | -0%  +0%  -3%  -5%  +3%    +3%  +7%  +2%  -8%  -19%   -0%  -0%  -3%  -4%  +3%   +0%  -0%  +0%  +1%  +2%      - | -
   25% a day         16238   81.2   5.358   18.120       12.762 (0.77)          2039   1698/2474/1946          0 | +3%  -11%  +0%  -21%* +13% -17%  +22%  -17%  +11%  -25% +2%  -12%  +4%  -20%  +18% -1%  +3%  +5%  +2%  -3%      - | -
@@ -678,10 +678,10 @@ Crestline: normal wheat volume 2750 a market day, usual price 11.730. Money in g
 ## Hunger by the stock signal in the unchanged world, by threshold (node tools/lean.js --hunger)
 seed 1 Riverside  upkeeps 25572  food after upkeep under 10: 10.62%, under 20: 14.91%, under 30: 17.62%, under 100: 45.69%   in spring: 17.49% / 24.85% / 28.93% / 82.19%   median 158, spring median 56
 seed 1 Red Rock  upkeeps 9605  food after upkeep under 10: 7.46%, under 20: 10.39%, under 30: 12.48%, under 100: 37.21%   in spring: 12.05% / 16.55% / 20.09% / 64.91%   median 255, spring median 66
-seed 1 Crestline   upkeeps 14837  food after upkeep under 10: 11.25%, under 20: 16.34%, under 30: 19.32%, under 100: 45.47%   in spring: 17.10% / 24.89% / 29.71% / 76.57%   median 149, spring median 56
+seed 1 Crestwood   upkeeps 14837  food after upkeep under 10: 11.25%, under 20: 16.34%, under 30: 19.32%, under 100: 45.47%   in spring: 17.10% / 24.89% / 29.71% / 76.57%   median 149, spring median 56
 seed 2 Riverside  upkeeps 24442  food after upkeep under 10: 9.00%, under 20: 13.14%, under 30: 15.75%, under 100: 46.78%   in spring: 14.22% / 21.19% / 25.62% / 84.32%   median 152, spring median 56
 seed 2 Red Rock  upkeeps 9187  food after upkeep under 10: 6.62%, under 20: 9.85%, under 30: 12.08%, under 100: 39.41%   in spring: 11.29% / 16.22% / 20.31% / 68.66%   median 214, spring median 66
-seed 2 Crestline   upkeeps 14031  food after upkeep under 10: 8.14%, under 20: 11.61%, under 30: 13.78%, under 100: 40.05%   in spring: 14.04% / 19.64% / 23.15% / 75.44%   median 207, spring median 60
+seed 2 Crestwood   upkeeps 14031  food after upkeep under 10: 8.14%, under 20: 11.61%, under 30: 13.78%, under 100: 40.05%   in spring: 14.04% / 19.64% / 23.15% / 75.44%   median 207, spring median 60
 seed 3 Riverside  upkeeps 24443  food after upkeep under 10: 10.17%, under 20: 15.03%, under 30: 17.89%, under 100: 47.00%   in spring: 14.89% / 22.15% / 26.84% / 82.30%   median 150, spring median 56
 seed 3 Red Rock  upkeeps 9699  food after upkeep under 10: 6.20%, under 20: 9.51%, under 30: 11.84%, under 100: 39.53%   in spring: 7.90% / 12.65% / 16.44% / 69.15%   median 210, spring median 66
-seed 3 Crestline   upkeeps 14792  food after upkeep under 10: 9.44%, under 20: 13.37%, under 30: 15.44%, under 100: 39.20%   in spring: 14.98% / 20.78% / 24.41% / 68.23%   median 218, spring median 60
+seed 3 Crestwood   upkeeps 14792  food after upkeep under 10: 9.44%, under 20: 13.37%, under 30: 15.44%, under 100: 39.20%   in spring: 14.98% / 20.78% / 24.41% / 68.23%   median 218, spring median 60

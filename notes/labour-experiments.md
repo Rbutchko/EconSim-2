@@ -22,7 +22,7 @@ market after next.
 - **Hard times hurt.** As it is, two bad harvests changed nothing (Riverside 1.57× growth over three years, against
   1.59×). With labour that perishes, they cut growth by a third or more.
 - **Faster and steadier.** Worlds run in about two-thirds of the time, with half the closures.
-- **Wheat's hold on the wage halves** in Riverside and Crestline.
+- **Wheat's hold on the wage halves** in Riverside and Crestwood.
 - **The labour price rule.** A household hired for everything it offered asks more next time. One with work unhired asks
   less, in proportion to the share unhired. The first rule tried, holding a fixed amount unsold, could only push wages up.
 - **One limit.** On its own, it lets Red Rock die in most worlds. The early inflation in its first year, which the game
@@ -41,9 +41,9 @@ extra bread. The grain is sold at the village's wheat price.
 | Red Rock growth over 3 years | 0.57× | **2.28×** | 1.45× |
 | Closures per world | 114 | **56** | 200 |
 
-Lock in Riverside / Crestline, as it is → perishes + plots:
+Lock in Riverside / Crestwood, as it is → perishes + plots:
 
-| | Riverside | Crestline |
+| | Riverside | Crestwood |
 |---|---|---|
 | Day wage | 0.30 → 0.11 | 0.32 → 0.16 |
 | Clothes | 0.29 → 0.15 | 0.33 → 0.03 |
