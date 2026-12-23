@@ -7,6 +7,8 @@
 // from `opens` until the trade starts (`starts`), about three seasons (the author, 2026-12-22: one was too short to read and
 // decide), and the player can ask the person to wait while they look at the charts.
 // If the window closes while they were still thinking, the person says so on the next visit, and comes back the next year.
+// Only an offer that shows its time running from the first moment can run out like that (hasDeadline). Anything else the
+// player has seen waits until they answer it, however long that takes (the author, 2026-12-22)
 //
 // The deals are real trades with the trades of Riverside, at the market price, the way the people sell their supplies
 // (buySupplies in people.js): the money comes out of the player's purse at once, and what it brings waits at the hall
@@ -40,7 +42,8 @@ const hallLine = (key, values={})=> fillHall(HALL_LINES[key] || '', values);
 //   ofMoney: instead, it takes this share of the player's money when they hear it, so it can never ruin them (the author)
 //   share: for a loan, what they pay on top of it
 //   opens, starts, ends: times of year. Heard from opens until starts; the trade starts at starts and ends at ends.
-//         Without them, the offer can be heard any time, with no hurry
+//         Without them, the offer can be heard any time, with no hurry. An 'event' only turns up from opens until starts:
+//         once the player has seen it, it waits for them
 // Who comes first, in three tiers (the author, 2026-12-22):
 //   window: the top of the hall for as long as its window lasts, ahead of everyone (the steward's loan)
 //   (none): the top of the hall otherwise, in this list's order: Jones and the miller, and story beats to come
@@ -61,9 +64,9 @@ const HALL_ASKS = [
 	{id: 'steward', name: 'The steward', trade: 'noble', kind: 'debt', good: 'money', ofMoney: 0.5, window: true, after: 'metal', due: YEAR_LENGTH,
 		closes: (player)=> (player.momentsSeen || []).includes('wheel'),
 		paysWhen: (player)=> ['advice', 'afterStranger'].some(moment => (player.momentsSeen || []).includes(moment) )},
-	// a raven's nest in the hall's little steeple (the author, 2026-12-22), only in spring. Reaching for the glint brings a
-	// little money now (small, in wheat at Riverside's usual price), and the raven leaves. Letting it be, the coins under
-	// the nest are found at the start of fall (found, the same way)
+	// a raven's nest in the hall's little steeple (the author, 2026-12-22). It only turns up in spring, and then waits.
+	// Reaching for the glint brings a little money now (small, in wheat at Riverside's usual price), and the raven leaves.
+	// Letting it be, the coins under the nest are found at the next start of fall (found, the same way), a year later if need be (the author)
 	{id: 'raven', name: 'The raven\'s nest', trade: 'noble', kind: 'event', good: 'money', random: true, small: 10, found: 50,
 		opens: yearTick(SPRING, 0), starts: yearTick(SUMMER, 0), foundAt: yearTick(FALL, 0)},
 	// a gang of ravens by the hall's door (the author, 2026-12-22), once there's a personal inventory to carry bread in.
@@ -124,10 +127,12 @@ const disputeSteps = (ask)=> [...new Set(ask.questions.concat(...Object.values(a
 // has the player a reason to be suspicious of the steward? Shows 'What's it for?' (the author: nothing gives one yet)
 const suspicious = (player)=> false;
 const ANY_TIME = Infinity; // the start of an offer that has no window: never reached
+// can it run out while the player thinks? Only one whose screen shows the time running (countdownHTML in hall-ui.js)
+const hasDeadline = (ask)=> ask.starts !== undefined && ask.kind != 'event';
 const askById = (id)=> HALL_ASKS.find(ask => ask.id == id);
 // what each person has to say, in story/hall.txt: an offer with no window can't run out of time, and one that comes to
 // nothing has no result
-const hallParts = (ask)=> ask.kind == 'dispute' ? disputeSteps(ask).concat(ask.letterName ? ['letter'] : [], Object.values(ask.does || {}).some(does => does.later) ? ['later'] : []) : ask.kind == 'gift' ? ['yes', 'no'] : ask.kind == 'event' ? ['up', 'reach', 'down', 'fall', 'timeout', 'missed'] : ask.kind == 'debt' ? ['why', 'yes', 'no', 'stall', 'press', 'letgo', 'repaid'] : ask.kind == 'con' ? ['yes', 'no'] : ask.starts === undefined ? ['yes', 'no', 'gain', 'loss'] : ['yes', 'no', 'timeout', 'missed', 'gain', 'loss'];
+const hallParts = (ask)=> ask.kind == 'dispute' ? disputeSteps(ask).concat(ask.letterName ? ['letter'] : [], Object.values(ask.does || {}).some(does => does.later) ? ['later'] : []) : ask.kind == 'gift' ? ['yes', 'no'] : ask.kind == 'event' ? ['up', 'reach', 'down', 'fall'] : ask.kind == 'debt' ? ['why', 'yes', 'no', 'stall', 'press', 'letgo', 'repaid'] : ask.kind == 'con' ? ['yes', 'no'] : ask.starts === undefined ? ['yes', 'no', 'gain', 'loss'] : ['yes', 'no', 'timeout', 'missed', 'gain', 'loss'];
 
 const hallVillage = ()=> villages.find(village => village.name == HALL_VILLAGE);
 // the hall's picture: a raven once the player let the nest be and the young flew (the author, 2026-12-22: the merchants
@@ -161,14 +166,18 @@ const hallTime = (tick)=> ['early ', 'mid ', 'late '][Math.floor(tick % SEASON_L
 const hallTimeAhead = (tick)=> hallTime(tick) + (yearOf(tick) == yearOf(ticks) ? '' : yearOf(tick) == yearOf(ticks) + 1 ? ' next year' : ', year ' + yearOf(tick) );
 
 // the start of the offer that can be heard now, or null: inside its window, and never answered. Each person asks once: a
-// yes or a no is final (the author, 2026-12-21). If time runs out while the player thinks, they ask again the next year
+// yes or a no is final (the author, 2026-12-21). If time runs out while the player thinks, they ask again the next year.
+// Without a deadline, one they've seen stays open until it's answered, whatever the season or their money
 function openOffer(player, ask) {
-	if(ask.needs && !ask.needs(player) ) return null;
 	if(ask.after) return questOffer(player, ask);
-	if(ask.starts === undefined) return hallOf(player).answered[ask.id] !== undefined || (ask.ofMoney && player.inventory.money < 1) ? null : ANY_TIME; // nothing to ask a share of
+	let hall = hallOf(player);
+	if(hall.answered[ask.id] !== undefined) return null;
+	if(!hasDeadline(ask) && (hall.heard[ask.id] || hall.random == ask.id) ) return ANY_TIME; // random: its button has been on the page
+	if(ask.needs && !ask.needs(player) ) return null;
+	if(ask.starts === undefined) return ask.ofMoney && player.inventory.money < 1 ? null : ANY_TIME; // nothing to ask a share of
 	let start = nextStart(ask);
-	if(ticks < start - windowLength(ask) || hallOf(player).answered[ask.id] !== undefined) return null;
-	return start;
+	if(ticks < start - windowLength(ask) ) return null;
+	return hasDeadline(ask) ? start : ANY_TIME;
 }
 // an offer that follows the story: from when its quest is done until it closes. Then it's gone for good, unanswered
 function questOffer(player, ask) {
@@ -182,16 +191,16 @@ function questOffer(player, ask) {
 }
 
 // the people waiting to be heard now, in order: a window's first, then the top of the hall, and only when nobody there
-// is waiting, one random encounter. A dispute the player left for now comes after them, so it can always be gone back to
+// is waiting, one random encounter. A random encounter the player left for now comes after them, so it can always be gone back to
 function waitingAsks(player) {
 	let open = HALL_ASKS.filter(ask => openOffer(player, ask) !== null);
 	let top = open.filter(ask => ask.window).concat(open.filter(ask => !ask.window && !ask.random) );
-	if(top.length) return top.concat(open.filter(ask => leftForNow(player, ask) ) );
+	if(top.length) return top.concat(open.filter(ask => ask.random && leftForNow(player, ask) ) );
 	let pick = randomPick(player, open);
 	return pick ? [pick] : [];
 }
-// a dispute they've heard, and haven't settled yet
-const leftForNow = (player, ask)=> ask.kind == 'dispute' && !!hallOf(player).heard[ask.id];
+// one they've heard, and haven't answered or settled yet
+const leftForNow = (player, ask)=> !!hallOf(player).heard[ask.id];
 // the random encounter waiting now: picked at random from those open, and kept while it's open.
 // Math.random, not the simulation's rng, so it doesn't change the world
 function randomPick(player, open) {

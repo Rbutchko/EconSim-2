@@ -6,7 +6,7 @@
 function hallAbout(player) {
 	let waiting = thinkingAbout(player);
 	if(resultsWaiting(player).length) return hallLine('cardresult');
-	let person = waiting.find(ask => ask.kind != 'dispute');
+	let person = waiting.find(ask => !['event', 'dispute'].includes(ask.kind) );
 	if(person) return hallLine('cardwaiting', {who: person.name});
 	if(waiting.length) return hallLine('cardunsettled');
 	return hallLine('cardnone');
@@ -76,8 +76,10 @@ function drawHallLive() {
 	$('#hall-countdown .season-marker').css('left', ticks % YEAR_LENGTH / YEAR_LENGTH * 100 + '%');
 }
 
-// the time ran out while the offer was open: they say so, and a press goes back to the hall (the author, 2026-12-21)
+// the time ran out while the offer was open: they say so, and a press goes back to the hall (the author, 2026-12-21).
+// Without a deadline it can only have been answered already, so there's nothing to say
 function timedOut(player, ask) {
+	if(!hasDeadline(ask) ) return hallVisit(player);
 	let hall = hallOf(player);
 	hall.missed = hall.missed.filter(id => id != ask.id); // said now, so not again on arriving
 	return {person: HALL, hall: 'timeout', ask, title: hallTitle(ask.trade, ask.name), text: fillHall(ask.timeout, {name: midName(ask.name)}) };
@@ -228,7 +230,7 @@ function drawHallChoices(message, add) {
 		return true;
 	}
 	let waiting = waitingAsks(player);
-	for(let ask of waiting.filter( (ask, i)=> i == 0 || leftForNow(player, ask) ) ) // whoever is first, and a dispute left for now
+	for(let ask of waiting.filter( (ask, i)=> i == 0 || leftForNow(player, ask) ) ) // whoever is first, and those left for now
 		add(fillHall(ask.hear || hallButton('hear', 'Hear an offer, from {name}'), {name: midName(ask.name)}), ()=> again(offerMessage(player, ask) ) ); // a person can have their own words for it
 	if(!waiting.length)
 		add(hallButton('none', 'Nobody is waiting to see you'), ()=> {}, false);
