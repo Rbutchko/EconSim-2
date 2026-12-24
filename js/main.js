@@ -238,7 +238,8 @@ const UPKEEP_PERIOD = 14; // ticks between upkeep payments; each firm pays at it
 // doesn't keep far more firms than it needs. Slowly, so the trades that make tools and lumber have time to make more:
 // all at once it ruined every village, firms closing for want of tools weeks before more could be made.
 // Households', the nobles' and the player's upkeep don't change. See notes/fallow-firms.md
-const UPKEEP_RISE = 3;
+// It was 3 until 2026-12-24: villages ran out of tools and lost nearly every firm at once. See notes/dying-towns.md
+const UPKEEP_RISE = 2;
 const UPKEEP_RISE_FROM = 300;
 const UPKEEP_RISE_OVER = 600;
 const NO_UPKEEP_RISE = ['pop', 'noble', 'player'];

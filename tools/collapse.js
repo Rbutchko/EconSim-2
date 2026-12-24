@@ -1,12 +1,14 @@
-// Does a village ever lose (nearly) all its firms? Simulation only.
-//   node tools/collapse.js [worlds] [seed]    default 24 worlds from seed 1, ticks up to 1500 (TO=3000 for longer)
+// Does a village ever die, or lose (nearly) all its firms? Simulation only.
+//   node tools/collapse.js [worlds] [seed]    default 24 worlds from seed 1, ticks up to 1500 (TO=9000 for 30 years: 45 seconds a world on each core)
 //
+// A village is marked DIED, with the year, when it had fewer than 10 households at some point from year 3 on. None of those came back.
 // For each world and village: the fewest firms (not households or nobles) it had from year 3 on, against the most, and
 // its households at the end. A village is marked COLLAPSED when it kept under a quarter of its firms. For those, the
 // closures in the 60 ticks around the fall are listed by trade and by what the firm was short of when its upkeep came due
 // (e.g. farm:tools is a farm that closed without the tools its upkeep takes).
-// Found 2026-12-21: Riverside in seeds 7 and 102, both at ticks 870 to 915, as upkeep reaches 3x; mostly firms short of
+// Found 2026-12-21: Riverside in seeds 7 and 102, both at ticks 870 to 915, as upkeep reached 3x (2x now); mostly firms short of
 // tools and lumber, and smiths short of lumber, so no more tools were made. See notes/balance-tests.md
+// Later, with TO=9300, 17 of 120 worlds lost a village by year 30. What stops nearly all of it is in notes/dying-towns.md
 
 'use strict';
 const fs = require('fs'), vm = require('vm'), path = require('path');
@@ -19,7 +21,8 @@ function load() {
 	const files = ['main', 'villages', 'needs', 'events', 'firms', 'nobles', 'masters', 'pricing', 'trade', 'buy', 'market', 'village-report', 'trips', 'scenes', 'disasters', 'letters', 'road', 'people', 'player']
 		.sort( (a, b)=> order.indexOf('js/' + a + '.js') - order.indexOf('js/' + b + '.js') );
 	const code = files.map(f => fs.readFileSync(REPO + '/js/' + f + '.js', 'utf8') ).join('\n');
-	return vm.runInNewContext('(function(){"use strict";' + code + '\nreturn c=>eval(c)})()', {console: {log() {}, error() {}}});
+	// in this context, not one of its own: the same numbers, over twice as fast
+	return vm.runInThisContext('(function(console){"use strict";' + code + '\nreturn c=>eval(c)})')({log() {}, error() {}});
 }
 
 function run({seed}) {
@@ -27,7 +30,7 @@ function run({seed}) {
 	r(`verbose=false;seedRandom(${seed});start(undefined,THREE_VILLAGES)`);
 	const step = r('step'), V = r('villages'), T = ()=> r('ticks');
 	const out = {}, closures = {};
-	for(const v of V) { out[v.name] = {most: 0, fewest: Infinity, fewestAt: 0, counts: []}; closures[v.name] = []; }
+	for(const v of V) { out[v.name] = {most: 0, fewest: Infinity, fewestAt: 0, counts: [], died: null}; closures[v.name] = []; }
 	const isFirm = (f)=> f.type() != 'pop' && f.type() != 'noble';
 	while(T() < TO) {
 		const before = new Map(V.map(v => [v, v.firms().filter(isFirm)]) );
@@ -42,6 +45,7 @@ function run({seed}) {
 			o.most = Math.max(o.most, firms);
 			if(firms < o.fewest) { o.fewest = firms; o.fewestAt = T(); }
 			o.counts.push([T(), firms]);
+			if(o.died === null && v.count('pop') < 10) o.died = Math.floor(T() / 300) + 1;
 		}
 	}
 	for(const v of V) {
@@ -66,9 +70,10 @@ async function main() {
 	const res = await inParallel(__filename, [...Array(n).keys()].map(i => ({seed: seed0 + i}) ), d => process.stderr.write(d + '/' + n + '\r') );
 	console.log('fewest firms from year 3 on, of the most, and households at tick ' + TO);
 	for(const w of res) console.log(String(w.seed).padStart(4) + '  ' + Object.entries(w.villages).map( ([name, o])=>
-		(name + ' ' + o.fewest + '/' + o.most + ', ' + o.households + ' hh' + (o.collapsed ? ' COLLAPSED' : '') ).padEnd(38) ).join('') );
+		(name + ' ' + o.fewest + '/' + o.most + ', ' + o.households + ' hh' + (o.collapsed ? ' COLLAPSED' : '') + (o.died ? ' DIED year ' + o.died : '') ).padEnd(38) ).join('') );
 	const fallen = [].concat(...res.map(w => Object.entries(w.villages).filter( ([, o])=> o.collapsed).map( ([name, o])=> ({seed: w.seed, name, o}) ) ) );
 	console.log('\n' + fallen.length + ' of ' + res.length * 3 + ' villages collapsed');
+	console.log(res.filter(w => Object.values(w.villages).some(o => o.died) ).length + ' of ' + res.length + ' worlds lost a village (under 10 households)');
 	for(const f of fallen) console.log('  seed ' + f.seed + ', ' + f.name + ', falling from tick ' + f.o.fell + ': closures ' + f.o.why.map( ([w, c])=> w + ' ' + c).join(', ') );
 	if(fallen.length) process.exitCode = 1;
 }
