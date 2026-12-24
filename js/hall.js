@@ -125,7 +125,33 @@ const HALL_ASKS = [
 	// Riverside's usual price back (refund) and a trip's worth. Only once tools are open in the story
 	{id: 'doors', name: 'The rotting doors', trade: 'noble', kind: 'dispute', random: true, needs: (player)=> isOpen(player, 'goods', 'tools'),
 		questions: ['propose', 'auction'], steps: {propose: ['stand', 'backout']},
-		does: {stand: {uses: {good: 'tools', amount: 200}, refund: true, reward: true} }, buttons: {} } // a load is a full cart (the author): CART_SIZE in player.js, and tools weigh 1
+		does: {stand: {uses: {good: 'tools', amount: 200}, refund: true, reward: true} }, buttons: {} }, // a load is a full cart (the author): CART_SIZE in player.js, and tools weigh 1
+	// The glassblower (the author, 2026-12-23): one story over five visits, a year apart. The first is a random encounter. After
+	// that he comes back by himself (returns), at the top of the hall. The player wants his spectacles, which cost far too much, and
+	// can only get them by helping him until the price comes down. Talking him down ends it. So does a second no (no: true). After
+	// one no the spectacles cost more. More in 'a story over several visits' below:
+	//   next: the visit a step leads to, a year later. terms: the amounts of a visit, fixed when it's first heard
+	//   recalls: which answer to which visit fills {last year}. words: its other parts in story/hall.txt
+	//   price: the money a step takes, by its name in terms. lends: it's a loan. sells: his price for each of the goods in uses
+	{id: 'glass', name: 'The glassblower', trade: 'refinery', kind: 'dispute', random: true,
+		questions: ['trying'], steps: {trying: ['run', 'talkdown', 'encourage'], run: ['talkdown', 'encourage']},
+		terms: (player)=> ({price: Math.max(player.inventory.money * 2, tripsWorth(player, 20) )}), // twice what they have, twenty trips' worth at least (the author)
+		does: {encourage: {next: 'glasstools'} }, buttons: {} },
+	{id: 'glasstools', name: 'The glassblower\'s tools', trade: 'refinery', kind: 'dispute', returns: true, needs: (player)=> isOpen(player, 'goods', 'tools'),
+		questions: ['sell', 'refuse'], steps: {},
+		terms: ()=> ({price: roundMoney( (hallVillage().usualPrices.tools || marketPrice(hallVillage(), 'tools') ) * 0.75), amount: 200}), // a full cart, at a quarter off
+		does: {sell: {uses: {good: 'tools', amount: 200}, sells: 'price', next: 'glassletter'}, refuse: {no: true, next: 'glassletter'} }, buttons: {} },
+	{id: 'glassletter', name: 'The glassblower\'s letter', trade: 'refinery', kind: 'dispute', returns: true, needs: (player)=> isOpen(player, 'goods', 'ore'), // from letter 4, with the miners
+		questions: ['write', 'refuse'], steps: {}, recalls: {id: 'glasstools', step: 'sell'}, words: ['lastyearyes', 'lastyearno', 'refusetwice'],
+		does: {write: {next: 'glassloan'}, refuse: {no: true, next: 'glassloan'} }, buttons: {} },
+	{id: 'glassloan', name: 'The glassblower\'s loan', trade: 'refinery', kind: 'dispute', returns: true, needs: (player)=> player.inventory.money >= 1,
+		questions: ['lend', 'refuse'], steps: {}, recalls: {id: 'glassletter', step: 'write'}, words: ['lastyearyes', 'lastyearno', 'underway', 'refusetwice'],
+		terms: (player)=> ({loan: Math.min(tripsWorth(player, 2), roundMoney(player.inventory.money / 2) )}),
+		does: {lend: {price: 'loan', lends: true, next: 'glassthanks'}, refuse: {no: true, next: 'glassthanks'} }, buttons: {} },
+	{id: 'glassthanks', name: 'The glassblower\'s thanks', trade: 'refinery', kind: 'dispute', returns: true,
+		questions: ['buy', 'nottoday'], steps: {}, recalls: {id: 'glassloan', step: 'lend'}, words: ['lastyearyes', 'lastyearno', 'hisprice', 'hispriceafterano', 'again'],
+		terms: (player)=> ({price: tripsWorth(player, taleOf(player).noes ? 4 : 2)}), // two trips' worth (the author), and four after a no
+		does: {buy: {price: 'price', keeps: 'spectacles'}, nottoday: {next: 'glassthanks'} }, buttons: {} }
 ];
 // every step of a dispute, the last ones too
 const disputeSteps = (ask)=> [...new Set(ask.questions.concat(...Object.values(ask.steps) ) )];
@@ -137,7 +163,7 @@ const hasDeadline = (ask)=> ask.starts !== undefined && ask.kind != 'event';
 const askById = (id)=> HALL_ASKS.find(ask => ask.id == id);
 // what each person has to say, in story/hall.txt: an offer with no window can't run out of time, and one that comes to
 // nothing has no result
-const hallParts = (ask)=> ask.kind == 'dispute' ? disputeSteps(ask).concat(ask.letterName ? ['letter'] : [], Object.values(ask.does || {}).some(does => does.later) ? ['later'] : []) : ask.kind == 'gift' ? ['yes', 'no'] : ask.kind == 'event' ? ['up', 'reach', 'down', 'fall'] : ask.kind == 'debt' ? ['why', 'yes', 'no', 'stall', 'press', 'letgo', 'repaid'] : ask.kind == 'con' ? ['yes', 'no'] : ask.starts === undefined ? ['yes', 'no', 'gain', 'loss'] : ['yes', 'no', 'timeout', 'missed', 'gain', 'loss'];
+const hallParts = (ask)=> ask.kind == 'dispute' ? disputeSteps(ask).concat(ask.letterName ? ['letter'] : [], Object.values(ask.does || {}).some(does => does.later) ? ['later'] : [], ask.words || []) : ask.kind == 'gift' ? ['yes', 'no'] : ask.kind == 'event' ? ['up', 'reach', 'down', 'fall'] : ask.kind == 'debt' ? ['why', 'yes', 'no', 'stall', 'press', 'letgo', 'repaid'] : ask.kind == 'con' ? ['yes', 'no'] : ask.starts === undefined ? ['yes', 'no', 'gain', 'loss'] : ['yes', 'no', 'timeout', 'missed', 'gain', 'loss'];
 
 const hallVillage = ()=> villages.find(village => village.name == HALL_VILLAGE);
 // the hall's picture: a raven once the player let the nest be and the young flew (the author, 2026-12-22: the merchants
@@ -179,6 +205,7 @@ function openOffer(player, ask) {
 	if(hall.answered[ask.id] !== undefined) return null;
 	if(!hasDeadline(ask) && (hall.heard[ask.id] || hall.random == ask.id) ) return ANY_TIME; // random: its button has been on the page
 	if(ask.after) return questOffer(player, ask);
+	if(ask.returns) return isBack(player, ask) ? ANY_TIME : null; // a later visit of the glassblower's
 	if(ask.needs && !ask.needs(player) ) return null;
 	if(ask.starts === undefined) return ask.ofMoney && player.inventory.money < 1 ? null : ANY_TIME; // nothing to ask a share of
 	let start = nextStart(ask);
@@ -340,6 +367,8 @@ function tripWorth(player) {
 const REWARD_BEFORE_TRIPS = 25; // in wheat at Riverside's usual price, for a reward before any trip has made money (WIP)
 // can the player take this step now? Only with what it uses in the cart
 const canTake = (player, ask, step)=> { let uses = ask.does && ask.does[step] && ask.does[step].uses; return !uses || (player.inventory[uses.good] || 0) >= uses.amount; };
+// and the money for it, when it has a price of its own
+const canPay = (player, ask, step)=> { let does = ask.does && ask.does[step]; return !does || !does.price || player.inventory.money >= termsOf(player, ask)[does.price]; };
 // how much ore the player can hand over now, and for how much: {amount, price}
 function handOverOffer(player, ask) {
 	let good = ask.gift.good, village = hallVillage();
@@ -351,6 +380,7 @@ function settle(player, ask, end) {
 	let hall = hallOf(player), values = doStep(player, ask, end);
 	if(!values.later) hall.answered[ask.id] = end;
 	delete hall.heard[ask.id];
+	if( ( (ask.does || {})[end] || {}).next == ask.id) askAgain(player, ask); // it leads back to the same visit
 	return values;
 }
 // what a step does, once: a last one as it settles the dispute, another as soon as it's taken (the envoy's fine).
@@ -395,7 +425,73 @@ function doStep(player, ask, end) {
 		values.reward = reward;
 	}
 	if(does.letter) (hall.badges = hall.badges || []).push(ask.letterName);
+	if(ask.terms || does.next) tellOn(player, ask, does, values); // the glassblower's
 	return done[ask.id + ':' + end] = values;
+}
+
+// ---- a story over several visits: the glassblower's ----
+// where the player is in it (hall.tale): next: {id, from}, the visit to come and when. noes: how often they turned him down.
+// lent: what they lent him, until he pays it back. terms: visit -> its amounts. again: they've put off the last visit before
+const taleOf = (player)=> { let hall = hallOf(player); return hall.tale = hall.tale || {next: null, noes: 0, lent: 0, terms: {}, again: false}; };
+const NOES_TO_END = 2; // one no raises the price, two are fatal (the author)
+// so many trips' worth, or before any trip has made money, of what a reward is then
+const tripsWorth = (player, trips)=> roundMoney(trips * (tripWorth(player) || wheatWorth(REWARD_BEFORE_TRIPS) ) );
+// has the year gone by, and is the story far enough for what he asks?
+function isBack(player, ask) {
+	let next = player.hall.tale && player.hall.tale.next;
+	return !!next && next.id == ask.id && ticks >= next.from && (!ask.needs || ask.needs(player) );
+}
+// the amounts he names, fixed the first time the player hears them, however long they think it over
+function termsOf(player, ask) {
+	if(!ask.terms) return {};
+	let terms = taleOf(player).terms;
+	return terms[ask.id] = terms[ask.id] || ask.terms(player);
+}
+// what's on the button to hear them: another one once he's been put off
+const hearWords = (player, ask)=> ask.again && taleOf(player).again && ask.buttons.again || ask.hear;
+// what a visit says: {last year} is what came of the player's last answer, {his price} what he asks at the end.
+// If they lent him the money, he pays it back as he says so
+function taleText(player, ask) {
+	let tale = taleOf(player), terms = Object.assign({}, termsOf(player, ask) );
+	if(ask.recalls && ask.recalls.step == 'lend' && tale.lent) {
+		terms.loan = tale.lent;
+		payBack(player, askById(ask.recalls.id) );
+	} else if(tale.terms.glassloan) terms.loan = tale.terms.glassloan.loan; // on hearing him again
+	let coins = coinTerms(terms), part = (name)=> fillHall(ask[name], coins).trim();
+	let did = ask.recalls && hallOf(player).answered[ask.recalls.id] == ask.recalls.step;
+	return fillHall(tale.again && ask.again ? ask.again : ask.offer, Object.assign(coins, {
+		'last year': ask.recalls ? part(did ? 'lastyearyes' : 'lastyearno') : '',
+		'his price': ask.hisprice ? part(tale.noes ? 'hispriceafterano' : 'hisprice') : ''}) );
+}
+const coinTerms = (terms)=> { let out = {}; for(let key in terms) out[key] = key == 'amount' ? terms[key] : coinsText(terms[key]); return out; };
+// the loan comes back, whole, and into the player's trades like the steward's
+function payBack(player, ask) {
+	let tale = taleOf(player), village = hallVillage(), loan = tale.lent;
+	tale.lent = 0;
+	player.inventory.money = roundMoney(player.inventory.money + loan);
+	player.trades.push({good: 'money', from: village, village, tick: ticks, amount: 1, cost: loan, revenue: loan, hall: ask.name});
+}
+// what an answer to him does, besides what any step does (doStep)
+function tellOn(player, ask, does, values) {
+	let hall = hallOf(player), tale = taleOf(player), terms = termsOf(player, ask);
+	Object.assign(values, terms);
+	if(does.sells) { // the goods in uses, sold to him at his price
+		values.money = roundMoney(does.uses.amount * terms[does.sells]);
+		player.inventory.money = roundMoney(player.inventory.money + values.money);
+	}
+	if(does.price) player.inventory.money = roundMoney(player.inventory.money - terms[does.price]);
+	if(does.lends) tale.lent = terms[does.price];
+	if(does.keeps) (hall.things = hall.things || []).push(does.keeps); // for the inventory, when there is one
+	if(does.no && ++tale.noes >= NOES_TO_END) values.over = true; // and he doesn't come back
+	if(does.next || values.over) tale.next = values.over ? null : {id: does.next, from: ticks + YEAR_LENGTH};
+}
+// 'Not today' isn't an answer: he asks again, on the same terms
+function askAgain(player, ask) {
+	let hall = hallOf(player);
+	taleOf(player).again = true;
+	delete hall.answered[ask.id];
+	delete hall.asked[ask.id];
+	for(let step of disputeSteps(ask) ) delete hall.stepValues[ask.id + ':' + step];
 }
 
 // the letter at the mine lodge: what's needed to show it now. {room, stock, can}. Asked again on each visit until it's shown
@@ -568,7 +664,7 @@ function collectResults(player) {
 	return results;
 }
 
-// {name}, {good} and the rest, filled in. Amounts as plain text (coinsText), since the message shows text, not HTML
+// {name}, {good}, {last year} and the rest, filled in. Amounts as plain text (coinsText), since the message shows text, not HTML
 function fillHall(text, values) {
-	return (text || '').replace(/\{(\w+)\}/g, (all, key)=> key in values ? values[key] : all);
+	return (text || '').replace(/\{(\w[\w ]*)\}/g, (all, key)=> key in values ? values[key] : all);
 }
