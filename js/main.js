@@ -40,6 +40,8 @@ class Firm {
 		this.offered = {};       // resource -> amount put up for sale in the last trading round
 		this.lotCost = null;     // last seen cost of the inputs for one lot, null if they weren't for sale
 		this.lastLotCost = null; // same, but remembers the last known cost
+		this.heldUp = null;      // why it couldn't buy the inputs for a lot at the last market, see buyInputs
+		this.lastMade = ticks;   // the tick it last made something, or started
 
 		this.moneyToSave = 0;
 		this.expanding = false;
@@ -121,6 +123,7 @@ class Firm {
 			this.get(resource, Math.round(amountProduced) );
 		}
 		throwOutExcess(this);
+		this.lastMade = ticks;
 		return true;
 	}
 	// money it keeps for hard times, see Pop
