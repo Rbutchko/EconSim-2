@@ -362,7 +362,7 @@ The doors bang open, and a man in a travel-stained coat strides in, a seal on a 
 
 ## hold
 button: Agree to hold the chest (WIP)
-You slide the chest under your desk. The man with the seal announces that he is an envoy of the Lost King. He is here to investigate reports that the king's personal property is being sold as keepsakes. If anyone has a right to the king's property in his absence, he says, it is his retainers. He orders everyone outside while he searches the hall. (WIP)
+You slide the chest under your desk. The man with the seal announces that he is an envoy of the Lost King. He is here to investigate reports that the king's personal property is being sold as tokens. If anyone has a right to the king's property in his absence, he says, it is his retainers. He orders everyone outside while he searches the hall. (WIP)
 
 It doesn't take him long to find the chest. He says he is being generous, because you have different customs where you come from, but he fines you heavily for dealing in stolen property: {cost}. (WIP)
 
@@ -373,7 +373,7 @@ button: "Get better friends." (WIP)
 
 ## refuse
 button: Refuse (WIP)
-He nods and turns away. The man with the seal announces that he is an envoy of the Lost King. He is here to investigate reports that the king's personal property is being sold as keepsakes. If anyone has a right to the king's property in his absence, he says, it is his retainers. He orders everyone outside while he searches the hall. He finds nothing of yours, and after a while he lets everyone back in. (WIP)
+He nods and turns away. The man with the seal announces that he is an envoy of the Lost King. He is here to investigate reports that the king's personal property is being sold as tokens. If anyone has a right to the king's property in his absence, he says, it is his retainers. He orders everyone outside while he searches the hall. He finds nothing of yours, and after a while he lets everyone back in. (WIP)
 
 [THE GLASSBLOWER. The author's idea and outline, 2026-12-23. The words are Claude's, all WIP, to rewrite. Five visits, a year apart, each one its own piece below: he arrives, he needs tools, he needs a letter, he needs a loan, he says thanks.]
 [HOW THE NOES COUNT (the author): the tools, the letter and the loan can each be turned down. One no, and the story goes on, but the spectacles cost more at the end. Two, and he gives up and leaves: that's 'refuse twice', under the letter and the loan. Talking the price down on the first visit ends it at once.]
