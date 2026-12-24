@@ -152,6 +152,7 @@ function comeNext(player, options=[]) {
 // the player made a choice, or read a moment that has none. If something follows at once, it's in player.happening
 function finishMoment(player, choice) {
 	let name = player.happening, moment = MOMENTS[name];
+	if(!moment) return; // a second tap on the button while its window is still closing
 	player.happening = null;
 	player.momentsSeen.push(name);
 	player.scenesSeen.push({title: moment.title, text: moment.text, art: moment.art}); // to read again

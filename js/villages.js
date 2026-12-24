@@ -96,20 +96,21 @@ const VILLAGE_SETUP = [
 // market. A place without one, like the hideout, is only a stop on the road.
 //
 // name: what it's called everywhere in the code and the story files
-// x, y: where the Map tab draws it, in the map's own units (it's 200 wide and 100 high). Every road takes the same time, so the
-//   villages are drawn the same length apart
+// x, y: where the Map tab draws it, in the map's own units (MAP_WIDTH and MAP_HEIGHT in map-ui.js). A road is drawn as long as it takes,
+//   about 2.9 units a tick, so a place that's farther away looks it
+// roads: how many ticks the road to another place takes, by its name (the author's numbers, 2026-12-24). Once is enough: it's as long the
+//   other way. All villages have roads to each other (ROAD_LENGTH for one not written here); a place without a market has only these
 // icon: its icon on the map, from sprites.js
 // art, nightArt: its pictures in img/places, by day and by night. Placeholders have WIP in their name, and say so on the page
 //
-// market: for a village. All of them have roads to each other
+// market: for a village
 //   knownFor: what the player is told about it
 //   output: firm type -> how much those firms make here compared to normal
 //   caps: the most firms of a type it can have, if not the normal limits (FIRM_CAPS)
 //   nobles: how many noble houses, if not NOBLE_HOUSES
 //   gifts: goods its first firms start with on top of the usual, by firm type
 //
-// roads, moment, about: for a place without a market
-//   roads: the villages it has roads to
+// moment, about: for a place without a market
 //   moment: what happens when the player gets there, see road.js. Once they've been and gone on, the place is gone from the map.
 //     Leave it out for a place that stays: then nothing happens there yet
 //   about: what the Map tab says about it
@@ -134,8 +135,9 @@ const SPECIALTY = 1.5;
 // meat and skins but need no grain, so in dear winters they stayed and the ranches went
 const PLACES = [
 	{
-		name: 'Riverside', x: 100, y: 72, icon: 'farm',
+		name: 'Riverside', x: 86, y: 85, icon: 'farm',
 		art: 'riverside-WIP.svg', nightArt: 'riverside-night-WIP.svg',
+		roads: {'Crestwood': 30, 'Red Rock': 20},
 		market: {
 			knownFor: 'wheat',
 			output: {'farm': 1.25, 'forester': 0.8, 'mine': 0.7},
@@ -144,8 +146,9 @@ const PLACES = [
 		}
 	},
 	{
-		name: 'Crestwood', x: 67, y: 15, icon: 'forester',
+		name: 'Crestwood', x: 31, y: 18, icon: 'forester',
 		art: 'crestwood-WIP.svg', nightArt: 'crestwood-night-WIP.svg',
+		roads: {'Red Rock': 20},
 		market: {
 			knownFor: 'lumber and wool, and its clothes, shoes and books (WIP)',
 			output: {'farm': 0.85, 'ranch': 1.4, 'forester': 1.5, 'mine': 0.8, 'tailor': SPECIALTY, 'cobbler': SPECIALTY, 'bookmaker': SPECIALTY},
@@ -154,7 +157,7 @@ const PLACES = [
 		}
 	},
 	{
-		name: 'Red Rock', x: 133, y: 15, icon: 'mine',
+		name: 'Red Rock', x: 88, y: 27, icon: 'mine',
 		art: 'red-rock-WIP.svg', nightArt: 'red-rock-night-WIP.svg',
 		market: {
 			knownFor: 'ore, and its tools and armor (WIP)',
@@ -163,14 +166,20 @@ const PLACES = [
 		}
 	},
 	{
-		name: 'The hideout', x: 167, y: 70, icon: 'camp',
+		name: 'The hideout', x: 169, y: 58, icon: 'camp',
 		art: 'hideout-WIP.svg',
-		roads: ['Red Rock', 'Riverside'],
+		roads: {'Red Rock': 30, 'Riverside': 30},
 		moment: 'hideout',
 		about: 'An old charcoal burners\' camp in the hills, between Red Rock and Riverside. Jones says there have been fires there at night. (WIP)'
 	}
 ];
 const placeCalled = (name)=> PLACES.find(place => place.name == name);
+const ROAD_LENGTH = 20; // ticks, for a road between two villages that isn't written above
+// how many ticks the road between two places takes
+function roadLength(from, to) {
+	let roadsOf = (place)=> (placeCalled(place.name) || {}).roads || {};
+	return roadsOf(from)[to.name] || roadsOf(to)[from.name] || ROAD_LENGTH;
+}
 
 // the villages, the way start() sets them up. The page uses these; in Node, try them with  node tools/sim.js --villages
 const THREE_VILLAGES = PLACES.filter(place => place.market).map(place => Object.assign({name: place.name}, place.market) );

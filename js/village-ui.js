@@ -260,6 +260,7 @@ function setupUnlockButton() {
 		player.open = {villages: EVERYTHING, goods: EVERYTHING, tabs: EVERYTHING, records: EVERYTHING, people: EVERYTHING, places: EVERYTHING, abilities: EVERYTHING};
 		for(let kind in SUPPLIES)
 			player.takeAlong(SUPPLIES[kind].good, Math.max(0, SUPPLIES[kind].enough - player.carried(SUPPLIES[kind].good) ) );
+		player.addFeed(player.feedRoom() );
 		player.unlocked = true;
 		$('#unlock-all').hide();
 		drawAll();

@@ -66,7 +66,7 @@ The shadows are long when somebody finally comes along, leading a mule. They loo
 
 # advice
 title: What the Foreman Said
-unlocks: You can now visit more people: look at the top of the Village tab. What you buy for yourself is on the Character tab, and takes no room from your goods. Every trip you eat some bread, and without any on you, you travel slower. The smith here sells tools, the baker in Riverside sells food, and the miners have a lodge where you are welcome now. (WIP)
+unlocks: You can now visit more people: look at the top of the Village tab. What you buy for yourself is on the Character tab, and takes no room from your goods. On the road you eat a bread every 10 ticks, and each cart's horse eats a wheat every 5. If either runs out, you travel slower. The horses' feed has its own place on the Character tab, and you can buy it wherever there's wheat. The smith here sells tools, the baker in Riverside sells food, and the miners have a lodge where you are welcome now. (WIP)
 
 The foreman is the first to see your cart come in. He turns the cut pin over in his enormous hand, and then he looks at you as if you were the one who did it.
 
@@ -74,7 +74,7 @@ The foreman is the first to see your cart come in. He turns the cut pin over in 
 
 # afterStranger
 title: A Proper Pin
-unlocks: You can now visit more people: look at the top of the Village tab. What you buy for yourself is on the Character tab, and takes no room from your goods. Every trip you eat some bread, and without any on you, you travel slower. The smith here sells tools, the baker in Riverside sells food, and the miners have a lodge where you are welcome now. (WIP)
+unlocks: You can now visit more people: look at the top of the Village tab. What you buy for yourself is on the Character tab, and takes no room from your goods. On the road you eat a bread every 10 ticks, and each cart's horse eats a wheat every 5. If either runs out, you travel slower. The horses' feed has its own place on the Character tab, and you can buy it wherever there's wheat. The smith here sells tools, the baker in Riverside sells food, and the miners have a lodge where you are welcome now. (WIP)
 
 The foreman listens to your story with his arms folded, and fetches you a proper pin from the smith down the row. He doesn't know anyone with a mule. "But they were right," he says. "The smith sells tools, and the baker in Riverside will pack you something to eat."
 
@@ -83,7 +83,7 @@ He gives you two loaves of bread from the lodge to begin with, and won't hear of
 # impressed
 [in place of advice, for a player who fixed the wheel with tools of their own (ownTools)]
 title: Tools of Your Own (WIP)
-unlocks: You can now visit more people: look at the top of the Village tab. What you buy for yourself is on the Character tab, and takes no room from your goods. Every trip you eat some bread, and without any on you, you travel slower. The smith here sells tools, the baker in Riverside sells food, and the miners have a lodge where you are welcome now. (WIP)
+unlocks: You can now visit more people: look at the top of the Village tab. What you buy for yourself is on the Character tab, and takes no room from your goods. On the road you eat a bread every 10 ticks, and each cart's horse eats a wheat every 5. If either runs out, you travel slower. The horses' feed has its own place on the Character tab, and you can buy it wherever there's wheat. The smith here sells tools, the baker in Riverside sells food, and the miners have a lodge where you are welcome now. (WIP)
 
 The foreman is the first to see your cart come in. He turns the cut pin over in his enormous hand, and then he sees the tools on you, and looks at you for a while. (WIP)
 

@@ -215,7 +215,7 @@ function openOffer(player, ask) {
 	return heard || ticks < start - TIME_TO_DECIDE ? start : null;
 }
 // An offer with a deadline can't turn up at the last moment: it's first heard at least this long before it (the author,
-// 2026-12-23, who left the length open; a season is about three trips). One already heard stays open until the deadline.
+// 2026-12-23, who left the length open; a season is three or four roads long). One already heard stays open until the deadline.
 // Too late to hear it, they come the next year
 const TIME_TO_DECIDE = SEASON_LENGTH;
 // an offer that follows the story: from when its quest is done until it closes. Then it's gone for good, unheard

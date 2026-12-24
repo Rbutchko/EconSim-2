@@ -1616,6 +1616,10 @@ hr {
 	height: 24px;
 	width: 34px;
 }
+#own-feed { /* the wheat for the horses, under the places */
+	margin-bottom: 8px;
+	padding: 4px 14px 4px 6px;
+}
 .own-spot.chosen {
 	background: rgba(255, 215, 120, 0.5);
 	border-color: #b8860b;

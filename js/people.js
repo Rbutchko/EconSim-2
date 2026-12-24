@@ -317,8 +317,9 @@ function takeSpot(player, person) {
 // ---- things for the player themselves, not for the business ----
 // What the village could sell them now, to have on them (SLOTS in player.js): {amount, cost, price, why}. At the market price, with no
 // markup (the author). As much as there's room and money for, and no more than most. why: with none, what's in the way
-function ownOffer(player, good, most=Infinity) {
-	let price = Math.max(player.village.marketPrices[good] || 0, MIN_PRICE), room = player.ownRoom(good);
+// room: for more of it, on them unless it goes somewhere else
+function ownOffer(player, good, most=Infinity, room=player.ownRoom(good) ) {
+	let price = Math.max(player.village.marketPrices[good] || 0, MIN_PRICE);
 	let stock = supplySellers(player.village, good).reduce( (sum, firm)=> sum + Math.floor(firm.inventory[good]), 0);
 	let amount = Math.max(0, Math.floor(Math.min(room, player.inventory.money / price, stock, most) ) );
 	return {amount, cost: roundMoney(amount * price), price, why: amount ? '' : most <= 0 ? 'enough' : !stock ? 'stock' : !room ? 'room' : 'money'};
@@ -337,7 +338,11 @@ const supplySellers = (village, good)=> village.firms().filter(firm => firm.prod
 
 // right away, not on market day. It comes out of what the village's bakers or smiths really have, and they get the money
 const buySupplies = (player, kind)=> buyOwn(player, SUPPLIES[kind].good, supplyOffer(player, kind) );
-function buyOwn(player, good, {amount, cost}) {
+// wheat for the horses (feed in player.js), bought the same way
+const feedOffer = (player, most=Infinity)=> ownOffer(player, 'wheat', most, player.feedRoom() );
+const buyFeed = (player, offer)=> buyOwn(player, 'wheat', offer, (amount)=> player.addFeed(amount) );
+// putAway: where it goes, on them unless told otherwise
+function buyOwn(player, good, {amount, cost}, putAway=(amount)=> player.takeAlong(good, amount, cost) ) {
 	if(amount <= 0) return 0;
 	let left = amount;
 	for(let firm of supplySellers(player.village, good) ) {
@@ -348,5 +353,5 @@ function buyOwn(player, good, {amount, cost}) {
 		left -= bought;
 	}
 	player.inventory.money = roundMoney(player.inventory.money);
-	return player.takeAlong(good, amount, cost);
+	return putAway(amount);
 }

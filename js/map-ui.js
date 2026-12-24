@@ -6,7 +6,7 @@
 const spotsOpen = ()=> SPOTS.filter(spot => isOpen(player, 'places', spot.name)
 	&& (!player.momentsSeen.includes(spot.moment) || player.at == spot || (!!player.destination && player.from == spot) ) );
 
-const MAP_WIDTH = 200, MAP_HEIGHT = 100;
+const MAP_WIDTH = 200, MAP_HEIGHT = 120;
 
 let chosenPlace; // the village described next to the map
 
@@ -22,10 +22,10 @@ function setupMap() {
 			roads += roadHTML(placeCalled(village.name), placeCalled(villages[j].name), 'id="road-' + j + '-' + i + '" class="road"');
 	});
 	SPOTS.forEach( (spot, i)=> {
-		roads += spot.roads.map(village => roadHTML(spot, placeCalled(village), 'class="road spot-road-' + i + '"') ).join('');
+		roads += Object.keys(spot.roads).map(village => roadHTML(spot, placeCalled(village), 'class="road spot-road-' + i + '"') ).join('');
 	});
 	$('#map-drawing').html('<svg viewBox="0 0 ' + MAP_WIDTH + ' ' + MAP_HEIGHT + '" aria-hidden="true">' +
-		'<path class="river" d="M 0 88 C 40 78, 60 98, 100 91 S 160 82, 200 94"></path>' + roads + '<line id="road-done" pathLength="100"></line></svg>' +
+		'<path class="river" d="M 0 96 C 30 88, 52 112, 88 105 S 156 92, 200 110"></path>' + roads + '<line id="road-done" pathLength="100"></line></svg>' +
 		villages.map( (village, i)=> '<button class="place" id="place-' + i + '">' + getSprite(placeCalled(village.name).icon, 'md') + '<i class="fas fa-question unknown-icon"></i><span></span></button>').join('') +
 		SPOTS.map( (spot, i)=> '<button class="place spot" id="spot-' + i + '">' + getSprite(spot.icon, 'md') + '<span>' + spot.name + '</span></button>').join('') +
 		'<div id="map-cart" title="Your cart">' + cartIcon() + '</div>');
@@ -73,8 +73,17 @@ function drawStatus() {
 	setHTML($('#cart-status'),  (banner ? '' : '<b class="mr-3">' + pin + (place ? (player.at ? 'At ' : 'In ') + placeName(place) : player.stuck ? 'Stuck on the road to ' + tripName() : 'On the road to ' + tripName() + ', ' + ticksToGo() ) + '</b>') +
 		(place || banner ? '' : hopesInWords() ) +
 		'<span class="status-item">' + cartWithGoods(player, '', player.allCarts(), 'bar') + (player.carts.length > 1 ? ' Carts ' : ' Cart ') + Math.ceil(player.load() ) + ' / ' + player.capacity() + '</span>' +
-		(player.needsFood() && !player.carried('bread') ? '<span class="ml-3 status-item loss" title="Without bread on you, the road takes longer">No food</span>' : '') + // the rest of what they have on them is on the Character tab
+		foodInWords() +
 		'<span class="ml-3 status-item" title="Your money">' + coins(player.inventory.money, 2, true) + '</span>');
+}
+
+// in the top bar, what they and the horses have to eat on the road (the author, 2026-12-24), from when they can have any on them. Red once
+// there's none and the road needs it. The rest of what they have on them is on the Character tab
+function foodInWords() {
+	if(!isOpen(player, 'tabs', 'character') ) return '';
+	let left = (name, amount, icon, about)=> '<span class="ml-3 status-item' + (player.needsFood() && !amount ? ' loss' : '') + '" title="' + about + '">' + getSprite(icon, 'xs') + ' ' + name + ' ' + amount + '</span>';
+	return left('Food', player.carried('bread'), 'bread', 'The bread you have on you. You eat one every ' + BREAD_EVERY + ' ticks on the road') +
+		left('Feed', player.feed, 'wheat', 'Wheat for the horses. Each cart\'s horse eats one every ' + FEED_EVERY + ' ticks on the road');
 }
 
 // ---- the cart picker ----
@@ -203,8 +212,21 @@ function drawPlaceArt(village) {
 function describeSpot(spot) {
 	drawPlaceArt(spot);
 	$('#place-name').html(spot.name);
-	$('#place-info').html(spot.about + '<br>' + (player.at == spot ? 'You are here. Click a village to go on.' : 'Roads go there from ' + spot.roads.join(' and ') + '.') );
+	$('#place-info').html(spot.about + '<br>' + (player.at == spot ? 'You are here. Click a village to go on.' : 'Roads go there from ' + Object.keys(spot.roads).join(' and ') + '.') + roadInWords(spot) );
 	drawTravelButton(spot);
+}
+
+// what the road there eats, before they set out
+function roadInWords(place) {
+	let here = player.village || player.at;
+	if(!here || place == here || !canGo(player, here, place) || !player.needsFood() ) return '';
+	let road = player.roadNeeds(place);
+	return '<br>The road there takes ' + road.bread + ' food and ' + road.feed + ' feed. (WIP)';
+}
+// why a trip takes longer than the road is long
+function slowInWords(place) {
+	let road = player.roadNeeds(place), short = [road.noBread && 'food', road.noFeed && 'feed for the horses'].filter(what => what);
+	return player.slowedBy ? ', slowly: the cart is in a bad way' : short.length ? ', slowly: not enough ' + short.join(' or ') : '';
 }
 
 // to go to the place described, if there's a road from here
@@ -213,7 +235,7 @@ function drawTravelButton(place) {
 	setHTML($('#travel-btn').toggle(place != here).prop('disabled', !here || !canGo(player, here, place) ),
 		!here ? (player.stuck ? 'Stuck on the road' : 'On your way, ' + ticksToGo() )
 			: !canGo(player, here, place) ? 'No road there from ' + placeName(here)
-			: (player.busy() ? 'Go now' : 'Travel here') + ' (' + player.timeToTravel() + ' ticks' + (player.slowedBy ? ', slowly: the cart is in a bad way' : player.timeToTravel() > TRAVEL_TIME ? ', slowly: you have no food' : '') + ')');
+			: (player.busy() ? 'Go now' : 'Travel here') + ' (' + player.timeToTravel(place) + ' ticks' + slowInWords(place) + ')');
 	// or once the trades going on and planned here are done
 	let later = player.village && place != here && canGo(player, here, place) && (player.busy() || player.leaveAfter == place);
 	setHTML($('#travel-later-btn').toggle(!!later).toggleClass('btn-warning', player.leaveAfter == place).toggleClass('btn-outline-dark', player.leaveAfter != place),
@@ -232,8 +254,8 @@ function describePlace(village) {
 	let ago = news ? ticks - news.tick : 0;
 	drawPlaceArt(village);
 	$('#place-name').html(village.name);
-	$('#place-info').html(!hasSeen(village) ? 'You\'ve never been here.' : 'Known for its ' + village.knownFor + '<br>' +
-		(here ? 'You are here. Click another village to view it.' : news ? 'You left ' + ago + (ago == 1 ? ' tick' : ' ticks') + ' ago.' : '') + '<br>' +
+	$('#place-info').html(!hasSeen(village) ? 'You\'ve never been here.' + roadInWords(village) : 'Known for its ' + village.knownFor + '<br>' +
+		(here ? 'You are here. Click another village to view it.' : news ? 'You left ' + ago + (ago == 1 ? ' tick' : ' ticks') + ' ago.' : '') + roadInWords(village) + '<br>' +
 		households + ' households, ' + soldiers + (soldiers == 1 ? ' man' : ' men') + ' at arms' + (current ? '' : ' then') +
 		(signOf(player, village) ? '<div class="village-trouble mt-2"><i class="fas fa-exclamation-triangle"></i> ' + signOf(player, village) + '</div>' : '') );
 	drawTravelButton(village);

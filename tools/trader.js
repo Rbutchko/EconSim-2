@@ -27,7 +27,7 @@ function run({seed,strategy,goods}){
   if((T()-start)%300==0) yearly.push(Math.round(p.inventory.money + Object.values(p.cargo).reduce((a,c)=>a+c.cost,0)));
  };
  const wait=n=>{for(let i=0;i<n&&T()<end;i++)tick();};
- const food=()=>{if(p.village&&p.carried('bread')<3)try{r('buySupplies')(p,'food')}catch(e){}};
+ const food=()=>{if(p.village&&p.carried('bread')<6)try{r('buySupplies')(p,'food')}catch(e){} if(p.village)r('buyFeed')(p,r('feedOffer')(p))};
  const trade=(g,side,most)=>{const m0=p.inventory.money,h0=p.inventory[g]||0;if(!p.easyOrder(g,side))return 0;let n=0;while(p.orders[g]&&n++<most&&T()<end)tick();p.clearOrders();
   if(side=='sell'&&h0>(p.inventory[g]||0)){const c=p.cargo[g];} return side=='buy'?(p.inventory[g]||0)-h0:p.inventory.money-m0;};
  const goTo=v=>{food();p.travelTo(v);while(!p.village&&T()<end)tick();food();};
