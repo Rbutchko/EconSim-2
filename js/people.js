@@ -32,7 +32,7 @@
 // For a visit that's more than talk, like the inn and the mysterious sheep (the author, 2026-12-22):
 // scenes: where a visit can go from here. {name: {choices, like the ones below}}, with the words under '## ' and the name in story/people.txt.
 //   '## ' and the name and 'again' is what it says once the player has seen it. A scene without choices has only a button to leave
-//   later: true for something that turns up at the inn by chance, see innLater. stays: there again while this is true, after it's been seen
+//   later: true for something that comes later at the inn, see innLater. stays: there again while this is true, after it's been seen
 // choices: what the player can do, in the same order as the '> ' lines there. to: the scene it leads to. needs: only with this in the
 //   cart or on them, like {wheat: 1}, which isn't used up. only: only when this is true
 // stories: true for a place where people tell stories. Each '## story' and its name in story/people.txt is one, and nothing is
@@ -206,8 +206,10 @@ const hasScenes = (person)=> !!(person.scenes || person.stories);
 function sceneVisit(player, person, name) {
 	let scene = name ? person.scenes[name] : person, id = person.name + ': ' + name;
 	let text = scene.again && player.visitScenes.includes(id) ? scene.again : scene.text;
-	if(name && !player.visitScenes.includes(id) ) player.visitScenes.push(id);
-	if(scene.story && !scene.later && player.innTurns.since === null) player.innTurns.since = ticks;
+	if(name && !player.visitScenes.includes(id) ) {
+		player.visitScenes.push(id);
+		if(scene.story || scene.later) player.innTurns.met[name] = ticks;
+	}
 	let replies = choicesOf(player, scene).filter(choice => !choice.only || choice.only(player) );
 	if(!replies.length) replies = (person.stories ? innOffers(player, person) : []).concat({say: scene.leave || person.leave || 'Leave'});
 	return Object.assign({text, replies}, scene.story ? {title: name} : {});
@@ -216,29 +218,19 @@ function sceneVisit(player, person, name) {
 function innOffers(player, person) {
 	let scenes = person.scenes, names = Object.keys(scenes), seen = (name)=> player.visitScenes.includes(person.name + ': ' + name);
 	let unseen = names.filter(name => !seen(name) ), later = innLater(player, person, unseen);
-	return unseen.filter(name => scenes[name].story && !scenes[name].later)
+	return unseen.filter(name => isFirstStory(scenes[name]) )
 		.concat(names.filter(name => name == later || (scenes[name].stays && seen(name) && scenes[name].stays(player) ) ) )
 		.map(name => ({say: scenes[name].hear || (person.listen || '{story}').replace('{story}', name), to: name}) );
 }
-// What turns up at the inn by chance, once the player has heard one of the first stories: one at a time, picked at random, and it
-// waits until they've seen it. Spaced out by INN_SPACING, on the inn's own clock: the first comes a season after that first story at least
+// What comes later at the inn (the author, 2026-12-24): once the player has heard every first story, one new thing half a year after
+// the last of them, picked at random from what's left, and another half a year after they've heard that one. It waits until they
+// have. The half year and the pick are the merchant hall's (YEAR_SLOTS and keepOne in hall.js)
 function innLater(player, person, unseen) {
-	let turns = player.innTurns, left = unseen.filter(name => person.scenes[name].later);
-	if(left.includes(turns.waiting) ) return turns.waiting;
-	if(!left.length || turns.since === null || ticks - turns.since < INN_SPACING.apart || !mayTurnUp(turns.met) ) return null;
-	turns.met.push(ticks);
-	return turns.waiting = left[Math.floor(Math.random() * left.length)]; // not the simulation's rng, so it doesn't change the world
+	let turns = player.innTurns, scenes = person.scenes, left = unseen.filter(name => scenes[name].later);
+	let due = !unseen.some(name => isFirstStory(scenes[name]) ) && ticks - Math.max(...Object.values(turns.met) ) >= YEAR_LENGTH / YEAR_SLOTS;
+	return keepOne(turns, left, due ? left : []);
 }
-// a season apart at least, and no more than two in the first half of a year and one in the second. (The merchant hall had this
-// rule too, until the author slowed it to two a year: slotFree in hall.js)
-const INN_SPACING = {apart: SEASON_LENGTH, firstHalf: 2, secondHalf: 1};
-// met: the ticks at which things turned up so far
-function mayTurnUp(met) {
-	let half = (tick)=> Math.floor(tick / (YEAR_LENGTH / 2) );
-	if(met.length && ticks - met[met.length - 1] < INN_SPACING.apart) return false;
-	let inHalf = met.filter(tick => half(tick) == half(ticks) ).length;
-	return inHalf < (half(ticks) % 2 == 0 ? INN_SPACING.firstHalf : INN_SPACING.secondHalf);
-}
+const isFirstStory = (scene)=> scene.story && !scene.later;
 // did the player get the wine merchant taken away, at the merchant hall? Only that answer settles it as 'drink' (hall.js)
 const wineCaught = (player)=> !!player.hall && player.hall.answered.wine == 'drink';
 

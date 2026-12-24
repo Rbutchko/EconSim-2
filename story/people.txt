@@ -140,7 +140,7 @@ about: Mends carts, and sold you his old one (WIP)
 The carter pats the old cart's side as if it were a horse. "Load one good to a cart, and keep them close behind you. Two carts on the road look like a merchant worth robbing, so don't dawdle." (WIP)
 
 # The inn
-[in Crestwood. The words are the author's, 2026-12-22, and so are both stories. To add another, write '## story' and its name, like the two below, and it's in the game: nothing is needed in the code. The name is its title, and is on its button. Once heard, it isn't offered again. later: yes makes it turn up by chance, a season or more after the first story heard: one new thing at a time, a season apart at least. leave: its own words on the button to go]
+[in Crestwood. The words are the author's, 2026-12-22, and so are the stories. To add another, write '## story' and its name, like the two below, and it's in the game: nothing is needed in the code. The name is its title, and is on its button. Once heard, it isn't offered again. later: yes keeps it for later (the author, 2026-12-24): half a year after the player has heard all the stories without it, one of the later ones turns up, picked at random, and another half a year after they've heard that one. leave: its own words on the button to go]
 [listen: the button for a story. leave: the button to go]
 about: The only one in Crestwood (WIP)
 listen: Listen to "{story}" (WIP)
@@ -167,8 +167,20 @@ The sheep in frustration cried out "I know you know better, I saw you acting so 
 
 The Raven replied "I know who is weak, and who is strong. I know who I can bully, and who I must flatter."
 
-## story The raven and the circlet (WIP)
-[the author's, 2026-12-24. The name is Claude's, for now. He's the Lost King, but the author doesn't want that to be obvious, so the story only says "a king"]
+## story The unicorn and the bear
+[the author's, 2026-12-22, the name and the exit words too]
+later: yes
+leave: "Be careful what you wish for"
+
+In the ancient times the unicorn was the king of the forest. He patrolled his land every day, stepping carefully so he wouldn't trample the smaller creatures. At night he would stand watch as they would curl up beside him for warmth.
+
+But, seeing he was so gentle, the creatures grew bored of the unicorn. They would mock him when he would approach, and openly wonder about other kings. They told stories of another king, a massive one, fearsome and exotic.
+
+So they left to find him. When they did, the bear set upon them and killed many, crushing them underfoot and batting them with his paws for fun before swallowing the creatures in huge bites. They desperately searched the whole forest, trying to go home, but could not find the way.
+
+## story A raven's gift
+[the author's, 2026-12-24, the name too, for now. He's the Lost King, but the author doesn't want that to be obvious, so the story only says "a king"]
+later: yes
 
 One day a raven sitting in an oak saw a tired king below her, and watched with interest as the king nodded off to sleep.
 
@@ -183,17 +195,6 @@ The other raven asked, taken aback and enraptured by the glinting gold:
 "And what is the occasion?"
 
 "I thought this gold was so beautiful before," the raven said. "But now the fashions have changed, I think I like my dark feathers as they are, and I think it would look better on you. Now quick, and help me get it on you."
-
-## story The unicorn and the bear
-[the author's, 2026-12-22, the name and the exit words too]
-later: yes
-leave: "Be careful what you wish for"
-
-In the ancient times the unicorn was the king of the forest. He patrolled his land every day, stepping carefully so he wouldn't trample the smaller creatures. At night he would stand watch as they would curl up beside him for warmth.
-
-But, seeing he was so gentle, the creatures grew bored of the unicorn. They would mock him when he would approach, and openly wonder about other kings. They told stories of another king, a massive one, fearsome and exotic.
-
-So they left to find him. When they did, the bear set upon them and killed many, crushing them underfoot and batting them with his paws for fun before swallowing the creatures in huge bites. They desperately searched the whole forest, trying to go home, but could not find the way.
 
 ## bottle
 [the author's idea, 2026-12-22: it turns up by chance, like the unicorn. The innkeeper proudly shows the strange green bottle of very expensive wine he bought to celebrate when the Lost King returns. It's one of the wine merchant's, from High class wine in hall.txt. All the words here are Claude's placeholders]
