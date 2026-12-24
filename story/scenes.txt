@@ -5,23 +5,21 @@
 # leaving Riverside
 title: Leaving Riverside (WIP)
 
-As you look back on Riverside, a soft melody reaches you on the breeze from some tavern. It doesn't feel right to leave, but you're not sure you want to stay either.
+As you look back on Riverside, a soft melody reaches you on the breeze from some lonely minstrel. It doesn't feel right to leave, but you're not sure you want to stay either.
 
-The little canals and the river still glint in the fading light between the fields, still and quiet where whole families work boisterously by day: parents, grandparents, children, aunts, uncles, friends. The windmill still turns expectantly, as if ready to welcome everyone back again tomorrow when the world returns to life.
+The little canals and the river still glint in the fading light between the fields, empty and quiet where whole families work boisterously by day: parents, grandparents, children, aunts, uncles. The windmill still turns expectantly, as if ready to welcome everyone back again tomorrow when the world returns to life.
 
-Ahead the road is calling you, behind you night is falling on the sleepy town, trees swaying in the breeze still visible far away now in the fading light. You can hear a faint sound of children playing and a family singing grace. You wonder if Riverside will ever feel like home.
+Ahead the road is calling you, while behind night is falling on the sleepy town, trees rocking in the breeze still visible far away now in the fading light. You imagine you can hear a faint sound of children playing and a family singing grace. You wonder if Riverside will ever feel like home.
 
 # arrive Red Rock
-title: The Road Turns Red
+title: The Red Rock
 
-It's dark by the time you reach Red Rock, but you can feel the road turn to red dust under the wheels. Lanterns burn at the mouth of a hole in the hillside, and the last shift is climbing out of it by their light, coughing. It's hot down there, one of them tells you, and cramped, and you never stop listening to the roof. Then he holds up his lantern to your cart, and notices the wheat. (WIP)
-
-The miners have a lodge, and you are welcome to visit it: it's at the top of the Village tab. (WIP)
+It's pitch dark by the time you reach Red Rock, but you can feel the road turn to dust beneath your wheels, and giant boulders start to litter the landscape. Everywhere you've ever been that looks like this, there's a story that giants left the stones as part of some game or building. If that was true, they are long gone now- you would be able to see anything in the barren dessert, a giant would have no place to hide. The first sign of people is light, lanterns are burning at the mouth of a hole into a particularly large rock, and you see the last shift climbing out of it by their meager yellow light, coughing and sweating. The road doesn't seem so bad now. 
 
 # arrive Crestwood
-title: Not Much of a Forest
+title: Not an Enchanted Forest
 
-You had expected a dark forest, with spirits in it. Instead the trees stand apart in the dry grass, each with its own patch of shade, and somebody here could tell you which branch will make a good axe handle. The houses are mud brick. Wood is for tools, and for the fire. (WIP)
+Some part of you hoped for a dark forest, with spirits and giant spiders and legends and treasure in it. In your defense, this is a strange country to you. But here, the trees here are well spaced, with plenty of grass and sun around them. Half are coppiced, so they grow sticks and rods, and people are mending them as you come up the road. They stop to idly watch you. 
 
 ## night
-You had expected a dark forest, with spirits in it. Instead the trees stand apart in the dry grass, each with its own pool of moonlight, and somebody here could tell you which branch will make a good axe handle. The houses are mud brick, with lamplight in their windows. Wood is for tools, and for the fire. (WIP)
+Some part of you hoped for a black forest, with spirits and giant spiders and legends and treasure in it. In your defense, this is a strange country to you. But here, the trees here are well spaced, with plenty of grass and they shine the moonlight as moths drift around. Half of the trees are coppiced, so they grow sticks and rods. It's all very peaceful.
