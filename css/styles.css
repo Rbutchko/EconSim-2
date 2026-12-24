@@ -1716,13 +1716,12 @@ hr {
 .money-moves > span {
 	min-width: 4.5em; /* so the two rows of buttons line up on a phone */
 }
-#board { /* as much of the board as fits. The rest is a scroll to the side away */
+#board { /* all of it is in view, and it's all places for boxes */
 	background: #f3ecd8;
 	border: 1px solid rgba(138, 109, 59, 0.5);
 	border-radius: 10px;
 	margin: 4px 0 12px;
-	overflow-x: auto;
-	overflow-y: hidden;
+	overflow: hidden;
 	padding: 8px 0 0 8px;
 }
 #board-note {

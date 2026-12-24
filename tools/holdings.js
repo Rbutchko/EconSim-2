@@ -82,15 +82,22 @@ function world({seed}) {
 	holding.putIn(2500);
 
 	// ---- the board: wherever the boxes are put, none lies on another or off the board ----
-	const BOARD = run('BOARD'), spots = ()=> holding.boxes().map(box => box.at.col + ' ' + box.at.row);
+	const spots = ()=> holding.boxes().map(box => box.at.col + ' ' + box.at.row);
 	expect('side by side at first', spots().join() == '0 0,1 0,2 0,3 0');
 	for(let i = 0; i < 300; i++) {
 		const box = holding.boxes()[i % 4], col = (i * 7 % 23) / 2 - 2, row = (i * 5 % 13) / 2 - 1;
-		holding.moveBox(box, col, row);
-		expect('each box has its own place: ' + spots(), new Set(spots() ).size == 4 && holding.boxes().every( ({at})=> at.col >= 0 && at.col < BOARD.cols && at.row >= 0 && at.row < BOARD.rows) );
+		if(i % 10 == 9) holding.fitBoard(4 + i % 7); // the window gets wider or narrower
+		else holding.moveBox(box, col, row);
+		expect('each box has its own place: ' + spots(), new Set(spots() ).size == 4 && holding.boxes().every( ({at})=> at.col >= 0 && at.col < holding.board.cols && at.row >= 0 && at.row < holding.board.rows) );
 	}
-	holding.moveBox(holding.boxes()[0], 5, 2);
-	expect('it goes where it is put', holding.boxes()[0].at.col == 5 && holding.boxes()[0].at.row == 2);
+	holding.fitBoard(9);
+	holding.boxes().forEach( (box, i)=> holding.moveBox(box, 8 - i, i) );
+	const put = spots();
+	expect('they go where they are put', put.join() == '8 0,7 1,6 2,5 3');
+	holding.fitBoard(4);
+	expect('there are enough places on a phone', holding.board.cols * holding.board.rows >= 24 && holding.boxes().every(box => box.at.col < 4) );
+	holding.fitBoard(9);
+	expect('and back once there is room again', spots().join() == put.join() );
 
 	// ---- once: fills up, and stops. Then sells out, and stops, and is free for another good ----
 	const [one, two, , four] = holding.warehouses;

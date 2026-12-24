@@ -53,42 +53,35 @@ const warehouseOf = (evt)=> player.holdings[0].warehouses[$(evt.currentTarget).c
 // it, and another one closes it again (the author, 2026-12-24)
 const openWarehouses = new Set();
 const CELL_HEIGHT = 112;    // pixels, with the gap between two boxes
-const CELL_WIDTH = [72, 104]; // the least and the most: four boxes fit across a phone, and the whole board across a bigger screen
+const CELL_WIDTH = 100;     // about: the board has as many as fit, and at least four, and they fill it from side to side
 const OPEN_WIDTH = 320;     // of an extended box
-const EDGE = 36;            // a drag this near the board's side scrolls it along
-let boardDrag = null;       // {box, x, y (where it was pressed), pointer, moved, at, offset, place (where it would land)}, or {pan, x, pointer} for the board itself
-
-const cellWidth = (across)=> Math.max(CELL_WIDTH[0], Math.min(CELL_WIDTH[1], Math.floor(across / (across >= BOARD.cols * 86 ? BOARD.cols : BOARD.cols / 2) ) ) );
+const EDGE = 40;            // a drag this near the top or bottom of the window scrolls the page, for a board that's taller than a phone
+let boardDrag = null;       // {box, element, x, y (where it was pressed), pointer, moved, at, offset, place (where it would land)}
 
 function setupBoard() {
 	let board = $('#board'), wrapper = board[0];
-	board.on('pointerdown', (evt)=> {
+	board.on('pointerdown', '.warehouse-box', (evt)=> {
 		if(boardDrag) return; // a second finger
-		let button = $(evt.target).closest('.warehouse-box'), pointer = evt.originalEvent.pointerId;
-		if(button.length) {
-			let element = button.closest('.warehouse'), corner = element[0].getBoundingClientRect();
-			boardDrag = {box: player.holdings[0].warehouses[element.data('warehouse')], element, x: evt.clientX, y: evt.clientY, at: evt, pointer,
-				offset: {x: evt.clientX - corner.left, y: evt.clientY - corner.top}};
-		}
-		else if(evt.originalEvent.pointerType == 'mouse' && !$(evt.target).closest('.warehouse').length) // a finger scrolls it by itself
-			boardDrag = {pan: wrapper.scrollLeft, x: evt.clientX, pointer};
-		else return;
+		let element = $(evt.currentTarget).closest('.warehouse'), corner = element[0].getBoundingClientRect(), pointer = evt.originalEvent.pointerId;
+		boardDrag = {box: warehouseOf(evt), element, x: evt.clientX, y: evt.clientY, at: evt, pointer, offset: {x: evt.clientX - corner.left, y: evt.clientY - corner.top}};
 		wrapper.setPointerCapture(pointer);
 	});
 	board.on('pointermove', (evt)=> {
 		let drag = boardDrag;
 		if(!drag || drag.pointer !== evt.originalEvent.pointerId) return;
-		if(!drag.box) return wrapper.scrollLeft = drag.pan - (evt.clientX - drag.x);
 		drag.at = evt;
 		if(!drag.moved) {
 			if(Math.abs(evt.clientX - drag.x) + Math.abs(evt.clientY - drag.y) < DRAG_AFTER) return;
 			drag.moved = true;
 			drag.element.addClass('dragged');
-			let scroll = ()=> { // while it's held at the side
+			let scroll = ()=> { // while it's held at the edge, as far as there's more of the board
 				if(boardDrag !== drag) return;
-				let side = wrapper.getBoundingClientRect(), x = drag.at.clientX, speed = x > side.right - EDGE ? 6 : x < side.left + EDGE ? -6 : 0, was = wrapper.scrollLeft;
-				wrapper.scrollLeft += speed;
-				if(wrapper.scrollLeft != was) followDrag();
+				let y = drag.at.clientY, side = wrapper.getBoundingClientRect();
+				let speed = y > innerHeight - EDGE && side.bottom > innerHeight ? 6 : y < EDGE && side.top < 0 ? -6 : 0;
+				if(speed) {
+					scrollBy(0, speed);
+					followDrag();
+				}
 				requestAnimationFrame(scroll);
 			};
 			requestAnimationFrame(scroll);
@@ -99,7 +92,6 @@ function setupBoard() {
 		let drag = boardDrag;
 		if(!drag || drag.pointer !== evt.originalEvent.pointerId) return;
 		boardDrag = null;
-		if(!drag.box) return;
 		if(drag.moved) player.holdings[0].moveBox(drag.box, drag.place.col, drag.place.row);
 		else toggleBox(drag.box);
 		drawHoldings();
@@ -114,11 +106,13 @@ function setupBoard() {
 		toggleBox(warehouseOf(evt) );
 		drawHoldings();
 	});
+	$(window).on('resize', ()=> { if(player.holdings.length) drawHoldings(); });
 }
-// the box under the finger, and the place it would snap to
+// the box under the finger, never off the board, and the place it would snap to
 function followDrag() {
 	let {box, element, at, offset} = boardDrag, land = $('#warehouses')[0].getBoundingClientRect(), wide = $('#warehouses').data('cell');
-	let left = at.clientX - land.left - offset.x, top = at.clientY - land.top - offset.y;
+	let within = (value, most)=> Math.max(0, Math.min(most, value) );
+	let left = within(at.clientX - land.left - offset.x, land.width - element.outerWidth() ), top = within(at.clientY - land.top - offset.y, land.height - element.outerHeight() );
 	element.css({left, top, bottom: 'auto'});
 	// by the corner of a small box, but by the finger for an extended one, which can be held far from its corner
 	if(openWarehouses.has(box) ) [left, top] = [at.clientX - land.left - wide / 2, at.clientY - land.top - CELL_HEIGHT / 2];
@@ -132,7 +126,7 @@ function toggleBox(box) {
 	openWarehouses.add(box);
 	justOpened = box;
 }
-// an extended box is all in view, and none of the other extended ones is under it
+// none of the other extended boxes is under the one that's just been extended
 function makeRoom() {
 	let find = (box)=> $('#warehouses .warehouse').eq(player.holdings[0].warehouses.indexOf(box) )[0].getBoundingClientRect(), mine = find(justOpened);
 	let covered = [...openWarehouses].filter(box => {
@@ -140,16 +134,14 @@ function makeRoom() {
 		return box != justOpened && other.left < mine.right && mine.left < other.right && other.top < mine.bottom && mine.top < other.bottom;
 	});
 	covered.forEach(box => openWarehouses.delete(box) );
-	let wrapper = $('#board')[0], side = wrapper.getBoundingClientRect();
-	if(mine.right > side.right) wrapper.scrollLeft += mine.right - side.right + 4;
-	else if(mine.left < side.left) wrapper.scrollLeft -= side.left - mine.left + 4;
 	justOpened = null;
 	if(covered.length) drawBoard();
 }
 function drawBoard() {
 	if(boardDrag && boardDrag.box) return; // it holds still while a finger is on it
-	let holding = player.holdings[0], cell = cellWidth($('#board')[0].clientWidth - 8);
-	setHTML($('#warehouses').data('cell', cell).css({width: cell * BOARD.cols, height: CELL_HEIGHT * BOARD.rows, backgroundSize: cell + 'px ' + CELL_HEIGHT + 'px'}),
+	let holding = player.holdings[0], across = $('#board').width(), cols = Math.max(4, Math.floor(across / CELL_WIDTH) ), cell = across / cols;
+	holding.fitBoard(cols);
+	setHTML($('#warehouses').data('cell', cell).css({height: CELL_HEIGHT * holding.board.rows, backgroundSize: cell + 'px ' + CELL_HEIGHT + 'px'}),
 		'<div id="board-place" style="width: ' + (cell - 8) + 'px; height: ' + (CELL_HEIGHT - 8) + 'px"></div>' + holding.warehouses.map( (warehouse, i)=> warehouseBox(warehouse, i, cell) ).join('') );
 	if(justOpened) makeRoom();
 }
@@ -283,9 +275,9 @@ function drawHoldings() {
 		entry.amount + ' ' + entry.good + ' at ' + coins(entry.money / entry.amount) + '</div>').join('') || 'None yet.') + (holding.earned ? '<div>In all, their sales have made ' + gainOrLoss(holding.earned) + '.</div>' : '') );
 }
 function warehouseBox(warehouse, i, cell) {
-	let open = openWarehouses.has(warehouse), {col, row} = warehouse.at, width = open ? Math.min(OPEN_WIDTH, $('#board')[0].clientWidth - 8) : cell - 8;
+	let open = openWarehouses.has(warehouse), {col, row} = warehouse.at, {cols, rows} = warehouse.holding.board, width = open ? Math.min(OPEN_WIDTH, cols * cell - 8) : cell - 8;
 	// an extended one grows down in the upper half of the board and up in the lower half, and stays on it
-	let place = 'left: ' + Math.min(col * cell, BOARD.cols * cell - width - 8) + 'px; width: ' + width + 'px; ' + (open && row >= BOARD.rows / 2 ? 'bottom: ' + ( (BOARD.rows - 1 - row) * CELL_HEIGHT + 8) : 'top: ' + row * CELL_HEIGHT) + 'px';
+	let place = 'left: ' + Math.min(col * cell, cols * cell - width - 8) + 'px; width: ' + width + 'px; ' + (open && row >= rows / 2 ? 'bottom: ' + ( (rows - 1 - row) * CELL_HEIGHT + 8) : 'top: ' + row * CELL_HEIGHT) + 'px';
 	let picture = oneWarehouse(warehouse, '', 'box', false);
 	return '<div class="warehouse holding-card' + (open ? ' open' : '') + '" data-warehouse="' + i + '" style="' + place + '"><button class="warehouse-box" aria-expanded="' + open + '" title="' + warehouse.name() + ': ' + holdsWords(warehouse) + '">' + picture +
 		(open ? '<span><b>' + warehouse.name() + '</b><br>' + capitalize(holdsWords(warehouse) ) + (warehouse.amount() > 0 ? '<br><small>Paid ' + coins(warehouse.cost / warehouse.amount() ) + ' each</small>' : '') + '</span><i class="fas fa-chevron-up"></i>'

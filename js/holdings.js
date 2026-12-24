@@ -9,7 +9,9 @@
 
 const WAREHOUSE_SIZE = 50;     // what one holds, in weight. A cart holds 200 (CART_SIZE in player.js)
 const WAREHOUSES_AT_START = 4;
-const BOARD = {cols: 8, rows: 4}; // the board on the Holdings tab, in boxes across and down. A phone shows half of it at a time
+const BOARD_ROWS = 5;          // the board on the Holdings tab, in boxes down. How many across goes by the screen, see fitBoard
+const BOARD_PLACES = 24;       // at least, so a narrow one gets more rows
+const boardOf = (cols)=> ({cols, rows: Math.max(BOARD_ROWS, Math.ceil(BOARD_PLACES / cols) )});
 const HOLDING_LOG = 60;        // how many of its latest trades a holding remembers
 
 class Holding {
@@ -22,6 +24,7 @@ class Holding {
 		this.warehouses = [];
 		for(let i = 1; i <= warehouses; i++)
 			this.warehouses.push(new Warehouse(this, i) );
+		this.board = boardOf(8);
 		this.boxes().forEach( (box, i)=> this.moveBox(box, i, 0) ); // side by side, along the top
 		village.holdings.push(this);
 	}
@@ -30,12 +33,12 @@ class Holding {
 	boxes() {
 		return this.warehouses;
 	}
-	// The free place nearest to this one, which can be between two, so no box ever covers another. mover: the box it's for, whose own place is free too.
-	// Between two as near, the one in the same row
+	// The free place nearest to this one, which can be between two, so no box ever covers another. mover: the box it's for, whose own
+	// place is free too. Between two as near, the one in the same row
 	freePlace(col, row, mover) {
 		let best = null, least = Infinity;
-		for(let r = 0; r < BOARD.rows; r++)
-			for(let c = 0; c < BOARD.cols; c++) {
+		for(let r = 0; r < this.board.rows; r++)
+			for(let c = 0; c < this.board.cols; c++) {
 				let far = (c - col) ** 2 + (r - row) ** 2 * 1.01;
 				if(far >= least || this.boxes().some(box => box != mover && box.at && box.at.col == c && box.at.row == r) ) continue;
 				best = {col: c, row: r};
@@ -43,8 +46,19 @@ class Holding {
 			}
 		return best;
 	}
+	// home: where the player put it, for when the board gets smaller and then bigger again
 	moveBox(box, col, row) {
-		box.at = this.freePlace(col, row, box) || box.at;
+		box.at = box.home = this.freePlace(col, row, box) || box.at;
+	}
+	// The whole board is always in view, so it has as many places across as the screen has room for. The boxes that are off it now
+	// go to the nearest free place, and back home once there's room
+	fitBoard(cols) {
+		if(cols == this.board.cols) return;
+		this.board = boardOf(cols);
+		let boxes = this.boxes(), fits = (box)=> box.home.col < cols && box.home.row < this.board.rows;
+		for(let box of boxes) box.at = null;
+		for(let box of boxes.filter(fits).concat(boxes.filter(box => !fits(box) ) ) )
+			box.at = this.freePlace(box.home.col, box.home.row, box);
 	}
 	isHere() { // is the player here? They have to be, to put money in, take it out, or change an order
 		return this.owner.village == this.village;
@@ -90,7 +104,7 @@ class Warehouse extends Firm {
 		this.owner = holding.owner; // so it never trades with them, see buyFromOthers in buy.js
 		this.village = holding.village;
 		this.number = number;
-		this.at = null;        // its place on the board, see moveBox
+		this.at = this.home = null; // its place on the board, see moveBox
 		this.good = null;      // what it holds, or what its orders are for. null: it's free for any good
 		this.cost = 0;         // what's been paid for what's in it
 		this.from = holding.village; // where that was bought, for the trip reports. Goods brought in by hand may be from elsewhere
