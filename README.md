@@ -194,7 +194,7 @@ to the page's address.
   runs, not the simulation. In a shared world there will be one speed for everyone.
 - **Trip reports** (`js/trips.js`). On the road the status line says what to expect from the last prices you heard. After
   selling, the sale's note at the bottom says what the trip made, and fades out like the others. Clicking it opens the whole report
-  on the Letters tab: what you paid, what you really got, the profit or loss, and how the price changed since your last visit.
+  on the Letters tab, and the Character tab keeps the last ten: what you paid, what you really got, the profit or loss, and how the price changed since your last visit.
 - **The Holdings tab**, opened by the fourth letter, will hold the player's own firms. For now it only shows the fallow field by the
   canal in Riverside, which the Howards might lease one day. The second letter first notices the field; the steward explains it in the fourth.
 - **Day and night** (`scenes.js`) come with the story, not the clock. Leaving Riverside the first time makes it night, and the music
@@ -211,9 +211,13 @@ to the page's address.
 - **Holding goods.** What you buy and sell in the same village gets a report of its own, apart from what you brought there.
 - **The next step.** The card at the top shows one thing at a time: first a new letter waits to be read, then its quest shows, and when that's done the next letter.
 - **On the road** (`js/road.js`, with the words in `story/road.txt`). A letter can make something happen on the way to a village. The cart stands still, time goes on,
-  and what's in the cart decides what you can do. The first is a broken wheel.
-- **Your own things.** Besides 200 for goods, the cart has a corner for food (8) and a set of tools, 210 in all (`SUPPLIES` in `js/player.js`). Every trip
-  takes some food, and without any it takes 3 ticks longer. This starts once the story has introduced it.
+  and what's in the cart, or on you, decides what you can do. The first is a broken wheel.
+- **The Character tab** (`js/character-ui.js`, with the rules under `SLOTS` in `js/player.js`), opened by letter 6, just before the trouble on the Red Rock road. It shows
+  what you have on you, what's in each cart, your latest trip reports, your accolades, and your reputation in each town you've been to (nothing earns it yet).
+  You have two bags and a hand, each with one kind of thing up to 10 weight, and up to five pieces of armor on. You start with nothing.
+  Things for yourself are bought on the Village tab, at the market price and out of the village's real stock, or from the baker, the smith and the armorer.
+  To sell something of yours, drag it onto an empty cart, or tap it and then the cart: it takes up that whole cart, and is sold on the Market tab.
+  Every trip you eat one of the loaves on you, and without any it takes 3 ticks longer. This starts once the story has introduced it.
 - **People** (`js/people.js`, with the words in `story/people.txt`). At the top of the Village tab you can visit the people the story has introduced, while you're in their village.
   Jones is there from the start: when he has nothing particular to tell, he says one thing that fits the moment, like what the coming season
   will do to wheat, or something about a good in your cart (`idle` in `js/people.js`).

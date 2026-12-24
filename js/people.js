@@ -12,7 +12,7 @@
 // firstVisit (## first visit there): what comes after the text the first time the player visits, and never again
 // season (## season there): what they say about the time of year. Leave it out for nothing
 // rumors: true for someone who hears of disasters, and asks the player to help (disasters.js)
-// sells: 'food', 'tools' or 'armor', for the player's own corner of the cart (SUPPLIES in player.js)
+// sells: 'food', 'tools' or 'armor', for the player to have on them (SUPPLIES in player.js)
 // sellsCart: has an old cart to sell, one more load for the caravan (see cartOffer below). After it's sold, a visit is the text under
 //   '## sold' in story/people.txt, and the few words under their name are the about: line there
 // spots: helps a player who has almost no money left with some of what they make, once a year at most. It comes out of
@@ -33,7 +33,7 @@
 //   '## ' and the name and 'again' is what it says once the player has seen it. A scene without choices has only a button to leave
 //   later: true for something that turns up at the inn by chance, see innLater. stays: there again while this is true, after it's been seen
 // choices: what the player can do, in the same order as the '> ' lines there. to: the scene it leads to. needs: only with this in the
-//   cart, like {wheat: 1}, which isn't used up. only: only when this is true
+//   cart or on them, like {wheat: 1}, which isn't used up. only: only when this is true
 // stories: true for a place where people tell stories. Each '## story' and its name in story/people.txt is one, and nothing is
 //   needed here: a button to listen to it, that's gone once the player has heard it. With 'later: yes' it turns up by chance
 // after, until: only there once the player has seen this scene, or until they have: a person's name, ': ', and the scene's
@@ -48,7 +48,7 @@ const PEOPLE = [
 		rumors: true, // tells the player of disasters, see disasters.js
 		news: true,
 		tells: {
-			strange: {ifSeen: ['advice', 'afterStranger'] },
+			strange: {ifSeen: AFTER_WHEEL},
 			hideout: {ifDone: 'crestwood', opens: {places: ['The hideout'], people: ['The armorer'] } }
 		},
 		spots: {
@@ -314,18 +314,31 @@ function takeSpot(player, person) {
 	}
 }
 
-// What they can sell the player now: {amount, cost}. As much as there's room and money for
+// ---- things for the player themselves, not for the business ----
+// What the village could sell them now, to have on them (SLOTS in player.js): {amount, cost, price, why}. At the market price, with no
+// markup (the author). As much as there's room and money for, and no more than most. why: with none, what's in the way
+function ownOffer(player, good, most=Infinity) {
+	let price = Math.max(player.village.marketPrices[good] || 0, MIN_PRICE), room = player.ownRoom(good);
+	let stock = supplySellers(player.village, good).reduce( (sum, firm)=> sum + Math.floor(firm.inventory[good]), 0);
+	let amount = Math.max(0, Math.floor(Math.min(room, player.inventory.money / price, stock, most) ) );
+	return {amount, cost: roundMoney(amount * price), price, why: amount ? '' : most <= 0 ? 'enough' : !stock ? 'stock' : !room ? 'room' : 'money'};
+}
+// what the people they visit sell them: until they have enough of it
 function supplyOffer(player, kind) {
-	let supply = SUPPLIES[kind], price = Math.max(player.village.marketPrices[supply.good] || 0, MIN_PRICE);
-	let stock = supplySellers(player.village, supply.good).reduce( (sum, firm)=> sum + firm.inventory[supply.good], 0);
-	let amount = Math.max(0, Math.floor(Math.min(supply.room - player.supplies[kind], player.inventory.money / price, stock, supply.perBuy || Infinity) ) );
-	return {amount, cost: roundMoney(amount * price)};
+	let {good, enough, perBuy} = SUPPLIES[kind];
+	return ownOffer(player, good, Math.min(enough - player.carried(good), perBuy || Infinity) );
+}
+// what they can buy for themselves here, on the Village tab: what they may trade, and what someone they can visit here sells
+function goodsForThemselves(player, village) {
+	let sold = peopleIn(player, village).filter(person => person.sells).map(person => SUPPLIES[person.sells].good);
+	return Object.values(GOOD_GROUPS).reduce( (all, goods)=> all.concat(goods), []).filter(good => isOpen(player, 'goods', good) || sold.includes(good) );
 }
 const supplySellers = (village, good)=> village.firms().filter(firm => firm.producedGoods[good] && firm.inventory[good] >= 1);
 
 // right away, not on market day. It comes out of what the village's bakers or smiths really have, and they get the money
-function buySupplies(player, kind) {
-	let good = SUPPLIES[kind].good, {amount, cost} = supplyOffer(player, kind);
+const buySupplies = (player, kind)=> buyOwn(player, SUPPLIES[kind].good, supplyOffer(player, kind) );
+function buyOwn(player, good, {amount, cost}) {
+	if(amount <= 0) return 0;
 	let left = amount;
 	for(let firm of supplySellers(player.village, good) ) {
 		let bought = Math.min(left, Math.floor(firm.inventory[good]) );
@@ -335,6 +348,5 @@ function buySupplies(player, kind) {
 		left -= bought;
 	}
 	player.inventory.money = roundMoney(player.inventory.money);
-	player.supplies[kind] += amount;
-	return amount;
+	return player.takeAlong(good, amount, cost);
 }

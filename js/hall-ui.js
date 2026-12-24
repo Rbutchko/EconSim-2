@@ -180,15 +180,17 @@ function drawHallChoices(message, add) {
 		if(ask.kind == 'event') // not an offer: what happens if they go along with it
 			return drawEventChoices(message, add);
 		if(ask.kind == 'gift') { // give, or go on
-			add(fillHall(ask.agreebutton || 'Give it (WIP)', values), ()=> {
+			let can = canGift(player, ask);
+			add(!can ? ask.nonebutton || 'You have no ' + ask.good + ' on you (WIP)' : fillHall(ask.agreebutton || 'Give it (WIP)', values), ()=> {
 				if(openOffer(player, ask) === null) return again(timedOut(player, ask) );
 				giveTo(player, ask);
 				again(hallVisit(player) );
-			});
+			}, can);
 			add(fillHall(ask.declinebutton || hallButton('decline', 'Turn it down'), values), ()=> {
 				turnDown(player, ask);
 				again(hallVisit(player) );
 			});
+			if(!can) addLeave(add); // to come back with some
 			return true;
 		}
 		if(afford || !ask.atOnce) // someone who needs it now gets a yes or no with what the player has: with nothing, only a no (the author)

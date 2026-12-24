@@ -56,6 +56,7 @@
 	<script src="js/map-ui.js"></script>
 	<script src="js/hall-ui.js"></script>
 	<script src="js/player-ui.js"></script>
+	<script src="js/character-ui.js"></script>
 	<script src="js/player.js"></script>
 	<script src="js/music.js"></script>
 	<script src="js/ui.js"></script>
@@ -129,6 +130,9 @@
 		</li>
 		<li class="nav-item">
 			<a class="nav-link text-secondary" id="village-tab" data-toggle="tab" href="#village" role="tab" aria-controls="village" aria-selected="false">Village</a>
+		</li>
+		<li class="nav-item">
+			<a class="nav-link text-secondary" id="character-tab" data-toggle="tab" href="#character" role="tab" aria-controls="character" aria-selected="false">Character</a>
 		</li>
 		<li class="nav-item">
 			<a class="nav-link text-secondary" id="holdings-tab" data-toggle="tab" href="#holdings" role="tab" aria-controls="holdings" aria-selected="false">Holdings</a>
@@ -225,6 +229,11 @@
 				<h5>People to visit</h5>
 				<div id="people-list"></div>
 			</div>
+			<div id="village-yourself" style="display: none"><!-- character-ui.js -->
+				<h5>Buy for yourself</h5>
+				<p class="small mb-2">These go on you, not in your cart. (WIP)</p>
+				<div id="yourself-list"></div>
+			</div>
 			<h5 id="village-title"></h5>
 			<p id="village-note" class="small mb-2"></p>
 			<div id="village-records">
@@ -240,6 +249,28 @@
 				<div class="table-responsive"><table id="goods-held" class="table table-sm info-table"></table></div>
 				<h5>Who holds the money</h5>
 				<div class="table-responsive"><table id="money-held" class="table table-sm info-table"></table></div>
+			</div>
+		</div>
+		<div class="tab-pane fade" id="character" role="tabpanel" aria-labelledby="character-tab"><!-- character-ui.js -->
+			<div id="character-pack" class="character-card">
+				<h5>What you have on you</h5>
+				<div id="own-slots"></div>
+				<p id="own-keepsakes" class="mb-2" style="display: none"></p>
+				<p id="own-note" class="small"></p>
+				<h5>Your carts</h5>
+				<div id="own-carts"></div>
+			</div>
+			<div class="character-card">
+				<h5>Trip reports</h5>
+				<div id="character-trips"></div>
+			</div>
+			<div class="character-card">
+				<h5>Accolades</h5>
+				<ul id="character-accolades"></ul>
+			</div>
+			<div class="character-card">
+				<h5>Reputation</h5>
+				<div id="character-reputation"></div>
 			</div>
 		</div>
 		<div class="tab-pane fade" id="holdings" role="tabpanel" aria-labelledby="holdings-tab">

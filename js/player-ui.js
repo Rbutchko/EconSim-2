@@ -47,6 +47,7 @@ function drawPlayerUI() {
 	drawTradeTable();
 	drawRecords();
 	drawVillageTab();
+	drawCharacter();
 	drawHallLive();
 
 	let tmpHTML = '<div class="row">';

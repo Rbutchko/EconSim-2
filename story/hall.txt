@@ -189,8 +189,9 @@ You're perched back on the top of a familiar rickety ladder, going now to take d
 # The ravens by the door
 hear: Head in to see petitioners (WIP)
 agree button: Give them some bread (WIP)
+none button: You have no bread on you to give them (WIP)
 decline button: Keep going (WIP)
-[the author's idea, 2026-12-22, lines by Claude to rewrite. A random encounter, once there's a personal inventory (it doesn't come yet). Giving bread uses one of your own loaves and makes you 'Patron of the ravens of Riverside', for the story to use later.]
+[the author's idea, 2026-12-22, lines by Claude to rewrite. A random encounter, once the Character tab is there (from letter 6). Giving bread uses one of the loaves you have on you and makes you 'Patron of the ravens of Riverside', for the story to use later.]
 On your way to the merchant hall, you find a gang of ravens on the rooftops by the door. They watch you with interest, heads tilted, as you come up the street. (WIP)
 
 ## yes
@@ -549,7 +550,7 @@ He puts a purse in front of you first. It's your {loan}, down to the last coin, 
 ## buy
 button: Buy the spectacles, for {price} (WIP)
 nomoney: Buy the spectacles: you don't have {price} (WIP)
-[later, when there's an inventory: add 'spectacles' to it. What they do is still to be decided (the author)]
+[the Character tab shows that you have them. What they do is still to be decided (the author)]
 You put them on. The far end of the hall goes soft, and your desk comes up to meet you. The numbers stand up straight, small and black and sharp, and you read the whole page through, twice, for no reason at all. (WIP)
 
 ## not today

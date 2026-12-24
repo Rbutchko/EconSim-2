@@ -6,11 +6,13 @@
 //
 // art: like a scene in scenes.js
 // choices: what the player can do. Without any there's only a button to go on. What each button says is in story/road.txt
-//   needs: only there if this is in the cart, like {bread: 2}. has: only if the player has these supplies, like {armor: 1}
-// takes: goods it uses up, like {bread: 2}. For a choice, or for a moment that has none. takesAll: true takes everything in the cart.
-//   takesMoney: the share of the player's money it takes. uses: supplies it uses up, like {tools: 1}
+//   needs: only there if this is in the cart or on the player, like {bread: 2}. has: only if they have it on them (SLOTS in player.js),
+//   like {armor: 1}. lacks: only if they don't
+// takes: goods it uses up, like {bread: 2}: what the player has on them first, then the cart's. For a choice, or for a moment that has
+//   none. takesAll: true takes everything in the cart, and nothing they have on them.
+//   takesMoney: the share of the player's money it takes. uses: what it uses up of what they have on them, like {tools: 1}
 // slows: ticks the next trip takes longer, until the player reaches a village
-// gives: for the player's own corner of the cart, like {food: 2, tools: 1}
+// gives: something to have on them, like {bread: 2, tools: 1}
 // opens: what the player can do from now on, like in a letter. 'unlocks' in story/road.txt tells them
 // then: what comes next. The first one that fits: {to: name, after: ticks to wait, needs, has, ifSeen: only after that other moment,
 //   ifCargo: only with something in the cart}.
@@ -19,11 +21,13 @@
 const MOMENTS = {
 	wheel: {
 		choices: [
-			{needs: {tools: 1}, takes: {tools: 1}, gives: {tools: 1}, then: [{to: 'fixed'}]},
+			{has: {tools: 1}, then: [{to: 'ownTools'}]}, // they thought ahead: on the road again at once, and nothing used up
+			{needs: {tools: 1}, lacks: {tools: 1}, takes: {tools: 1}, gives: {tools: 1}, then: [{to: 'fixed'}]},
 			{needs: {metal: 1}, takes: {metal: 1}, then: [{to: 'juryRigged', after: 3}]},
 			{then: [{to: 'hungry', after: 8, needs: {bread: 2} }, {to: 'stranger', after: 15}]}
 		]
 	},
+	ownTools: {},
 	fixed: {},
 	juryRigged: {},
 	hungry: {
@@ -39,18 +43,23 @@ const MOMENTS = {
 
 	// in Red Rock afterwards
 	advice: {
-		gives: {food: 2},
+		gives: {bread: 2},
 		opens: {
 			people: ['The baker', 'The smith', 'The mine lodge'],
 		},
 	},
 	afterStranger: {
-		gives: {food: 2},
+		gives: {bread: 2},
 		opens: {
 			people: ['The baker', 'The smith', 'The mine lodge'],
 		},
-	}
-,
+	},
+	impressed: { // they fixed the wheel with tools of their own
+		gives: {bread: 2},
+		opens: {
+			people: ['The baker', 'The smith', 'The mine lodge'],
+		},
+	},
 
 	// The hideout (PLACES in villages.js), after Jones told of it. The player arrives, and this happens at once. Armor means nobody
 	// wants a fight; without it they take what's in the cart, and break the cart if there's nothing. Either way the player finds
@@ -96,9 +105,11 @@ const MOMENTS = {
 };
 
 // ---- how it works. No DOM in here; messages-ui.js shows them ----
-const hasAll = (player, goods)=> Object.keys(goods || {}).every(good => player.inventory[good] >= goods[good]);
-const hasSupplies = (player, kinds)=> Object.keys(kinds || {}).every(kind => player.supplies[kind] >= kinds[kind]);
-const fits = (player, option)=> hasAll(player, option.needs) && hasSupplies(player, option.has) && (!option.ifCargo || player.load() > 0);
+// what comes in Red Rock once the trouble with the wheel is over. The story goes on after any of these: Jones (people.js), the steward (hall.js)
+const AFTER_WHEEL = ['advice', 'afterStranger', 'impressed'];
+const hasAll = (player, goods)=> Object.keys(goods || {}).every(good => (player.inventory[good] || 0) + player.carried(good) >= goods[good]);
+const hasOnThem = (player, goods)=> Object.keys(goods || {}).every(good => player.carried(good) >= goods[good]);
+const fits = (player, option)=> hasAll(player, option.needs) && hasOnThem(player, option.has) && (!option.lacks || !hasOnThem(player, option.lacks) ) && (!option.ifCargo || player.load() > 0);
 const choicesOf = (player, moment)=> (moment.choices || []).filter(choice => fits(player, choice) );
 
 // setting out: is there a letter with something waiting on this road?
@@ -148,12 +159,15 @@ function finishMoment(player, choice) {
 		for(let good of player.goods() )
 			if(player.inventory[good] > 0) useCargo(player, good, player.inventory[good]);
 	for(let part of [moment, choice || {}]) {
-		for(let good in part.takes)
-			useCargo(player, good, part.takes[good]);
-		for(let kind in part.gives)
-			player.supplies[kind] = Math.min(SUPPLIES[kind].room, player.supplies[kind] + part.gives[kind]);
-		for(let kind in part.uses)
-			player.supplies[kind] = Math.max(0, player.supplies[kind] - part.uses[kind]);
+		for(let good in part.takes) {
+			let left = part.takes[good] - player.useOwn(good, part.takes[good]);
+			if(left > 0) useCargo(player, good, left);
+		}
+		for(let good in part.gives)
+			if(player.takeAlong(good, part.gives[good]) < part.gives[good])
+				player.finished.push({note: 'No room on you: you leave the ' + good + ' behind. (WIP)'});
+		for(let good in part.uses)
+			player.useOwn(good, part.uses[good]);
 		if(part.takesMoney)
 			player.inventory.money = roundMoney(player.inventory.money * (1 - part.takesMoney) );
 		player.slowedBy += part.slows || 0;

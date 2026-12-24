@@ -9,12 +9,22 @@ There's a crack, the cart drops to one side, and then it is very quiet. The whee
 
 You find the iron pin that should have held it. It didn't snap. Somebody cut it halfway through, and let the road do the rest. (WIP)
 
+> Fix it with the tools you have on you (WIP)
+  [only with 1 tools of their own, on the Character tab. leads to ownTools]
 > Fix it with tools from the cart
-  [only with 1 tools in the cart. leads to fixed]
+  [only with 1 tools in the cart, and none of their own. leads to fixed]
 > Bend a new pin out of some metal
-  [only with 1 metal in the cart. leads to juryRigged (after 3 ticks)]
+  [only with 1 metal, in the cart or of their own. leads to juryRigged (after 3 ticks)]
 > Wait for someone to come by
-  [leads to hungry (after 8 ticks) if 2 bread in the cart, otherwise stranger (after 15 ticks)]
+  [leads to hungry (after 8 ticks) if 2 bread, in the cart or of their own, otherwise stranger (after 15 ticks)]
+
+# ownTools
+[for a player who had tools of their own on them: they're on the road again at once, and keep the tools]
+title: Ready for It (WIP)
+
+You take your own tools out of your bag and get down in the grass. You bought these for yourself, for a day like this one. A new pin, a few blows, and the wheel is back on before the dust has settled. (WIP)
+
+Whoever cut that pin was counting on you not having them. You put the tools away again, and drive on. (WIP)
 
 # fixed
 title: The Right Tool
@@ -31,10 +41,10 @@ With a flat stone for an anvil and another for a hammer, you beat a piece of met
 # hungry
 title: An Empty Road
 
-Nobody comes. The sun moves a little. There's bread in the cart behind you, and your stomach has noticed it too. (WIP)
+Nobody comes. The sun moves a little. You have bread with you, and your stomach has noticed it too. (WIP)
 
 > Eat some of the bread
-  [only with 2 bread in the cart. leads to critter]
+  [only with 2 bread, in the cart or of their own. leads to critter]
 > Save it for Red Rock
   [leads to stranger (after 7 ticks)]
 
@@ -56,19 +66,28 @@ The shadows are long when somebody finally comes along, leading a mule. They loo
 
 # advice
 title: What the Foreman Said
-unlocks: You can now visit more people: look at the top of the Village tab. There is a corner in your cart for your own things, so they take no room from your goods. Every trip you eat some food, and without any you travel slower. The smith here sells tools, the baker in Riverside sells food, and the miners have a lodge where you are welcome now. (WIP)
+unlocks: You can now visit more people: look at the top of the Village tab. What you buy for yourself is on the Character tab, and takes no room from your goods. Every trip you eat some bread, and without any on you, you travel slower. The smith here sells tools, the baker in Riverside sells food, and the miners have a lodge where you are welcome now. (WIP)
 
 The foreman is the first to see your cart come in. He turns the cut pin over in his enormous hand, and then he looks at you as if you were the one who did it.
 
-"You got lucky. Next time there may be nothing in that cart to help you. What you sell is for other people. Keep some tools in there for yourself, and something to eat." He finds you a proper pin, and then, shaking his head, two loaves of bread from the lodge. "The smith down the row sells tools. When you're back in Riverside, go and see the baker. And come by the lodge, next time. The men will want to hear about this." (WIP)
+"You got lucky. Next time there may be nothing in that cart to help you. What you sell is for other people. Keep some tools on you, for yourself, and something to eat." He finds you a proper pin, and then, shaking his head, two loaves of bread from the lodge. "The smith down the row sells tools. When you're back in Riverside, go and see the baker. And come by the lodge, next time. The men will want to hear about this." (WIP)
 
 # afterStranger
 title: A Proper Pin
-unlocks: You can now visit more people: look at the top of the Village tab. There is a corner in your cart for your own things, so they take no room from your goods. Every trip you eat some food, and without any you travel slower. The smith here sells tools, the baker in Riverside sells food, and the miners have a lodge where you are welcome now. (WIP)
+unlocks: You can now visit more people: look at the top of the Village tab. What you buy for yourself is on the Character tab, and takes no room from your goods. Every trip you eat some bread, and without any on you, you travel slower. The smith here sells tools, the baker in Riverside sells food, and the miners have a lodge where you are welcome now. (WIP)
 
 The foreman listens to your story with his arms folded, and fetches you a proper pin from the smith down the row. He doesn't know anyone with a mule. "But they were right," he says. "The smith sells tools, and the baker in Riverside will pack you something to eat."
 
 He gives you two loaves of bread from the lodge to begin with, and won't hear of money. "Come by the lodge, next time. The men will want to hear about this." (WIP)
+
+# impressed
+[in place of advice, for a player who fixed the wheel with tools of their own (ownTools)]
+title: Tools of Your Own (WIP)
+unlocks: You can now visit more people: look at the top of the Village tab. What you buy for yourself is on the Character tab, and takes no room from your goods. Every trip you eat some bread, and without any on you, you travel slower. The smith here sells tools, the baker in Riverside sells food, and the miners have a lodge where you are welcome now. (WIP)
+
+The foreman is the first to see your cart come in. He turns the cut pin over in his enormous hand, and then he sees the tools on you, and looks at you for a while. (WIP)
+
+"You had your own with you," he says. "Most people who sell tools all day never think to carry any." He finds you a proper pin, and two loaves of bread from the lodge. "Keep something to eat on you as well. The smith down the row sells tools, if you ever wear those out, and in Riverside you go and see the baker. And come by the lodge, next time. The men will want to hear about this." (WIP)
 
 # hideout
 title: The Charcoal Burners' Camp

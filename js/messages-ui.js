@@ -111,8 +111,8 @@ function drawChoices(message) {
 		return true;
 	}
 	if(message.person && message.person.sells) {
-		let kind = message.person.sells, supply = SUPPLIES[kind], has = player.supplies[kind], offer = supplyOffer(player, kind);
-		add(has >= supply.room ? 'You have all the ' + kind + ' you need' : offer.amount == 0 ? 'You can\'t afford any ' + kind
+		let kind = message.person.sells, offer = supplyOffer(player, kind);
+		add(offer.why ? {enough: 'You have all the ' + kind + ' you need', money: 'You can\'t afford any ' + kind, stock: 'There\'s no ' + kind + ' for sale here now (WIP)', room: 'You have no room on you for ' + kind + ' (WIP)'}[offer.why]
 			: 'Buy ' + (kind == 'food' ? 'food for ' + offer.amount + (offer.amount == 1 ? ' trip' : ' trips') : kind == 'armor' ? 'a piece of armor to wear' : 'a set of tools') + ' for ' + coins(offer.cost), ()=> {
 				buySupplies(player, kind);
 				openMessage(visitTo(message.person) );

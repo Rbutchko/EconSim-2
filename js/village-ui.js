@@ -95,6 +95,7 @@ function canSeeRecords() {
 function drawVillageTab() {
 	if(!$('#village').hasClass('active') ) return;
 	drawPeople();
+	drawForYourself();
 	let canSee = canSeeRecords();
 	$('#village-title').html('The trades of ' + viewed.name);
 	$('#village-records').toggle(canSee);
@@ -258,7 +259,7 @@ function setupUnlockButton() {
 	$('#unlock-all').click( ()=> {
 		player.open = {villages: EVERYTHING, goods: EVERYTHING, tabs: EVERYTHING, records: EVERYTHING, people: EVERYTHING, places: EVERYTHING, abilities: EVERYTHING};
 		for(let kind in SUPPLIES)
-			player.supplies[kind] = SUPPLIES[kind].room;
+			player.takeAlong(SUPPLIES[kind].good, Math.max(0, SUPPLIES[kind].enough - player.carried(SUPPLIES[kind].good) ) );
 		player.unlocked = true;
 		$('#unlock-all').hide();
 		drawAll();
