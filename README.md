@@ -219,8 +219,8 @@ to the page's address.
 - **Food for the road** (`roadNeeds` in `js/player.js`), once the foreman has told you about the baker. You eat one bread every 10 ticks on the road, and each cart's horse
   one wheat every 5. The Map tab says what a road takes, and the top bar what you have. Without food the road takes 3 ticks longer for every 10, and the same again without feed.
 - **Your own things.** Special things, like the glassblower's spectacles, have a row of their own once you have any (`THINGS` in `js/hall.js`): they weigh nothing and can't be sold.
-  Things for yourself come from the people you visit on the Village tab, at the market price and out of the village's real stock: the baker, the smith and the armorer. If there's a choice, you pick
-  the bag, the backpack or the hand. Jones sells the wheat for the horses, as much as fits or as you can pay for. In Crestwood
+  Things for yourself come from the people you visit on the Village tab, at the market price and out of the village's real stock: the baker, the smith and the armorer. You say what you want first, and then,
+  if there's a choice, whether it goes in the bag, the backpack or the hand. Jones sells the wheat for the horses, as much as fits or as you can pay for. In Crestwood
   the inn has bread, and the rancher has wheat once you've made friends with Mr. Sheep.
   To sell something of yours, drag it onto an empty cart, or tap it and then the cart: it takes up that whole cart, and is sold on the Market tab.
 - **People** (`js/people.js`, with the words in `story/people.txt`). At the top of the Village tab you can visit the people the story has introduced, while you're in their village.
