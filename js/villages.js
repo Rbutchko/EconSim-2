@@ -126,6 +126,9 @@ const VILLAGE_SETUP = [
 // Only players carry goods between the villages. Each one is good at something, so goods cost different amounts in each, and
 // carrying them pays. Riverside has the best land and exports grain. Crestwood makes clothes, shoes and books cheaply, Red Rock
 // tools and armor. SPECIALTY: how much more a workshop makes in a village that's good at it
+// Riverside's farms and Red Rock's smiths were raised so that trading pays more (the author, 2026-12-24): a trader with wheat,
+// flour, bread, ore, metal and tools earns about 160 gold by year 16, and with 1.25 and 1.5 it was 115. Raising every advantage
+// paid about as well, but Red Rock died in a tenth of the worlds
 const SPECIALTY = 1.5;
 // Riverside has room for 24 mints, being the biggest: with 12, like the others, money was scarce there, and it was cheaper
 // in coins for everything, so carrying ore, tools or shoes there hardly paid. Money is still worth different amounts in each
@@ -140,7 +143,7 @@ const PLACES = [
 		roads: {'Crestwood': 30, 'Red Rock': 20},
 		market: {
 			knownFor: 'wheat',
-			output: {'farm': 1.25, 'forester': 0.8, 'mine': 0.7},
+			output: {'farm': 1.4, 'forester': 0.8, 'mine': 0.7},
 			caps: {'farm': 48, 'mine': 16, 'ranch': 14, 'mint': 24},
 			nobles: 3
 		}
@@ -161,7 +164,7 @@ const PLACES = [
 		art: 'red-rock-WIP.svg', nightArt: 'red-rock-night-WIP.svg',
 		market: {
 			knownFor: 'ore, and its tools and armor (WIP)',
-			output: {'farm': 0.8, 'forester': 0.9, 'mine': 1.5, 'smith': SPECIALTY, 'armorer': SPECIALTY},
+			output: {'farm': 0.8, 'forester': 0.9, 'mine': 1.5, 'smith': 2, 'armorer': SPECIALTY},
 			caps: {'farm': 27, 'mine': 14}
 		}
 	},
