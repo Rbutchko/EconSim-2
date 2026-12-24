@@ -32,6 +32,8 @@ paper, scribes and the lost king's supporters (the author, 2026-12-22, his answe
       skins already run short at times, apparently when the tanners outgrow those who bring in skins (at most 14 ranches and 5 hunters in riverside and in crestwood, 8 and 5 in red rock). tanners have no top price for skins, so the price climbs to gold for each skin. a trader who sold into one shortage made up to 2,900g, and the best cart was 106 skins for 2,361g. in normal times the trade makes almost nothing
       bookmakers use 3 skins and 25 labor for each book today
 
+a holding shouldn't run itself forever without risk (the author, 2026-12-24): controlled books (or paper), events that stop a holding or trouble a caravan, and spoilage. not started, see A HOLDING THAT CAN'T RUN ITSELF FOREVER in ideas
+
 the rent purse: rents here in the technical meaning, the excess profits firms in a capped industry (farms by land, mints by licence) earn only because no more of them are allowed. eventually this money will go to outfitting pops as soldiers
 
 brainstorm how the player switches between villages: seeing the view of each one, and trading with the people there. merchants are on hold for now, the player may fill that role
@@ -607,6 +609,12 @@ IDEAS
     > in 4 test worlds, buying first cost about 4% less than now, and last about 3% more. leather filled in about 8 ticks instead of 13. it only helps buying: sales go by price
     > suggested by claude, not decided: never move a player to the back, and have the game say so when it helps them
 - debt (the author, 2026-12-23): when a player can't pay a fine or another cost, they go into debt. moneylenders too, at some point. the consequences of not paying are still to be thought through. goes with the players' loans and collateral, under multiplayer below. implementation tbd
+- A HOLDING THAT CAN'T RUN ITSELF FOREVER (the author, 2026-12-24): the holding's repeating trades might be too effective, at least over a long time. leaving them alone should carry some risk. just the core ideas, implementation tbd
+    > why (Claude's test: 6 games, four repeating warehouses left alone for ten years): they earned about a third of their starting money a year on average, some years nothing, but never a loss
+    > books are controlled: books (or paper, still open; books are perhaps more thematic) are never made by players. they're made only in certain places, under the lost king's royal monopoly, by his faction (the legation, his retainers and so on). repeating trades use some up, which puts a timer on leaving them alone. goes with the paper and scribes to-do near the top, and paper under YOUR OWN THINGS AND RUNNING COSTS
+    > events: now and then something happens to the holding that stops it until the player gives it attention. events for the trade caravan too, which needs protection (see ambushes, above)
+    > disasters and other changes in the world can turn set trades into losing ones, so the player has to change them. how is still open: perhaps spikes in the cost of labor
+    > spoilage: goods go bad in a warehouse, so holding them because the selling price is set too high is a risk. goes with the author's earlier choice of spoilage for meat and wheat (in the cart, and maybe in stores), and rotting stores, above
 - ideas for multiplayer (2026-12-23). just the core ideas, implementation tbd:
     > guild politics between players (suggested by claude, the author found it interesting)
     > players offering each other deals, with loans and collateral (suggested by claude, the author found it interesting)
