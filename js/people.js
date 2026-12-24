@@ -13,7 +13,7 @@
 // season (## season there): what they say about the time of year. Leave it out for nothing
 // rumors: true for someone who hears of disasters, and asks the player to help (disasters.js)
 // sells: 'food', 'tools' or 'armor', for the player to have on them (SUPPLIES in player.js). The player picks where it goes, if there's a choice
-// sellsFeed: sells wheat for the horses, once the player has the Character tab
+// sellsFeed: sells wheat for the horses, once the player has the Character tab. ## feed in story/people.txt: what they say about it, at the end of a visit
 // sellsCart: has an old cart to sell, one more load for the caravan (see cartOffer below). After it's sold, a visit is the text under
 //   '## sold' in story/people.txt, and the few words under their name are the about: line there
 // spots: helps a player who has almost no money left with some of what they make, once a year at most. It comes out of
@@ -100,6 +100,7 @@ const PEOPLE = [
 	// opened by arriving in Crestwood (scenes.js)
 	{
 		name: 'The inn', village: 'Crestwood', trade: 'inn',
+		sells: 'food', // the author, 2026-12-24. Once the player has the Character tab
 		stories: true,
 		scenes: {
 			// the wine he bought for the day the Lost King returns (the author, 2026-12-22). A player who got the wine merchant caught
@@ -132,7 +133,8 @@ const PEOPLE = [
 	},
 	{
 		name: 'Mr. Sheep', village: 'Crestwood', trade: 'ranch', // the same sheep, with the rancher
-		after: 'Mysterious sheep: rancher'
+		after: 'Mysterious sheep: rancher',
+		sellsFeed: true // the rancher's own supplier (the author, 2026-12-24)
 	}
 ];
 
@@ -255,7 +257,7 @@ function ranchNews(village, lines) {
 // the story comes first, and alone (story: true): news, rumors, requests and offers wait for the next visit, so it isn't lost
 // among them (the author). Without a story, news and rumors come after the greeting. With none of that, it's idle talk (see idle above)
 function visitOf(player, person, village) {
-	if(hasScenes(person) ) return sceneVisit(player, person);
+	if(hasScenes(person) ) return Object.assign(sceneVisit(player, person), {start: true}); // not one of its scenes, so what they sell is there too
 	if(person.sellsCart && cartOffer(player, person).sold && person.sold) return {text: person.sold}; // after the cart is sold
 	let made = tradeReport(village, person.trade).makes[0], tells = toTell(player, person);
 	for(let name of tells) {
@@ -271,7 +273,7 @@ function visitOf(player, person, village) {
 	let particular = [person.news && tradeNews(player), person.ranches && ranchNews(village, person.ranches), askFrom(player, person) && textFor(DISASTERS[askFrom(player, person).kind].asks.offer, askFrom(player, person) ), spotOffer(player, person) > 0 && person.spots.offer]
 		.concat(person.rumors ? hearRumors(player, village) : []).filter(part => part);
 	if(particular.length || !person.idle)
-		return {text: opening.concat(particular, stock, season).filter(part => part).join('\n\n'), goods: person.goods, firms: person.firms};
+		return {text: opening.concat(particular, stock, season, hasFeedFor(player, person) && person.feed).filter(part => part).join('\n\n'), goods: person.goods, firms: person.firms};
 	let saying = idleSaying(player, person, [stock, season].filter(line => line).map(text => ({text}) ) );
 	return {text: [person.idle.opening].concat(saying ? saying.text : []).join('\n\n'), goods: (saying && saying.goods) || person.goods, firms: (saying && saying.firms) || person.firms, topics: saying && saying.topics};
 }
@@ -340,6 +342,7 @@ function buySupplies(player, kind, slot) {
 }
 // wheat for the horses (feed in player.js), from Jones: as much as fits, or as they can pay for (the author, 2026-12-23)
 const feedOffer = (player)=> ownOffer(player, 'wheat', Infinity, player.feedRoom() );
+const hasFeedFor = (player, person)=> !!person.sellsFeed && isOpen(player, 'tabs', 'character') && player.feedRoom() > 0; // not once it's full
 const buyFeed = (player)=> buyOwn(player, 'wheat', feedOffer(player), (amount)=> player.addFeed(amount) );
 // putAway: puts it where it goes
 function buyOwn(player, good, {amount, cost}, putAway) {

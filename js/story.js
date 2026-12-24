@@ -182,6 +182,8 @@ const STORY_PLACES = {
 				putChoices(piece.name + ', ' + part.name, scenes[part.name], block.choices);
 			} else if(kind == 'answers') {
 				person.answers = longText(readBlock(part).text);
+			} else if(kind == 'feed' && person.sellsFeed) {
+				person.feed = longText(readBlock(part).text);
 			} else if(kind == 'tells') {
 				let tells = person.tells && (person.tells[name] || person.tells[Object.keys(person.tells).find(key => key.toLowerCase() == name.toLowerCase() )]);
 				if(!tells) {

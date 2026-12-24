@@ -86,7 +86,7 @@ function tapSpot(spot) {
 			ownNote = '';
 		}
 		else if(spot.feed)
-			ownNote = 'Wheat for your horses. Each cart\'s horse eats one every ' + FEED_EVERY + ' ticks on the road, and you can keep ' + FEED_SIZE + ' for each. Jones sells it. (WIP)';
+			ownNote = 'Wheat for your horses. Each cart\'s horse eats one every ' + FEED_EVERY + ' ticks on the road, and you can keep ' + FEED_SIZE + ' for each. Jones ' + (player.visitScenes.includes('Mysterious sheep: rancher') ? 'and the rancher in Crestwood sell it' : 'sells it') + '. (WIP)';
 	}
 	else {
 		let from = chosenSlot;

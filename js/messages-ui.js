@@ -106,26 +106,13 @@ function drawChoices(message) {
 	let add = (text, onClick, enabled=true)=> $('<button class="btn btn-outline-dark choice">').html(text).prop('disabled', !enabled).click(onClick).appendTo(buttons);
 	if(message.hall) return drawHallChoices(message, add); // the merchant hall, hall-ui.js
 	if(message.replies) { // a visit with scenes, like the inn (people.js)
-		for(let reply of message.replies)
+		message.replies.forEach( (reply, i)=> {
+			if(i == message.replies.length - 1 && message.start) addSupplies(message, add); // above the button to leave
 			add(reply.say, ()=> reply.to ? openMessage(asVisit(message.person, sceneVisit(player, message.person, reply.to) ) ) : $('#message-reader').modal('hide') );
+		});
 		return true;
 	}
-	if(message.person && message.person.sells) {
-		let kind = message.person.sells, offer = supplyOffer(player, kind);
-		if(offer.why)
-			add({enough: 'You have all the ' + kind + ' you need', money: 'You can\'t afford any ' + kind, stock: 'There\'s no ' + kind + ' for sale here now (WIP)', room: 'You have no room on you for ' + kind + ' (WIP)'}[offer.why], null, false);
-		else { // a button for each place it could go, if there's a choice (the author, 2026-12-23)
-			let slots = player.slotsFor(SUPPLIES[kind].good).sort( (a, b)=> a - b);
-			for(let slot of slots) {
-				let {amount, cost} = supplyOffer(player, kind, slot);
-				add('Buy ' + (kind == 'food' ? amount + ' bread' : kind == 'armor' ? 'a piece of armor to wear' : 'a set of tools') + (slots.length > 1 ? ' for your ' + SLOTS[slot].name.toLowerCase() : '') + ': ' + coins(cost), ()=> {
-					buySupplies(player, kind, slot);
-					openMessage(visitTo(message.person) );
-					drawAll();
-				});
-			}
-		}
-	}
+	addSupplies(message, add);
 	if(message.person && message.person.sellsCart) {
 		let offer = cartOffer(player, message.person);
 		if(!offer.sold)
@@ -136,12 +123,12 @@ function drawChoices(message) {
 			}, player.inventory.money >= offer.price);
 	}
 	let talk = message.person && !message.story; // a story told today stands alone: their offers and requests wait for the next visit
-	if(talk && message.person.sellsFeed && isOpen(player, 'tabs', 'character') && player.feedRoom() > 0) {
+	if(talk && hasFeedFor(player, message.person) ) {
 		let offer = feedOffer(player), horses = player.carts.length > 1 ? 'horses' : 'horse';
 		let button = add(offer.why ? {money: 'You can\'t afford any wheat for your ' + horses + ' (WIP)', stock: 'There\'s no wheat for sale here now (WIP)'}[offer.why]
 			: 'Buy ' + offer.amount + ' wheat for your ' + horses + ': ' + coins(offer.cost) + ' (WIP)', ()=> {
 				let bought = buyFeed(player);
-				button.text(bought + ' wheat put away for your ' + horses + ' (WIP)').prop('disabled', true); // what Jones said stays as it is
+				button.text(bought + ' wheat put away for your ' + horses + ' (WIP)').prop('disabled', true); // what they said stays as it is
 				drawAll();
 			}, offer.amount > 0);
 	}
@@ -216,6 +203,25 @@ function drawChoices(message) {
 			$('#message-reader').modal('hide');
 		});
 	return choices.length > 0;
+}
+
+// what a person sells for the player to have on them: a button for each place it could go
+function addSupplies(message, add) {
+	if(!message.person || !message.person.sells || !isOpen(player, 'tabs', 'character') ) return;
+	let kind = message.person.sells, offer = supplyOffer(player, kind);
+	if(offer.why)
+		add({enough: 'You have all the ' + kind + ' you need', money: 'You can\'t afford any ' + kind, stock: 'There\'s no ' + kind + ' for sale here now (WIP)', room: 'You have no room on you for ' + kind + ' (WIP)'}[offer.why], null, false);
+	else { // a button for each place it could go, if there's a choice (the author, 2026-12-23)
+		let slots = player.slotsFor(SUPPLIES[kind].good).sort( (a, b)=> a - b);
+		for(let slot of slots) {
+			let {amount, cost} = supplyOffer(player, kind, slot);
+			add('Buy ' + (kind == 'food' ? amount + ' bread' : kind == 'armor' ? 'a piece of armor to wear' : 'a set of tools') + (slots.length > 1 ? ' for your ' + SLOTS[slot].name.toLowerCase() : '') + ': ' + coins(cost), ()=> {
+				buySupplies(player, kind, slot);
+				openMessage(visitTo(message.person) );
+				drawAll();
+			});
+		}
+	}
 }
 
 // a visit to someone, as a message
