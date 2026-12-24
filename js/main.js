@@ -366,6 +366,8 @@ function step() {
 		}
 		for(let visitor of village.visitors)
 			visitor.afterMarket();
+		for(let holding of village.holdings)
+			holding.afterMarket();
 	}
 	ticks++;
 	for(let traveler of travelers)

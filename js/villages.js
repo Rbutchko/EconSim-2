@@ -38,6 +38,7 @@ class Village {
 		this.activity = 0;      // goods that changed hands on the last market day
 		this.prevActivity = 0;  // and on the one before
 		this.visitors = [];     // players who are here right now, see player.js
+		this.holdings = [];     // players' warehouses here, which trade also while the player is away, see holdings.js
 		this.disaster = null;   // going on or coming, see disasters.js
 		this.lastDisaster = 0;  // the tick the last one ended, 0 for none yet
 		this.counts = {};       // firm type -> how many there are, kept up to date by newFirm() and step()

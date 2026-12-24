@@ -252,7 +252,7 @@ function drawTestingTables() {
 			'<td><div class="share-bar" style="width: ' + Math.round(group.share * 150) + 'px"></div> ' + Math.round(group.share * 100) + '%</td></tr>').join('') );
 }
 
-// for testing: opens all villages, goods and tabs (the story goes on as usual), or gives the player 10 gold, to get through quests quickly
+// for testing: opens all villages, goods and tabs (the story goes on as usual), gives the player 100 gold, to get through quests quickly, or opens a holding of their own (holdings.js)
 function setupUnlockButton() {
 	$('#testing-bar').toggle(!!player.open);
 	$('#unlock-all').click( ()=> {
@@ -265,7 +265,8 @@ function setupUnlockButton() {
 		drawAll();
 	});
 	$('#test-money').click( ()=> {
-		player.inventory.money += 10 * 1000 / COPPER_IN; // 10 gold
+		player.inventory.money += 100 * 1000 / COPPER_IN; // 100 gold
 		drawAll();
 	});
+	$('#unlock-firms').click(unlockHolding);
 }

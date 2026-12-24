@@ -48,6 +48,17 @@ function buyFromSellers(firm, purchaseCosts, resource, amount, maxPrice=Infinity
 		noteShortage(firm.village, resource, amount);
 }
 
+// The same for a player's cart or warehouse, which doesn't buy from the same player's warehouses: nobody trades with themselves
+const ownerOf = (firm)=> firm.owner || firm;
+function buyFromOthers(firm, purchaseCosts, resource, amount, maxPrice) {
+	let all = purchaseCosts[resource] || [], own = all.filter(offer => ownerOf(offer[SELLER]) == ownerOf(firm) );
+	if(!own.length) return buyFromSellers(firm, purchaseCosts, resource, amount, maxPrice);
+	purchaseCosts[resource] = all.filter(offer => !own.includes(offer) );
+	buyFromSellers(firm, purchaseCosts, resource, amount, maxPrice);
+	let left = purchaseCosts[resource]; // without the ones that sold out
+	purchaseCosts[resource] = all.filter(offer => own.includes(offer) || left.includes(offer) );
+}
+
 // cost of buying `amount` from the cheapest sellers, or null if not enough is for sale
 function quote(purchaseCosts, resource, amount) {
 	let cost = 0, skip = {}, offer;

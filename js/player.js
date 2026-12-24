@@ -52,6 +52,7 @@ class Player extends Firm {
 	constructor(village) {
 		super({'money': STARTING_MONEY});
 		this.firms = [];        // none yet
+		this.holdings = [];     // their warehouses and the money kept for them, one holding to a village, see holdings.js
 		this.sell = {};         // good -> asking price, kept up to date by setOrder()
 		this.orders = {};       // good -> {side: 'buy' or 'sell', amount, price}: the most to pay, or the least to take.
 		                        // An easy order also has a startPrice
@@ -584,7 +585,7 @@ class Player extends Firm {
 			let order = this.orders[good];
 			if(order.side != 'buy') continue;
 			let had = this.inventory[good], money = this.inventory.money;
-			buyFromSellers(this, purchaseCosts, good, Math.min(order.amount, this.roomFor(good, order.carts) ), order.price);
+			buyFromOthers(this, purchaseCosts, good, Math.min(order.amount, this.roomFor(good, order.carts) ), order.price);
 			this.filled(good, this.inventory[good] - had, money - this.inventory.money);
 		}
 	}

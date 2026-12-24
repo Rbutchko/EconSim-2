@@ -1,0 +1,144 @@
+#!/usr/bin/env node
+// Do a player's warehouses (js/holdings.js) keep to their rules? No goods or money may be lost or come from nothing.
+//
+//   npm run holdings               4 worlds, 2 years each with a warehouse trading at whatever the prices are
+//   node tools/holdings.js --worlds 8
+//
+// On every market day the goods and money of everyone who trades are counted before and after. It exits 1 if anything is off.
+
+'use strict';
+const fs = require('fs');
+const path = require('path');
+const vm = require('vm');
+const {inParallel, serveWorker} = require('./parallel');
+
+const FILES = ['main', 'villages', 'needs', 'events', 'firms', 'nobles', 'masters', 'pricing', 'trade', 'buy', 'market', 'village-report', 'trips', 'scenes', 'disasters', 'letters', 'road', 'people', 'player', 'holdings'];
+const PAGE_ORDER = fs.readFileSync(path.join(__dirname, '..', 'index.html'), 'utf8').match(/js\/[\w-]+\.js/g);
+FILES.sort( (a, b)=> PAGE_ORDER.indexOf('js/' + a + '.js') - PAGE_ORDER.indexOf('js/' + b + '.js') );
+const YEARS = 2;
+
+function load() {
+	const errors = [];
+	const code = FILES.map(file => fs.readFileSync(path.join(__dirname, '..', 'js', file + '.js'), 'utf8') ).join('\n');
+	const run = vm.runInNewContext('(function() { "use strict";' + code + '\nreturn code => eval(code); })()', {console: {log() {}, error: (...words)=> errors.push(words.join(' '))} });
+	return {run, errors};
+}
+
+function world({seed}) {
+	const {run, errors} = load(), wrong = [];
+	const say = (what)=> { if(wrong.length < 10) wrong.push('tick ' + run('ticks') + ': ' + what); };
+	run('verbose = false; seedRandom(' + seed + '); start(undefined, THREE_VILLAGES); while(ticks < PLAYER_ARRIVES) step(); player = new Player(villages[0]); openHolding(player)');
+	const player = run('player'), holding = player.holdings[0], step = run('step'), home = holding.village;
+
+	// everyone in the village, before and after its market. The holding's money is counted once, not for each warehouse
+	const count = ()=> {
+		let total = {money: holding.money};
+		for(const one of home.firms().concat(home.visitors, holding.warehouses) )
+			for(const good in one.inventory)
+				if(good != 'money' || !one.owner) total[good] = (total[good] || 0) + one.inventory[good];
+		return total;
+	};
+	let trades = 0;
+	run('(wrap)=> { let real = doTrade; doTrade = (...args)=> wrap(real, args); }')( (real, args)=> {
+		const [seller, buyer, good, amount, price] = args, own = (firm)=> firm.owner || firm;
+		if(own(seller) == own(buyer) ) say('they traded ' + good + ' with themselves');
+		if(buyer.owner && price > buyer.orders.buy.price) say(buyer.name() + ' paid more than it may');
+		if(seller.owner && price < seller.orders.sell.price) say(seller.name() + ' sold for less than it may');
+		if(seller.owner || buyer.owner) trades++;
+		return real(...args);
+	});
+	run('(wrap)=> { let real = doTrades; doTrades = (village)=> wrap(real, village); }')( (real, village)=> {
+		if(village != home) return real(village);
+		const before = count();
+		real(village);
+		const after = count();
+		for(const good in after)
+			if(Math.abs(after[good] - before[good]) > 0.01) say(good + ' went from ' + before[good] + ' to ' + after[good]);
+	});
+	const rules = ()=> {
+		if(!(holding.money >= 0) ) say('the holding has ' + holding.money);
+		for(const warehouse of holding.warehouses) {
+			let weight = 0, kinds = 0;
+			for(const good in warehouse.inventory) {
+				if(good == 'money') continue;
+				const amount = warehouse.inventory[good];
+				if(!(amount >= 0) ) say(warehouse.name() + ' has ' + amount + ' ' + good);
+				if(amount > 0) { kinds++; weight += amount * run('weightOf')(good); }
+			}
+			if(weight > run('WAREHOUSE_SIZE') ) say(warehouse.name() + ' holds ' + weight);
+			if(kinds > 1) say(warehouse.name() + ' holds ' + kinds + ' goods');
+			if(!(warehouse.cost > -0.01) ) say(warehouse.name() + ' cost ' + warehouse.cost);
+		}
+	};
+	const pass = (ticks, each)=> { for(let i = 0; i < ticks; i++) { step(); rules(); if(each) each(); } };
+	const expect = (what, holds)=> { if(!holds) say(what); };
+	const market = (good)=> home.marketPrices[good];
+
+	// ---- money: only what they have, and only while they're there ----
+	player.inventory.money = 3000;
+	expect('put in 2000', holding.putIn(2000) == 2000 && holding.money == 2000 && player.inventory.money == 1000);
+	expect('put in no more than they have', holding.putIn(5000) == 1000 && player.inventory.money == 0);
+	expect('take out no more than there is', holding.takeOut(Infinity) == 3000 && holding.money == 0);
+	holding.putIn(2500);
+
+	// ---- once: fills up, and stops. Then sells out, and stops, and is free for another good ----
+	const [one, two, , four] = holding.warehouses;
+	expect('a price it can have', one.setOrder('wheat', 'buy', market('wheat') * 1.5) );
+	expect('no sale for less than it pays', !one.setOrder('wheat', 'sell', market('wheat') ) );
+	expect('one good at a time', !one.setOrder('flour', 'buy', market('flour') ) );
+	pass(60);
+	expect('full of wheat, holds ' + one.amount(), one.amount() == 50 && !one.orders.buy);
+	// it's the cheapest seller now, and their other warehouse and their cart want wheat: they still don't buy it from themselves
+	one.setOrder('wheat', 'sell', market('wheat') * 0.5);
+	two.setOrder('wheat', 'buy', market('wheat') * 1.5);
+	player.easyOrder('wheat', 'buy');
+	pass(60);
+	expect('sold out, holds ' + one.amount(), one.amount() == 0 && !one.hasOrders() && one.good === null);
+	expect('the other bought elsewhere', two.amount() == 50);
+
+	// ---- again and again, all four, beside a cart in the same goods, while the player comes and goes ----
+	const goods = ['wheat', 'wheat', 'tools', 'meat'];
+	holding.warehouses.forEach( (warehouse, i)=> {
+		warehouse.setRepeat(true);
+		warehouse.setOrder(goods[i], 'buy', home.usualPrices[goods[i]] * (i == 1 ? 1.3 : 0.95) );
+		if(i != 1) warehouse.setOrder(goods[i], 'sell', home.usualPrices[goods[i]] * 1.05);
+	});
+	player.inventory.money = 2000;
+	const crestwood = run('villages')[1];
+	let away = 0;
+	pass(YEARS * 300, ()=> {
+		if(player.village == home && !player.busy() ) {
+			if(player.inventory.wheat > 0) player.easyOrder('wheat', 'sell');
+			else if(run('ticks') % 100 == 50) player.travelTo(crestwood);
+			else if(run('ticks') % 7 == 0) player.easyOrder('wheat', 'buy');
+		}
+		else if(player.village == crestwood) player.travelTo(home);
+		if(!player.village) {
+			const sent = player.inventory.money;
+			away++;
+			expect('no money in or out from the road', holding.putIn(100) == 0 && holding.takeOut(100) == 0 && player.inventory.money == sent);
+			expect('no orders from the road', !four.setOrder('meat', 'buy', 1) );
+		}
+	});
+	expect('they still have their orders', holding.warehouses.every(warehouse => warehouse.orders.buy) );
+	expect('it was away some of the time', away > 50);
+	expect('they traded', trades > 20 && holding.log.length > 0);
+
+	// ---- no money: they stop, and nobody owes anything ----
+	while(player.village != home) step();
+	holding.takeOut(Infinity);
+	for(const warehouse of holding.warehouses) warehouse.clearOrder('sell');
+	const held = holding.warehouses.map(warehouse => warehouse.amount() ).join();
+	pass(30);
+	expect('nothing bought without money', holding.warehouses.map(warehouse => warehouse.amount() ).join() == held && holding.money == 0);
+	return {seed, trades, earned: Math.round(holding.earned), wrong: wrong.concat(errors.slice(0, 5) )};
+}
+
+async function main() {
+	const at = process.argv.indexOf('--worlds'), worlds = at > 0 ? Number(process.argv[at + 1]) : 4;
+	const results = await inParallel(__filename, [...Array(worlds).keys()].map(i => ({seed: i + 1}) ) );
+	for(const {seed, trades, earned, wrong} of results)
+		console.log('world ' + seed + ': ' + trades + ' trades, sales made ' + earned + '. ' + (wrong.length ? 'WRONG:\n  ' + wrong.join('\n  ') : 'all in order') );
+	if(results.some(result => result.wrong.length) ) process.exit(1);
+}
+if(!serveWorker(world) ) main();

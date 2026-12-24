@@ -200,14 +200,19 @@ to the page's address.
 - **Trip reports** (`js/trips.js`). On the road the status line says what to expect from the last prices you heard. After
   selling, the sale's note at the bottom says what the trip made, and fades out like the others. Clicking it opens the whole report
   on the Character tab, which keeps them all, in folds: the last ten, the top and bottom five, and every one by year (until it opens, the Letters tab has the latest): what you paid, what you really got, the profit or loss, and how the price changed since your last visit.
-- **The Holdings tab**, opened by the fourth letter, will hold the player's own firms. For now it only shows the fallow field by the
-  canal in Riverside, which the Howards might lease one day. The second letter first notices the field; the steward explains it in the fourth.
+- **The Holdings tab**, opened by the fifth letter, shows the fallow field by the canal in Riverside, which the Howards might lease one day. The third
+  letter first notices the field; the steward explains it in the fifth. It will hold the player's own firms, and the first step is there: a holding (`js/holdings.js`, `holdings-ui.js`),
+  four small warehouses with money of their own. Nothing in the story opens it yet, only the testing button.
+- **Warehouses** hold 50 weight each (`WAREHOUSE_SIZE`), one good at a time, and trade by themselves on market days, also while you travel. Tap the cart next to "now" on
+  a good's chart to pick a warehouse instead, then set the most it pays and the least it takes by dragging on the chart, or press the button for an order at today's price. With Repeat off
+  it fills up once and sells out once; with it on, it goes on until you stop it. They buy with the holding's money, which you can only put in or take out in Riverside. When it runs out they stop buying.
+  They never buy from each other or from your carts. `npm run holdings` checks that no goods or money get lost on the way.
 - **Day and night** (`scenes.js`) come with the story, not the clock. Leaving Riverside the first time makes it night, and the music
   starts. It stays night where the player arrives next (Red Rock, usually), and turns to day when they set out from there. While it's
   night, pictures with a night version (`nightArt` in `PLACES`) show it everywhere: the scene, the page behind, the banner and the Map tab.
 - **The Village tab** (`js/village-report.js` works it out, `village-ui.js` draws it) shows the trades as a web of who supplies whom, with
   the few things that stand out above it. Click a trade for its details. It's written up every 15 ticks (`RECORDS_EVERY`), so there's time to read it. The story opens it for Riverside only, and only while you're there. When testing it also shows where all goods and money are.
-- **Testing.** The button at the bottom of the page unlocks everything and lets the story go on. `?skipstory` starts without the story.
+- **Testing.** The buttons at the bottom of the page unlock everything and let the story go on, give you 100 gold, and unlock your own warehouses. `?skipstory` starts without the story.
 - **Messages** (`js/messages-ui.js`). Letters you've sent, and scenes (`js/scenes.js`, with their words in `story/scenes.txt`) about what you see the first time you
   arrive somewhere. They wait at the top of the page until you open them, with an arrow to the next one. A scene
   marked `now: true`, like reaching a new village, opens right away. They're all kept on the Letters tab.

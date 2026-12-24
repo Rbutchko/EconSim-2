@@ -93,7 +93,9 @@ function foodInWords() {
 // (at least one stays picked). A cart with plans of its own, or a trade going on, is on its own schedule, so it doesn't join
 // others: a tap on it, or on another cart while it's picked, picks just the one tapped (the author, 2026-12-21). Those carts wear
 // a little clock (oneCart in display.js)
+// Their warehouses here are in the same menu, and can be picked instead of the carts (holdings-ui.js)
 let cartMenuOpen = false;
+const canPickCarts = ()=> player.carts.length > 1 || warehousesHere().length > 0;
 function setupCartPicker() {
 	// on the press, not the click: the chart is drawn anew every tick, and a redraw between press and release would lose a click
 	$('#chart-wrap').on('pointerdown', '.now-carts', (evt)=> {
@@ -103,7 +105,12 @@ function setupCartPicker() {
 	});
 	$('#cart-menu').on('pointerdown', '.cart-pick', (evt)=> {
 		let i = $(evt.currentTarget).data('cart');
-		if(!player.picked.includes(i) && (player.cartBusy(i) || player.picked.some(other => player.cartBusy(other) ) ) )
+		if(i === undefined) return pickWarehouse($(evt.currentTarget).data('warehouse') );
+		if(warehouseHere() ) { // back to the carts: just the one tapped
+			pickedWarehouse = null;
+			player.picked = [i];
+		}
+		else if(!player.picked.includes(i) && (player.cartBusy(i) || player.picked.some(other => player.cartBusy(other) ) ) )
 			player.picked = [i]; // a switch, not a group: one of them has its own plans
 		else if(!player.picked.includes(i) ) player.picked = player.picked.concat([i]).sort( (a, b)=> a - b);
 		else if(player.picked.length > 1) player.picked = player.picked.filter(other => other != i);
@@ -116,19 +123,21 @@ function setupCartPicker() {
 }
 // under the carts at "now", inside the chart (drawPlans in market-ui.js)
 function drawCartMenu() {
-	let menu = $('#cart-menu'), button = $('#chart-plans .now-carts'), open = cartMenuOpen && player.carts.length > 1 && button.length > 0;
+	let menu = $('#cart-menu'), button = $('#chart-plans .now-carts'), open = cartMenuOpen && canPickCarts() && button.length > 0, isPicked = (i)=> !warehouseHere() && player.picked.includes(i);
 	menu.toggle(open);
 	if(!open) return;
 	let wrap = $('#chart-wrap'), at = button.offset(), from = wrap.offset();
 	// its right edge under the button's, since "now" is near the chart's right side
 	menu.css({right: Math.max(0, wrap.outerWidth() - (at.left - from.left + button.outerWidth() ) ), top: at.top - from.top + button.outerHeight() + 4});
-	setHTML(menu, '<div class="cart-menu-row">' + player.carts.map( (cart, i)=> '<button class="cart-pick' + (player.picked.includes(i) ? ' picked' : '') + '" data-cart="' + i + '" aria-pressed="' + player.picked.includes(i) + '">' +
+	setHTML(menu, '<div class="cart-menu-row">' + player.carts.map( (cart, i)=> '<button class="cart-pick' + (isPicked(i) ? ' picked' : '') + '" data-cart="' + i + '" aria-pressed="' + isPicked(i) + '">' +
 		oneCart(player, i, '', 'menu') + '<small>Cart ' + (i + 1) + (cart.good ? ': ' + Math.floor(cart.amount) + ' ' + cart.good : ': empty') + '</small></button>').join('') +
-		'<button class="cart-menu-close" aria-label="Close"><i class="fas fa-times"></i></button></div>' +
-		'<div class="cart-menu-note">Tap carts to pick them. A cart with <i class="fas fa-clock"></i> has its own plans, so it\'s picked on its own.</div>');
+		'<button class="cart-menu-close" aria-label="Close"><i class="fas fa-times"></i></button></div>' + warehousePicks() +
+		'<div class="cart-menu-note">' + (player.carts.length > 1 ? 'Tap carts to pick them. A cart with <i class="fas fa-clock"></i> has its own plans, so it\'s picked on its own.' : '') +
+			(warehousesHere().length ? ' A warehouse is picked on its own too, and trades with the holding\'s money. (WIP)' : '') + '</div>');
 }
 // which carts the Market's buttons are for, in words: "Trading with cart 2." or "Trading with carts 1 and 2."
 function pickedInWords() {
+	if(warehouseHere() ) return 'Trading for ' + warehouseHere().name().toLowerCase() + '.';
 	let names = player.picked.map(i => i + 1);
 	return 'Trading with ' + (names.length == 1 ? 'cart ' + names[0] : 'carts ' + names.slice(0, -1).join(', ') + ' and ' + names[names.length - 1]) + '.';
 }

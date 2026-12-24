@@ -115,6 +115,7 @@ function putOwn(from, spot) {
 	else {
 		player.putOnCart(from, spot.cart);
 		player.picked = [spot.cart]; // so the Market's button sells it
+		pickedWarehouse = null;
 		chosenGood = thing.good;
 		resetTradeTable();
 		drawPlayerUI();

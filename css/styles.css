@@ -1035,8 +1035,9 @@ hr {
 	z-index: 2;
 }
 @media (max-width: 767px) {
-	#chart-hint {
+	#chart-hint, #chart-others {
 		margin-left: 15px;
+		margin-right: 15px;
 	}
 }
 .plan-line {
@@ -1690,4 +1691,90 @@ hr {
 }
 #character-trips .trip-card td, #character-trips .trip-card th {
 	padding-right: 10px;
+}
+
+/* a holding, on the Holdings tab: its money, its warehouses and their trades (holdings-ui.js) */
+.holding-card {
+	background: rgba(255, 255, 255, 0.96);
+	border: 1px solid rgba(138, 109, 59, 0.5);
+	border-radius: 10px;
+	margin-bottom: 12px;
+	padding: 10px 12px;
+}
+#holding-moves {
+	display: flex;
+	flex-wrap: wrap;
+	gap: 6px 24px;
+	margin: 6px 0;
+}
+.money-moves {
+	align-items: center;
+	display: flex;
+	flex-wrap: wrap;
+	gap: 6px;
+}
+.money-moves > span {
+	min-width: 4.5em; /* so the two rows of buttons line up on a phone */
+}
+#warehouses {
+	display: grid;
+	gap: 12px;
+	grid-template-columns: repeat(auto-fit, minmax(max(270px, 40%), 1fr) ); /* two by two, or one under the other on a phone */
+	margin-bottom: 12px;
+}
+.warehouse {
+	display: flex;
+	flex-wrap: wrap;
+	gap: 6px;
+	margin: 0;
+}
+.warehouse-top {
+	align-items: center;
+	column-gap: 12px;
+	display: flex;
+	min-height: 52px;
+	width: 100%;
+}
+.warehouse-top .cart-with {
+	justify-content: flex-end;
+	min-height: 48px;
+	min-width: 40px;
+}
+.warehouse-top .cart-icon {
+	height: 26px;
+	width: 40px;
+}
+.warehouse-orders { /* room for both, so a card doesn't jump when one is set */
+	min-height: 3em;
+	width: 100%;
+}
+.warehouse button {
+	align-self: flex-end;
+}
+.cart-menu-row.warehouse-row { /* in the cart picker, under the carts: all four side by side, also on a phone */
+	border-top: 1px solid rgba(0, 0, 0, 0.15);
+	display: grid;
+	gap: 2px;
+	grid-template-columns: repeat(4, 1fr);
+	margin-top: 6px;
+	padding-top: 6px;
+}
+.warehouse-row .cart-pick {
+	padding: 2px;
+}
+.warehouse-row .cart-pick small {
+	font-size: 0.72rem;
+	line-height: 1.2;
+	white-space: normal;
+}
+.warehouse-badge { /* at the roof's corner, so what's in it can be seen */
+	background: #fff;
+	border-radius: 50%;
+	color: #8a6d3b;
+	font-size: 10px;
+	line-height: 1;
+	padding: 1px;
+	position: absolute;
+	right: -5px;
+	top: -5px;
 }
