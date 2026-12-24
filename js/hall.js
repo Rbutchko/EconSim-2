@@ -5,7 +5,8 @@
 //
 // Time doesn't stop while the player thinks (the world will be shared one day), so each offer has a window: it can be heard
 // from `opens` until the trade starts (`starts`), about three seasons (the author, 2026-12-22: one was too short to read and
-// decide), and the player can ask the person to wait while they look at the charts.
+// decide), and the player can ask the person to wait while they look at the charts. It's first heard at least a season before
+// that, so nobody turns up at the last moment (TIME_TO_DECIDE).
 // If the window closes while they were still thinking, the person says so on the next visit, and comes back the next year.
 // Only an offer that shows its time running from the first moment can run out like that (hasDeadline). Anything else the
 // player has seen waits until they answer it, however long that takes (the author, 2026-12-22)
@@ -42,6 +43,7 @@ const hallLine = (key, values={})=> fillHall(HALL_LINES[key] || '', values);
 //   ofMoney: instead, it takes this share of the player's money when they hear it, so it can never ruin them (the author)
 //   share: for a loan, what they pay on top of it
 //   opens, starts, ends: times of year. Heard from opens until starts; the trade starts at starts and ends at ends.
+//         With a deadline, it can only be heard for the first time until TIME_TO_DECIDE before starts.
 //         Without them, the offer can be heard any time, with no hurry. An 'event' only turns up from opens until starts:
 //         once the player has seen it, it waits for them
 // Someone the player has heard and not answered comes before everyone, and alone (waitingAsks). Otherwise, who comes first,
@@ -181,8 +183,14 @@ function openOffer(player, ask) {
 	if(ask.starts === undefined) return ask.ofMoney && player.inventory.money < 1 ? null : ANY_TIME; // nothing to ask a share of
 	let start = nextStart(ask);
 	if(ticks < start - windowLength(ask) ) return null;
-	return hasDeadline(ask) ? start : ANY_TIME;
+	if(!hasDeadline(ask) ) return ANY_TIME;
+	let heard = hall.heard[ask.id] && hall.heard[ask.id].start == start;
+	return heard || ticks < start - TIME_TO_DECIDE ? start : null;
 }
+// An offer with a deadline can't turn up at the last moment: it's first heard at least this long before it (the author,
+// 2026-12-23, who left the length open; a season is about three trips). One already heard stays open until the deadline.
+// Too late to hear it, they come the next year
+const TIME_TO_DECIDE = SEASON_LENGTH;
 // an offer that follows the story: from when its quest is done until it closes. Then it's gone for good, unheard
 function questOffer(player, ask) {
 	let hall = hallOf(player);
