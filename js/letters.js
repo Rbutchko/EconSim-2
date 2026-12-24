@@ -114,8 +114,10 @@ const LETTERS = [
 		trips: 4,
 		keepTrips: 3,
 		quests: [{travel: 'Red Rock'}, {talk: 'Jones', tells: 'strange'}],
-		onRoad: {to: 'Red Rock', after: 5, moment: 'wheel', arrival: [{to: 'afterStranger', ifSeen: 'stranger'}, {to: 'advice'}]},
+		onRoad: {to: 'Red Rock', after: 5, moment: 'wheel', arrival: [{to: 'afterStranger', ifSeen: 'stranger'}, {to: 'impressed', ifSeen: 'ownTools'}, {to: 'advice'}]},
 		opens: {
+			tabs: ['character'], // just before the trouble on the road: a quiet hint to think about what they have on them (the author, 2026-12-23), so nothing is said about it
+			people: ['The baker'], // so there's something to have on them already. Jones sells wheat for the horses from now on too
 			inWords: ''
 		},
 	},
@@ -132,6 +134,7 @@ const LETTERS = [
 				{ifSeen: 'stranger' },
 				{ifSeen: 'critter' },
 				{ifSeen: 'juryRigged' },
+				{ifSeen: 'ownTools' },
 				{}
 			]
 		},
@@ -216,8 +219,6 @@ function beginStory(player) {
 	player.newTabs = [];     // opened, but not looked at yet
 	player.unread = [];      // letters and scenes the player hasn't opened yet, oldest first
 	player.open = {villages: STORY_START.villages, goods: STORY_START.goods, tabs: STORY_START.tabs, records: STORY_START.records, people: STORY_START.people, places: STORY_START.places, abilities: STORY_START.abilities};
-	for(let kind in player.supplies)
-		player.supplies[kind] = 0;
 }
 
 // after the opening

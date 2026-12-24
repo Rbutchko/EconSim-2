@@ -11,18 +11,35 @@ const CART_SIZE = 200;
 const WEIGHT = {'metal': 2, 'meat': 2, 'wool': 2, 'skins': 2, 'leather': 2, 'arrows': 0.5, 'tools': 1, 'clothes': 3, 'shoes': 4, 'books': 10, 'armor': 30};
 const weightOf = (good)=> WEIGHT[good] || 1;
 
-// The player's own things ride along in a corner of the cart that isn't for trading, so buying and selling stay in round numbers.
-// good: what they're made of, and what sets their price. Together with the cart that makes 210
+// What the player has on them, apart from the carts (the author's design, 2026-12-23): a bag, a backpack and a hand, each with one kind of thing up to
+// BAG_WEIGHT (or the slot's own weight), and the armor they wear. Armor is too heavy for a bag, so there are no spares ("that's perfect"). It starts empty.
+// The Character tab shows it (character-ui.js), and letter 6 opens that. Until then nobody can have anything on them.
+// only: the one good a slot takes, and pieces: how many of it. weight: what it holds, if not BAG_WEIGHT
+const BAG_WEIGHT = 10;
+const SLOTS = [
+	{name: 'Bag'},
+	{name: 'Backpack'}, // his names, so there aren't two bags
+	{name: 'Hand', weight: 5, first: 'tools'}, // first: a good that goes here before the bags. What else the hand is for comes later (the author)
+	{name: 'Armor', only: 'armor', pieces: 5}
+];
+// how much of a good a slot can hold when it's empty
+const slotSize = (slot, good)=> slot.only ? (slot.only == good ? slot.pieces : 0) : Math.floor(slotWeight(slot) / weightOf(good) );
+const slotWeight = (slot)=> slot.weight || BAG_WEIGHT;
+// what the people the player visits sell them (sells in people.js). enough: how many they need on them at most. perBuy: how many at a time.
+// Food has no such limit: it fills the place they pick for it. Jones's wheat for the horses isn't here, since it has its own place (feedOffer in people.js)
 const SUPPLIES = {
-	food:  {good: 'bread', room: 8}, // one is eaten on every trip
-	tools: {good: 'tools', room: 1},
-	armor: {good: 'armor', room: 5, start: 0, perBuy: 1} // worn, not traded: see the hideout in road.js. Dear, so one piece at a time
+	food:  {good: 'bread'}, // eaten on the road, see roadNeeds
+	tools: {good: 'tools', enough: 1},
+	armor: {good: 'armor', enough: 5, perBuy: 1} // see the hideout in road.js
 };
 // a place on the road (see SPOTS in villages.js) says so mid-sentence: "on the road to the hideout"
 const placeName = (place)=> place.name.replace(/^The /, 'the ');
 
-const TRAVEL_TIME = 10;      // ticks between any two villages
-const HUNGRY_DELAY = 3;      // and this much longer without food
+// On the road the player eats, and so do the horses, one to a cart (the author, 2026-12-24). It goes by the length of the road (villages.js)
+const BREAD_EVERY = 10;      // ticks of road for each bread
+const FEED_EVERY = 5;        // and for each wheat, for every cart
+const FEED_SIZE = 30;        // the wheat they can keep for the horses, for every cart. Only wheat, and only for the horses: see feed
+const HUNGRY_DELAY = 3;      // ticks longer for every BREAD_EVERY of road without food. The same again without feed
 const EASY_BUY = 1.15;        // an easy order pays up to this much of the market price,
 const EASY_SELL = 0.9;        // or asks this much of it, so it goes through quickly
 const EASY_LIMIT = 1.5;       // it follows the market, but is called off past this many times the price it started at (or that much below)
@@ -42,9 +59,9 @@ class Player extends Firm {
 		                        // came from, the price the player expects where they're taking it, and when they heard that. See trips.js
 		this.carts = [{good: null, amount: 0}]; // the caravan: each cart's good (null for an empty one) and how much of it
 		this.picked = [0];      // the carts the Market's buttons and new plans are for, by their place in carts, left to right
-		this.supplies = {};     // the player's own food and tools, see SUPPLIES
-		for(let kind in SUPPLIES)
-			this.supplies[kind] = 'start' in SUPPLIES[kind] ? SUPPLIES[kind].start : SUPPLIES[kind].room;
+		this.own = SLOTS.map( ()=> null); // what they have on them, by its place in SLOTS: {good, amount, cost, from}, from the village it was bought in
+		this.feed = 0;          // wheat for the horses. Not in own, and carried() doesn't count it: everyone would have wheat on them all the time,
+		                        // and that would give away the mysterious sheep (people.js), where having some is the point
 		this.visit = null;      // the stay in this village, with what was sold there
 		this.trips = [];        // reports of what was sold, the latest sale first. See trips.js
 		this.notice = '';       // something the player should know about an order
@@ -60,6 +77,7 @@ class Player extends Firm {
 		this.trades = [];       // every cargo sold, oldest first: {good, from, village, tick, amount, cost, revenue}. See trips.js
 		this.journeys = 0;      // times on the road
 		this.sentHome = 0;      // money sent with letters
+		this.reputation = {};   // village name -> their reputation there, from 0 up, with no top. Nothing earns it yet (the author: ways to come later)
 		this.log = [];          // latest first: {tick, side, good, amount, price}
 		this.news = {};         // village name -> {tick, prices, households, soldiers}: what the player last saw there
 		this.heard = [];        // disasters they know of, see disasters.js
@@ -90,7 +108,8 @@ class Player extends Firm {
 		this.from = null;       // the place they last set out from, a village or one of those
 		this.slowedBy = 0;      // ticks the next trip takes longer, with the cart in a bad way, until they reach a village
 		this.arrivesAt = 0;
-		this.tripTime = TRAVEL_TIME;
+		this.tripTime = 0;
+		this.rations = null;    // on the road, what it takes out of them and how much of that is gone, see travelTo and eatOnRoad
 		travelers.push(this);
 		this.arrive(village);
 	}
@@ -207,6 +226,107 @@ class Player extends Firm {
 	addCart() {
 		this.carts.push({good: null, amount: 0});
 	}
+
+	// ---- what they have on them (SLOTS) ----
+	// Not in the inventory, which is what's in the carts
+	carried(good) {
+		return this.own.reduce( (total, thing)=> total + (thing && thing.good == good ? thing.amount : 0), 0);
+	}
+	slotRoom(i, good) {
+		let thing = this.own[i];
+		return thing && thing.good != good ? 0 : slotSize(SLOTS[i], good) - (thing ? thing.amount : 0);
+	}
+	// the slots with room for more of a good, in the order it fills them: where there's some of it already, then the empty ones
+	slotsFor(good) {
+		let rank = (i)=> this.own[i] ? 0 : SLOTS[i].first == good ? 1 : SLOTS[i].first ? 3 : 2;
+		return SLOTS.map( (slot, i)=> i).filter(i => this.slotRoom(i, good) > 0).sort( (a, b)=> rank(a) - rank(b) || a - b);
+	}
+	ownRoom(good) {
+		return this.slotsFor(good).reduce( (room, i)=> room + this.slotRoom(i, good), 0);
+	}
+	// puts it on them, as much as fits. Returns how much did. cost: what was paid for all of it. slots: only in these, by their place
+	takeAlong(good, amount, cost=0, slots=this.slotsFor(good) ) {
+		let left = amount, from = [this.village, this.from].find(place => place && !place.spot) || villages[0];
+		for(let i of slots) {
+			let put = Math.min(left, this.slotRoom(i, good) );
+			if(put <= 0) break;
+			let thing = this.own[i] = this.own[i] || {good, amount: 0, cost: 0};
+			thing.amount += put;
+			thing.cost += cost * put / amount;
+			thing.from = from;
+			left -= put;
+		}
+		return amount - left;
+	}
+	// takes it from what they have on them, the smallest lot first. Returns how much there was
+	useOwn(good, amount) {
+		let left = amount, lots = this.own.map( (thing, i)=> i).filter(i => this.own[i] && this.own[i].good == good)
+			.sort( (a, b)=> this.own[a].amount - this.own[b].amount);
+		for(let i of lots) {
+			let thing = this.own[i], take = Math.min(left, thing.amount);
+			thing.cost -= thing.cost * take / thing.amount;
+			thing.amount -= take;
+			left -= take;
+			if(thing.amount <= 0) this.own[i] = null;
+		}
+		return amount - left;
+	}
+	// ---- wheat for the horses ----
+	feedSize() {
+		return this.carts.length * FEED_SIZE;
+	}
+	feedRoom() {
+		return Math.max(0, this.feedSize() - this.feed);
+	}
+	// as much as fits. Returns how much did
+	addFeed(amount) {
+		let put = Math.min(amount, this.feedRoom() );
+		this.feed += put;
+		return put;
+	}
+	// from one slot to another: into an empty one or onto more of the same, as much as fits, or the two change places if both fit
+	canMoveOwn(i, j) {
+		let thing = this.own[i], other = this.own[j], size = thing && slotSize(SLOTS[j], thing.good);
+		if(i == j || !thing || !size) return false;
+		if(!other || other.good == thing.good) return this.slotRoom(j, thing.good) > 0;
+		return thing.amount <= size && other.amount <= slotSize(SLOTS[i], other.good);
+	}
+	moveOwn(i, j) {
+		if(!this.canMoveOwn(i, j) ) return false;
+		let thing = this.own[i], other = this.own[j];
+		if(!other && thing.amount > slotSize(SLOTS[j], thing.good) )
+			other = this.own[j] = {good: thing.good, amount: 0, cost: 0, from: thing.from};
+		if(other && other.good == thing.good) {
+			let put = Math.min(thing.amount, this.slotRoom(j, thing.good) ), cost = thing.cost * put / thing.amount;
+			Object.assign(other, {amount: other.amount + put, cost: other.cost + cost});
+			Object.assign(thing, {amount: thing.amount - put, cost: thing.cost - cost});
+			if(thing.amount <= 0) this.own[i] = null;
+			return true;
+		}
+		this.own[i] = other;
+		this.own[j] = thing;
+		return true;
+	}
+	// To sell something of their own they put it on an open cart, and it takes up the whole cart, however little it is: one load
+	// fills a cart (the author). From then on it's goods like any other, and it doesn't go back (no moving goods from a cart to what they carry)
+	cartOpen(i) {
+		return !!this.carts[i] && !this.carts[i].good;
+	}
+	canSellOwn(i) {
+		return !!this.own[i] && isOpen(this, 'goods', this.own[i].good); // not what no market would take from them yet, like armor
+	}
+	putOnCart(i, cart) {
+		let thing = this.own[i];
+		if(!this.canSellOwn(i) || !this.cartOpen(cart) ) return false;
+		let had = this.cargo[thing.good]; // in another cart: it keeps where it came from
+		this.own[i] = null;
+		Object.assign(this.carts[cart], {good: thing.good, amount: thing.amount});
+		this.inventory[thing.good] = (this.inventory[thing.good] || 0) + thing.amount;
+		let from = had ? had.from : thing.from;
+		loadCargo(this, thing.good, thing.amount, thing.cost);
+		this.cargo[thing.good].from = from;
+		return true;
+	}
 	goods() {
 		return Object.keys(this.inventory).filter(good => !CANT_CARRY.includes(good) );
 	}
@@ -228,20 +348,46 @@ class Player extends Firm {
 		this.village = this.at = null;
 		this.journeys++;
 		this.destination = place;
-		this.tripTime = this.timeToTravel();
+		this.tripTime = this.timeToTravel(place);
 		this.arrivesAt = ticks + this.tripTime;
-		if(this.needsFood() )
-			this.supplies.food = Math.max(0, this.supplies.food - 1);
+		this.rations = Object.assign(this.roadNeeds(place), {eaten: 0, fed: 0});
 		this.clearOrders();
 		setOut(this, place);
 		return true;
 	}
-	// only once the story has told them about it
+	// only once the story has told them about it, after the broken wheel. The horses' feed starts with it. The baker is there a little
+	// before that, so it goes by the smith, who the same moments open
 	needsFood() {
-		return isOpen(this, 'people', 'The baker');
+		return isOpen(this, 'people', 'The smith');
 	}
-	timeToTravel() {
-		return TRAVEL_TIME + (this.needsFood() && this.supplies.food == 0 ? HUNGRY_DELAY : 0) + this.slowedBy;
+	// what the road to a place takes: {length, bread, feed}, how much of that they're short of (noBread, noFeed), and how many ticks longer
+	// that makes it (slow)
+	roadNeeds(place) {
+		let from = this.village || this.at || this.from, length = roadLength(from, place), hungry = this.needsFood(), carts = this.carts.length;
+		let bread = hungry ? Math.floor(length / BREAD_EVERY) : 0, feed = hungry ? Math.floor(length / FEED_EVERY) * carts : 0;
+		let noBread = Math.max(0, bread - this.carried('bread') ), noFeed = Math.max(0, feed - this.feed);
+		return {length, bread, feed, noBread, noFeed, slow: noBread * HUNGRY_DELAY + Math.ceil(noFeed / carts * FEED_EVERY / BREAD_EVERY * HUNGRY_DELAY)};
+	}
+	timeToTravel(place) {
+		let road = this.roadNeeds(place);
+		return road.length + road.slow + this.slowedBy;
+	}
+	// every tick the cart rolls: bread and feed go as the road goes by, not all at once when they set out
+	eatOnRoad() {
+		let road = this.rations;
+		if(!road || !road.bread) return;
+		let done = Math.min(road.length, road.length * (1 - (this.arrivesAt - ticks) / this.tripTime) + 1e-9);
+		let bread = Math.min(road.bread, Math.floor(done / BREAD_EVERY) ), feed = Math.min(road.feed, Math.floor(done / FEED_EVERY) * this.carts.length);
+		for(; road.eaten < bread; road.eaten++) {
+			if(this.useOwn('bread', 1) ) continue;
+			if(road.noBread > 0) road.noBread--; // the trip's time already counts on that
+			else { // they had it when they set out, and put it on a cart since
+				this.arrivesAt += HUNGRY_DELAY;
+				this.tripTime += HUNGRY_DELAY;
+			}
+		}
+		this.feed = Math.max(0, this.feed - Math.max(0, feed - road.fed) );
+		road.fed = feed;
 	}
 	arrive(village) {
 		this.village = village;
@@ -267,8 +413,11 @@ class Player extends Firm {
 	tick() {
 		if(this.destination && waitOnRoad(this) )
 			this.arrivesAt++;
-		else if(this.destination && ticks >= this.arrivesAt)
-			this.destination.spot ? this.arriveAt(this.destination) : this.arrive(this.destination);
+		else if(this.destination) {
+			this.eatOnRoad();
+			if(ticks >= this.arrivesAt)
+				this.destination.spot ? this.arriveAt(this.destination) : this.arrive(this.destination);
+		}
 		if(typeof tickHall == 'function') tickHall(this); // the merchant hall's deals (hall.js), which the headless tools don't load
 		this.settleCarts();
 		if(this.village) {
@@ -505,8 +654,8 @@ function planBehind(good, order) {
 
 function canGo(player, from, to) {
 	if(to == from) return false;
-	if(to.spot) return isOpen(player, 'places', to.name) && !player.momentsSeen.includes(to.moment) && to.roads.includes(from.name);
-	return isOpen(player, 'villages', to.name) && (!from.spot || from.roads.includes(to.name) );
+	if(to.spot) return isOpen(player, 'places', to.name) && !player.momentsSeen.includes(to.moment) && !!to.roads[from.name];
+	return isOpen(player, 'villages', to.name) && (!from.spot || !!from.roads[to.name]);
 }
 
 const FIRMS = 'mine smith forester farm mill baker refinery mint ranch tailor tanner cobbler hunter fletcher armorer bookmaker'.split(' ');

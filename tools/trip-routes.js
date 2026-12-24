@@ -32,7 +32,7 @@ function run({seed, strategy}) {
 	p.open = {villages: 'everything', goods: GOODS, tabs: 'everything', records: 'everything', people: 'everything', places: 'everything'};
 	const sales = [], yearly = [];
 	const tick = ()=> { step(); if( (T() - start) % 300 == 0) yearly.push(p.inventory.money + Object.values(p.cargo).reduce( (s, c)=> s + c.cost, 0) ); };
-	const food = ()=> { if(p.village && p.supplies.food < 3) try { r('buySupplies')(p, 'food'); } catch(e) {} };
+	const food = ()=> { if(p.village != V[0] && p.village != V[1]) return; r('buySupplies')(p, 'food'); r('buyFeed')(p); };
 	const trade = (g, side, most)=> {
 		const had = p.inventory[g] || 0;
 		if(!p.easyOrder(g, side) ) return 0;

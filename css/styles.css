@@ -1521,3 +1521,172 @@ hr {
 	position: absolute;
 	top: -2px;
 }
+
+/* the Character tab (character-ui.js): what the player has on them, like slots in an RPG, and the carts, where they put what they want to sell */
+.character-card {
+	background: rgba(255, 255, 255, 0.96);
+	border-radius: 10px;
+	margin-bottom: 14px;
+	padding: 12px 14px;
+}
+#own-slots {
+	display: grid;
+	gap: 8px;
+	grid-template-columns: repeat(4, minmax(0, 104px) );
+	margin-bottom: 8px;
+}
+.own-spot {
+	background: #fdf6e3;
+	border: 2px solid #8a6d3b;
+	border-radius: 8px;
+	color: inherit;
+	-webkit-touch-callout: none;
+	touch-action: manipulation;
+	-webkit-user-select: none;
+	user-select: none;
+}
+.own-spot img {
+	-webkit-user-drag: none;
+	pointer-events: none; /* a press is on the slot, not on the picture */
+}
+.own-slot {
+	display: flex;
+	flex-direction: column;
+	align-items: center;
+	line-height: 1.25;
+	min-width: 0;
+	padding: 4px 2px;
+}
+.own-slot.filled {
+	background: #fffdf6;
+	cursor: grab;
+	touch-action: none; /* a finger on it drags it, not the page */
+}
+.own-thing { /* the place itself, darker while it's empty */
+	background: rgba(138, 109, 59, 0.16);
+	border-radius: 6px;
+	display: block;
+	height: 56px;
+	position: relative;
+	width: 56px;
+}
+.filled .own-thing {
+	background: none;
+}
+.own-thing b {
+	background: rgba(40, 30, 10, 0.82);
+	border-radius: 6px;
+	bottom: 0;
+	color: #fff;
+	font-size: 0.85rem;
+	line-height: 1.2;
+	padding: 1px 5px;
+	position: absolute;
+	right: 0;
+}
+.own-name {
+	font-weight: bold;
+}
+.own-slot .own-name { /* 'Backpack' fits on the narrowest phones */
+	font-size: 0.8rem;
+}
+.own-weight {
+	color: #6c5a35;
+	white-space: nowrap;
+}
+#own-carts {
+	display: flex;
+	flex-wrap: wrap;
+	gap: 8px;
+}
+.own-cart {
+	align-items: center;
+	column-gap: 10px;
+	display: flex;
+	line-height: 1.25;
+	min-height: 64px;
+	padding: 6px 14px 6px 10px;
+	text-align: left;
+}
+.own-cart .cart-with {
+	justify-content: flex-end;
+	min-height: 48px;
+}
+.own-cart .cart-icon {
+	height: 24px;
+	width: 34px;
+}
+#own-feed { /* the wheat for the horses, under the places */
+	margin-bottom: 8px;
+	padding: 4px 14px 4px 6px;
+}
+.own-spot.chosen {
+	background: rgba(255, 215, 120, 0.5);
+	border-color: #b8860b;
+	box-shadow: 0 0 0 2px #b8860b;
+}
+.own-spot.can-go { /* what's picked up can go here */
+	border-style: dashed;
+	box-shadow: 0 0 0 2px rgba(34, 112, 42, 0.55);
+}
+.own-spot.over {
+	background: #dff0d8;
+}
+#own-ghost { /* what's being dragged, under the finger and a little above it, so it can be seen */
+	pointer-events: none;
+	position: fixed;
+	transform: translate(-50%, -85%) scale(1.15);
+	z-index: 1070;
+}
+#own-things {
+	display: flex;
+	flex-wrap: wrap;
+	gap: 8px;
+	margin-bottom: 10px;
+}
+.own-special {
+	background: #fffdf6;
+	border: 2px solid #8a6d3b;
+	border-radius: 8px;
+	line-height: 0;
+	padding: 2px;
+	touch-action: manipulation;
+}
+.own-special.chosen {
+	border-color: #b8860b;
+	box-shadow: 0 0 0 2px #b8860b;
+}
+#character-accolades {
+	list-style: none;
+	margin: 0;
+	padding: 0;
+}
+#character-accolades i {
+	color: #b8860b;
+	margin-right: 6px;
+}
+#character-reputation {
+	display: flex;
+	flex-wrap: wrap;
+	gap: 8px 36px;
+}
+.trip-row small {
+	display: block;
+	margin-left: 22px;
+}
+.trip-fold small {
+	margin-left: 6px;
+}
+.trip-folded { /* the reports in a fold, under its line */
+	border-left: 2px solid rgba(138, 109, 59, 0.35);
+	margin: 0 0 8px 12px;
+	padding-left: 4px;
+}
+#character-trips .trip-card {
+	margin: 0 0 12px;
+	overflow-x: auto;
+	padding: 8px 10px;
+}
+#character-trips .trip-card td, #character-trips .trip-card th {
+	padding-right: 10px;
+}

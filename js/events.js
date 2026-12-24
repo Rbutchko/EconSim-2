@@ -1,4 +1,4 @@
-const SEASON_LENGTH = 75; // ticks. About three round trips
+const SEASON_LENGTH = 75; // ticks. Under two round trips between Riverside and Red Rock
 const YEAR_LENGTH = SEASON_LENGTH*4;
 const MAX_SHORT_EVENT_LENGTH = 600; //evntually will be more complicated than this, different lengths in different places
 

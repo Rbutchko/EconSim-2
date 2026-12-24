@@ -52,7 +52,7 @@ const hallLine = (key, values={})=> fillHall(HALL_LINES[key] || '', values);
 //   (none): the top of the hall otherwise, in this list's order: Jones and the miller, and story beats to come
 //   random: a random encounter, once nobody above is waiting. Which one comes is picked at random, and kept until it's
 //           answered or gone, so the hall doesn't change its mind between two looks
-//   needs: only when this holds (the ravens by the door wait for a personal inventory)
+//   needs: only when this holds (the ravens by the door wait for the Character tab)
 //   atOnce: they need a yes or no there and then: no asking them to wait. With no money, the player can only say no
 //   after: heard only once the letter quest with this name is done. closes: once this holds, it's gone for good if the
 //         player hasn't heard it
@@ -68,16 +68,16 @@ const HALL_ASKS = [
 	// He needs the money now, so it's yes or no with what the player has on them; with nothing, it has to be no
 	{id: 'steward', name: 'The steward', trade: 'noble', kind: 'debt', good: 'money', ofMoney: 0.5, window: true, atOnce: true, after: 'metal', due: YEAR_LENGTH,
 		closes: (player)=> (player.momentsSeen || []).includes('wheel'),
-		paysWhen: (player)=> ['advice', 'afterStranger'].some(moment => (player.momentsSeen || []).includes(moment) )},
+		paysWhen: (player)=> AFTER_WHEEL.some(moment => (player.momentsSeen || []).includes(moment) )},
 	// a raven's nest in the hall's little steeple (the author, 2026-12-22). It only turns up in spring, and then waits.
 	// Reaching for the glint brings a little money now (small, in wheat at Riverside's usual price), and the raven leaves.
 	// Letting it be, the coins under the nest are found at the next start of fall (found, the same way), a year later if need be (the author)
 	{id: 'raven', name: 'The raven\'s nest', trade: 'noble', kind: 'event', good: 'money', random: true, small: 10, found: 50,
 		opens: yearTick(SPRING, 0), starts: yearTick(SUMMER, 0), foundAt: yearTick(FALL, 0)},
-	// a gang of ravens by the hall's door (the author, 2026-12-22), once there's a personal inventory to carry bread in.
-	// Giving them some makes the player a patron of the ravens of Riverside, for the story to use later (hall.badges)
+	// a gang of ravens by the hall's door (the author, 2026-12-22), once the player can have bread on them (the Character tab).
+	// Giving them a loaf makes the player a patron of the ravens of Riverside, for the story to use later (hall.badges)
 	{id: 'ravens', name: 'The ravens by the door', trade: 'noble', kind: 'gift', good: 'bread', random: true,
-		badge: 'Patron of the ravens of Riverside', needs: (player)=> false}, // the personal inventory, when there is one
+		badge: 'Patron of the ravens of Riverside', needs: (player)=> isOpen(player, 'tabs', 'character')},
 	// A dispute: two people arguing at the hall, and time for one question (the author, 2026-12-22). steps: what each step
 	// leads to, the questions first: a step with nothing after it settles the dispute, with what it does under does
 	// (letter: the letter of introduction; handOver: ore from the cart; sued, reward: a trip's worth, see tripWorth).
@@ -215,7 +215,7 @@ function openOffer(player, ask) {
 	return heard || ticks < start - TIME_TO_DECIDE ? start : null;
 }
 // An offer with a deadline can't turn up at the last moment: it's first heard at least this long before it (the author,
-// 2026-12-23, who left the length open; a season is about three trips). One already heard stays open until the deadline.
+// 2026-12-23, who left the length open; a season is three or four roads long). One already heard stays open until the deadline.
 // Too late to hear it, they come the next year
 const TIME_TO_DECIDE = SEASON_LENGTH;
 // an offer that follows the story: from when its quest is done until it closes. Then it's gone for good, unheard
@@ -264,11 +264,12 @@ function slotFree(hall) {
 	return Object.values(hall.met || {}).filter(tick => yearOf(tick) == yearOf(ticks) ).length < open;
 }
 
-// a gift, like bread for the ravens: one of the player's own (the food in their corner of the cart, until there's a
-// personal inventory), and a badge to remember it by
+// a gift, like bread for the ravens: one the player has on them, and a badge to remember it by. Without one it waits
+const canGift = (player, ask)=> player.carried(ask.good) > 0;
 function giveTo(player, ask) {
 	let hall = hallOf(player);
-	if(player.supplies && player.supplies.food > 0) player.supplies.food--;
+	if(!canGift(player, ask) ) return;
+	player.useOwn(ask.good, 1);
 	(hall.badges = hall.badges || []).push(ask.badge);
 	hall.answered[ask.id] = openOffer(player, ask);
 	delete hall.heard[ask.id];
@@ -481,7 +482,7 @@ function tellOn(player, ask, does, values) {
 	}
 	if(does.price) player.inventory.money = roundMoney(player.inventory.money - terms[does.price]);
 	if(does.lends) tale.lent = terms[does.price];
-	if(does.keeps) (hall.things = hall.things || []).push(does.keeps); // for the inventory, when there is one
+	if(does.keeps) (hall.things = hall.things || []).push(does.keeps); // one of THINGS, on the Character tab. What the spectacles do is still to be decided (the author)
 	if(does.no && ++tale.noes >= NOES_TO_END) values.over = true; // and he doesn't come back
 	if(does.next || values.over) tale.next = values.over ? null : {id: does.next, from: ticks + YEAR_LENGTH};
 }
@@ -493,6 +494,23 @@ function askAgain(player, ask) {
 	delete hall.asked[ask.id];
 	for(let step of disputeSteps(ask) ) delete hall.stepValues[ask.id + ':' + step];
 }
+
+// ---- for the Character tab ----
+// Special things the player holds: they weigh nothing, take no place and can't be sold. What they say when tapped is in story/hall.txt,
+// under # things and their name. A letter of introduction is there until it's handed over
+const THINGS = {
+	spectacles: {name: 'Spectacles', icon: 'spectacles'},
+	letterofintroduction: {name: 'Letter of introduction', icon: 'letter'}
+};
+const THING_WORDS = {}; // id -> the line about it, from story/hall.txt
+const isLetterName = (badge)=> HALL_ASKS.some(ask => ask.letterName == badge);
+function thingsOf(player) {
+	let hall = player.hall || {}, ids = (hall.things || []).slice();
+	if( (hall.badges || []).some(badge => isLetterName(badge) && !(hall.shown || []).includes(badge) ) ) ids.push('letterofintroduction');
+	return ids.map(id => Object.assign({id, about: THING_WORDS[id] || ''}, THINGS[id]) );
+}
+// what they're known for, like the ravens' patron: the badges that aren't a thing to hold
+const accoladesOf = (player)=> player.hall ? (player.hall.badges || []).filter(badge => !isLetterName(badge) ) : [];
 
 // the letter at the mine lodge: what's needed to show it now. {room, stock, can}. Asked again on each visit until it's shown
 function letterOffer(player, person) {

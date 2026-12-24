@@ -182,6 +182,8 @@ const STORY_PLACES = {
 				putChoices(piece.name + ', ' + part.name, scenes[part.name], block.choices);
 			} else if(kind == 'answers') {
 				person.answers = longText(readBlock(part).text);
+			} else if(kind == 'feed' && person.sellsFeed) {
+				person.feed = longText(readBlock(part).text);
 			} else if(kind == 'tells') {
 				let tells = person.tells && (person.tells[name] || person.tells[Object.keys(person.tells).find(key => key.toLowerCase() == name.toLowerCase() )]);
 				if(!tells) {
@@ -226,8 +228,8 @@ const STORY_PLACES = {
 		kind[restOf(piece.name).toLowerCase()] = longText(readBlock(piece).text);
 	},
 	hall: (piece)=> {
-		if(['buttons', 'lines'].includes(keyOf(piece.name) ) ) { // the words on the hall's buttons, and its other short lines
-			let into = keyOf(piece.name) == 'buttons' ? HALL_BUTTONS : HALL_LINES;
+		if(['buttons', 'lines', 'things'].includes(keyOf(piece.name) ) ) { // the words on the hall's buttons, its other short lines, and about special things
+			let into = {buttons: HALL_BUTTONS, lines: HALL_LINES, things: THING_WORDS}[keyOf(piece.name)];
 			for(let line of piece.lines) {
 				let field = line.match(/^\s*([A-Za-z][A-Za-z ]*?)\s*:\s+(.*?)\s*$/);
 				if(field) into[keyOf(field[1])] = field[2];
@@ -237,7 +239,7 @@ const STORY_PLACES = {
 		let target = keyOf(piece.name) == 'hall' ? HALL : findBy(HALL_ASKS, 'name', piece.name);
 		if(!target) return 'there is nobody called "' + piece.name + '" in HALL_ASKS in js/hall.js yet';
 		// the words on a button, if not the usual: hear brings them in, the others answer them
-		let main = readBlock(piece, ['hear', 'agreebutton', 'declinebutton', 'waitbutton', 'whybutton', 'pressbutton', 'letgobutton', 'reachbutton', 'downbutton', 'countdown']);
+		let main = readBlock(piece, ['hear', 'agreebutton', 'nonebutton', 'declinebutton', 'waitbutton', 'whybutton', 'pressbutton', 'letgobutton', 'reachbutton', 'downbutton', 'countdown']);
 		for(let key in main.fields) target[key] = main.fields[key].value;
 		if(main.text) target[target == HALL ? 'text' : 'offer'] = longText(main.text);
 		const PARTS = target == HALL ? ['results'] : hallParts(target);

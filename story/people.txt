@@ -245,6 +245,10 @@ The rancher has a handful of grain ready for you at the barn door. Mr. Sheep com
 ## answers
 "Baaaah" says Mr. Sheep.
 
+## feed
+[the author, 2026-12-24: the rancher can put you in touch with his feed supplier. Said while there's room for more feed. The wheat comes from the village's farms]
+"If you need feed for your horses, I can put you in touch with my supplier," says the rancher. (WIP)
+
 ## ranches
 none: "There isn't a ranch working around here any more," says the rancher. "It's only this one and me now, and the empty barns." (WIP)
 one: "There's only the one ranch left around here," says the rancher. "We could do with a few more." (WIP)

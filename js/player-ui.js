@@ -13,7 +13,8 @@ function tellFinished() {
 				note.remove();
 				if(trade.letters) return $('#letters-tab').tab('show');
 				if(!trade.trip) return;
-				$('#letters-tab').tab('show'); // the whole report is there
+				if(isOpen(player, 'tabs', 'character') ) return showTrip(trade.trip);
+				$('#letters-tab').tab('show'); // the whole report is there until the Character tab opens
 				setTimeout( ()=> document.getElementById('last-trip').scrollIntoView({behavior: 'smooth'}), 200);
 			});
 		if(trade.trip || trade.letters) note.attr('title', trade.letters ? 'Click to open the Letters tab' : 'Click for the whole report').append('<small class="toast-more"> &rsaquo;</small>');
@@ -47,6 +48,7 @@ function drawPlayerUI() {
 	drawTradeTable();
 	drawRecords();
 	drawVillageTab();
+	drawCharacter();
 	drawHallLive();
 
 	let tmpHTML = '<div class="row">';
@@ -69,8 +71,8 @@ function drawPlayerUI() {
 }
 
 // ---- trip reports ----
-// A sale's note at the bottom of the page says what the trip made (tellFinished). The whole report is on the Letters tab, above
-// the records, and on the road the status line says what the cargo should bring
+// A sale's note at the bottom of the page says what the trip made (tellFinished). The reports are on the Character tab
+// (character-ui.js), and on the road the status line says what the cargo should bring
 const gainOrLoss = (amount)=> '<span class="' + (amount < 0 ? 'loss' : 'gain') + '">' + (amount < 0 ? '&minus;' : '+') + coins(Math.abs(amount), 2) + '</span>';
 
 // the trip in a few words, for a sale's note
@@ -93,9 +95,9 @@ function hopesInWords(short=false) {
 	return any ? '<span class="ml-3" title="What your cargo would bring at the prices of your last visit there">Expect ' + gainOrLoss(total) + '</span>' : '';
 }
 
-// the latest trip, in full, on the Letters tab
+// the latest trip, in full, on the Letters tab, only until letter 6 opens the Character tab, which has them all (the author, 2026-12-24)
 function drawLastTrip() {
-	let trip = player.trips[0];
+	let trip = isOpen(player, 'tabs', 'character') ? null : player.trips[0];
 	$('#last-trip').html(trip ? '<h5>Your last ' + (trip.held ? 'deal' : 'trip') + '</h5>' + describeTrip(trip) : '');
 }
 
