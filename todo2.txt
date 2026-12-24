@@ -513,7 +513,8 @@ IDEAS
     > built: the holding's own money, and four warehouses of 50 with buy and sell orders that can repeat (js/holdings.js). only the button for testing opens it for now
     > built: goods dragged between the player, the carts and the warehouses on the Character tab, only in Riverside and only with warehouses (moveGoods in js/holdings.js). the horse feed is a slot like the others now, but only for wheat. dropping goods on an empty warehouse that has orders for something else asks whether to call those off
     > built: the board on the Holdings tab. the boxes are dragged to where the player likes, and extend with a tap (setupBoard in js/holdings-ui.js)
-    > next: the first farm, the lines and hiring, and the way in through the story
+    > built: a farm, lines that carry one good each from box to box, and hiring at one price for all firms, on the Market under Workers (newOwnFirm, carry and Hiring in js/holdings.js; drawLines in js/holdings-ui.js). with its prices set once a year and nothing else done, a farm earned 11 to 37 gold in all over 4 years, in 4 test games: most of it in the first year, and in three of the games it lost gold in some later years
+    > next: the other nine trades with the priority toggle, the way in through the story, and long games for the balance
     > rent for the player's ranches and hunters (the author: adjust balance as needed, later): the village's own pay the Howards rent, because there's only room for so many and their goods stay dear. the player's don't, so they may outshine the other firms
 - ambushes (the author): getting ambushed on the way to somewhere, as an event that can happen. more of the rpg side, like the hideout: armor and men along would matter (see the armor the player wears, SLOTS in player.js)
 - things to do while waiting for a season, or on a long road (the author): the village people, reading and the rpg moments go a long way. ideas in the brainstorm of 2026-12-18

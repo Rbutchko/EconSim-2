@@ -1,11 +1,14 @@
-// A player's holding: the warehouses they own in a village, and the money kept there for them (the author's design, 2026-12-24).
-// The first steps of running firms of their own. Still to come: the firms, and the lines that carry goods between them and the warehouses.
+// A player's holding: the firms and warehouses they own in a village, the lines that carry goods between those, and the money kept
+// there for them (the author's design, 2026-12-24). Only a farm so far. Still to come: the other trades, priorities, and the way in
+// through the story.
 // No DOM in here, so it also runs in Node (tools/holdings.js); the page is in holdings-ui.js.
 //
 // A warehouse is small on purpose: buying and selling through one mustn't beat making things. It holds one good at a time, like a cart,
 // and trades by itself on market days, also while the player is away. The player sets the most it pays and the least it takes, on the
 // Market tab. All of a holding's warehouses spend from the holding's money and put what they earn back in it. When that runs out, they
 // stop buying: nobody goes into debt, and what the player travels with is never touched.
+//
+// Every tick the lines carry goods, and then the firms work. On a market day the warehouses trade and the firms hire.
 
 const WAREHOUSE_SIZE = 50;     // what one holds, in weight. A cart holds 200 (CART_SIZE in player.js)
 const WAREHOUSES_AT_START = 4;
@@ -20,7 +23,10 @@ class Holding {
 		this.village = village;
 		this.money = 0;
 		this.earned = 0;       // what its warehouses' sales have made so far, over what the goods cost
-		this.log = [];         // latest first: {tick, warehouse (its number), side, good, amount, money}
+		this.log = [];         // latest first: {tick, who (a box's name), side, good, amount, money}
+		this.firms = [];
+		this.lines = [];       // {from, to (boxes), good, carried (so far)}
+		this.hiring = new Hiring(this);
 		this.warehouses = [];
 		for(let i = 1; i <= warehouses; i++)
 			this.warehouses.push(new Warehouse(this, i) );
@@ -29,9 +35,15 @@ class Holding {
 		village.holdings.push(this);
 	}
 	// ---- the board ----
-	// Everything on it: only the warehouses so far. Where a box is, at: {col, row}, is just for the player to see, so it can be moved from anywhere
+	// Everything on it, the warehouses first. Where a box is, at: {col, row}, is just for the player to see, so it can be moved from anywhere
 	boxes() {
-		return this.warehouses;
+		return this.warehouses.concat(this.firms);
+	}
+	addFirm(type, col=1, row=2) {
+		let firm = newOwnFirm(this, type);
+		this.firms.push(firm);
+		this.moveBox(firm, col, row);
+		return firm;
 	}
 	// The free place nearest to this one, which can be between two, so no box ever covers another. mover: the box it's for, whose own
 	// place is free too. Between two as near, the one in the same row
@@ -76,21 +88,80 @@ class Holding {
 		this.money = roundMoney(this.money + amount);
 		return amount;
 	}
-	// the ones with something to do on a market day
+	// ---- the lines ----
+	// why a good can't be carried from one box to another, or nothing: 'same' (box), 'sends' (it has none to send), 'takes' (the other has
+	// no use for it), 'holds' or 'set' (a warehouse that's for another good), 'already'
+	whyNotLine(from, to, good) {
+		if(from == to) return 'same';
+		if(!from.sends(good) ) return 'sends';
+		if(!to.takes(good) ) return to instanceof Warehouse ? to.whyNot(good) : 'takes';
+		return this.lines.some(line => line.from == from && line.to == to && line.good == good) ? 'already' : '';
+	}
+	addLine(from, to, good) {
+		if(!this.isHere() || this.whyNotLine(from, to, good) ) return false;
+		for(let box of [from, to])
+			if(box instanceof Warehouse) box.good = good; // it's for that good now, also while it's empty
+		this.lines.push({from, to, good, carried: 0});
+		return true;
+	}
+	removeLine(line) {
+		if(!this.isHere() ) return;
+		this.lines = this.lines.filter(other => other != line);
+		for(let box of [line.from, line.to])
+			if(box instanceof Warehouse) box.settle();
+	}
+	// Everything a box has of a good goes, as far as there's room. Two lines from the same box share it evenly, and what one can't take
+	// goes to the other. Only what was there when the tick began, so nothing goes through two boxes at once
+	carry() {
+		let moves = [], room = new Map(); // room: box -> good -> what still fits
+		for(let from of new Set(this.lines.map(line => line.from) ) )
+			for(let good of new Set(this.lines.filter(line => line.from == from).map(line => line.good) ) ) {
+				let open = this.lines.filter(line => line.from == from && line.good == good), left = from.amountOf(good);
+				open = open.slice(ticks % open.length).concat(open.slice(0, ticks % open.length) ); // so an odd one isn't always the same line's
+				while(left > 0 && open.length > 0) {
+					let each = Math.max(1, Math.floor(left / open.length) );
+					open = open.filter(line => {
+						let rooms = room.get(line.to) || {}, fits = good in rooms ? rooms[good] : line.to.roomFor(good), amount = Math.min(each, left, fits);
+						if(amount > 0) moves.push({line, amount});
+						left -= amount;
+						rooms[good] = fits - amount;
+						room.set(line.to, rooms);
+						return rooms[good] > 0;
+					});
+				}
+			}
+		for(let {line, amount} of moves) {
+			let {cost, from} = line.from.unload(line.good, amount);
+			line.to.load(line.good, amount, cost, from);
+			line.carried += amount;
+		}
+	}
+	tick() {
+		this.carry();
+		for(let firm of this.firms)
+			firm.work();
+	}
+
+	// ---- a market day ----
+	// the ones with something to do then
 	traders() {
-		return this.warehouses.filter(warehouse => warehouse.hasOrders() );
+		return this.warehouses.filter(warehouse => warehouse.hasOrders() ).concat(this.firms.filter(firm => firm.on && this.hiring.price() ) );
+	}
+	toMarket() {
+		for(let firm of this.firms)
+			firm.toMarket();
 	}
 	afterMarket() {
 		for(let warehouse of this.warehouses)
 			warehouse.afterMarket();
 	}
 	// a warehouse that buys a little on every market day is one line in the log, not many
-	note(warehouse, side, good, amount, money) {
-		let last = this.log.find(entry => entry.warehouse == warehouse.number);
+	note(box, side, good, amount, money) {
+		let last = this.log.find(entry => entry.who == box.name() );
 		if(last && last.side == side && last.good == good && ticks - last.tick <= TRADE_INTERVAL)
 			Object.assign(last, {tick: ticks, amount: last.amount + amount, money: last.money + money});
 		else
-			this.log.unshift({tick: ticks, warehouse: warehouse.number, side, good, amount, money});
+			this.log.unshift({tick: ticks, who: box.name(), side, good, amount, money});
 		this.log.sort( (a, b)=> b.tick - a.tick);
 		this.log.length = Math.min(this.log.length, HOLDING_LOG);
 	}
@@ -135,7 +206,7 @@ class Warehouse extends Firm {
 	// why an order can't be set, or nothing: 'holds' (another good), 'set' (for another good), 'prices' (it would sell for no more than it pays)
 	whyNot(good, side, price) {
 		if(this.good && this.good != good) return this.amount() > 0 ? 'holds' : 'set';
-		let other = this.orders[side == 'buy' ? 'sell' : 'buy'];
+		let other = side && this.orders[side == 'buy' ? 'sell' : 'buy'];
 		if(other && (side == 'buy' ? price >= other.price : price <= other.price) ) return 'prices';
 		return '';
 	}
@@ -165,7 +236,37 @@ class Warehouse extends Firm {
 		this.sell = this.orders.sell ? {[this.good]: this.orders.sell.price} : {};
 		if(this.amount() > 0) return;
 		this.cost = 0;
-		if(!this.hasOrders() ) this.good = null;
+		if(!this.hasOrders() && !this.joined() ) this.good = null;
+	}
+	// ---- on the board's lines ----
+	joined() {
+		return this.holding.lines.some(line => line.from == this || line.to == this);
+	}
+	sends(good) { // a free one too: it can be told what it's for by drawing the line
+		return !this.good || this.good == good;
+	}
+	takes(good) {
+		return !this.good || this.good == good;
+	}
+	amountOf(good) {
+		return this.good == good ? this.amount() : 0;
+	}
+	roomFor(good) {
+		return this.takes(good) ? this.room(good) : 0;
+	}
+	// goods in and out, other than on the market, with what was paid for them and where
+	load(good, amount, cost, from) {
+		this.good = good;
+		this.inventory[good] += amount;
+		this.cost += cost;
+		this.from = from;
+	}
+	unload(good, amount) {
+		let cost = this.cost * amount / this.amount();
+		this.inventory[good] -= amount;
+		this.cost -= cost;
+		this.settle();
+		return {cost, from: this.from};
 	}
 
 	// ---- a market day (trade.js) ----
@@ -215,6 +316,185 @@ class Warehouse extends Firm {
 	}
 }
 
+// The most all of a holding's firms pay for work, one price for all of them (the author, 2026-12-24), set on the Market tab like a
+// warehouse's price to buy. Without one, nobody is hired
+class Hiring {
+	constructor(holding) {
+		this.holding = holding;
+		this.good = 'labor';
+		this.orders = {}; // 'buy' -> {price}, so the Market's chart can treat it like a warehouse
+	}
+	price() {
+		return this.orders.buy ? this.orders.buy.price : 0;
+	}
+	setPrice(price) {
+		if(!this.holding.isHere() || !(price > 0) ) return false;
+		this.orders = {buy: {price}};
+		return true;
+	}
+	stop() {
+		if(this.holding.isHere() ) this.orders = {};
+	}
+	// as for a warehouse
+	setOrder(good, side, price) {
+		return this.setPrice(price);
+	}
+	clearOrder() {
+		this.stop();
+	}
+	whyNot() {
+		return '';
+	}
+}
+
+// ---- a firm of the player's own ----
+// It works like the village's firms of its trade: the same recipe and the same production (Firm in main.js). But it doesn't trade by
+// itself: its goods come and go by the lines, and on market days it only hires. It has no upkeep for now, starts no firms of its own, and
+// isn't one of the village's firms (newFirm in main.js), so it never closes and doesn't count in the village's records.
+const RUNS_KEPT = 3; // it takes in as much as this many runs use, and stops when this many runs' worth of what it makes is still there
+
+const OWN_CLASSES = {}; // trade -> its class for a player
+function newOwnFirm(holding, type) {
+	OWN_CLASSES[type] = OWN_CLASSES[type] || ownFirmOf(FIRM_CLASSES[type]);
+	return new OWN_CLASSES[type](holding, type);
+}
+const ownFirmOf = (Trade)=> class extends Trade {
+	constructor(holding, type) {
+		super(0);
+		this.typeName = type;
+		this.holding = holding;
+		this.owner = holding.owner;
+		this.village = holding.village;
+		this.efficiency = 0.5;
+		this.upkeepCost = {};
+		this.sell = {};
+		this.store = null;
+		this.on = true;
+		this.lastMade = -Infinity;
+		this.at = this.home = null; // its place on the board
+		this.costs = {};  // good -> what's been paid for what it has of it: goods, work, and for what it made, what went into that
+		this.made = {};   // good -> how much so far
+		for(let good in this.inventory)
+			this.inventory[good] = 0;
+		Object.defineProperty(this.inventory, 'money', {get: ()=> holding.money, set: (money)=> holding.money = money, enumerable: true});
+	}
+	name() {
+		let alike = this.holding.firms.filter(firm => firm.type() == this.type() );
+		return capitalizeFirst(this.type() ) + (alike.length > 1 ? ' ' + (alike.indexOf(this) + 1) : '');
+	}
+	setOn(on) {
+		if(this.holding.isHere() ) this.on = on;
+	}
+	// ---- on the board's lines ----
+	inputs() {
+		return Object.keys(this.produceCost).filter(good => good != 'labor');
+	}
+	products() {
+		return Object.keys(this.producedGoods);
+	}
+	sends(good) {
+		return good in this.producedGoods;
+	}
+	takes(good) {
+		return good != 'labor' && good in this.produceCost;
+	}
+	amountOf(good) {
+		return this.inventory[good];
+	}
+	roomFor(good) {
+		return this.takes(good) ? Math.max(0, RUNS_KEPT * this.produceCost[good] - this.inventory[good]) : 0;
+	}
+	load(good, amount, cost) {
+		this.inventory[good] += amount;
+		this.costs[good] = (this.costs[good] || 0) + cost;
+	}
+	unload(good, amount) {
+		return {cost: this.useUp(good, amount, this.inventory[good], ()=> this.inventory[good] -= amount), from: this.village};
+	}
+	// the share of its cost that goes with some of a good it had
+	useUp(good, amount, had, use=()=> {}) {
+		let cost = had > 0 ? (this.costs[good] || 0) * Math.min(1, amount / had) : 0;
+		use();
+		this.costs[good] = (this.costs[good] || 0) - cost;
+		return cost;
+	}
+
+	// ---- work ----
+	shelf(good) { // in an ordinary season, so a field's shelf isn't smaller in winter
+		return RUNS_KEPT * (this.producedGoods[good] + this.variance / 2);
+	}
+	isFull() {
+		return this.products().every(good => this.inventory[good] >= this.shelf(good) );
+	}
+	// a run, if it's on and has all it needs
+	work() {
+		if(!this.on || this.isFull() ) return false;
+		let had = Object.assign({}, this.inventory), used = this.produceCost;
+		if(!this.doProduction() ) return false;
+		let cost = 0, worth = 0, prices = {};
+		for(let good in used)
+			cost += this.useUp(good, used[good], had[good]);
+		for(let good of this.products() ) {
+			prices[good] = (this.inventory[good] - had[good]) * this.village.priceOf(good);
+			worth += prices[good];
+			this.made[good] = (this.made[good] || 0) + this.inventory[good] - had[good];
+		}
+		for(let good of this.products() ) // each carries its share, by what it's worth
+			this.costs[good] = (this.costs[good] || 0) + (worth > 0 ? cost * prices[good] / worth : 0);
+		if(!(worth > 0) ) this.holding.earned -= cost; // nothing came of it
+		return true;
+	}
+	// ---- a market day (trade.js) ----
+	// work that was paid for and not used is lost, as with any firm
+	toMarket() {
+		let had = this.inventory.labor;
+		super.toMarket();
+		this.holding.earned -= this.useUp('labor', had - this.inventory.labor, had);
+	}
+	// how many runs it could make before the next market: with what it has, what the lines can bring it, and the room there is for what it makes
+	runsAhead() {
+		let {lines} = this.holding, runs = TRADE_INTERVAL;
+		for(let good of this.inputs() )
+			runs = Math.min(runs, Math.floor( (this.inventory[good] + lines.filter(line => line.to == this && line.good == good).reduce( (sum, line)=> sum + line.from.amountOf(good), 0) ) / this.produceCost[good]) );
+		let room = this.products().map(good => (this.shelf(good) - this.inventory[good] + lines.filter(line => line.from == this && line.good == good).reduce( (sum, line)=> sum + line.to.roomFor(good), 0) )
+			/ Math.max(1, expectedOutput(this, good) ) );
+		return Math.max(0, Math.min(runs, Math.ceil(Math.max(...room) ) ) );
+	}
+	// it hires for whole runs only: work that isn't enough for one would be paid for nothing
+	buy(purchaseCosts) {
+		let most = this.holding.hiring.price(), money = this.holding.money;
+		if(this.harvest) { // more hands in summer, if they're worth it, as the village's farms do. That goes by the price of wheat
+			for(let good of this.products() ) this.sell[good] = this.village.priceOf(good);
+			chooseHarvest(this);
+			this.sell = {}; // it sells nothing itself
+		}
+		let had = this.inventory.labor, each = this.produceCost.labor, hands = 0, left = money;
+		for(let offer of purchaseCosts.labor || []) {
+			if(offer[PRICE] > most) break;
+			let amount = Math.min(offer[AVAILABLE], Math.floor(left / offer[PRICE]) );
+			hands += amount;
+			left -= amount * offer[PRICE];
+		}
+		let want = Math.min(this.runsAhead(), Math.floor( (had + hands) / each) ) * each - had;
+		if(want <= 0) return;
+		buyFromOthers(this, purchaseCosts, 'labor', want, most);
+		let hired = this.inventory.labor - had;
+		this.costs.labor = (this.costs.labor || 0) + money - this.holding.money;
+		if(hired > 0) this.holding.note(this, 'hire', 'labor', hired, money - this.holding.money);
+	}
+	// what it's waiting for: {why, good}, or null while it works. why: 'off', 'full', 'input', 'price' (none set), 'money' or 'hands'
+	waitsFor() {
+		if(!this.on) return {why: 'off'};
+		if(ticks - this.lastMade <= TRADE_INTERVAL) return null;
+		if(this.isFull() ) return {why: 'full', good: this.products()[0]};
+		let missing = this.inputs().find(good => this.inventory[good] < this.produceCost[good]);
+		if(missing) return {why: 'input', good: missing};
+		if(this.inventory.labor >= this.produceCost.labor) return null;
+		let price = this.holding.hiring.price();
+		return {why: !price ? 'price' : this.holding.money < price * this.produceCost.labor ? 'money' : 'hands'};
+	}
+};
+
 const holdingIn = (player, village)=> player.holdings.find(holding => holding.village == village) || null;
 
 // ---- moving goods by hand (the author, 2026-12-24) ----
@@ -249,7 +529,8 @@ function roomAt(player, place, good) {
 	return warehouse.good && warehouse.good != good ? 0 : warehouse.room(good);
 }
 // why goods can't go from one place to another, or nothing: 'none' (nothing to move), 'trading' (a cart that's in the middle of a trade),
-// 'closed' (no market would take it from them yet), 'set' (the warehouse is empty, but has orders for another good: see callOff), 'room'
+// 'closed' (no market would take it from them yet), 'set' (the warehouse is empty, but has orders for another good: see callOff),
+// 'lines' (the same, but it's the board's lines that keep it for that good), 'room'
 function whyNotMove(player, from, to) {
 	let goods = goodsAt(player, from);
 	if(!goods || samePlace(from, to) ) return 'none';
@@ -257,7 +538,8 @@ function whyNotMove(player, from, to) {
 	if(to.cart !== undefined && !isOpen(player, 'goods', goods.good) ) return 'closed';
 	if(!canMoveGoods(player) && to.cart !== undefined) return player.cartOpen(to.cart) ? '' : 'room';
 	if([from, to].some(place => place.cart !== undefined && cartTrading(player, place.cart) ) ) return 'trading';
-	if(to.warehouse !== undefined && !warehouseAt(player, to).amount() && warehouseAt(player, to).whyNot(goods.good) == 'set') return 'set';
+	if(to.warehouse !== undefined && !warehouseAt(player, to).amount() && warehouseAt(player, to).whyNot(goods.good) == 'set')
+		return warehouseAt(player, to).joined() ? 'lines' : 'set';
 	return roomAt(player, to, goods.good) > 0 ? '' : 'room';
 }
 // as much as fits. Returns how much went
@@ -288,12 +570,7 @@ function moveGoods(player, from, to) {
 		player.carts[from.cart].amount -= moved;
 		useCargo(player, good, moved);
 	}
-	else {
-		let warehouse = warehouseAt(player, from);
-		warehouse.inventory[good] -= moved;
-		warehouse.cost -= paid;
-		warehouse.settle();
-	}
+	else warehouseAt(player, from).unload(good, moved);
 	// and into the other
 	if(to.slot !== undefined) {
 		player.takeAlong(good, moved, paid, [to.slot]);
@@ -301,14 +578,7 @@ function moveGoods(player, from, to) {
 	}
 	else if(to.feed) player.addFeed(moved, paid, bought);
 	else if(to.cart !== undefined) player.loadCart(to.cart, {good, amount: moved, cost: paid, from: bought});
-	else {
-		let warehouse = warehouseAt(player, to);
-		warehouse.good = good;
-		warehouse.inventory[good] += moved;
-		warehouse.cost += paid;
-		warehouse.from = bought;
-		warehouse.settle();
-	}
+	else warehouseAt(player, to).load(good, moved, paid, bought);
 	player.settleCarts();
 	return moved;
 }
@@ -316,6 +586,7 @@ function moveGoods(player, from, to) {
 // for now only the button for testing opens one, in Riverside (the author, 2026-12-24). Later the story does
 function openHolding(player, village=villages[0]) {
 	if(holdingIn(player, village) ) return;
-	player.holdings.push(new Holding(player, village) );
-	if(player.open) openUp(player, {tabs: ['holdings', 'character']}); // the Character tab is where goods go in and out by hand. Without the story it's all open
+	let holding = new Holding(player, village), farm = holding.addFirm('farm');
+	player.holdings.push(holding);
+	if(player.open) openUp(player, {tabs: ['holdings', 'character'], goods: farm.inputs().concat(farm.products() )}); // the Character tab is where goods go in and out by hand. Without the story it's all open
 }

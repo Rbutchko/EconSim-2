@@ -139,6 +139,7 @@ function cantMove(from, spot, good, why) {
 		let warehouse = warehouseAt(player, spot);
 		return warehouse.name() + ' is set to ' + Object.keys(warehouse.orders).sort().join(' and ') + ' ' + warehouse.good + '. (WIP) <button id="own-call-off" class="btn btn-sm btn-outline-dark">Call that off and put the ' + good + ' in</button>';
 	}
+	if(why == 'lines') return warehouseAt(player, spot).name() + ' is for ' + warehouseAt(player, spot).good + ', by the lines on your holding\'s board. (WIP)';
 	if(why == 'closed') return 'No market here would buy ' + good + ' from you yet. (WIP)';
 	if(spot.slot !== undefined) return good == 'armor' ? 'Armor is too heavy to carry. You can only wear it. (WIP)' : SLOTS[spot.slot].only ? 'You can only wear armor there. (WIP)' : 'There\'s no room for it there. (WIP)';
 	if(spot.feed) return good == 'wheat' ? 'Your horses have all the wheat you can keep for them. (WIP)' : 'That\'s only for the horses\' wheat, which Jones sells. (WIP)';

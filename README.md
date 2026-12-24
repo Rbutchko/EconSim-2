@@ -207,6 +207,9 @@ to the page's address.
   a good's chart to pick a warehouse instead, then set the most it pays and the least it takes by dragging on the chart, or press the button for an order at today's price. With Repeat off
   it fills up once and sells out once; with it on, it goes on until you stop it. They buy with the holding's money, which you can only put in or take out in Riverside. When it runs out they stop buying.
   They never buy from each other or from your carts. `npm run holdings` checks that no goods or money get lost on the way.
+- **Your own firms** (`newOwnFirm` in `js/holdings.js`), only a farm so far. It uses the recipe and the production of the village's farms, but it doesn't trade: its goods come and go by lines on the board. Open a box, press "Send wheat to" and
+  tap the box it should go to. Every tick the lines carry what fits, two lines from the same box share it evenly, and then the firm works. On market days it hires what it can use, up to one price for all your firms, set on the Market under Workers.
+  It has no upkeep for now. What went into its goods, tools and wages, goes along with them as what they cost you.
 - **Day and night** (`scenes.js`) come with the story, not the clock. Leaving Riverside the first time makes it night, and the music
   starts. It stays night where the player arrives next (Red Rock, usually), and turns to day when they set out from there. While it's
   night, pictures with a night version (`nightArt` in `PLACES`) show it everywhere: the scene, the page behind, the banner and the Map tab.

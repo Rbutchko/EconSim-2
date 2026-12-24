@@ -28,21 +28,41 @@ function setupHoldings() {
 	});
 	setupBoard();
 	let boxes = $('#warehouses');
-	boxes.on('click', '.warehouse-repeat', (evt)=> {
-		let warehouse = warehouseOf(evt);
-		warehouse.setRepeat(!warehouse.repeat);
+	let press = (what, does)=> boxes.on('click', what, (evt)=> {
+		does(boxOf(evt), $(evt.currentTarget) );
 		drawAll();
 	});
-	boxes.on('click', '.warehouse-stop', (evt)=> {
-		warehouseOf(evt).clearOrder($(evt.currentTarget).data('side') );
-		drawAll();
-	});
+	press('.warehouse-repeat', (warehouse)=> warehouse.setRepeat(!warehouse.repeat) );
+	press('.warehouse-stop', (warehouse, button)=> warehouse.clearOrder(button.data('side') ) );
+	press('.firm-on', (firm)=> firm.setOn(!firm.on) );
+	press('.box-send', (box, button)=> startJoining(box, button.data('good') ) );
 	boxes.on('click', '.warehouse-prices', (evt)=> {
-		pickWarehouse(warehouseOf(evt).number - 1);
+		pickWarehouse(boxOf(evt).number - 1);
 		$('#market-tab').tab('show');
 	});
+	boxes.on('click', '.firm-hire', ()=> {
+		chosenGood = 'labor';
+		$('#market-tab').tab('show');
+	});
+	boxes.on('click', '.line-good, .line-touch', (evt)=> {
+		let line = player.holdings[0].lines[$(evt.currentTarget).data('line')];
+		chosenLine = chosenLine == line ? null : line;
+		drawHoldings();
+	});
+	boxes.on('click', '.line-remove', ()=> {
+		player.holdings[0].removeLine(chosenLine);
+		chosenLine = null;
+		drawAll();
+	});
+	let onEmpty = false; // the press, since a box that's drawn anew as a finger lifts leaves its click to the board
+	boxes.on('pointerdown', (evt)=> { onEmpty = $(evt.target).is('#warehouses, #board-lines > svg'); });
+	boxes.on('click', ()=> { // on the empty board: never mind
+		if(!onEmpty || !(joining || chosenLine) ) return;
+		joining = chosenLine = null;
+		drawHoldings();
+	});
 }
-const warehouseOf = (evt)=> player.holdings[0].warehouses[$(evt.currentTarget).closest('.warehouse').data('warehouse')];
+const boxOf = (evt)=> player.holdings[0].boxes()[$(evt.currentTarget).closest('.board-box').data('box')];
 
 // ---- the board (the author's sketch, 2026-12-24) ----
 // The boxes lie on a grid and are dragged where the player likes. One that's let go snaps to the nearest free place, so none covers
@@ -51,7 +71,7 @@ const warehouseOf = (evt)=> player.holdings[0].warehouses[$(evt.currentTarget).c
 //
 // A box shows as little as it can: what's in it, and how full it is. A click extends it, to show the rest and what can be done with
 // it, and another one closes it again (the author, 2026-12-24)
-const openWarehouses = new Set();
+const openBoxes = new Set();
 const CELL_HEIGHT = 112;    // pixels, with the gap between two boxes
 const CELL_WIDTH = 100;     // about: the board has as many as fit, and at least four, and they fill it from side to side
 const OPEN_WIDTH = 320;     // of an extended box
@@ -60,10 +80,10 @@ let boardDrag = null;       // {box, element, x, y (where it was pressed), point
 
 function setupBoard() {
 	let board = $('#board'), wrapper = board[0];
-	board.on('pointerdown', '.warehouse-box', (evt)=> {
+	board.on('pointerdown', '.box-head', (evt)=> {
 		if(boardDrag) return; // a second finger
-		let element = $(evt.currentTarget).closest('.warehouse'), corner = element[0].getBoundingClientRect(), pointer = evt.originalEvent.pointerId;
-		boardDrag = {box: warehouseOf(evt), element, x: evt.clientX, y: evt.clientY, at: evt, pointer, offset: {x: evt.clientX - corner.left, y: evt.clientY - corner.top}};
+		let element = $(evt.currentTarget).closest('.board-box'), corner = element[0].getBoundingClientRect(), pointer = evt.originalEvent.pointerId;
+		boardDrag = {box: boxOf(evt), element, x: evt.clientX, y: evt.clientY, at: evt, pointer, offset: {x: evt.clientX - corner.left, y: evt.clientY - corner.top}};
 		wrapper.setPointerCapture(pointer);
 	});
 	board.on('pointermove', (evt)=> {
@@ -93,6 +113,7 @@ function setupBoard() {
 		if(!drag || drag.pointer !== evt.originalEvent.pointerId) return;
 		boardDrag = null;
 		if(drag.moved) player.holdings[0].moveBox(drag.box, drag.place.col, drag.place.row);
+		else if(joining) join(drag.box);
 		else toggleBox(drag.box);
 		drawHoldings();
 	});
@@ -101,9 +122,9 @@ function setupBoard() {
 		boardDrag = null;
 		drawHoldings();
 	});
-	board.on('click', '.warehouse-box', (evt)=> {
+	board.on('click', '.box-head', (evt)=> {
 		if(!evt.originalEvent || evt.originalEvent.detail !== 0) return; // only from the keyboard: a press has done it already
-		toggleBox(warehouseOf(evt) );
+		joining ? join(boxOf(evt) ) : toggleBox(boxOf(evt) );
 		drawHoldings();
 	});
 	$(window).on('resize', ()=> { if(player.holdings.length) drawHoldings(); });
@@ -115,34 +136,90 @@ function followDrag() {
 	let left = within(at.clientX - land.left - offset.x, land.width - element.outerWidth() ), top = within(at.clientY - land.top - offset.y, land.height - element.outerHeight() );
 	element.css({left, top, bottom: 'auto'});
 	// by the corner of a small box, but by the finger for an extended one, which can be held far from its corner
-	if(openWarehouses.has(box) ) [left, top] = [at.clientX - land.left - wide / 2, at.clientY - land.top - CELL_HEIGHT / 2];
+	if(openBoxes.has(box) ) [left, top] = [at.clientX - land.left - wide / 2, at.clientY - land.top - CELL_HEIGHT / 2];
 	boardDrag.place = player.holdings[0].freePlace(left / wide, top / CELL_HEIGHT, box);
+	drawLines({box, x: left + wide / 2 - 4, y: top + CELL_HEIGHT / 2 - 4}); // they follow it
 	$('#board-place').css({display: 'block', left: boardDrag.place.col * wide, top: boardDrag.place.row * CELL_HEIGHT});
 }
 // extends a box, or closes it again
 let justOpened = null;
 function toggleBox(box) {
-	if(openWarehouses.delete(box) ) return;
-	openWarehouses.add(box);
+	if(openBoxes.delete(box) ) return;
+	openBoxes.add(box);
 	justOpened = box;
 }
 // none of the other extended boxes is under the one that's just been extended
 function makeRoom() {
-	let find = (box)=> $('#warehouses .warehouse').eq(player.holdings[0].warehouses.indexOf(box) )[0].getBoundingClientRect(), mine = find(justOpened);
-	let covered = [...openWarehouses].filter(box => {
+	let find = (box)=> $('#board-boxes .board-box').eq(player.holdings[0].boxes().indexOf(box) )[0].getBoundingClientRect(), mine = find(justOpened);
+	let covered = [...openBoxes].filter(box => {
 		let other = find(box);
 		return box != justOpened && other.left < mine.right && mine.left < other.right && other.top < mine.bottom && mine.top < other.bottom;
 	});
-	covered.forEach(box => openWarehouses.delete(box) );
+	covered.forEach(box => openBoxes.delete(box) );
 	justOpened = null;
 	if(covered.length) drawBoard();
 }
+
+// ---- lines (the author's sketch: click one box, select a good, and then the other box) ----
+let joining = null;    // {from, good}: a line that's waiting for the box it goes to
+let boardNote = '';    // why the last tap for one came to nothing
+let chosenLine = null; // the line tapped, with what it carries and a button to remove it
+
+function startJoining(from, good) {
+	joining = {from, good};
+	boardNote = '';
+	chosenLine = null;
+	openBoxes.clear(); // so nothing is covered
+}
+function join(box) {
+	let {from, good} = joining, holding = player.holdings[0], why = holding.whyNotLine(from, box, good);
+	boardNote = '';
+	if(!why) holding.addLine(from, box, good);
+	else if(why != 'same') { // on itself: never mind
+		boardNote = box.name() + (why == 'takes' ? ' has no use for ' + good : why == 'already' ? ' already gets ' + good + ' from there' : (why == 'holds' ? ' holds ' : ' is set for ') + box.good + ', and holds one good at a time') + '. (WIP) ';
+		return; // still waiting
+	}
+	joining = null;
+}
+const boardWords = ()=> joining ? (boardNote ? '<b>' + boardNote + '</b>' : '') + 'Tap where the ' + joining.good + ' should go, or tap ' + joining.from.name() + ' again to stop. (WIP)'
+	: 'Drag a box to move it, and tap it to open it. Tap a line to see what it carries. (WIP)';
+
+// From the edge of one box to the edge of the other, behind the boxes, with the good it carries and which way it goes in the middle.
+// Several between the same two boxes run side by side. dragged: a box that's being moved now, and where its middle is
+function drawLines(dragged) {
+	let holding = player.holdings[0], cell = $('#warehouses').data('cell'), half = {x: cell / 2 - 4, y: CELL_HEIGHT / 2 - 4};
+	let middle = (box)=> dragged && dragged.box == box ? dragged : {x: box.at.col * cell + half.x, y: box.at.row * CELL_HEIGHT + half.y};
+	if(!holding.lines.includes(chosenLine) ) chosenLine = null;
+	let paths = '', goods = '';
+	holding.lines.forEach( (line, i)=> {
+		let a = middle(line.from), b = middle(line.to), alike = holding.lines.filter(other => [other.from, other.to].includes(line.from) && [other.from, other.to].includes(line.to) );
+		let dx = b.x - a.x, dy = b.y - a.y, far = Math.hypot(dx, dy) || 1, aside = (alike.indexOf(line) - (alike.length - 1) / 2) * 30;
+		if(holding.boxes().indexOf(line.from) > holding.boxes().indexOf(line.to) ) aside = -aside; // the same side for both ways
+		let shift = {x: -dy / far * aside, y: dx / far * aside}, out = Math.min(half.x / Math.abs(dx || 0.01), half.y / Math.abs(dy || 0.01), 0.5);
+		let at = (part)=> ({x: a.x + shift.x + dx * (out + (1 - 2 * out) * part), y: a.y + shift.y + dy * (out + (1 - 2 * out) * part)});
+		let start = at(0), end = at(1), covered = ({x, y})=> holding.boxes().some(box => { let m = middle(box); return Math.abs(m.x - x) < half.x + 10 && Math.abs(m.y - y) < half.y + 10; });
+		let mark = at([0.5, 0.4, 0.6, 0.3, 0.7, 0.2, 0.8].find(part => !covered(at(part) ) ) || 0.5), d = 'M' + [start.x, start.y].map(Math.round).join(' ') + ' L' + [end.x, end.y].map(Math.round).join(' ');
+		paths += '<path class="line' + (line == chosenLine ? ' chosen' : '') + '" d="' + d + '"/><path class="line-touch" data-line="' + i + '" d="' + d + '"/>';
+		goods += '<button class="line-good' + (line == chosenLine ? ' chosen' : '') + '" data-line="' + i + '" style="left: ' + Math.round(mark.x) + 'px; top: ' + Math.round(mark.y) + 'px" aria-label="' + line.good + ', from ' + line.from.name() + ' to ' + line.to.name() + '">' +
+			getSprite(line.good, 'xs') + '<i class="fas fa-caret-right" style="transform: rotate(' + Math.round(Math.atan2(dy, dx) * 180 / Math.PI) + 'deg)"></i></button>';
+		if(line == chosenLine && !dragged) goods += '<div class="line-about" style="left: ' + Math.round(Math.min(Math.max(mark.x, 110), cell * holding.board.cols - 118) ) + 'px; top: ' + Math.round(mark.y + (mark.y > CELL_HEIGHT * (holding.board.rows - 1) ? -112 : 18) ) + 'px">' +
+			'<b>' + capitalize(line.good) + '</b><br>' + line.from.name() + ' to ' + line.to.name() + '<br><small>' + (line.carried ? 'It has carried ' + whole(line.carried) + ' so far' : 'It hasn\'t carried any yet') + '. (WIP)</small><br>' +
+			'<button class="btn btn-sm btn-outline-dark line-remove"' + (holding.isHere() ? '' : ' disabled') + '>Remove</button></div>';
+	});
+	setHTML($('#board-lines'), '<svg aria-hidden="true">' + paths + '</svg>');
+	setHTML($('#board-goods'), goods);
+}
+
 function drawBoard() {
 	if(boardDrag && boardDrag.box) return; // it holds still while a finger is on it
 	let holding = player.holdings[0], across = $('#board').width(), cols = Math.max(4, Math.floor(across / CELL_WIDTH) ), cell = across / cols;
 	holding.fitBoard(cols);
-	setHTML($('#warehouses').data('cell', cell).css({height: CELL_HEIGHT * holding.board.rows, backgroundSize: cell + 'px ' + CELL_HEIGHT + 'px'}),
-		'<div id="board-place" style="width: ' + (cell - 8) + 'px; height: ' + (CELL_HEIGHT - 8) + 'px"></div>' + holding.warehouses.map( (warehouse, i)=> warehouseBox(warehouse, i, cell) ).join('') );
+	$('#warehouses').data('cell', cell).css({height: CELL_HEIGHT * holding.board.rows, backgroundSize: cell + 'px ' + CELL_HEIGHT + 'px'});
+	$('#board-place').css({display: 'none', width: cell - 8, height: CELL_HEIGHT - 8});
+	if(joining && !holding.isHere() ) joining = null;
+	setHTML($('#board-note'), boardWords() );
+	setHTML($('#board-boxes'), holding.boxes().map( (box, i)=> boardBox(box, i, cell) ).join('') );
+	drawLines();
 	if(justOpened) makeRoom();
 }
 
@@ -175,6 +252,28 @@ function oneWarehouse(warehouse, empty='', key='', badge=true) {
 const holdsWords = (warehouse)=> warehouse.amount() > 0 ? warehouse.amount() + ' of ' + warehouse.size() + ' ' + warehouse.good : 'empty';
 
 // ---- on the Market tab ----
+// hiring for their firms here: one price for all of them, on a chart like any good's (the author, 2026-12-24)
+function hiringHere() {
+	let holding = viewed == player.village && player.village ? holdingIn(player, viewed) : null;
+	return holding && holding.firms.length ? holding.hiring : null;
+}
+// what the prices on a good's chart are for, when it's not their carts: the warehouse picked, or their firms' hiring
+const traderHere = (good=chosenGood)=> good == 'labor' ? hiringHere() : warehouseHere();
+const HIRING_HINT = 'Set the most your firms pay for work: drag in from the side of the chart. With a mouse, you can also point and click. Click the price to remove it. (WIP)';
+function pressHiring() {
+	let hiring = hiringHere();
+	if(hiring.price() ) hiring.stop();
+	else hiring.setPrice(todaysPrice('labor') );
+	drawAll();
+}
+function drawHireButton(button) {
+	let hiring = hiringHere(), price = hiring && hiring.price();
+	setHTML(button, price ? 'Stop hiring at ' + coins(price) : 'Hire <span class="btn-price">at ' + coins(todaysPrice('labor') ) + '</span>').prop('disabled', !hiring)
+		.toggleClass('btn-warning', !!price).toggleClass('btn-dark', !price).removeClass('btn-outline-dark btn-success sold');
+}
+const hiringInWords = (hiring)=> (hiring.price() ? 'Your firms hire what they can use, at this price or less.' : 'Your firms hire nobody until you set a price.') +
+	' It\'s the same for all of them. The holding has ' + coins(hiring.holding.money, 2, true) + ' to pay with. (WIP)';
+
 const WAREHOUSE_HINT = 'Set a price for this warehouse: drag in from the side of the chart. With a mouse, you can also point and click. Click a price to remove it. (WIP)';
 
 // the warehouses here, in the cart picker
@@ -199,6 +298,7 @@ function warehousePlans(warehouse, good) {
 // Which side a new price is for. With none yet, as the warehouse says: sell what it holds, otherwise buy. With one, a price on
 // its far side is for the other: over what it pays is a sale, under what it asks a buy. With both, the nearest moves
 function warehouseSide(warehouse, good, price) {
+	if(good == 'labor') return 'buy';
 	let {buy, sell} = warehousePlans(warehouse, good);
 	if(buy && sell) return price <= buy.price ? 'buy' : price >= sell.price ? 'sell' : price - buy.price < sell.price - price ? 'buy' : 'sell';
 	if(buy) return price > buy.price ? 'sell' : 'buy';
@@ -271,17 +371,42 @@ function drawHoldings() {
 	setHTML($('#holding-note'), here ? 'Your warehouses buy with this money, and what they sell goes back into it. They go on while you travel. (WIP)'
 		: 'You have to be in ' + holding.village.name + ' to put money in, take it out, or change an order. (WIP)');
 	drawBoard();
-	setHTML($('#holding-log'), (holding.log.slice(0, 8).map(entry => '<div>' + capitalize(dateOf(entry.tick) ) + ': Warehouse ' + entry.warehouse + (entry.side == 'buy' ? ' bought ' : ' sold ') +
+	setHTML($('#holding-log'), (holding.log.slice(0, 8).map(entry => '<div>' + capitalize(dateOf(entry.tick) ) + ': ' + entry.who + {buy: ' bought ', sell: ' sold ', hire: ' hired '}[entry.side] +
 		entry.amount + ' ' + entry.good + ' at ' + coins(entry.money / entry.amount) + '</div>').join('') || 'None yet.') + (holding.earned ? '<div>In all, their sales have made ' + gainOrLoss(holding.earned) + '.</div>' : '') );
 }
-function warehouseBox(warehouse, i, cell) {
-	let open = openWarehouses.has(warehouse), {col, row} = warehouse.at, {cols, rows} = warehouse.holding.board, width = open ? Math.min(OPEN_WIDTH, cols * cell - 8) : cell - 8;
+function boardBox(box, i, cell) {
+	let open = openBoxes.has(box), {col, row} = box.at, {cols, rows} = box.holding.board, width = open ? Math.min(OPEN_WIDTH, cols * cell - 8) : cell - 8;
 	// an extended one grows down in the upper half of the board and up in the lower half, and stays on it
 	let place = 'left: ' + Math.min(col * cell, cols * cell - width - 8) + 'px; width: ' + width + 'px; ' + (open && row >= rows / 2 ? 'bottom: ' + ( (rows - 1 - row) * CELL_HEIGHT + 8) : 'top: ' + row * CELL_HEIGHT) + 'px';
-	let picture = oneWarehouse(warehouse, '', 'box', false);
-	return '<div class="warehouse holding-card' + (open ? ' open' : '') + '" data-warehouse="' + i + '" style="' + place + '"><button class="warehouse-box" aria-expanded="' + open + '" title="' + warehouse.name() + ': ' + holdsWords(warehouse) + '">' + picture +
-		(open ? '<span><b>' + warehouse.name() + '</b><br>' + capitalize(holdsWords(warehouse) ) + (warehouse.amount() > 0 ? '<br><small>Paid ' + coins(warehouse.cost / warehouse.amount() ) + ' each</small>' : '') + '</span><i class="fas fa-chevron-up"></i>'
-			: '<small>' + warehouse.name() + '</small>') + '</button>' + (open ? warehouseMore(warehouse) : '') + '</div>';
+	let firm = !(box instanceof Warehouse), classes = (open ? ' open' : '') + (firm && !box.on ? ' off' : '') + (joining && !box.holding.whyNotLine(joining.from, box, joining.good) ? ' can-go' : '') + (joining && joining.from == box ? ' chosen' : '');
+	let about = firm ? firmStateWords(box) : capitalize(holdsWords(box) );
+	return '<div class="board-box holding-card' + classes + '" data-box="' + i + '" style="' + place + '"><button class="box-head" aria-expanded="' + open + '" title="' + box.name() + ': ' + about.toLowerCase() + '">' + (firm ? firmPicture(box) : oneWarehouse(box, '', 'box', false) ) +
+		(open ? '<span><b>' + box.name() + '</b><br>' + about + (!firm && box.amount() > 0 ? '<br><small>Cost ' + coins(box.cost / box.amount() ) + ' each</small>' : '') + '</span><i class="fas fa-chevron-up"></i>'
+			: '<small>' + box.name() + '</small>') + '</button>' + (open ? (firm ? firmMore(box) : warehouseMore(box) ) : '') + '</div>';
+}
+// a firm: its trade's picture with a bar for how full its shelf is, and above it what it makes, faded while there's none on the shelf
+function firmPicture(firm) {
+	let full = Math.max(...firm.products().map(good => firm.inventory[good] / firm.shelf(good) ) );
+	return '<span class="cart-with firm-picture"><span class="cart-body">' + getSprite(firm.type(), 'md') + '<span class="firm-shelf"><span style="width: ' + Math.round(Math.min(1, full) * 100) + '%"></span></span></span>' +
+		'<span class="cart-goods">' + firm.products().map(good => '<span' + (firm.inventory[good] > 0 ? '' : ' class="faded"') + '>' + getSprite(good, 'xs') + '</span>').join('') + '</span></span>';
+}
+function firmStateWords(firm) {
+	let waits = firm.waitsFor();
+	return !waits ? 'Working' : {off: 'Switched off', full: 'Full: its ' + waits.good + ' has nowhere to go', input: 'Waiting for ' + waits.good, price: 'Waiting for workers: set what you\'ll pay',
+		money: 'The holding can\'t pay for workers', hands: 'Nobody works for what you pay'}[waits.why];
+}
+// Its goods to send along a line, a button each. A free warehouse can be for anything the firms use
+function sendButtons(box, goods, off) {
+	return goods.map(good => '<button class="btn btn-sm btn-outline-dark box-send" data-good="' + good + '"' + off + '>' + getSprite(good, 'xs') + ' Send ' + good + ' to&hellip;</button>').join(' ');
+}
+function firmMore(firm) {
+	let off = firm.holding.isHere() ? '' : ' disabled', price = firm.holding.hiring.price(), amounts = (list)=> list.map( ([good, amount])=> '<span class="box-amount">' + getSprite(good, 'xs') + ' ' + whole(amount) + ' ' + (whole(amount) == 1 ? good.replace(/s$/, '') : good) + '</span>').join(' ');
+	let has = firm.inputs().concat('labor', firm.products() ).filter(good => firm.inventory[good] > 0).map(good => [good, firm.inventory[good]]);
+	return '<div class="box-more"><div><small>A run uses</small> ' + amounts(Object.entries(firm.produceCost) ) + '</div>' +
+		'<div><small>and makes about</small> ' + amounts(firm.products().map(good => [good, expectedOutput(firm, good)]) ) + ' <small>in ' + getSeasonName(currentSeason) + '</small></div>' +
+		'<div><small>It has</small> ' + (amounts(has) || 'nothing yet') + '</div>' +
+		'<div><small>It hires</small> ' + (price ? 'at ' + coins(price) + ' or less' : 'nobody yet') + ' <button class="btn btn-sm firm-hire ' + (price ? 'btn-outline-dark' : 'btn-dark') + '"' + off + '>' + (price ? 'Change' : 'Set a price') + '</button></div></div>' +
+		'<div class="box-buttons">' + sendButtons(firm, firm.products(), off) + ' <button class="btn btn-sm firm-on ' + (firm.on ? 'btn-outline-dark' : 'btn-dark') + '"' + off + '>Switch ' + (firm.on ? 'off' : 'on') + '</button></div>';
 }
 // the rest, in a box that's extended
 function warehouseMore(warehouse) {
@@ -289,7 +414,8 @@ function warehouseMore(warehouse) {
 	let lines = ['buy', 'sell'].filter(side => warehouse.orders[side]).map(side => '<div><span>' + priceWords(side, warehouse.orders[side].price, warehouse.good) +
 		'</span><button class="btn btn-sm btn-outline-dark warehouse-stop" data-side="' + side + '"' + off + '>Stop</button></div>');
 	if(buy && warehouse.room() > 0 && warehouse.holding.money < buy.price) lines.push('<div class="loss">The holding doesn\'t have the money to buy more. (WIP)</div>');
+	let sends = warehouse.good ? [warehouse.good] : [...new Set(warehouse.holding.firms.reduce( (all, firm)=> all.concat(firm.inputs() ), []) )];
 	return '<div class="warehouse-orders">' + (lines.join('') || 'No orders') + '</div>' +
-		'<button class="btn btn-sm warehouse-prices ' + (buy || sell ? 'btn-outline-dark' : 'btn-dark') + '"' + off + '>' + (buy || sell ? 'Change its orders' : 'Set an order') + '</button> ' +
-		'<button class="btn btn-sm warehouse-repeat ' + (warehouse.repeat ? 'btn-dark' : 'btn-outline-dark') + '" aria-pressed="' + warehouse.repeat + '"' + off + '>' + repeatWords(warehouse) + '</button>';
+		'<div class="box-buttons"><button class="btn btn-sm warehouse-prices ' + (buy || sell ? 'btn-outline-dark' : 'btn-dark') + '"' + off + '>' + (buy || sell ? 'Change its orders' : 'Set an order') + '</button> ' +
+		'<button class="btn btn-sm warehouse-repeat ' + (warehouse.repeat ? 'btn-dark' : 'btn-outline-dark') + '" aria-pressed="' + warehouse.repeat + '"' + off + '>' + repeatWords(warehouse) + '</button> ' + sendButtons(warehouse, sends, off) + '</div>';
 }

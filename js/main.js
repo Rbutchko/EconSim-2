@@ -356,9 +356,13 @@ function step() {
 	}
 
 	for(let village of villages) {
+		for(let holding of village.holdings)
+			holding.tick();
 		if(village.ticksToMarket() > 0) continue;
 		for(let firm of village.firms() )
 			firm.toMarket();
+		for(let holding of village.holdings)
+			holding.toMarket();
 		doTrades(village);
 		for(let firm of village.firms() ) {
 			firm.fromMarket();

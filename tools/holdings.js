@@ -33,7 +33,7 @@ function world({seed}) {
 	// everyone in the village, before and after its market. The holding's money is counted once, not for each warehouse
 	const count = ()=> {
 		let total = {money: holding.money};
-		for(const one of home.firms().concat(home.visitors, holding.warehouses) )
+		for(const one of home.firms().concat(home.visitors, holding.warehouses, holding.firms) )
 			for(const good in one.inventory)
 				if(good != 'money' || !one.owner) total[good] = (total[good] || 0) + one.inventory[good];
 		return total;
@@ -42,7 +42,7 @@ function world({seed}) {
 	run('(wrap)=> { let real = doTrade; doTrade = (...args)=> wrap(real, args); }')( (real, args)=> {
 		const [seller, buyer, good, amount, price] = args, own = (firm)=> firm.owner || firm;
 		if(own(seller) == own(buyer) ) say('they traded ' + good + ' with themselves');
-		if(buyer.owner && price > buyer.orders.buy.price) say(buyer.name() + ' paid more than it may');
+		if(buyer.owner && price > (good == 'labor' ? holding.hiring.price() : buyer.orders.buy.price) ) say(buyer.name() + ' paid more than it may');
 		if(seller.owner && price < seller.orders.sell.price) say(seller.name() + ' sold for less than it may');
 		if(seller.owner || buyer.owner) trades++;
 		return real(...args);
@@ -83,17 +83,17 @@ function world({seed}) {
 
 	// ---- the board: wherever the boxes are put, none lies on another or off the board ----
 	const spots = ()=> holding.boxes().map(box => box.at.col + ' ' + box.at.row);
-	expect('side by side at first', spots().join() == '0 0,1 0,2 0,3 0');
+	expect('side by side at first', spots().join() == '0 0,1 0,2 0,3 0,1 2');
 	for(let i = 0; i < 300; i++) {
-		const box = holding.boxes()[i % 4], col = (i * 7 % 23) / 2 - 2, row = (i * 5 % 13) / 2 - 1;
+		const box = holding.boxes()[i % 5], col = (i * 7 % 23) / 2 - 2, row = (i * 5 % 13) / 2 - 1;
 		if(i % 10 == 9) holding.fitBoard(4 + i % 7); // the window gets wider or narrower
 		else holding.moveBox(box, col, row);
-		expect('each box has its own place: ' + spots(), new Set(spots() ).size == 4 && holding.boxes().every( ({at})=> at.col >= 0 && at.col < holding.board.cols && at.row >= 0 && at.row < holding.board.rows) );
+		expect('each box has its own place: ' + spots(), new Set(spots() ).size == 5 && holding.boxes().every( ({at})=> at.col >= 0 && at.col < holding.board.cols && at.row >= 0 && at.row < holding.board.rows) );
 	}
 	holding.fitBoard(9);
 	holding.boxes().forEach( (box, i)=> holding.moveBox(box, 8 - i, i) );
 	const put = spots();
-	expect('they go where they are put', put.join() == '8 0,7 1,6 2,5 3');
+	expect('they go where they are put', put.join() == '8 0,7 1,6 2,5 3,4 4');
 	holding.fitBoard(4);
 	expect('there are enough places on a phone', holding.board.cols * holding.board.rows >= 24 && holding.boxes().every(box => box.at.col < 4) );
 	holding.fitBoard(9);
@@ -150,6 +150,83 @@ function world({seed}) {
 	pass(30);
 	expect('nothing bought without money', holding.warehouses.map(warehouse => warehouse.amount() ).join() == held && holding.money == 0);
 
+	// ---- the farm: tools come from one warehouse, wheat goes to another, and it hires ----
+	{
+		const [farm] = holding.firms, sum = (good)=> holding.boxes().reduce( (total, box)=> total + box.inventory[good], 0), costOfAll = ()=> holding.boxes().reduce( (total, box)=>
+			total + ('cost' in box ? box.cost : Object.values(box.costs).reduce( (all, cost)=> all + cost, 0) ), 0);
+		// every tick: the lines only move goods, and a run uses up just what it takes
+		run('(wrap)=> { let carry = Holding.prototype.carry; Holding.prototype.carry = function() { wrap(this, ()=> carry.call(this) ); }; }')( (it, carry)=> {
+			const goods = Object.keys(home.marketPrices), had = goods.map(sum), cost = costOfAll();
+			carry();
+			goods.forEach( (good, i)=> { if(sum(good) != had[i]) say('the lines made ' + (sum(good) - had[i]) + ' ' + good); });
+			if(Math.abs(costOfAll() - cost) > 0.01) say('the lines changed what was paid from ' + cost + ' to ' + costOfAll() );
+		});
+		for(const warehouse of holding.warehouses) warehouse.setRepeat(false);
+		const empty = ()=> { // everything thrown out, so each test starts clean
+			for(const line of holding.lines.slice() ) holding.removeLine(line);
+			for(const warehouse of holding.warehouses) {
+				warehouse.callOff();
+				if(warehouse.amount() ) warehouse.unload(warehouse.good, warehouse.amount() );
+			}
+			for(const good in farm.inventory) if(good != 'money') farm.inventory[good] = 0;
+			farm.costs = {};
+		};
+		empty();
+		player.inventory.money = 3000;
+		holding.putIn(3000);
+		const [tools, wheat, more, spare] = holding.warehouses;
+		expect('no wheat line into a farm', holding.whyNotLine(wheat, farm, 'wheat') == 'takes' && !holding.addLine(wheat, farm, 'wheat') );
+		expect('no tools out of a farm', holding.whyNotLine(farm, tools, 'tools') == 'sends');
+		expect('lines drawn', holding.addLine(tools, farm, 'tools') && holding.addLine(farm, wheat, 'wheat') );
+		expect('not twice', holding.whyNotLine(farm, wheat, 'wheat') == 'already');
+		expect('a line keeps an empty warehouse for its good', wheat.good == 'wheat' && !wheat.setOrder('flour', 'buy', 5) );
+		pass(12);
+		expect('nothing without tools', farm.waitsFor().why == 'input' && !farm.made.wheat);
+		tools.setOrder('tools', 'buy', home.usualPrices.tools * 2);
+		tools.setRepeat(true);
+		pass(12);
+		expect('nothing without a price for work', farm.waitsFor().why == 'price' && !farm.made.wheat && farm.inventory.labor == 0);
+		holding.hiring.setPrice(home.marketPrices.labor * 2.5); // work is dear in some springs
+		const paidFrom = holding.money;
+		pass(60);
+		expect('it made wheat: ' + farm.made.wheat, farm.made.wheat > 50);
+		expect('the wheat got to the warehouse: ' + wheat.amount(), wheat.amount() == 50);
+		expect('full, it stops', farm.waitsFor().why == 'full' && farm.isFull() );
+		const stopped = farm.made.wheat, moneyThen = holding.money;
+		pass(30);
+		expect('and hires nobody', farm.made.wheat == stopped && farm.inventory.labor == 0 && Math.abs(holding.money - moneyThen) < 20 * home.marketPrices.tools);
+		const spent = paidFrom - holding.money, inGoods = costOfAll();
+		expect('what was spent is in the goods, or was lost: ' + spent + ', ' + inGoods, inGoods > 0 && inGoods <= spent + tools.cost + 200);
+		// shared by two lines, while it sells
+		expect('a second line', holding.addLine(farm, more, 'wheat') );
+		wheat.setOrder('wheat', 'sell', 0.1);
+		wheat.setRepeat(true);
+		more.setOrder('wheat', 'sell', 0.1);
+		more.setRepeat(true);
+		const [one1, two2] = [holding.lines[1], holding.lines[2] ], before1 = one1.carried;
+		pass(150);
+		expect('both carry: ' + (one1.carried - before1) + ' and ' + two2.carried, two2.carried > 100 && Math.abs(two2.carried - (one1.carried - before1) ) <= 0.35 * two2.carried);
+		// off, and the money gone
+		farm.setOn(false);
+		pass(6);
+		const off = farm.made.wheat;
+		pass(20);
+		expect('off means off', farm.made.wheat == off && farm.waitsFor().why == 'off');
+		farm.setOn(true);
+		// round and round: between two warehouses, nothing is made or lost (carry checks it)
+		empty();
+		expect('a loop', holding.addLine(more, spare, 'wheat') && holding.addLine(spare, more, 'wheat') );
+		more.load('wheat', 31, 310, home);
+		pass(30);
+		expect('all still there', more.amount() + spare.amount() == 31 && Math.abs(more.cost + spare.cost - 310) < 0.01);
+		empty();
+		expect('free again without lines and goods', holding.warehouses.every(warehouse => warehouse.good === null) );
+		// and then back to work for the rest, with a line at each end
+		holding.addLine(tools, farm, 'tools');
+		holding.addLine(farm, wheat, 'wheat');
+		tools.setOrder('tools', 'buy', home.usualPrices.tools * 2);
+	}
+
 	// ---- goods moved by hand, anywhere they fit, between market days: none are lost or made, and what was paid for them goes along ----
 	const {moveGoods, goodsAt, whyNotMove, SLOTS} = run('({moveGoods, goodsAt, whyNotMove, SLOTS})');
 	player.clearOrders();
@@ -169,6 +246,7 @@ function world({seed}) {
 	const pick = (list)=> list[Math.floor(run('rng')() * list.length)];
 	holding.putIn(player.inventory.money);
 	for(const [good, amount] of [['bread', 8], ['tools', 5]]) player.takeAlong(good, amount, amount * 10);
+	player.addFeed(20, 200);
 	for(let i = 0; i < 1500; i++) {
 		if(i % 50 == 0) { // some trading in between, so there's something to move
 			const warehouse = pick(holding.warehouses), good = warehouse.good || pick(['wheat', 'bread', 'tools', 'leather', 'metal']);
@@ -177,6 +255,7 @@ function world({seed}) {
 			pass(6);
 		}
 		const full = places.filter(place => goodsAt(player, place) ), from = i % 5 && full.length ? pick(full) : pick(places), to = pick(places), had = theirs(), there = goodsAt(player, from);
+		if(whyNotMove(player, from, to) == 'lines') expect('kept by its lines', holding.warehouses[to.warehouse].joined() && !moveGoods(player, from, to) );
 		if(whyNotMove(player, from, to) == 'set') { // empty, but with orders for something else: nothing goes in until those are called off
 			const warehouse = holding.warehouses[to.warehouse];
 			expect('nothing goes over its orders', warehouse.amount() == 0 && warehouse.hasOrders() && !moveGoods(player, from, to) && warehouse.hasOrders() );
