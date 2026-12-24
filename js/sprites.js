@@ -44,7 +44,7 @@ const icons = {
 	'pop'	  : 'SGI_157',
 	'inn'	  : 'SGI_131', // the inn in Crestwood
 	'camp'	  : 'camp-green.png', // the hideout on the map: SGI_133 with the sand around the tent made green
-	'raven'	  : 'raven.png', // the merchant hall's emblem once the ravens have flown (hall.js). The author's raven with a coin, with a purple outline (the author, 2026-12-23)
+	'raven'	  : 'raven.png', // the merchant hall's emblem once the ravens have flown (hall.js). The author's raven with a coin, with purple in place of the white, to fit the painted icons (the author, 2026-12-23)
 
 	'winter':'SGI_170',
 	'spring':'SGI_64',
