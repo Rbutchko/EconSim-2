@@ -598,6 +598,9 @@ IDEAS
     > what we know: buyers go in random order today, the player included (doTrades in js/trade.js), so moving them within the shuffled list costs almost nothing to run
     > in 4 test worlds, buying first cost about 4% less than now, and last about 3% more. leather filled in about 8 ticks instead of 13. it only helps buying: sales go by price
     > suggested by claude, not decided: never move a player to the back, and have the game say so when it helps them
+- two ideas for multiplayer (suggested by claude, the author found them interesting, 2026-12-23). very general for now, no details decided:
+    > guild politics between players
+    > players offering each other deals, with loans and collateral
 
 for later, not planned yet
 
