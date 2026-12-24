@@ -65,10 +65,6 @@ function startPlaying() {
 document.onkeydown = (evt)=> {
 	evt = evt || window.event;
 	if(reading) return;
-	if(openedWarehouse) { // Esc closes its popup, and doesn't pause
-		if(evt.keyCode == 27) $('#warehouse-popup').modal('hide');
-		return;
-	}
 	if(evt.keyCode == 27) { // esc
 		$('#pause-btn').click();
 	}

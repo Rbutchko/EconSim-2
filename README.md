@@ -203,7 +203,7 @@ to the page's address.
 - **The Holdings tab**, opened by the fifth letter, shows the fallow field by the canal in Riverside, which the Howards might lease one day. The third
   letter first notices the field; the steward explains it in the fifth. It will hold the player's own firms, and the first step is there: a holding (`js/holdings.js`, `holdings-ui.js`),
   four small warehouses with money of their own. Nothing in the story opens it yet, only the testing button.
-- **Warehouses** hold 50 weight each (`WAREHOUSE_SIZE`), one good at a time, and trade by themselves on market days, also while you travel. On the Holdings tab each is a small box with its good's icon, faded while it's empty, and a shade for how full it is; click it for the rest. Tap the cart next to "now" on
+- **Warehouses** hold 50 weight each (`WAREHOUSE_SIZE`), one good at a time, and trade by themselves on market days, also while you travel. On the Holdings tab each is a small box with its good's icon, faded while it's empty, and a shade for how full it is; click it and it extends to show the rest. Tap the cart next to "now" on
   a good's chart to pick a warehouse instead, then set the most it pays and the least it takes by dragging on the chart, or press the button for an order at today's price. With Repeat off
   it fills up once and sells out once; with it on, it goes on until you stop it. They buy with the holding's money, which you can only put in or take out in Riverside. When it runs out they stop buying.
   They never buy from each other or from your carts. `npm run holdings` checks that no goods or money get lost on the way.

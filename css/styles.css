@@ -1716,60 +1716,77 @@ hr {
 .money-moves > span {
 	min-width: 4.5em; /* so the two rows of buttons line up on a phone */
 }
-#warehouses { /* four small boxes side by side, also on a phone */
-	display: grid;
+#warehouses { /* small boxes side by side, four across also on a phone. One that's extended pushes the others along */
+	align-items: flex-start;
+	display: flex;
+	flex-wrap: wrap;
 	gap: 8px;
-	grid-template-columns: repeat(4, minmax(0, 1fr) );
 	margin-bottom: 12px;
-	max-width: 560px;
 }
 .warehouse {
+	flex: 0 0 calc(25% - 6px);
+	margin: 0;
+	max-width: 134px;
+	min-width: 0;
+	padding: 0;
+}
+.warehouse.open {
+	flex-basis: 320px;
+	max-width: 100%;
+	padding-bottom: 10px;
+}
+.warehouse:hover {
+	border-color: #b8860b;
+}
+.warehouse-box { /* the whole small box, or the top of an extended one */
 	align-items: center;
+	background: none;
+	border: none;
+	border-radius: 10px;
 	color: inherit;
 	display: flex;
 	flex-direction: column;
 	justify-content: flex-end;
-	margin: 0;
 	min-height: 104px;
 	padding: 8px 2px;
 	touch-action: manipulation;
+	width: 100%;
 }
-.warehouse:hover, .warehouse:focus {
-	border-color: #b8860b;
-	box-shadow: 0 0 0 1px #b8860b;
-	outline: none;
+.warehouse.open .warehouse-box {
+	column-gap: 14px;
+	flex-direction: row;
+	justify-content: flex-start;
+	padding: 8px 12px;
+	text-align: left;
 }
-.warehouse small {
+.warehouse.open .fa-chevron-up {
+	align-self: flex-start;
+	margin-left: auto;
+	opacity: 0.5;
+}
+.warehouse-box > small {
 	margin-top: 4px;
 	white-space: nowrap;
 }
-.warehouse .cart-icon, .warehouse-top .cart-icon {
+.warehouse .cart-icon {
 	height: 32px;
 	width: 50px;
 }
 .cart-goods.faded { /* what a warehouse is set for, with none of it in there yet */
 	opacity: 0.35;
 }
-#warehouse-popup .modal-dialog {
-	margin: auto;
-	max-width: 340px;
-	padding: 0 10px;
-}
-.warehouse-top {
-	align-items: flex-end;
-	column-gap: 14px;
-	display: flex;
-	min-height: 60px;
-}
 .warehouse-orders { /* room for both, so the buttons don't jump when one is set or stopped */
-	margin: 10px 0;
+	margin: 0 12px 8px;
 	min-height: 70px;
 }
 .warehouse-orders > div {
+	align-items: center;
+	display: flex;
+	justify-content: space-between;
 	margin-bottom: 4px;
 }
-.menu-repeat {
-	margin-top: 4px;
+.warehouse-prices {
+	margin-left: 12px;
 }
 .cart-menu-row.warehouse-row { /* in the cart picker, under the carts: all four side by side, also on a phone */
 	border-top: 1px solid rgba(0, 0, 0, 0.15);
