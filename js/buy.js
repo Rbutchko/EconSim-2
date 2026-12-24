@@ -77,6 +77,10 @@ function doBuy(firm, purchaseCosts) {
 	for(let resource in firm.upkeepCost)
 		upkeep[resource] = firm.upkeepCost[resource] * UPKEEP_PAYMENTS_HELD;
 	buyResources(firm, purchaseCosts, upkeep);
+	for(let good in firm.wear) {
+		let missing = firm.wear[good] * UPKEEP_PAYMENTS_HELD - firm.stock(good);
+		if(missing > 0) buyFromSellers(firm, purchaseCosts, good, missing, WEAR_MAX_PRICE * firm.village.usualPriceOf(good) );
+	}
 
 	buyInputs(firm, purchaseCosts);
 	if(firm.store) buyStore(firm, purchaseCosts);
@@ -123,12 +127,15 @@ function noteBought(firm, good, amount, cost) {
 // enough in store for a lot? Then it's reckoned at what the store cost
 const fromStore = (firm, input, amount)=> firm.store && firm.storeCost[input] && firm.has(input, amount);
 
-// cost of the inputs for one lot, or null if not enough is for sale (unless it's in store)
-function quoteLot(firm, purchaseCosts) {
+// cost of the inputs for one lot, or null if not enough is for sale (unless it's in store). One that isn't for sale, but that the firm
+// has for this many lots, counts at what it last sold for: a mine with plenty of tools goes on when the market has none
+function quoteLot(firm, purchaseCosts, lots=1) {
 	let lotCost = 0;
 	for(let input in firm.produceCost) {
 		let amount = firm.produceCost[input];
 		let cost = fromStore(firm, input, amount) ? amount * firm.storeCost[input] : quote(purchaseCosts, input, amount);
+		if(cost === null && firm.has(input, (firm.upkeepCost[input] || 0) + lots * amount) )
+			cost = amount * firm.village.priceOf(input);
 		if(cost === null) return null;
 		lotCost += cost;
 	}
@@ -156,7 +163,7 @@ function buyInputs(firm, purchaseCosts) {
 			needed[input] = firm.reserve(input) + lot * firm.produceCost[input];
 
 		if(!known)
-			lotCost = quoteLot(firm, purchaseCosts);
+			lotCost = quoteLot(firm, purchaseCosts, lot);
 		known = true;
 		if(lotCost === null) {
 			for(let input in firm.produceCost) {

@@ -76,7 +76,8 @@ Every firm, households included, follows the same few rules. A *batch* is one pr
 
 **Every 3 ticks, on the village's market day: buy**, from the cheapest seller first, in this order (`js/buy.js`)
 
-1. Upkeep goods, up to 2 payments' worth.
+1. Upkeep goods, up to 2 payments' worth. Then the clothes or leather a workshop wears out (`WEAR` in `js/main.js`), at up to 1.5 times
+   the usual price. Going without those never closes it.
 2. Inputs, up to 6 batches' worth, as long as a batch should earn 5% more than it costs.
 3. Comforts (households only), after keeping enough money to eat for a while.
 4. The goods needed to start a new firm, if it is expanding.
@@ -151,6 +152,10 @@ depends on the noble's rents and on how many households can afford arms.
 come back. When that happens and its goods would sell for at least 25% more than its inputs cost there, the noble founds
 a new firm and pays its start, from money beyond its men's pay; at most one a year for each trade (`FOUND_MARGIN`). It
 waits three seasons first (`FOUND_WAIT_SEASONS`), so a player who hears of it from Jones has a chance to bring the goods.
+
+The trades that make food, tools and lumber (`VITAL_TRADES`) aren't waited for, because every other trade needs them. If buyers want
+their goods and nobody has any, one is founded whatever they last sold for, and if the noble can't pay, the richest household does.
+See `notes/dying-towns.md`.
 
 ## Villages
 

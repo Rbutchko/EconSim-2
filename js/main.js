@@ -88,6 +88,8 @@ class Firm {
 		if(rises && !this.recipeUpkeep) this.recipeUpkeep = Object.assign({}, this.upkeepCost);
 		if(this.hasUpkeep() ) {
 			this.payAll(this.upkeepCost);
+			for(let good in this.wear)
+				this.pay(good, Math.min(this.wear[good], this.stock(good) ) );
 		}
 		else {
 			this.bankrupt = true;
@@ -98,6 +100,8 @@ class Firm {
 		if(rises)
 			for(let resource in this.recipeUpkeep)
 				this.upkeepCost[resource] = Math.round(this.recipeUpkeep[resource] * upkeepRise(ticks + UPKEEP_PERIOD) );
+		if(ticks + UPKEEP_PERIOD >= UPKEEP_RISE_FROM + UPKEEP_RISE_OVER / 2)
+			this.wear = WEAR[this.type()];
 	}
 	doProduction() {
 		if(isOverstocked(this) )
@@ -163,7 +167,7 @@ class Firm {
 	}
 	// stock kept aside for upkeep, and for the expansion it is saving up for
 	reserve(resource) {
-		let reserved = (this.upkeepCost[resource] || 0) * UPKEEP_PAYMENTS_HELD;
+		let reserved = ( (this.upkeepCost[resource] || 0) + (this.wear && this.wear[resource] || 0) ) * UPKEEP_PAYMENTS_HELD;
 		if(this.expanding)
 			reserved += this.expandReady[resource] || 0;
 		return reserved;
@@ -241,9 +245,18 @@ const UPKEEP_PERIOD = 14; // ticks between upkeep payments; each firm pays at it
 // doesn't keep far more firms than it needs. Slowly, so the trades that make tools and lumber have time to make more:
 // all at once it ruined every village, firms closing for want of tools weeks before more could be made.
 // Households', the nobles' and the player's upkeep don't change. See notes/fallow-firms.md
-const UPKEEP_RISE = 3;
+// It was 3 until 2026-12-24: villages ran out of tools and lost nearly every firm at once. See notes/dying-towns.md
+const UPKEEP_RISE = 2;
 const UPKEEP_RISE_FROM = 300;
 const UPKEEP_RISE_OVER = 600;
+// Workshops also use up other goods, when they can get them (the author, 2026-12-24): it keeps them as busy as upkeep at 3 times did,
+// without needing more tools. Going without never closes one, or a shortage of leather would do what a shortage of tools did.
+// The trades that make food, tools and lumber are left out: made leaner like this, they had too few firms left in a bad year.
+const WEAR = {
+	tanner: {clothes: 1}, cobbler: {clothes: 1}, mint: {clothes: 1},
+	tailor: {leather: 1}, armorer: {leather: 1}, bookmaker: {leather: 1}
+};
+const WEAR_MAX_PRICE = 1.5; // they buy it at up to this many times its usual price
 const NO_UPKEEP_RISE = ['pop', 'noble', 'player'];
 const upkeepRise = (tick)=> 1 + (UPKEEP_RISE - 1) * Math.min(1, Math.max(0, (tick - UPKEEP_RISE_FROM) / UPKEEP_RISE_OVER) );
 
