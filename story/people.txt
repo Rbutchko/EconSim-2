@@ -140,7 +140,7 @@ about: Mends carts, and sold you his old one (WIP)
 The carter pats the old cart's side as if it were a horse. "Load one good to a cart, and keep them close behind you. Two carts on the road look like a merchant worth robbing, so don't dawdle." (WIP)
 
 # The inn
-[in Crestwood. The words are the author's, 2026-12-22, and so are both stories. To add another, write '## story' and its name, like the two below, and it's in the game: nothing is needed in the code. The name is its title, and is on its button. Once heard, it isn't offered again. later: yes makes it turn up by chance, a season or more after the first story heard: one new thing at a time, spaced out like the random encounters at the merchant hall. leave: its own words on the button to go]
+[in Crestwood. The words are the author's, 2026-12-22, and so are both stories. To add another, write '## story' and its name, like the two below, and it's in the game: nothing is needed in the code. The name is its title, and is on its button. Once heard, it isn't offered again. later: yes makes it turn up by chance, a season or more after the first story heard: one new thing at a time, a season apart at least. leave: its own words on the button to go]
 [listen: the button for a story. leave: the button to go]
 about: The only one in Crestwood (WIP)
 listen: Listen to "{story}" (WIP)
