@@ -57,21 +57,23 @@ function priceReport(village, good, lastTick=Infinity) {
 
 const plural = (type)=> type.endsWith('y') ? type.slice(0, -1) + 'ies' : type + (type.endsWith('ch') ? 'es' : 's');
 
-// what a firm lacks to make more right now, or null if it isn't held up (having plenty unsold isn't being held up)
+// what keeps a firm from working, or null if it isn't held up (having plenty unsold isn't being held up).
+// A working firm uses up what it bought before the next market, so an empty shelf says nothing by itself. It's held up if it
+// has made nothing for STOPPED_AFTER, and why is what kept it from buying at the last market: its price has changed since
+const STOPPED_AFTER = 6; // ticks: two market days
 function whatStops(firm) {
-	if(isOverstocked(firm) ) return null;
-	for(let input in firm.produceCost) {
-		if(firm.has(input, firm.produceCost[input] + (firm.upkeepCost[input] || 0) ) ) continue;
-		if(firm.lotCost === null) return "they can't get enough " + input;
-		let dearest = mainInput(firm);
-		return isProfitable(firm, firm.lotCost, marginOf(firm) ) ? "they can't afford " + dearest : dearest + ' costs them too much';
-	}
-	return null;
+	if(isOverstocked(firm) || ticks - firm.lastMade <= STOPPED_AFTER || !firm.heldUp) return null;
+	let missing = Object.keys(firm.produceCost).filter(input => !firm.has(input, firm.produceCost[input] + (firm.upkeepCost[input] || 0) ) );
+	if(!missing.length) return null; // it can start again
+	let {why, input} = firm.heldUp;
+	return why == 'none' ? "they can't get enough " + input
+		: why == 'poor' ? "they can't afford " + mainInput(firm, missing)
+		: mainInput(firm) + ' costs them too much';
 }
-// the input a firm spends most on
-function mainInput(firm) {
+// the input a firm spends most on, out of all of them or only these
+function mainInput(firm, inputs=Object.keys(firm.produceCost) ) {
 	let costOf = (input)=> firm.produceCost[input] * firm.village.priceOf(input);
-	return Object.keys(firm.produceCost).sort( (a, b)=> costOf(b) - costOf(a))[0];
+	return inputs.slice().sort( (a, b)=> costOf(b) - costOf(a))[0];
 }
 
 // Why a good costs what it does: short sentences, most useful first. Only for a village one can see into.

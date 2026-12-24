@@ -148,6 +148,7 @@ function buyInputs(firm, purchaseCosts) {
 	firm.lotCost = quoteLot(firm, purchaseCosts);
 	if(firm.lotCost !== null) firm.lastLotCost = firm.lotCost;
 	let lotCost = firm.lotCost, known = true; // known: nothing has been bought since, so the quote still holds
+	firm.heldUp = null;
 	for(let lot = 1; lot <= INPUT_STOCK_LOTS; lot++) {
 		if(hasLots(firm, lot) ) continue; // already in stock
 		let needed = {};
@@ -159,11 +160,17 @@ function buyInputs(firm, purchaseCosts) {
 		known = true;
 		if(lotCost === null) {
 			for(let input in firm.produceCost) {
-				if(quote(purchaseCosts, input, firm.produceCost[input]) === null)
+				if(quote(purchaseCosts, input, firm.produceCost[input]) === null) {
 					noteShortage(firm.village, input, firm.produceCost[input]);
+					if(lot == 1) firm.heldUp = {why: 'none', input};
+				}
 			}
 		}
-		if(!isProfitable(firm, lotCost, marginOf(firm) ) || lotCost > spendableMoney(firm) ) return;
+		let pays = isProfitable(firm, lotCost, marginOf(firm) );
+		if(!pays || lotCost > spendableMoney(firm) ) {
+			if(lot == 1 && lotCost !== null) firm.heldUp = {why: pays ? 'poor' : 'dear'}; // for whatStops in market.js
+			return;
+		}
 		buyResources(firm, purchaseCosts, needed);
 		known = false; // prices may have changed
 	}
