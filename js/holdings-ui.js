@@ -1,4 +1,4 @@
-// The page's side of a player's holding (holdings.js): the Holdings tab, with its money and warehouses, and warehouses on the Market tab.
+// The page's side of a player's holding (holdings.js): the Holdings tab, with its money and the board its warehouses are on, and warehouses on the Market tab.
 // There a warehouse is picked in the cart picker (map-ui.js), and then the chart, the buttons and the prices are for it instead of the carts.
 
 let pickedWarehouse = null; // the warehouse the Market is for, or null when it's for the carts picked (player.picked)
@@ -26,12 +26,8 @@ function setupHoldings() {
 		$(evt.currentTarget).parent().data('way') == 'in' ? holding.putIn(amount) : holding.takeOut(amount);
 		drawAll();
 	});
+	setupBoard();
 	let boxes = $('#warehouses');
-	boxes.on('click', '.warehouse-box', (evt)=> {
-		let warehouse = warehouseOf(evt);
-		if(!openWarehouses.delete(warehouse) ) openWarehouses.add(warehouse);
-		drawHoldings();
-	});
 	boxes.on('click', '.warehouse-repeat', (evt)=> {
 		let warehouse = warehouseOf(evt);
 		warehouse.setRepeat(!warehouse.repeat);
@@ -46,10 +42,117 @@ function setupHoldings() {
 		$('#market-tab').tab('show');
 	});
 }
-// A box on the Holdings tab shows as little as it can: what's in it, and how full it is. A click extends it, to show the rest and what
-// can be done with it, and another one closes it again (the author, 2026-12-24)
-const openWarehouses = new Set();
 const warehouseOf = (evt)=> player.holdings[0].warehouses[$(evt.currentTarget).closest('.warehouse').data('warehouse')];
+
+// ---- the board (the author's sketch, 2026-12-24) ----
+// The boxes lie on a grid and are dragged where the player likes. One that's let go snaps to the nearest free place, so none covers
+// another. Only an extended box lies over the ones beside it, and closes any other extended one it would cover. Where the boxes are is
+// the holding's (moveBox in holdings.js). Drags are pointer events, held by the wrapper and not the box, as on the Character tab.
+//
+// A box shows as little as it can: what's in it, and how full it is. A click extends it, to show the rest and what can be done with
+// it, and another one closes it again (the author, 2026-12-24)
+const openWarehouses = new Set();
+const CELL_HEIGHT = 112;    // pixels, with the gap between two boxes
+const CELL_WIDTH = [72, 104]; // the least and the most: four boxes fit across a phone, and the whole board across a bigger screen
+const OPEN_WIDTH = 320;     // of an extended box
+const EDGE = 36;            // a drag this near the board's side scrolls it along
+let boardDrag = null;       // {box, x, y (where it was pressed), pointer, moved, at, offset, place (where it would land)}, or {pan, x, pointer} for the board itself
+
+const cellWidth = (across)=> Math.max(CELL_WIDTH[0], Math.min(CELL_WIDTH[1], Math.floor(across / (across >= BOARD.cols * 86 ? BOARD.cols : BOARD.cols / 2) ) ) );
+
+function setupBoard() {
+	let board = $('#board'), wrapper = board[0];
+	board.on('pointerdown', (evt)=> {
+		if(boardDrag) return; // a second finger
+		let button = $(evt.target).closest('.warehouse-box'), pointer = evt.originalEvent.pointerId;
+		if(button.length) {
+			let element = button.closest('.warehouse'), corner = element[0].getBoundingClientRect();
+			boardDrag = {box: player.holdings[0].warehouses[element.data('warehouse')], element, x: evt.clientX, y: evt.clientY, at: evt, pointer,
+				offset: {x: evt.clientX - corner.left, y: evt.clientY - corner.top}};
+		}
+		else if(evt.originalEvent.pointerType == 'mouse' && !$(evt.target).closest('.warehouse').length) // a finger scrolls it by itself
+			boardDrag = {pan: wrapper.scrollLeft, x: evt.clientX, pointer};
+		else return;
+		wrapper.setPointerCapture(pointer);
+	});
+	board.on('pointermove', (evt)=> {
+		let drag = boardDrag;
+		if(!drag || drag.pointer !== evt.originalEvent.pointerId) return;
+		if(!drag.box) return wrapper.scrollLeft = drag.pan - (evt.clientX - drag.x);
+		drag.at = evt;
+		if(!drag.moved) {
+			if(Math.abs(evt.clientX - drag.x) + Math.abs(evt.clientY - drag.y) < DRAG_AFTER) return;
+			drag.moved = true;
+			drag.element.addClass('dragged');
+			let scroll = ()=> { // while it's held at the side
+				if(boardDrag !== drag) return;
+				let side = wrapper.getBoundingClientRect(), x = drag.at.clientX, speed = x > side.right - EDGE ? 6 : x < side.left + EDGE ? -6 : 0, was = wrapper.scrollLeft;
+				wrapper.scrollLeft += speed;
+				if(wrapper.scrollLeft != was) followDrag();
+				requestAnimationFrame(scroll);
+			};
+			requestAnimationFrame(scroll);
+		}
+		followDrag();
+	});
+	board.on('pointerup', (evt)=> {
+		let drag = boardDrag;
+		if(!drag || drag.pointer !== evt.originalEvent.pointerId) return;
+		boardDrag = null;
+		if(!drag.box) return;
+		if(drag.moved) player.holdings[0].moveBox(drag.box, drag.place.col, drag.place.row);
+		else toggleBox(drag.box);
+		drawHoldings();
+	});
+	board.on('pointercancel', (evt)=> {
+		if(!boardDrag || boardDrag.pointer !== evt.originalEvent.pointerId) return;
+		boardDrag = null;
+		drawHoldings();
+	});
+	board.on('click', '.warehouse-box', (evt)=> {
+		if(!evt.originalEvent || evt.originalEvent.detail !== 0) return; // only from the keyboard: a press has done it already
+		toggleBox(warehouseOf(evt) );
+		drawHoldings();
+	});
+}
+// the box under the finger, and the place it would snap to
+function followDrag() {
+	let {box, element, at, offset} = boardDrag, land = $('#warehouses')[0].getBoundingClientRect(), wide = $('#warehouses').data('cell');
+	let left = at.clientX - land.left - offset.x, top = at.clientY - land.top - offset.y;
+	element.css({left, top, bottom: 'auto'});
+	// by the corner of a small box, but by the finger for an extended one, which can be held far from its corner
+	if(openWarehouses.has(box) ) [left, top] = [at.clientX - land.left - wide / 2, at.clientY - land.top - CELL_HEIGHT / 2];
+	boardDrag.place = player.holdings[0].freePlace(left / wide, top / CELL_HEIGHT, box);
+	$('#board-place').css({display: 'block', left: boardDrag.place.col * wide, top: boardDrag.place.row * CELL_HEIGHT});
+}
+// extends a box, or closes it again
+let justOpened = null;
+function toggleBox(box) {
+	if(openWarehouses.delete(box) ) return;
+	openWarehouses.add(box);
+	justOpened = box;
+}
+// an extended box is all in view, and none of the other extended ones is under it
+function makeRoom() {
+	let find = (box)=> $('#warehouses .warehouse').eq(player.holdings[0].warehouses.indexOf(box) )[0].getBoundingClientRect(), mine = find(justOpened);
+	let covered = [...openWarehouses].filter(box => {
+		let other = find(box);
+		return box != justOpened && other.left < mine.right && mine.left < other.right && other.top < mine.bottom && mine.top < other.bottom;
+	});
+	covered.forEach(box => openWarehouses.delete(box) );
+	let wrapper = $('#board')[0], side = wrapper.getBoundingClientRect();
+	if(mine.right > side.right) wrapper.scrollLeft += mine.right - side.right + 4;
+	else if(mine.left < side.left) wrapper.scrollLeft -= side.left - mine.left + 4;
+	justOpened = null;
+	if(covered.length) drawBoard();
+}
+function drawBoard() {
+	if(boardDrag && boardDrag.box) return; // it holds still while a finger is on it
+	let holding = player.holdings[0], cell = cellWidth($('#board')[0].clientWidth - 8);
+	setHTML($('#warehouses').data('cell', cell).css({width: cell * BOARD.cols, height: CELL_HEIGHT * BOARD.rows, backgroundSize: cell + 'px ' + CELL_HEIGHT + 'px'}),
+		'<div id="board-place" style="width: ' + (cell - 8) + 'px; height: ' + (CELL_HEIGHT - 8) + 'px"></div>' + holding.warehouses.map( (warehouse, i)=> warehouseBox(warehouse, i, cell) ).join('') );
+	if(justOpened) makeRoom();
+}
 
 // the button for testing, at the bottom of the page
 function unlockHolding() {
@@ -175,13 +278,16 @@ function drawHoldings() {
 	});
 	setHTML($('#holding-note'), here ? 'Your warehouses buy with this money, and what they sell goes back into it. They go on while you travel. (WIP)'
 		: 'You have to be in ' + holding.village.name + ' to put money in, take it out, or change an order. (WIP)');
-	setHTML($('#warehouses'), holding.warehouses.map(warehouseBox).join('') );
+	drawBoard();
 	setHTML($('#holding-log'), (holding.log.slice(0, 8).map(entry => '<div>' + capitalize(dateOf(entry.tick) ) + ': Warehouse ' + entry.warehouse + (entry.side == 'buy' ? ' bought ' : ' sold ') +
 		entry.amount + ' ' + entry.good + ' at ' + coins(entry.money / entry.amount) + '</div>').join('') || 'None yet.') + (holding.earned ? '<div>In all, their sales have made ' + gainOrLoss(holding.earned) + '.</div>' : '') );
 }
-function warehouseBox(warehouse, i) {
-	let open = openWarehouses.has(warehouse), picture = oneWarehouse(warehouse, '', 'box', false);
-	return '<div class="warehouse holding-card' + (open ? ' open' : '') + '" data-warehouse="' + i + '"><button class="warehouse-box" aria-expanded="' + open + '" title="' + warehouse.name() + ': ' + holdsWords(warehouse) + '">' + picture +
+function warehouseBox(warehouse, i, cell) {
+	let open = openWarehouses.has(warehouse), {col, row} = warehouse.at, width = open ? Math.min(OPEN_WIDTH, $('#board')[0].clientWidth - 8) : cell - 8;
+	// an extended one grows down in the upper half of the board and up in the lower half, and stays on it
+	let place = 'left: ' + Math.min(col * cell, BOARD.cols * cell - width - 8) + 'px; width: ' + width + 'px; ' + (open && row >= BOARD.rows / 2 ? 'bottom: ' + ( (BOARD.rows - 1 - row) * CELL_HEIGHT + 8) : 'top: ' + row * CELL_HEIGHT) + 'px';
+	let picture = oneWarehouse(warehouse, '', 'box', false);
+	return '<div class="warehouse holding-card' + (open ? ' open' : '') + '" data-warehouse="' + i + '" style="' + place + '"><button class="warehouse-box" aria-expanded="' + open + '" title="' + warehouse.name() + ': ' + holdsWords(warehouse) + '">' + picture +
 		(open ? '<span><b>' + warehouse.name() + '</b><br>' + capitalize(holdsWords(warehouse) ) + (warehouse.amount() > 0 ? '<br><small>Paid ' + coins(warehouse.cost / warehouse.amount() ) + ' each</small>' : '') + '</span><i class="fas fa-chevron-up"></i>'
 			: '<small>' + warehouse.name() + '</small>') + '</button>' + (open ? warehouseMore(warehouse) : '') + '</div>';
 }

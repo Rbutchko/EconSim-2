@@ -81,6 +81,17 @@ function world({seed}) {
 	expect('take out no more than there is', holding.takeOut(Infinity) == 3000 && holding.money == 0);
 	holding.putIn(2500);
 
+	// ---- the board: wherever the boxes are put, none lies on another or off the board ----
+	const BOARD = run('BOARD'), spots = ()=> holding.boxes().map(box => box.at.col + ' ' + box.at.row);
+	expect('side by side at first', spots().join() == '0 0,1 0,2 0,3 0');
+	for(let i = 0; i < 300; i++) {
+		const box = holding.boxes()[i % 4], col = (i * 7 % 23) / 2 - 2, row = (i * 5 % 13) / 2 - 1;
+		holding.moveBox(box, col, row);
+		expect('each box has its own place: ' + spots(), new Set(spots() ).size == 4 && holding.boxes().every( ({at})=> at.col >= 0 && at.col < BOARD.cols && at.row >= 0 && at.row < BOARD.rows) );
+	}
+	holding.moveBox(holding.boxes()[0], 5, 2);
+	expect('it goes where it is put', holding.boxes()[0].at.col == 5 && holding.boxes()[0].at.row == 2);
+
 	// ---- once: fills up, and stops. Then sells out, and stops, and is free for another good ----
 	const [one, two, , four] = holding.warehouses;
 	expect('a price it can have', one.setOrder('wheat', 'buy', market('wheat') * 1.5) );

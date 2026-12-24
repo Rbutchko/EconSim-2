@@ -1,5 +1,5 @@
 // A player's holding: the warehouses they own in a village, and the money kept there for them (the author's design, 2026-12-24).
-// The first step of running firms of their own. Still to come: warehouses on the Character tab, a board to lay it all out on, and the firms.
+// The first steps of running firms of their own. Still to come: the firms, and the lines that carry goods between them and the warehouses.
 // No DOM in here, so it also runs in Node (tools/holdings.js); the page is in holdings-ui.js.
 //
 // A warehouse is small on purpose: buying and selling through one mustn't beat making things. It holds one good at a time, like a cart,
@@ -9,6 +9,7 @@
 
 const WAREHOUSE_SIZE = 50;     // what one holds, in weight. A cart holds 200 (CART_SIZE in player.js)
 const WAREHOUSES_AT_START = 4;
+const BOARD = {cols: 8, rows: 4}; // the board on the Holdings tab, in boxes across and down. A phone shows half of it at a time
 const HOLDING_LOG = 60;        // how many of its latest trades a holding remembers
 
 class Holding {
@@ -21,7 +22,29 @@ class Holding {
 		this.warehouses = [];
 		for(let i = 1; i <= warehouses; i++)
 			this.warehouses.push(new Warehouse(this, i) );
+		this.boxes().forEach( (box, i)=> this.moveBox(box, i, 0) ); // side by side, along the top
 		village.holdings.push(this);
+	}
+	// ---- the board ----
+	// Everything on it: only the warehouses so far. Where a box is, at: {col, row}, is just for the player to see, so it can be moved from anywhere
+	boxes() {
+		return this.warehouses;
+	}
+	// The free place nearest to this one, which can be between two, so no box ever covers another. mover: the box it's for, whose own place is free too.
+	// Between two as near, the one in the same row
+	freePlace(col, row, mover) {
+		let best = null, least = Infinity;
+		for(let r = 0; r < BOARD.rows; r++)
+			for(let c = 0; c < BOARD.cols; c++) {
+				let far = (c - col) ** 2 + (r - row) ** 2 * 1.01;
+				if(far >= least || this.boxes().some(box => box != mover && box.at && box.at.col == c && box.at.row == r) ) continue;
+				best = {col: c, row: r};
+				least = far;
+			}
+		return best;
+	}
+	moveBox(box, col, row) {
+		box.at = this.freePlace(col, row, box) || box.at;
 	}
 	isHere() { // is the player here? They have to be, to put money in, take it out, or change an order
 		return this.owner.village == this.village;
@@ -67,6 +90,7 @@ class Warehouse extends Firm {
 		this.owner = holding.owner; // so it never trades with them, see buyFromOthers in buy.js
 		this.village = holding.village;
 		this.number = number;
+		this.at = null;        // its place on the board, see moveBox
 		this.good = null;      // what it holds, or what its orders are for. null: it's free for any good
 		this.cost = 0;         // what's been paid for what's in it
 		this.from = holding.village; // where that was bought, for the trip reports. Goods brought in by hand may be from elsewhere

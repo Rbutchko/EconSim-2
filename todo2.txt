@@ -512,7 +512,8 @@ IDEAS
 - YOUR OWN FIRMS (the author's plan, 2026-12-24): boxes for firms and warehouses on the Holdings tab, joined by lines that each carry one good. built in small steps
     > built: the holding's own money, and four warehouses of 50 with buy and sell orders that can repeat (js/holdings.js). only the button for testing opens it for now
     > built: goods dragged between the player, the carts and the warehouses on the Character tab, only in Riverside and only with warehouses (moveGoods in js/holdings.js). the horse feed is a slot like the others now, but only for wheat. dropping goods on an empty warehouse that has orders for something else asks whether to call those off
-    > next: the board, the first farm, and the way in through the story
+    > built: the board on the Holdings tab. the boxes are dragged to where the player likes, and extend with a tap (setupBoard in js/holdings-ui.js)
+    > next: the first farm, the lines and hiring, and the way in through the story
     > rent for the player's ranches and hunters (the author: adjust balance as needed, later): the village's own pay the Howards rent, because there's only room for so many and their goods stay dear. the player's don't, so they may outshine the other firms
 - ambushes (the author): getting ambushed on the way to somewhere, as an event that can happen. more of the rpg side, like the hideout: armor and men along would matter (see the armor the player wears, SLOTS in player.js)
 - things to do while waiting for a season, or on a long road (the author): the village people, reading and the rpg moments go a long way. ideas in the brainstorm of 2026-12-18
