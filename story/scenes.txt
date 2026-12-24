@@ -14,7 +14,7 @@ Ahead the road is calling you, while behind night is falling on the sleepy town,
 # arrive Red Rock
 title: The Red Rock
 
-It's pitch dark by the time you reach Red Rock, but you can feel the road turn to dust beneath your wheels, and giant boulders start to litter the landscape. Everywhere you've ever been that looks like this, there's a story that giants left the stones as part of some game or building. If that was true, they are long gone now- you would be able to see anything in the barren dessert, a giant would have no place to hide. The first sign of people is light, lanterns are burning at the mouth of a hole into a particularly large rock, and you see the last shift climbing out of it by their meager yellow light, coughing and sweating. The road doesn't seem so bad now. 
+It's pitch dark by the time you reach Red Rock, but you can feel the road turn to dust beneath your wheels, and giant boulders start to litter the landscape. Everywhere you've ever been that looks like this, there's a story that giants left the stones as part of some game or building. If that was true, they are long gone now- you would be able to see anything in the barren desert, a giant would have no place to hide. The first sign of people is light, lanterns are burning at the mouth of a hole into a particularly large rock, and you see the last shift climbing out of it by their meager yellow light, coughing and sweating. The road doesn't seem so bad now. 
 
 # arrive Crestwood
 title: Not an Enchanted Forest
