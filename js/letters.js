@@ -117,6 +117,7 @@ const LETTERS = [
 		onRoad: {to: 'Red Rock', after: 5, moment: 'wheel', arrival: [{to: 'afterStranger', ifSeen: 'stranger'}, {to: 'impressed', ifSeen: 'ownTools'}, {to: 'advice'}]},
 		opens: {
 			tabs: ['character'], // just before the trouble on the road: a quiet hint to think about what they have on them (the author, 2026-12-23), so nothing is said about it
+			people: ['The baker'], // so there's something to have on them already. Jones sells wheat for the horses from now on too
 			inWords: ''
 		},
 	},

@@ -1,6 +1,6 @@
 // The Character tab (the author's design, 2026-12-23): what the player has on them, what's in each of their carts, their trip reports,
 // their accolades, and their reputation in each town they've been to. Later also their stats. Letter 6 opens it. The rules are in player.js (SLOTS).
-// Also the part of the Village tab where they buy things for themselves, apart from what they buy for the business.
+// What goes there is bought by visiting people on the Village tab (sells in people.js).
 //
 // Something of their own is sold by putting it on an empty cart: drag it there, or tap it and then tap the cart. The same way it goes
 // from one slot to another. Drags are pointer events, so they work the same with a finger and a mouse. The tab's wrapper holds the
@@ -10,7 +10,8 @@ let chosenSlot = null;     // the slot tapped, waiting for where it should go
 let ownDrag = null;        // {slot, spot, x, y, pointer, moved, ghost}: a press, and a drag once it has moved
 let ownNote = '';          // what the last thing done came to, until the next
 const openTrips = new Set(); // the trip reports the player has opened
-const openYears = new Map(); // year -> whether its reports are shown, for the years they've tapped. Otherwise only the latest year's are
+const openFolds = new Map([['last', true]]); // the folds of trip reports they've tapped, 'last', 'best', 'worst' or a year -> is it open? Only the last trips are at first
+const BEST_TRIPS = 5;      // and as many of the worst
 const DRAG_AFTER = 8;      // pixels: less than this is a tap
 
 function setupCharacter() {
@@ -61,17 +62,10 @@ function setupCharacter() {
 		if(!openTrips.delete(trip) ) openTrips.add(trip);
 		drawCharacter();
 	});
-	$('#character-trips').on('click', '.trip-year', (evt)=> {
-		let row = $(evt.currentTarget);
-		openYears.set(row.data('year'), row.attr('aria-expanded') != 'true');
+	$('#character-trips').on('click', '.trip-fold', (evt)=> {
+		let fold = $(evt.currentTarget).data('fold');
+		openFolds.set(fold, !openFolds.get(fold) );
 		drawCharacter();
-	});
-	$('#yourself-list').on('click', '.buy-own', (evt)=> {
-		let button = $(evt.currentTarget), good = button.data('good'), one = button.hasClass('buy-one');
-		if(!player.village) return;
-		if(good == 'feed') buyFeed(player, feedOffer(player, one ? 1 : Infinity) );
-		else buyOwn(player, good, ownOffer(player, good, one ? 1 : slotful(good) ) );
-		drawAll();
 	});
 }
 // a slot or a cart on the page: {slot} or {cart}, by its place, or {feed: true}
@@ -92,7 +86,7 @@ function tapSpot(spot) {
 			ownNote = '';
 		}
 		else if(spot.feed)
-			ownNote = 'Wheat for your horses. Each cart\'s horse eats one every ' + FEED_EVERY + ' ticks on the road, and you can keep ' + FEED_SIZE + ' for each. Buy it on the Village tab. (WIP)';
+			ownNote = 'Wheat for your horses. Each cart\'s horse eats one every ' + FEED_EVERY + ' ticks on the road, and you can keep ' + FEED_SIZE + ' for each. Jones sells it. (WIP)';
 	}
 	else {
 		let from = chosenSlot;
@@ -113,7 +107,7 @@ function putOwn(from, spot) {
 		return;
 	}
 	if(spot.feed)
-		ownNote = player.ownToFeed(from) ? '' : thing.good == 'wheat' ? 'You have all the feed you can keep. (WIP)' : 'The horses only eat wheat. (WIP)';
+		ownNote = 'That\'s only for the horses\' wheat, which Jones sells. (WIP)';
 	else if(!player.canSellOwn(from) )
 		ownNote = 'No market here would buy ' + thing.good + ' from you yet. (WIP)';
 	else if(!player.cartOpen(spot.cart) )
@@ -148,7 +142,7 @@ function drawCharacter() {
 	setHTML($('#own-note'), ownNote ? '<b>' + ownNote + '</b>'
 		: thing ? 'You picked up the ' + thing.good + '. Tap an empty cart to sell all of it from there, or another place on you. (WIP)'
 		: player.own.some(has => has) ? 'To sell something of yours, drag it onto an empty cart, or tap it and then the cart. It takes up the whole cart, and doesn\'t come back to you. (WIP)'
-		: 'You have nothing on you. What you buy for yourself on the Village tab goes here. (WIP)');
+		: 'You have nothing on you. What the people you visit sell you goes here. (WIP)');
 	setHTML($('#own-carts'), player.carts.map( (cart, i)=> {
 		let name = player.carts.length > 1 ? 'Cart ' + (i + 1) : 'Cart';
 		return '<button class="own-spot own-cart" data-cart="' + i + '">' + oneCart(player, i, '', 'character') +
@@ -176,70 +170,40 @@ function drawThings() {
 function lightUp() {
 	let thing = player.own[chosenSlot];
 	$('#own-slots .own-slot').each( (i, slot)=> { $(slot).toggleClass('chosen', !!thing && i == chosenSlot).toggleClass('can-go', !!thing && player.canMoveOwn(chosenSlot, i) ); });
-	$('#own-feed').toggleClass('can-go', !!thing && thing.good == 'wheat' && player.feedRoom() > 0);
 	$('#own-carts .own-cart').each( (i, cart)=> { $(cart).toggleClass('can-go', !!thing && player.cartOpen(i) && player.canSellOwn(chosenSlot) ); });
 }
 
-// every trip, the latest first (the author, 2026-12-24: keep them all), one line each. A tap opens the whole report (describeTrip in
-// player-ui.js). Once there's more than one year of them, each year's are under a line of their own, and only the latest year's are shown at first
+// Every trip report (the author, 2026-12-24: keep them all), in folds: the last ten, the best and the worst five, and then all of them by year,
+// the latest first. A trip can be in more than one. One line each, and a tap opens the whole report (describeTrip in player-ui.js)
 function drawTrips() {
 	let row = (trip, i)=> {
 		let open = openTrips.has(trip), goods = Object.keys(trip.sales);
 		return '<button class="read-row trip-row" data-trip="' + i + '" aria-expanded="' + open + '"><i class="fas fa-chevron-' + (open ? 'down' : 'right') + '"></i>' + goods.map(good => getSprite(good, 'xs') ).join('') +
 			' <b>' + trip.village.name + '</b> ' + gainOrLoss(tripProfit(trip) ) + '<small>' + capitalize(dateOf(trip.tick) ) + '</small></button>' + (open ? describeTrip(trip) : '');
 	};
-	let years = [...new Set(player.trips.map(trip => yearOf(trip.tick) ) )].sort( (a, b)=> b - a);
-	setHTML($('#character-trips'), !years.length ? '<p class="mb-1">You haven\'t sold anything yet. (WIP)</p>' : years.map(year => {
-		let open = years.length == 1 || (openYears.has(year) ? openYears.get(year) : year == years[0]), rows = '', count = 0, made = 0;
-		player.trips.forEach( (trip, i)=> {
-			if(yearOf(trip.tick) != year) return;
-			count++;
-			made += tripProfit(trip);
-			if(open) rows += row(trip, i);
-		});
-		return (years.length == 1 ? '' : '<button class="read-row trip-year" data-year="' + year + '" aria-expanded="' + open + '"><i class="fas fa-chevron-' + (open ? 'down' : 'right') + '"></i><b>Year ' + year + '</b> ' +
-			gainOrLoss(made) + '<small>' + count + (count == 1 ? ' report' : ' reports') + '</small></button>') + rows;
-	}).join('') );
+	let trips = player.trips, byProfit = trips.slice().sort( (a, b)=> tripProfit(b) - tripProfit(a) );
+	let fold = (id, name, some)=> {
+		let open = !!openFolds.get(id);
+		return !some.length ? '' : '<button class="read-row trip-fold" data-fold="' + id + '" aria-expanded="' + open + '"><i class="fas fa-chevron-' + (open ? 'down' : 'right') + '"></i><b>' + name + '</b> ' +
+			gainOrLoss(some.reduce( (sum, trip)=> sum + tripProfit(trip), 0) ) + '<small>' + some.length + (some.length == 1 ? ' report' : ' reports') + '</small></button>' +
+			(open ? '<div class="trip-folded">' + some.map(trip => row(trip, trips.indexOf(trip) ) ).join('') + '</div>' : '');
+	};
+	let years = [...new Set(trips.map(trip => yearOf(trip.tick) ) )].sort( (a, b)=> b - a);
+	setHTML($('#character-trips'), !trips.length ? '<p class="mb-1">You haven\'t sold anything yet. (WIP)</p>' :
+		fold('last', 'Last ' + RECORDS_SHOWN, trips.slice(0, RECORDS_SHOWN) ) +
+		(trips.length > 1 ? fold('best', 'Top ' + BEST_TRIPS, byProfit.slice(0, BEST_TRIPS) ) : '') +
+		fold('worst', 'Bottom ' + BEST_TRIPS, byProfit.slice(BEST_TRIPS).slice(-BEST_TRIPS).reverse() ) + // none that's among the best
+		years.map(year => fold(year, 'Year ' + year, trips.filter(trip => yearOf(trip.tick) == year) ) ).join('') );
 }
 
 // from a sale's note: to its report, opened
 function showTrip(trip) {
 	openTrips.add(trip);
-	openYears.set(yearOf(trip.tick), true);
+	openFolds.set('last', true); // the latest sale is always there
 	$('#character-tab').tab('show');
 	drawCharacter();
 	setTimeout( ()=> {
 		let row = $('#character-trips .trip-row[data-trip="' + player.trips.indexOf(trip) + '"]')[0];
 		if(row) row.scrollIntoView({behavior: 'smooth'});
 	}, 200);
-}
-
-// ---- buying for themselves, on the Village tab ----
-// how many of a good to fill the slot it would go in
-function slotful(good) {
-	let i = player.slotsFor(good)[0];
-	return i === undefined ? 0 : player.slotRoom(i, good);
-}
-const WHY_NOT_OWN = {stock: 'None for sale', room: 'No room on you', money: 'Can\'t afford it'};
-let yourselfRows = ''; // the goods in the list now. The list is built once for them and then only updated, so clicks aren't lost when a tick passes
-
-function drawForYourself() {
-	let shown = !!player.village && viewed == player.village && isOpen(player, 'tabs', 'character');
-	$('#village-yourself').toggle(shown);
-	if(!shown) return;
-	let goods = goodsForThemselves(player, player.village);
-	goods.unshift('feed'); // the horses' wheat, which has its own place
-	if(goods.join() != yourselfRows) {
-		yourselfRows = goods.join();
-		$('#yourself-list').html(goods.map(good => '<div class="yourself-row" data-good="' + good + '">' + getSprite(good == 'feed' ? 'wheat' : good) + '<span class="yourself-good"><b>' + (good == 'feed' ? 'Horse feed' : capitalize(good) ) + '</b> <span class="yourself-price"></span><br><small></small></span>' +
-			'<span class="yourself-buttons"><button class="btn btn-sm btn-dark buy-own buy-one" data-good="' + good + '"></button><button class="btn btn-sm btn-dark buy-own buy-slot" data-good="' + good + '"></button></span></div>').join('') );
-	}
-	$('#yourself-list .yourself-row').each( (i, element)=> {
-		let row = $(element), good = row.data('good'), feed = good == 'feed';
-		let one = feed ? feedOffer(player, 1) : ownOffer(player, good, 1), slot = feed ? feedOffer(player) : ownOffer(player, good, slotful(good) ), has = feed ? player.feed : player.carried(good);
-		setHTML(row.find('.yourself-price'), coins(one.price) );
-		setHTML(row.find('small'), feed ? 'You have ' + has + ' of ' + player.feedSize() : has ? 'On you: ' + has : '');
-		setHTML(row.find('.buy-one'), one.why ? (feed && one.why == 'room' ? 'Full' : WHY_NOT_OWN[one.why]) : 'Buy 1').prop('disabled', !!one.why).toggleClass('btn-dark', !one.why).toggleClass('btn-outline-dark', !!one.why);
-		setHTML(row.find('.buy-slot').toggle(slot.amount > 1), '<span>' + slot.amount + ' for ' + coins(slot.cost, 2) + '</span>');
-	});
 }

@@ -25,9 +25,10 @@ const SLOTS = [
 // how much of a good a slot can hold when it's empty
 const slotSize = (slot, good)=> slot.only ? (slot.only == good ? slot.pieces : 0) : Math.floor(slotWeight(slot) / weightOf(good) );
 const slotWeight = (slot)=> slot.weight || BAG_WEIGHT;
-// what the people the player visits sell them (sells in people.js), and how many they need on them at most. Dear armor goes one piece at a time
+// what the people the player visits sell them (sells in people.js). enough: how many they need on them at most. perBuy: how many at a time.
+// Food has no such limit: it fills the place they pick for it. Jones's wheat for the horses isn't here, since it has its own place (feedOffer in people.js)
 const SUPPLIES = {
-	food:  {good: 'bread', enough: 10}, // eaten on the road, see roadNeeds
+	food:  {good: 'bread'}, // eaten on the road, see roadNeeds
 	tools: {good: 'tools', enough: 1},
 	armor: {good: 'armor', enough: 5, perBuy: 1} // see the hideout in road.js
 };
@@ -243,10 +244,10 @@ class Player extends Firm {
 	ownRoom(good) {
 		return this.slotsFor(good).reduce( (room, i)=> room + this.slotRoom(i, good), 0);
 	}
-	// puts it on them, as much as fits. Returns how much did. cost: what was paid for all of it
-	takeAlong(good, amount, cost=0) {
+	// puts it on them, as much as fits. Returns how much did. cost: what was paid for all of it. slots: only in these, by their place
+	takeAlong(good, amount, cost=0, slots=this.slotsFor(good) ) {
 		let left = amount, from = [this.village, this.from].find(place => place && !place.spot) || villages[0];
-		for(let i of this.slotsFor(good) ) {
+		for(let i of slots) {
 			let put = Math.min(left, this.slotRoom(i, good) );
 			if(put <= 0) break;
 			let thing = this.own[i] = this.own[i] || {good, amount: 0, cost: 0};
@@ -282,15 +283,6 @@ class Player extends Firm {
 		let put = Math.min(amount, this.feedRoom() );
 		this.feed += put;
 		return put;
-	}
-	// wheat they have in a slot, put with the feed. It doesn't come out again. Returns whether any went in
-	ownToFeed(i) {
-		let thing = this.own[i], put = thing && thing.good == 'wheat' ? this.addFeed(thing.amount) : 0;
-		if(!put) return false;
-		thing.cost -= thing.cost * put / thing.amount;
-		thing.amount -= put;
-		if(thing.amount <= 0) this.own[i] = null;
-		return true;
 	}
 	// from one slot to another: into an empty one or onto more of the same, as much as fits, or the two change places if both fit
 	canMoveOwn(i, j) {
@@ -363,9 +355,10 @@ class Player extends Firm {
 		setOut(this, place);
 		return true;
 	}
-	// only once the story has told them about it. The horses' feed starts with it
+	// only once the story has told them about it, after the broken wheel. The horses' feed starts with it. The baker is there a little
+	// before that, so it goes by the smith, who the same moments open
 	needsFood() {
-		return isOpen(this, 'people', 'The baker');
+		return isOpen(this, 'people', 'The smith');
 	}
 	// what the road to a place takes: {length, bread, feed}, how much of that they're short of (noBread, noFeed), and how many ticks longer
 	// that makes it (slow)

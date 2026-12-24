@@ -112,11 +112,19 @@ function drawChoices(message) {
 	}
 	if(message.person && message.person.sells) {
 		let kind = message.person.sells, offer = supplyOffer(player, kind);
-		add(offer.why ? {enough: 'You have all the ' + kind + ' you need', money: 'You can\'t afford any ' + kind, stock: 'There\'s no ' + kind + ' for sale here now (WIP)', room: 'You have no room on you for ' + kind + ' (WIP)'}[offer.why]
-			: 'Buy ' + (kind == 'food' ? offer.amount + ' bread for the road' : kind == 'armor' ? 'a piece of armor to wear' : 'a set of tools') + ' for ' + coins(offer.cost), ()=> {
-				buySupplies(player, kind);
-				openMessage(visitTo(message.person) );
-			}, offer.amount > 0);
+		if(offer.why)
+			add({enough: 'You have all the ' + kind + ' you need', money: 'You can\'t afford any ' + kind, stock: 'There\'s no ' + kind + ' for sale here now (WIP)', room: 'You have no room on you for ' + kind + ' (WIP)'}[offer.why], null, false);
+		else { // a button for each place it could go, if there's a choice (the author, 2026-12-23)
+			let slots = player.slotsFor(SUPPLIES[kind].good).sort( (a, b)=> a - b);
+			for(let slot of slots) {
+				let {amount, cost} = supplyOffer(player, kind, slot);
+				add('Buy ' + (kind == 'food' ? amount + ' bread' : kind == 'armor' ? 'a piece of armor to wear' : 'a set of tools') + (slots.length > 1 ? ' for your ' + SLOTS[slot].name.toLowerCase() : '') + ': ' + coins(cost), ()=> {
+					buySupplies(player, kind, slot);
+					openMessage(visitTo(message.person) );
+					drawAll();
+				});
+			}
+		}
 	}
 	if(message.person && message.person.sellsCart) {
 		let offer = cartOffer(player, message.person);
@@ -128,6 +136,15 @@ function drawChoices(message) {
 			}, player.inventory.money >= offer.price);
 	}
 	let talk = message.person && !message.story; // a story told today stands alone: their offers and requests wait for the next visit
+	if(talk && message.person.sellsFeed && isOpen(player, 'tabs', 'character') && player.feedRoom() > 0) {
+		let offer = feedOffer(player), horses = player.carts.length > 1 ? 'horses' : 'horse';
+		let button = add(offer.why ? {money: 'You can\'t afford any wheat for your ' + horses + ' (WIP)', stock: 'There\'s no wheat for sale here now (WIP)'}[offer.why]
+			: 'Buy ' + offer.amount + ' wheat for your ' + horses + ': ' + coins(offer.cost) + ' (WIP)', ()=> {
+				let bought = buyFeed(player);
+				button.text(bought + ' wheat put away for your ' + horses + ' (WIP)').prop('disabled', true); // what Jones said stays as it is
+				drawAll();
+			}, offer.amount > 0);
+	}
 	if(talk && spotOffer(player, message.person) > 0)
 		add(message.person.spots.take + ': ' + spotOffer(player, message.person), ()=> {
 			takeSpot(player, message.person);

@@ -12,7 +12,8 @@
 // firstVisit (## first visit there): what comes after the text the first time the player visits, and never again
 // season (## season there): what they say about the time of year. Leave it out for nothing
 // rumors: true for someone who hears of disasters, and asks the player to help (disasters.js)
-// sells: 'food', 'tools' or 'armor', for the player to have on them (SUPPLIES in player.js)
+// sells: 'food', 'tools' or 'armor', for the player to have on them (SUPPLIES in player.js). The player picks where it goes, if there's a choice
+// sellsFeed: sells wheat for the horses, once the player has the Character tab
 // sellsCart: has an old cart to sell, one more load for the caravan (see cartOffer below). After it's sold, a visit is the text under
 //   '## sold' in story/people.txt, and the few words under their name are the about: line there
 // spots: helps a player who has almost no money left with some of what they make, once a year at most. It comes out of
@@ -47,6 +48,7 @@ const PEOPLE = [
 		name: 'Jones', village: 'Riverside', trade: 'farm',
 		rumors: true, // tells the player of disasters, see disasters.js
 		news: true,
+		sellsFeed: true,
 		tells: {
 			strange: {ifSeen: AFTER_WHEEL},
 			hideout: {ifDone: 'crestwood', opens: {places: ['The hideout'], people: ['The armorer'] } }
@@ -324,25 +326,23 @@ function ownOffer(player, good, most=Infinity, room=player.ownRoom(good) ) {
 	let amount = Math.max(0, Math.floor(Math.min(room, player.inventory.money / price, stock, most) ) );
 	return {amount, cost: roundMoney(amount * price), price, why: amount ? '' : most <= 0 ? 'enough' : !stock ? 'stock' : !room ? 'room' : 'money'};
 }
-// what the people they visit sell them: until they have enough of it
-function supplyOffer(player, kind) {
-	let {good, enough, perBuy} = SUPPLIES[kind];
-	return ownOffer(player, good, Math.min(enough - player.carried(good), perBuy || Infinity) );
-}
-// what they can buy for themselves here, on the Village tab: what they may trade, and what someone they can visit here sells
-function goodsForThemselves(player, village) {
-	let sold = peopleIn(player, village).filter(person => person.sells).map(person => SUPPLIES[person.sells].good);
-	return Object.values(GOOD_GROUPS).reduce( (all, goods)=> all.concat(goods), []).filter(good => isOpen(player, 'goods', good) || sold.includes(good) );
+// what the people they visit sell them: until they have enough of it, or there's no more room. slot: only for this place, by its place in SLOTS
+function supplyOffer(player, kind, slot) {
+	let {good, enough=Infinity, perBuy=Infinity} = SUPPLIES[kind];
+	return ownOffer(player, good, Math.min(enough - player.carried(good), perBuy), slot === undefined ? undefined : player.slotRoom(slot, good) );
 }
 const supplySellers = (village, good)=> village.firms().filter(firm => firm.producedGoods[good] && firm.inventory[good] >= 1);
 
 // right away, not on market day. It comes out of what the village's bakers or smiths really have, and they get the money
-const buySupplies = (player, kind)=> buyOwn(player, SUPPLIES[kind].good, supplyOffer(player, kind) );
-// wheat for the horses (feed in player.js), bought the same way
-const feedOffer = (player, most=Infinity)=> ownOffer(player, 'wheat', most, player.feedRoom() );
-const buyFeed = (player, offer)=> buyOwn(player, 'wheat', offer, (amount)=> player.addFeed(amount) );
-// putAway: where it goes, on them unless told otherwise
-function buyOwn(player, good, {amount, cost}, putAway=(amount)=> player.takeAlong(good, amount, cost) ) {
+function buySupplies(player, kind, slot) {
+	let {good} = SUPPLIES[kind], offer = supplyOffer(player, kind, slot);
+	return buyOwn(player, good, offer, (amount)=> player.takeAlong(good, amount, offer.cost, slot === undefined ? undefined : [slot]) );
+}
+// wheat for the horses (feed in player.js), from Jones: as much as fits, or as they can pay for (the author, 2026-12-23)
+const feedOffer = (player)=> ownOffer(player, 'wheat', Infinity, player.feedRoom() );
+const buyFeed = (player)=> buyOwn(player, 'wheat', feedOffer(player), (amount)=> player.addFeed(amount) );
+// putAway: puts it where it goes
+function buyOwn(player, good, {amount, cost}, putAway) {
 	if(amount <= 0) return 0;
 	let left = amount;
 	for(let firm of supplySellers(player.village, good) ) {

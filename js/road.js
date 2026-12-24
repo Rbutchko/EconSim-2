@@ -12,7 +12,7 @@
 //   none. takesAll: true takes everything in the cart, and nothing they have on them.
 //   takesMoney: the share of the player's money it takes. uses: what it uses up of what they have on them, like {tools: 1}
 // slows: ticks the next trip takes longer, until the player reaches a village
-// gives: something to have on them, like {bread: 2, tools: 1}
+// gives: something to have on them, like {bread: 2, tools: 1}. feed: wheat for the horses
 // opens: what the player can do from now on, like in a letter. 'unlocks' in story/road.txt tells them
 // then: what comes next. The first one that fits: {to: name, after: ticks to wait, needs, has, ifSeen: only after that other moment,
 //   ifCargo: only with something in the cart}.
@@ -44,18 +44,21 @@ const MOMENTS = {
 	// in Red Rock afterwards
 	advice: {
 		gives: {bread: 2},
+		feed: 4, // with the bread, enough for the road to the next village
 		opens: {
 			people: ['The baker', 'The smith', 'The mine lodge'],
 		},
 	},
 	afterStranger: {
 		gives: {bread: 2},
+		feed: 4, // with the bread, enough for the road to the next village
 		opens: {
 			people: ['The baker', 'The smith', 'The mine lodge'],
 		},
 	},
 	impressed: { // they fixed the wheel with tools of their own
 		gives: {bread: 2},
+		feed: 4, // with the bread, enough for the road to the next village
 		opens: {
 			people: ['The baker', 'The smith', 'The mine lodge'],
 		},
@@ -167,6 +170,7 @@ function finishMoment(player, choice) {
 		for(let good in part.gives)
 			if(player.takeAlong(good, part.gives[good]) < part.gives[good])
 				player.finished.push({note: 'No room on you: you leave the ' + good + ' behind. (WIP)'});
+		player.addFeed(part.feed || 0);
 		for(let good in part.uses)
 			player.useOwn(good, part.uses[good]);
 		if(part.takesMoney)

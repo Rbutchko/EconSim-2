@@ -1674,6 +1674,14 @@ hr {
 	display: block;
 	margin-left: 22px;
 }
+.trip-fold small {
+	margin-left: 6px;
+}
+.trip-folded { /* the reports in a fold, under its line */
+	border-left: 2px solid rgba(138, 109, 59, 0.35);
+	margin: 0 0 8px 12px;
+	padding-left: 4px;
+}
 #character-trips .trip-card {
 	margin: 0 0 12px;
 	overflow-x: auto;
@@ -1681,45 +1689,4 @@ hr {
 }
 #character-trips .trip-card td, #character-trips .trip-card th {
 	padding-right: 10px;
-}
-
-/* buying things for themselves, on the Village tab */
-#village-yourself {
-	margin-bottom: 18px;
-}
-#yourself-list {
-	background: rgba(255, 255, 255, 0.96);
-	border-radius: 10px;
-	max-width: 560px;
-	padding: 4px 12px;
-}
-.yourself-row {
-	align-items: center;
-	display: flex;
-	column-gap: 8px;
-	line-height: 1.25;
-	min-height: 48px;
-	padding: 5px 0;
-}
-.yourself-row + .yourself-row {
-	border-top: 1px solid rgba(138, 109, 59, 0.3);
-}
-.yourself-good {
-	flex: 1;
-	min-width: 0;
-}
-.yourself-price {
-	white-space: nowrap;
-}
-.yourself-buttons {
-	display: flex;
-	flex: none;
-	gap: 6px;
-	justify-content: flex-end;
-}
-.yourself-buttons .btn > * {
-	pointer-events: none; /* so a press isn't lost when the price in it changes */
-}
-.yourself-buttons .btn {
-	min-height: 38px;
 }
