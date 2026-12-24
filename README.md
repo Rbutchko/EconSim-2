@@ -225,7 +225,7 @@ to the page's address.
 - **The Character tab** (`js/character-ui.js`, with the rules under `SLOTS` in `js/player.js`), opened by letter 6, just before the trouble on the Red Rock road. It shows
   what you have on you, what's in each cart, your trip reports, your accolades, and your reputation in each town you've been to (nothing earns it yet).
   You have a bag, a backpack and a hand, each with one kind of thing up to 10 weight (5 in the hand), and up to five pieces of armor on. You start with nothing.
-  Horse feed has a place of its own: only wheat, up to 30 for each cart, and it doesn't count as wheat on you.
+  Horse feed has a place of its own: only wheat, up to 30 for each cart, and it doesn't count as wheat on you. Otherwise it's a slot like the others: the wheat can be moved to another one or sold from an empty cart.
 - **Food for the road** (`roadNeeds` in `js/player.js`), once the foreman has told you about the baker. You eat one bread every 10 ticks on the road, and each cart's horse
   one wheat every 5. The Map tab says what a road takes, and the top bar what you have. Without food the road takes 3 ticks longer for every 10, and the same again without feed.
 - **Your own things.** Special things, like the glassblower's spectacles, have a row of their own once you have any (`THINGS` in `js/hall.js`): they weigh nothing and can't be sold.
@@ -235,6 +235,7 @@ to the page's address.
   To sell something of yours, drag it onto an empty cart, or tap it and then the cart: it takes up that whole cart, and is sold on the Market tab.
   Where you have warehouses, the Character tab shows those too, and you can drag goods between yourself, your carts and them, as much as fits (`moveGoods` in `js/holdings.js`). What you paid for
   them goes along, so the trip reports stay right. A cart that's in the middle of a trade keeps its goods until that's done.
+  An empty warehouse with orders for another good doesn't take yours until you call those off, with a button right there.
 - **People** (`js/people.js`, with the words in `story/people.txt`). At the top of the Village tab you can visit the people the story has introduced, while you're in their village.
   Jones is there from the start: when he has nothing particular to tell, he says one thing that fits the moment, like what the coming season
   will do to wheat, or something about a good in your cart (`idle` in `js/people.js`).

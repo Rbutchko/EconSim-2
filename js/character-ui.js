@@ -10,6 +10,7 @@
 let chosenSpot = null;     // the place tapped, {slot}, {cart} or {warehouse}, waiting for where what's in it should go
 let ownDrag = null;        // {spot, full, x, y, pointer, moved, ghost}: a press, full if there's something there to pick up, and a drag once it has moved
 let ownNote = '';          // what the last thing done came to, until the next
+let ownAsk = null;         // {from, to}: goods they tried to put in an empty warehouse with orders for another good. The note has a button to call those off
 const openTrips = new Set(); // the trip reports the player has opened
 const openFolds = new Map([['last', true]]); // the folds of trip reports they've tapped, 'last', 'best', 'worst' or a year -> is it open? Only the last trips are at first
 const BEST_TRIPS = 5;      // and as many of the worst
@@ -53,6 +54,13 @@ function setupCharacter() {
 		drawCharacter();
 	});
 	pack.on('click', '.own-spot', (evt)=> { if(evt.originalEvent && evt.originalEvent.detail === 0) tapSpot(spotOf($(evt.currentTarget) ) ); }); // from the keyboard
+	$('#own-note').on('click', '#own-call-off', ()=> {
+		let {from, to} = ownAsk;
+		if(whyNotMove(player, from, to) == 'set') warehouseAt(player, to).callOff();
+		chosenSpot = null;
+		putOwn(from, to);
+		drawCharacter();
+	});
 	$('#warehouse-fold').click( ()=> {
 		warehousesFolded = !warehousesFolded;
 		drawCharacter();
@@ -91,6 +99,7 @@ function tapSpot(spot) {
 		if(goodsAt(player, spot) ) {
 			chosenSpot = spot;
 			ownNote = '';
+			ownAsk = null;
 		}
 		else if(spot.feed)
 			ownNote = 'Wheat for your horses. Each cart\'s horse eats one every ' + FEED_EVERY + ' ticks on the road, and you can keep ' + FEED_SIZE + ' for each. Jones ' + (player.visitScenes.includes('Mysterious sheep: rancher') ? 'and the rancher in Crestwood sell it' : 'sells it') + '. (WIP)';
@@ -107,29 +116,35 @@ function tapSpot(spot) {
 function putOwn(from, spot) {
 	let thing = goodsAt(player, from);
 	ownNote = '';
+	ownAsk = null;
 	if(!thing || samePlace(from, spot) ) return;
 	let {good, amount} = thing, why = whyNotMove(player, from, spot);
+	if(why == 'set') ownAsk = {from, to: spot};
 	if(why) return ownNote = cantMove(from, spot, good, why);
 	let moved = moveGoods(player, from, spot);
 	if(from.slot !== undefined && spot.slot !== undefined) return; // plain to see
-	if(from.slot !== undefined && spot.cart !== undefined) {
+	if( (from.slot !== undefined || from.feed) && spot.cart !== undefined) {
 		player.picked = [spot.cart]; // so the Market's button sells it
 		pickedWarehouse = null;
 		chosenGood = good;
 	}
 	resetTradeTable();
 	drawPlayerUI();
-	ownNote = canMoveGoods(player) ? moved + ' ' + good + ' moved to ' + spotWords(spot) + (moved < amount ? '. There was no room for the other ' + (amount - moved) : '') + '. (WIP)'
+	ownNote = canMoveGoods(player) || spot.cart === undefined ? moved + ' ' + good + ' moved to ' + spotWords(spot) + (moved < amount ? '. There was no room for the other ' + (amount - moved) : '') + '. (WIP)'
 		: 'On ' + spotWords(spot) + ' now: ' + moved + ' ' + good + '. You can sell that on the Market tab. (WIP)';
 }
 function cantMove(from, spot, good, why) {
 	if(why == 'trading') return 'That cart is in the middle of a trade. Call it off on the Market tab first. (WIP)';
+	if(why == 'set') { // the author wondered if it should do nothing, or call off the orders (2026-12-24). It asks, so a slip doesn't undo them
+		let warehouse = warehouseAt(player, spot);
+		return warehouse.name() + ' is set to ' + Object.keys(warehouse.orders).sort().join(' and ') + ' ' + warehouse.good + '. (WIP) <button id="own-call-off" class="btn btn-sm btn-outline-dark">Call that off and put the ' + good + ' in</button>';
+	}
 	if(why == 'closed') return 'No market here would buy ' + good + ' from you yet. (WIP)';
 	if(spot.slot !== undefined) return good == 'armor' ? 'Armor is too heavy to carry. You can only wear it. (WIP)' : SLOTS[spot.slot].only ? 'You can only wear armor there. (WIP)' : 'There\'s no room for it there. (WIP)';
-	if(spot.feed) return canMoveGoods(player) && good == 'wheat' ? 'Your horses have all the wheat you can keep for them. (WIP)' : 'That\'s only for the horses\' wheat, which Jones sells. (WIP)';
+	if(spot.feed) return good == 'wheat' ? 'Your horses have all the wheat you can keep for them. (WIP)' : 'That\'s only for the horses\' wheat, which Jones sells. (WIP)';
 	if(spot.warehouse !== undefined) {
 		let warehouse = warehouseAt(player, spot);
-		return warehouse.name() + (warehouse.good == good ? ' is full' : warehouse.good ? (warehouse.amount() > 0 ? ' holds ' : ' is set for ') + warehouse.good + ', and holds one good at a time' : ' has no room for that') + '. (WIP)';
+		return warehouse.name() + (warehouse.good == good ? ' is full' : warehouse.good ? ' holds ' + warehouse.good + ', and holds one good at a time' : ' has no room for that') + '. (WIP)';
 	}
 	return player.carts[spot.cart].good == good ? 'That cart is full. (WIP)' : 'That cart isn\'t empty, and a cart carries one good at a time. (WIP)';
 }
@@ -142,6 +157,10 @@ function drawCharacter() {
 	if(chosenSpot && !goodsAt(player, chosenSpot) ) chosenSpot = null;
 	player.settleCarts();
 	let thing = chosenSpot && goodsAt(player, chosenSpot), moving = canMoveGoods(player);
+	if(ownAsk && (!moving || whyNotMove(player, ownAsk.from, ownAsk.to) != 'set') ) { // not so anymore
+		ownAsk = null;
+		ownNote = '';
+	}
 	setHTML($('#own-slots'), SLOTS.map( (slot, i)=> {
 		let has = player.own[i];
 		return '<button class="own-spot own-slot' + (has ? ' filled' : '') + '" data-slot="' + i + '" aria-label="' + slot.name + ': ' + (has ? has.amount + ' ' + has.good : 'empty') + '">' +
@@ -149,7 +168,7 @@ function drawCharacter() {
 			'<span class="own-name">' + slot.name + '</span>' +
 			(slot.only ? weightWords(has ? has.amount : 0, slot.pieces) : weightWords(has ? has.amount * weightOf(has.good) : 0, slotWeight(slot) ) ) + '</button>';
 	}).join('') );
-	setHTML($('#own-feed'), '<span class="own-thing">' + (player.feed ? getSprite('wheat', 'md') : '') + '</span><span><span class="own-name">Horse feed:</span> ' + (player.feed ? player.feed + ' wheat' : 'none') + // his name, 'just an idea'
+	setHTML($('#own-feed').toggleClass('filled', player.feed > 0), '<span class="own-thing">' + (player.feed ? getSprite('wheat', 'md') : '') + '</span><span><span class="own-name">Horse feed:</span> ' + (player.feed ? player.feed + ' wheat' : 'none') + // his name, 'just an idea'
 		'<br>' + weightWords(player.feed, player.feedSize() ) + '</span>');
 	setHTML($('#own-note'), ownNote ? '<b>' + ownNote + '</b>'
 		: moving ? (thing ? 'You picked up the ' + thing.good + ' from ' + spotWords(chosenSpot) + '. Tap where it should go. (WIP)'

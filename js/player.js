@@ -38,7 +38,7 @@ const placeName = (place)=> place.name.replace(/^The /, 'the ');
 // On the road the player eats, and so do the horses, one to a cart (the author, 2026-12-24). It goes by the length of the road (villages.js)
 const BREAD_EVERY = 10;      // ticks of road for each bread
 const FEED_EVERY = 5;        // and for each wheat, for every cart
-const FEED_SIZE = 30;        // the wheat they can keep for the horses, for every cart. Only wheat, and only for the horses: see feed
+const FEED_SIZE = 30;        // the wheat they can keep for the horses, for every cart. Only wheat: see feed
 const HUNGRY_DELAY = 3;      // ticks longer for every BREAD_EVERY of road without food. The same again without feed
 const EASY_BUY = 1.15;        // an easy order pays up to this much of the market price,
 const EASY_SELL = 0.9;        // or asks this much of it, so it goes through quickly
@@ -62,7 +62,10 @@ class Player extends Firm {
 		this.picked = [0];      // the carts the Market's buttons and new plans are for, by their place in carts, left to right
 		this.own = SLOTS.map( ()=> null); // what they have on them, by its place in SLOTS: {good, amount, cost, from}, from the village it was bought in
 		this.feed = 0;          // wheat for the horses. Not in own, and carried() doesn't count it: everyone would have wheat on them all the time,
-		                        // and that would give away the mysterious sheep (people.js), where having some is the point
+		                        // and that would give away the mysterious sheep (people.js), where having some is the point.
+		                        // It can be moved like anything in a slot, though (the author, 2026-12-24): see moveGoods in holdings.js
+		this.feedCost = 0;      // what was paid for it,
+		this.feedFrom = village; // and where it was bought
 		this.visit = null;      // the stay in this village, with what was sold there
 		this.trips = [];        // reports of what was sold, the latest sale first. See trips.js
 		this.notice = '';       // something the player should know about an order
@@ -279,11 +282,22 @@ class Player extends Firm {
 	feedRoom() {
 		return Math.max(0, this.feedSize() - this.feed);
 	}
-	// as much as fits. Returns how much did
-	addFeed(amount) {
+	// as much as fits. Returns how much did. cost: what was paid for all of it, and from: where
+	addFeed(amount, cost=0, from=this.village) {
 		let put = Math.min(amount, this.feedRoom() );
+		if(put <= 0) return 0;
 		this.feed += put;
+		this.feedCost += cost * put / amount;
+		this.feedFrom = from || this.feedFrom;
 		return put;
+	}
+	// eaten, or taken out. Returns how much there was
+	useFeed(amount) {
+		let take = Math.min(amount, this.feed);
+		if(take <= 0) return 0;
+		this.feedCost -= this.feedCost * take / this.feed;
+		this.feed -= take;
+		return take;
 	}
 	// from one slot to another: into an empty one or onto more of the same, as much as fits, or the two change places if both fit
 	canMoveOwn(i, j) {
@@ -355,7 +369,7 @@ class Player extends Firm {
 		this.destination = place;
 		this.tripTime = this.timeToTravel(place);
 		this.arrivesAt = ticks + this.tripTime;
-		this.rations = Object.assign(this.roadNeeds(place), {eaten: 0, fed: 0});
+		this.rations = Object.assign(this.roadNeeds(place), {eaten: 0, fed: 0, noFed: 0});
 		this.clearOrders();
 		setOut(this, place);
 		return true;
@@ -371,11 +385,15 @@ class Player extends Firm {
 		let from = this.village || this.at || this.from, length = roadLength(from, place), hungry = this.needsFood(), carts = this.carts.length;
 		let bread = hungry ? Math.floor(length / BREAD_EVERY) : 0, feed = hungry ? Math.floor(length / FEED_EVERY) * carts : 0;
 		let noBread = Math.max(0, bread - this.carried('bread') ), noFeed = Math.max(0, feed - this.feed);
-		return {length, bread, feed, noBread, noFeed, slow: noBread * HUNGRY_DELAY + Math.ceil(noFeed / carts * FEED_EVERY / BREAD_EVERY * HUNGRY_DELAY)};
+		return {length, bread, feed, noBread, noFeed, slow: noBread * HUNGRY_DELAY + this.feedDelay(noFeed)};
 	}
 	timeToTravel(place) {
 		let road = this.roadNeeds(place);
 		return road.length + road.slow + this.slowedBy;
+	}
+	// ticks longer on the road for this much wheat the horses didn't get
+	feedDelay(short) {
+		return Math.ceil(short / this.carts.length * FEED_EVERY / BREAD_EVERY * HUNGRY_DELAY);
 	}
 	// every tick the cart rolls: bread and feed go as the road goes by, not all at once when they set out
 	eatOnRoad() {
@@ -391,8 +409,15 @@ class Player extends Firm {
 				this.tripTime += HUNGRY_DELAY;
 			}
 		}
-		this.feed = Math.max(0, this.feed - Math.max(0, feed - road.fed) );
-		road.fed = feed;
+		let need = Math.max(0, feed - road.fed), short = need - this.useFeed(need), known = Math.min(short, road.noFeed);
+		road.noFeed -= known; // the same here
+		if(short > known) { // taken out of the feed since they set out
+			let late = this.feedDelay(road.noFed + short - known) - this.feedDelay(road.noFed);
+			road.noFed += short - known;
+			this.arrivesAt += late;
+			this.tripTime += late;
+		}
+		road.fed += need; // never less than before: a trip that gets longer puts the cart further back along the road
 	}
 	arrive(village) {
 		this.village = village;

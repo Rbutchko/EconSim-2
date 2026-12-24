@@ -138,7 +138,7 @@ function world({seed}) {
 	player.addCart();
 	const places = SLOTS.map( (slot, i)=> ({slot: i}) ).concat(player.carts.map( (cart, i)=> ({cart: i}) ), holding.warehouses.map( (warehouse, i)=> ({warehouse: i}) ), {feed: true});
 	const theirs = ()=> {
-		let total = {cost: 0, wheat: player.feed};
+		let total = {cost: 0};
 		for(const place of places) {
 			const there = goodsAt(player, place);
 			if(!there) continue;
@@ -147,7 +147,7 @@ function world({seed}) {
 		}
 		return total;
 	};
-	let moves = 0;
+	let moves = 0, calledOff = 0, fed = 0;
 	const pick = (list)=> list[Math.floor(run('rng')() * list.length)];
 	holding.putIn(player.inventory.money);
 	for(const [good, amount] of [['bread', 8], ['tools', 5]]) player.takeAlong(good, amount, amount * 10);
@@ -158,27 +158,52 @@ function world({seed}) {
 			if(i % 100 == 0) player.easyOrder('wheat', player.holding('wheat', [0]).length ? 'sell' : 'buy', [0]);
 			pass(6);
 		}
-		const full = places.filter(place => goodsAt(player, place) ), from = i % 5 && full.length ? pick(full) : pick(places), to = pick(places), had = theirs(), there = goodsAt(player, from), why = whyNotMove(player, from, to);
+		const full = places.filter(place => goodsAt(player, place) ), from = i % 5 && full.length ? pick(full) : pick(places), to = pick(places), had = theirs(), there = goodsAt(player, from);
+		if(whyNotMove(player, from, to) == 'set') { // empty, but with orders for something else: nothing goes in until those are called off
+			const warehouse = holding.warehouses[to.warehouse];
+			expect('nothing goes over its orders', warehouse.amount() == 0 && warehouse.hasOrders() && !moveGoods(player, from, to) && warehouse.hasOrders() );
+			warehouse.callOff();
+			expect('and then it does', !warehouse.hasOrders() && !warehouse.repeat && !whyNotMove(player, from, to) );
+			calledOff++;
+		}
+		const why = whyNotMove(player, from, to);
 		const moved = moveGoods(player, from, to), has = theirs(), what = JSON.stringify(from) + ' to ' + JSON.stringify(to);
 		if(!!why == moved > 0) say(what + ' moved ' + moved + ' though ' + why);
 		if(moved > (there ? there.amount : 0) ) say(what + ' moved more than there was');
 		if(moved) moves++;
+		if(moved && from.feed) fed++;
 		for(const key of new Set(Object.keys(had).concat(Object.keys(has) ) ) )
 			if(key != 'cost' && Math.abs( (had[key] || 0) - (has[key] || 0) ) > 1e-6) say(what + ': ' + key + ' went from ' + had[key] + ' to ' + has[key]);
-		if(!to.feed && Math.abs(had.cost - has.cost) > 0.01) say(what + ': what was paid went from ' + had.cost + ' to ' + has.cost);
+		if(Math.abs(had.cost - has.cost) > 0.01) say(what + ': what was paid went from ' + had.cost + ' to ' + has.cost);
 		for(const good of player.goods() ) {
 			const carried = player.inCarts(good), cargo = player.cargo[good];
 			if(Math.abs(player.inventory[good] - carried) > 1e-6 || Math.abs( (cargo ? cargo.amount : 0) - carried) > 1e-6) say(what + ': the carts don\'t match for ' + good);
 		}
 		player.carts.forEach(cart => { if(cart.good && cart.amount * run('weightOf')(cart.good) > run('CART_SIZE') ) say('a cart holds ' + cart.amount + ' ' + cart.good); });
 		player.own.forEach( (thing, slot)=> { if(thing && thing.amount > run('slotSize')(SLOTS[slot], thing.good) ) say(SLOTS[slot].name + ' holds ' + thing.amount + ' ' + thing.good); });
+		if(!(player.feed >= 0 && player.feed <= player.feedSize() && player.feedCost > -0.01) ) say('the feed is ' + player.feed + ', and cost ' + player.feedCost);
 		rules();
 	}
 	expect('goods were moved', moves > 100);
+	expect('some of them out of the horse feed, or over old orders: ' + fed + ', ' + calledOff, fed > 5 && calledOff > 0);
 	// on the road, or in a village with no warehouses of theirs, nothing but what they could always do
 	player.clearOrders();
+	player.needsFood = ()=> true;
+	player.own = SLOTS.map( ()=> null);
+	player.takeAlong('bread', 10);
+	player.useFeed(Infinity);
+	const hungry = player.timeToTravel(crestwood), wheat = player.roadNeeds(crestwood).feed;
+	player.addFeed(wheat, wheat);
+	const well = player.timeToTravel(crestwood), left = run('ticks');
+	expect('fed horses are faster', well < hungry);
 	player.travelTo(crestwood);
-	expect('nothing to move on the road', places.every(place => place.slot !== undefined || !goodsAt(player, place) ) );
+	expect('nothing to move on the road but what they have on them', places.every(place => place.slot !== undefined || place.feed || !goodsAt(player, place) ) );
+	// wheat taken out of the feed on the way isn't there for the horses: the trip takes as long as if it had never been in
+	expect('some of the feed goes into the backpack', moveGoods(player, {feed: true}, {slot: 1}) > 0 && player.carried('wheat') + player.feed == wheat);
+	const short = wheat - player.feed;
+	while(!player.village) step();
+	const took = run('ticks') - left;
+	expect('it takes longer without that feed: ' + took + ', not ' + (well + player.feedDelay(short) ), took == well + player.feedDelay(short) );
 	return {seed, trades, moves, earned: Math.round(holding.earned), wrong: wrong.concat(errors.slice(0, 5) )};
 }
 
