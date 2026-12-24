@@ -246,12 +246,15 @@ const leftForNow = (player, ask)=> !!hallOf(player).heard[ask.id];
 // the random encounter waiting now: picked at random from those open, and kept while it's open.
 // Math.random, not the simulation's rng, so it doesn't change the world
 function randomPick(player, open) {
-	let hall = hallOf(player), kept = open.find(ask => ask.id == hall.random);
-	if(kept) return kept;
-	if(!slotFree(hall) ) open = open.filter(ask => ask.starts !== undefined); // only those with a time of their own
-	let pick = open.length ? open[Math.floor(Math.random() * open.length)] : null;
-	hall.random = pick && pick.id;
-	return pick;
+	let hall = hallOf(player), free = slotFree(hall) ? open : open.filter(ask => ask.starts !== undefined); // only those with a time of their own
+	let pick = keepOne(hall, open.map(ask => ask.id), free.map(ask => ask.id) );
+	return open.find(ask => ask.id == pick) || null;
+}
+// the one waiting now, by its name, in keeper.random: the one picked before while it's still open, or else a new one from those
+// free to come, or null. The stories at the inn are picked this way too (innLater in people.js)
+function keepOne(keeper, open, free) {
+	if(!open.includes(keeper.random) ) keeper.random = free.length ? free[Math.floor(Math.random() * free.length)] : null;
+	return keeper.random;
 }
 // A year has two slots, and one opens each half (the author, 2026-12-23: three random encounters a year went by too fast).
 // Everyone heard at the hall takes one, the special ones too: the story's (the steward) and those with a limited time (Jones,

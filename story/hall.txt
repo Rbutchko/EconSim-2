@@ -167,16 +167,14 @@ agree button: Go up the ladder (WIP)
 reach button: Reach for the gold
 down button: Go back down
 [the author's words, 2026-12-22. A random encounter that only turns up in spring; once the player has seen it, it waits for their answer, whatever the season. There's no choice to stay down: the others talk the newest merchant into going up. Reaching for the gold gives a small amount (10 wheat's worth at Riverside's usual price), and the raven doesn't come back. Going back down, the coins under the nest are found at the next start of fall (50 wheat's worth), under Check on your decisions.]
-When you go to sit down at your desk to start seeing petitioners, you suddenly hear flapping around the top of the building. In the little atrium there, kind of a steeple, you notice a small nest over by the side and a large black bird near it.
+When you go to sit down at your desk to start seeing petitioners, you hear flapping around the top of the building. In the atrium, you notice a small nest over by the side and a large black bird near it.
 
-You're not the only one who's noticed it. Several of the other merchants are discussing what to do. Any volunteers? Someone says.
+Several of the other merchants are discussing what to do. Any volunteers? Someone says.
 
-Then the eyes turn to you. You're the newest member of the house, after all, and the ladder is already against the wall. (WIP)
+Then the eyes turn to you.
 
 ## up
 Perched at the top of a rickety ladder, you manage to get your head over the nest and look down inside. Luckily, the large black bird isn't here to bother you. You can see small little eggs, maybe 3 or 4 inside. You also see something glinting.
-
-"Why do birds care so much for these shiny things?"
 
 ## reach
 You close your fingers around the glint and climb back down with a coin. The nest is disturbed, and the raven doesn't come back. (WIP)
@@ -185,9 +183,9 @@ You close your fingers around the glint and climb back down with a coin. The nes
 You have a discussion with the other merchants where you mention you think that the bird is building a family and you'd prefer to just let it be. They look at you a bit strangely, but eventually everyone has sympathy on the little eggs and prefer not to disrupt the bird.
 
 ## fall
-You're perched back on the top of a familiar rickety ladder, going now to take down an empty nest. The nestlings have all flown the coop. In fact, they were almost like little mascots for the merchants in the house. You've heard that someone's even making a little raven to go by the door as an emblem. As youre taking the next down, you remember the glint you saw previously. Under the feathers coating the bottom of the nest, you find quite a few coins actually. It seems like the mother had been collecting them this whole time
+You're perched back on the top of a familiar rickety ladder, going now to take down an empty nest. The nestlings have all flown the coop. In fact, they were almost like little mascots for the merchants in the house. You've heard that someone's even making a little raven to go by the door as an emblem. As you're taking the nest down, you remember the glint you saw previously. Under the feathers coating the bottom of the nest, you find quite a few coins actually. It seems like the mother had been collecting them this whole time.
 
-"Is that what it did all day? Just collect this stuff one by one?"
+"Is that what it did all day? Just collect these shiny things one by one?"
 
 [Not used any more, since the nest no longer runs out of time. Claude's placeholder lines were: "By the time you come back, one of the other merchants has gone up the ladder instead." and, on a later visit, "The nest in the steeple is gone, and nobody mentions it."]
 

@@ -140,7 +140,7 @@ about: Mends carts, and sold you his old one (WIP)
 The carter pats the old cart's side as if it were a horse. "Load one good to a cart, and keep them close behind you. Two carts on the road look like a merchant worth robbing, so don't dawdle." (WIP)
 
 # The inn
-[in Crestwood. The words are the author's, 2026-12-22, and so are both stories. To add another, write '## story' and its name, like the two below, and it's in the game: nothing is needed in the code. The name is its title, and is on its button. Once heard, it isn't offered again. later: yes makes it turn up by chance, a season or more after the first story heard: one new thing at a time, a season apart at least. leave: its own words on the button to go]
+[in Crestwood. The words are the author's, 2026-12-22, and so are the stories. To add another, write '## story' and its name, like the two below, and it's in the game: nothing is needed in the code. The name is its title, and is on its button. Once heard, it isn't offered again. later: yes keeps it for later (the author, 2026-12-24): half a year after the player has heard all the stories without it, one of the later ones turns up, picked at random, and another half a year after they've heard that one. leave: its own words on the button to go]
 [listen: the button for a story. leave: the button to go]
 about: The only one in Crestwood (WIP)
 listen: Listen to "{story}" (WIP)
@@ -152,11 +152,11 @@ Crestwood is a small town, so it only has the one inn, but it makes up for it in
 [the name is Claude's, for now. The capital is just "the capital" until the author names it, see ideas in todo2.txt]
 [the author, 2026-12-22, on the Lost King: he has an almost supernatural sense for what people are thinking, as if he knows their hearts. That's why he isn't shown growing suspicious here]
 
-One day when he was getting back from a long trip, the Lost King sat under the big oak tree in the capital and finally had a second to himself. Now, the Lost King would always hear the petitions of anyone who came to him. A poor widow came to plead her case. She reported how two merchants came and offered her money to hold onto a chest for them. One day one merchant came and took the chest, and later the other merchant came back and demanded it, and was now suing the widow for the funds, and she was desperate.
+One day when he was getting back from a long trip, the Lost King sat under the big oak tree in the capital and finally had a second to himself. Now, the Lost King would always hear the petitions of anyone who came to him for justice. A poor widow arrived to plead her case. She reported how two merchants came and offered her money to hold onto a chest for them. But they tricked her. And one day, a merchant came and took the chest, and later the other merchant came back and demanded it. He was now suing the widow for the funds, and she was desperate.
 
 The Lost King said that since she had made the deal with both merchants, she would return the chest, but only to both merchants together.
 
-When the king questioned the merchant suing, he was so overcome with fear that he immediately disclosed the location of his accomplice. So the Lost King dismissed the lawsuit, found the accomplice, and threw both merchants in prison.
+When the king summoned the merchant suing, he was so overcome with fear that he immediately disclosed the location of his accomplice. So the Lost King dismissed the lawsuit, found the accomplice, and threw both merchants in prison.
 
 ## story The sheep and the raven
 [its wheat is the hint for the mysterious sheep below]
@@ -165,7 +165,7 @@ Once there was a sheep who was grazing by herself, when a raven thought it would
 
 The sheep in frustration cried out "I know you know better, I saw you acting so kind to the dog. Him you bring offerings, but you bring me no wheat. You attack me, and if you plucked from a dog's back, it would turn and tear you apart!"
 
-The Raven replied "I despise the weak, and yield to the strong. I know who I can bully, and who I must flatter."
+The Raven replied "I know who is weak, and who is strong. I know who I can bully, and who I must flatter."
 
 ## story The unicorn and the bear
 [the author's, 2026-12-22, the name and the exit words too]
@@ -174,9 +174,27 @@ leave: "Be careful what you wish for"
 
 In the ancient times the unicorn was the king of the forest. He patrolled his land every day, stepping carefully so he wouldn't trample the smaller creatures. At night he would stand watch as they would curl up beside him for warmth.
 
-But, seeing he was so gentle, the creatures grew bored of the unicorn, not bothering to rise when he approached, and openly talking of other kings around him. They had heard rumors of another king, a massive one, fearsome and exotic.
+But, seeing he was so gentle, the creatures grew bored of the unicorn. They would mock him when he would approach, and openly wonder about other kings. They told stories of another king, a massive one, fearsome and exotic.
 
-So they left to find him. When they did, the bear set upon them and killed many, crushing them underfoot and batting them around with his paws for fun before swallowing the creatures in huge bites. They went to go home, but they could not find the way.
+So they left to find him. When they did, the bear set upon them and killed many, crushing them underfoot and batting them with his paws for fun before swallowing the creatures in huge bites. They desperately searched the whole forest, trying to go home, but could not find the way.
+
+## story A raven's gift
+[the author's, 2026-12-24, the name too, for now. He's the Lost King, but the author doesn't want that to be obvious, so the story only says "a king"]
+later: yes
+
+One day a raven sitting in an oak saw a tired king below her, and watched with interest as the king nodded off to sleep.
+
+The raven was intrigued at the gold and finery that adorned the king, and compared it sadly to her own black feathers, saying "Why should he be so bright and stand out so much, and me be so dark?"
+
+So the raven carefully took off the circlet and flew back to her perch. She waltzed around with it like a crown, cawing loudly. When the king awoke and called out, asking who had taken his circlet, the raven was seized with fear and tried to take off the crown, but found it was stuck. Worse, in her haste to remove it the circlet fell around her wings, and the raven was unable to fly.
+
+In desperation the raven hopped to another raven and said "I have a gift for you," and gestured to the circlet.
+
+The other raven asked, taken aback and enraptured by the glinting gold:
+
+"And what is the occasion?"
+
+"I thought this gold was so beautiful before," the raven said. "But now the fashions have changed, I think I like my dark feathers as they are, and I think it would look better on you. Now quick, and help me get it on you."
 
 ## bottle
 [the author's idea, 2026-12-22: it turns up by chance, like the unicorn. The innkeeper proudly shows the strange green bottle of very expensive wine he bought to celebrate when the Lost King returns. It's one of the wine merchant's, from High class wine in hall.txt. All the words here are Claude's placeholders]
