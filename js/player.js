@@ -27,7 +27,7 @@ const EASY_BUY = 1.15;        // an easy order pays up to this much of the marke
 const EASY_SELL = 0.9;        // or asks this much of it, so it goes through quickly
 const EASY_LIMIT = 1.5;       // it follows the market, but is called off past this many times the price it started at (or that much below)
 const STARTING_MONEY = 1000; // without the story. With it, see STORY_START in letters.js
-const PLAYER_ARRIVES = 2 * YEAR_LENGTH - 15;  // the page runs almost two years on its own: the first is unsettled while the start shakes out, and the second gives usual prices to compare with, and a fair price for the letters
+const PLAYER_ARRIVES = 2 * YEAR_LENGTH - SEASON_LENGTH - 15;  // late summer of year 2 (the author, 2026-12-23; it was late fall), so Jones and the miller are both still at the merchant hall for a while (TIME_TO_DECIDE in hall.js). The page runs until then on its own: the first year is unsettled while the start shakes out, and the rest gives usual prices to compare with, and a fair price for the letters
                              // Winter starts at 200, when wheat gets dearer: time to buy some first
 const CANT_CARRY = ['money', 'labor']; // not for sale to players
 
