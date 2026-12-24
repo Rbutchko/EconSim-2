@@ -26,17 +26,32 @@ function setupHoldings() {
 		$(evt.currentTarget).parent().data('way') == 'in' ? holding.putIn(amount) : holding.takeOut(amount);
 		drawAll();
 	});
-	$('#warehouses').on('click', '.warehouse-repeat', (evt)=> {
-		let warehouse = warehouseOf(evt);
-		warehouse.setRepeat(!warehouse.repeat);
+	$('#warehouses').on('click', '.warehouse', (evt)=> openWarehouse(player.holdings[0].warehouses[$(evt.currentTarget).data('warehouse')]) );
+	$('#cart-menu').on('pointerdown', '.menu-repeat', pressRepeat);
+	let popup = $('#warehouse-popup');
+	popup.on('click', '.warehouse-repeat', ()=> {
+		openedWarehouse.setRepeat(!openedWarehouse.repeat);
 		drawAll();
 	});
-	$('#warehouses').on('click', '.warehouse-prices', (evt)=> {
-		pickWarehouse(warehouseOf(evt).number - 1);
+	popup.on('click', '.warehouse-stop', (evt)=> {
+		openedWarehouse.clearOrder($(evt.currentTarget).data('side') );
+		drawAll();
+	});
+	popup.on('click', '.warehouse-prices', ()=> {
+		pickWarehouse(openedWarehouse.number - 1);
+		popup.modal('hide');
 		$('#market-tab').tab('show');
 	});
+	popup.on('hidden.bs.modal', ()=> openedWarehouse = null);
 }
-const warehouseOf = (evt)=> player.holdings[0].warehouses[$(evt.currentTarget).closest('.warehouse').data('warehouse')];
+
+// A box on the Holdings tab shows as little as it can: what's in it, and how full it is. The rest is in its popup (the author, 2026-12-24)
+let openedWarehouse = null; // the one whose popup is open
+function openWarehouse(warehouse) {
+	openedWarehouse = warehouse;
+	drawPopup();
+	$('#warehouse-popup').modal('show');
+}
 
 // the button for testing, at the bottom of the page
 function unlockHolding() {
@@ -56,12 +71,13 @@ function warehouseIcon(full=0, arrow='', key='') {
 		(full > 0 ? '<rect class="cart-load" clip-path="url(#' + id + ')" x="6" y="' + (20.5 - height) + '" width="20" height="' + height + '"/>' : '') +
 		'<g class="cart-lines"><path d="M2.5 10.5 L16 3 L29.5 10.5"/><path d="M6 9 V20.5 H26 V9"/>' + (arrow ? arrows[arrow] : '') + '</g></svg>';
 }
-// with its good's icon above it, like oneCart in display.js. The clock says it has orders, or the arrow, orders that repeat
-function oneWarehouse(warehouse, empty='', key='') {
-	let good = warehouse.amount() > 0 ? warehouse.good : null;
+// with its good's icon above it, like oneCart in display.js, faded while there's none of it in there yet
+// badge: also a clock if it has orders, or an arrow if they repeat
+function oneWarehouse(warehouse, empty='', key='', badge=true) {
+	let good = warehouse.good;
 	return '<span class="cart-with"><span class="cart-body">' + warehouseIcon(warehouse.amount() / warehouse.size(), '', key && key + '-' + warehouse.number) +
-		(warehouse.hasOrders() ? '<i class="fas fa-' + (warehouse.repeat ? 'redo' : 'clock') + ' warehouse-badge" title="' + (warehouse.repeat ? 'Has orders that repeat' : 'Has orders') + '"></i>' : '') + '</span>' +
-		(good ? '<span class="cart-goods">' + getSprite(good, 'xs') + '</span>' : empty ? '<span class="cart-empty">' + empty + '</span>' : '') + '</span>';
+		(badge && warehouse.hasOrders() ? '<i class="fas fa-' + (warehouse.repeat ? 'redo' : 'clock') + ' warehouse-badge" title="' + (warehouse.repeat ? 'Has orders that repeat' : 'Has orders') + '"></i>' : '') + '</span>' +
+		(good ? '<span class="cart-goods' + (warehouse.amount() > 0 ? '' : ' faded') + '">' + getSprite(good, 'xs') + '</span>' : empty ? '<span class="cart-empty">' + empty + '</span>' : '') + '</span>';
 }
 const holdsWords = (warehouse)=> warehouse.amount() > 0 ? warehouse.amount() + ' of ' + warehouse.size() + ' ' + warehouse.good : 'empty';
 
@@ -72,7 +88,8 @@ const WAREHOUSE_HINT = 'Set a price for this warehouse: drag in from the side of
 function warehousePicks() {
 	let warehouses = warehousesHere();
 	return !warehouses.length ? '' : '<div class="cart-menu-row warehouse-row">' + warehouses.map( (warehouse, i)=> '<button class="cart-pick' + (warehouse == pickedWarehouse ? ' picked' : '') +
-		'" data-warehouse="' + i + '" aria-pressed="' + (warehouse == pickedWarehouse) + '">' + oneWarehouse(warehouse, '', 'menu') + '<small>' + warehouse.name() + '</small><small>' + holdsWords(warehouse) + '</small></button>').join('') + '</div>';
+		'" data-warehouse="' + i + '" aria-pressed="' + (warehouse == pickedWarehouse) + '">' + oneWarehouse(warehouse, '', 'menu') + '<small>' + warehouse.name() + '</small><small>' + holdsWords(warehouse) + '</small></button>').join('') + '</div>' +
+		(warehouses.includes(pickedWarehouse) ? '<button class="btn btn-sm menu-repeat ' + (pickedWarehouse.repeat ? 'btn-dark' : 'btn-outline-dark') + '" aria-pressed="' + pickedWarehouse.repeat + '">' + repeatWords(pickedWarehouse) + '</button>' : '');
 }
 function pickWarehouse(i) {
 	pickedWarehouse = warehousesHere()[i] || null;
@@ -149,6 +166,7 @@ function warehouseInWords(warehouse) {
 
 // ---- the Holdings tab ----
 function drawHoldings() {
+	drawPopup();
 	let holding = player.holdings[0]; // one for now, in Riverside
 	$('#unlock-firms').toggle(!holding);
 	$('#holding').toggle(!!holding);
@@ -161,17 +179,24 @@ function drawHoldings() {
 	});
 	setHTML($('#holding-note'), here ? 'Your warehouses buy with this money, and what they sell goes back into it. They go on while you travel. (WIP)'
 		: 'You have to be in ' + holding.village.name + ' to put money in, take it out, or change an order. (WIP)');
-	setHTML($('#warehouses'), holding.warehouses.map( (warehouse, i)=> warehouseCard(warehouse, i, here) ).join('') );
+	setHTML($('#warehouses'), holding.warehouses.map( (warehouse, i)=> '<button class="warehouse holding-card" data-warehouse="' + i + '" title="' + warehouse.name() + ': ' + holdsWords(warehouse) + '">' +
+		oneWarehouse(warehouse, '', 'box', false) + '<small>' + warehouse.name() + '</small></button>').join('') );
 	setHTML($('#holding-log'), (holding.log.slice(0, 8).map(entry => '<div>' + capitalize(dateOf(entry.tick) ) + ': Warehouse ' + entry.warehouse + (entry.side == 'buy' ? ' bought ' : ' sold ') +
 		entry.amount + ' ' + entry.good + ' at ' + coins(entry.money / entry.amount) + '</div>').join('') || 'None yet.') + (holding.earned ? '<div>In all, their sales have made ' + gainOrLoss(holding.earned) + '.</div>' : '') );
 }
-function warehouseCard(warehouse, i, here) {
-	let {buy, sell} = warehouse.orders, off = here ? '' : ' disabled';
-	let lines = ['buy', 'sell'].filter(side => warehouse.orders[side]).map(side => priceWords(side, warehouse.orders[side].price, warehouse.good) );
-	if(buy && warehouse.room() > 0 && warehouse.holding.money < buy.price) lines.push('<span class="loss">Not enough money to buy more</span>');
-	return '<div class="warehouse holding-card" data-warehouse="' + i + '"><div class="warehouse-top">' + oneWarehouse(warehouse, '', 'card') +
-		'<div><b>' + warehouse.name() + '</b><br>' + capitalize(holdsWords(warehouse) ) + (warehouse.amount() > 0 ? ' <small>(paid ' + coins(warehouse.cost / warehouse.amount() ) + ' each)</small>' : '') + '</div></div>' +
-		'<div class="warehouse-orders">' + (lines.map(line => '<div>' + line + '</div>').join('') || '<div>No orders</div>') + '</div>' +
+// everything about the one clicked, and what can be done with it
+function drawPopup() {
+	let warehouse = openedWarehouse;
+	if(!warehouse) return;
+	if(reading || !$('#holdings').hasClass('active') ) return $('#warehouse-popup').modal('hide'); // a letter or scene opened over it, or they left
+	let {buy, sell} = warehouse.orders, off = warehouse.holding.isHere() ? '' : ' disabled';
+	let lines = ['buy', 'sell'].filter(side => warehouse.orders[side]).map(side => '<div>' + priceWords(side, warehouse.orders[side].price, warehouse.good) +
+		' <button class="btn btn-sm btn-outline-dark warehouse-stop" data-side="' + side + '"' + off + '>Stop</button></div>');
+	if(buy && warehouse.room() > 0 && warehouse.holding.money < buy.price) lines.push('<div class="loss">The holding doesn\'t have the money to buy more. (WIP)</div>');
+	setHTML($('#warehouse-popup .modal-body'), '<button class="close" data-dismiss="modal" aria-label="Close">&times;</button>' +
+		'<div class="warehouse-top">' + oneWarehouse(warehouse, '', 'popup', false) + '<div><b>' + warehouse.name() + '</b><br>' + capitalize(holdsWords(warehouse) ) +
+			(warehouse.amount() > 0 ? ' <small>(paid ' + coins(warehouse.cost / warehouse.amount() ) + ' each)</small>' : '') + '</div></div>' +
+		'<div class="warehouse-orders">' + (lines.join('') || 'No orders') + '</div>' +
 		'<button class="btn btn-sm warehouse-prices ' + (buy || sell ? 'btn-outline-dark' : 'btn-dark') + '"' + off + '>' + (buy || sell ? 'Change its orders' : 'Set an order') + '</button> ' +
-		'<button class="btn btn-sm warehouse-repeat ' + (warehouse.repeat ? 'btn-dark' : 'btn-outline-dark') + '" aria-pressed="' + warehouse.repeat + '"' + off + '>' + repeatWords(warehouse) + '</button></div>';
+		'<button class="btn btn-sm warehouse-repeat ' + (warehouse.repeat ? 'btn-dark' : 'btn-outline-dark') + '" aria-pressed="' + warehouse.repeat + '"' + off + '>' + repeatWords(warehouse) + '</button>');
 }
