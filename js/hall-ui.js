@@ -39,6 +39,7 @@ function hallVisit(player) {
 		if(ask.kind == 'event' || ask.kind == 'dispute') continue; // nothing to say until it comes back
 		parts.push(hallLine(ask.kind == 'debt' ? 'underwayloan' : 'underwaydeal', {name: midName(ask.name), good: ask.good, end: hallTimeAhead(deal.end)}) );
 	}
+	if(hall.tale && hall.tale.lent) parts.push(askById('glassloan').underway); // no date on this one
 	return {person: HALL, hall: 'arrive', title: hallTitle(hallSprite(player), HALL.name), text: parts.filter(part => part.trim() ).join('\n\n')};
 }
 
@@ -52,7 +53,7 @@ function offerMessage(player, ask) {
 	let offer = hearOffer(player, ask);
 	if(!offer) return hallVisit(player);
 	if(ask.kind == 'dispute' && askedOf(player, ask) ) return answerMessage(player, ask, askedOf(player, ask) ); // only time for the one
-	return {person: HALL, hall: 'offer', ask, offer, title: hallTitle(ask.trade, ask.name), text: fillHall(ask.offer, offerValues(offer) )};
+	return {person: HALL, hall: 'offer', ask, offer, title: hallTitle(ask.trade, ask.name), text: ask.terms || ask.returns ? taleText(player, ask) : fillHall(ask.offer, offerValues(offer) )};
 }
 
 // A gentle countdown: when they need the answer by, in words, and the year with the window shaded and the marker moving
@@ -124,12 +125,12 @@ function drawEventChoices(message, add) {
 // a dispute: one question, its answer, and where it can go from there
 function answerMessage(player, ask, step) {
 	let done = (hallOf(player).stepValues || {})[ask.id + ':' + step] || {}; // what the step did, like the envoy's fine
-	return {person: HALL, hall: 'answer', ask, question: step, title: hallTitle(ask.trade, ask.name), text: fillHall(ask[step], Object.assign({name: midName(ask.name)}, coinValues(done) ) )};
+	return {person: HALL, hall: 'answer', ask, question: step, title: hallTitle(ask.trade, ask.name), text: fillHall(ask[step], Object.assign({name: midName(ask.name)}, coinTerms(termsOf(player, ask) ), coinValues(done) ) )};
 }
 // the amounts a step did, in coins, for its words
 function coinValues(values) {
 	let out = Object.assign({}, values);
-	for(let key of ['money', 'cost', 'reward', 'refund']) if(key in out) out[key] = coinsText(out[key]);
+	for(let key of ['money', 'cost', 'reward', 'refund', 'price', 'loan']) if(key in out) out[key] = coinsText(out[key]);
 	return out;
 }
 // a step's button: one that goes on, or one that settles it
@@ -141,14 +142,18 @@ function addStep(ask, step, add) {
 		let uses = ask.does[step].uses;
 		return add(fillHall(ask.buttons['no' + uses.good] || 'You need ' + uses.amount + ' ' + uses.good + ' in your cart (WIP)', uses), ()=> {}, false);
 	}
-	add(fillHall(ask.buttons[step] || step + ' (WIP)', offer ? {amount: offer.amount, price: coinsText(offer.price)} : (ask.does && ask.does[step] && ask.does[step].uses) || {}), ()=> {
+	let terms = coinTerms(termsOf(player, ask) ); // the glassblower's prices
+	if(!canPay(player, ask, step) ) // not enough money yet: it waits too
+		return add(fillHall(ask.buttons.nomoney || 'You don\'t have the money (WIP)', terms), ()=> {}, false);
+	add(fillHall(ask.buttons[step] || step + ' (WIP)', ask.terms ? terms : offer ? {amount: offer.amount, price: coinsText(offer.price)} : (ask.does && ask.does[step] && ask.does[step].uses) || {}), ()=> {
 		if(openOffer(player, ask) === null) return openMessage(hallVisit(player) ); // settled already
 		let at = takeStep(player, ask, step);
 		if(at == step && !isLastStep(ask, step) && ask.does && ask.does[step]) doStep(player, ask, step); // it happens now, whatever comes next
 		if(at != step || !isLastStep(ask, step) ) return openMessage(answerMessage(player, ask, at) );
 		let values = coinValues(settle(player, ask, step) );
-		if(!(ask[step] || '').trim() ) return openMessage(hallVisit(player) ); // a last step with nothing more to say: back to the hall
-		openMessage({person: HALL, hall: 'timeout', ask, title: hallTitle(ask.trade, ask.name), text: fillHall(ask[step], values)});
+		let words = values.over && ask.refusetwice || ask[step] || ''; // the no that ends the glassblower's story has its own
+		if(!words.trim() ) return openMessage(hallVisit(player) ); // a last step with nothing more to say: back to the hall
+		openMessage({person: HALL, hall: 'timeout', ask, title: hallTitle(ask.trade, ask.name), text: fillHall(words, values)});
 	});
 }
 // or leave it for now, to go and get what it takes: it waits as they left it (askedOf in hall.js)
@@ -238,7 +243,7 @@ function drawHallChoices(message, add) {
 	}
 	let ask = waitingAsks(player)[0]; // one at a time: whoever was left waiting, or else whoever is first
 	if(ask)
-		add(fillHall(ask.hear || hallButton('hear', 'Hear an offer, from {name}'), {name: midName(ask.name)}), ()=> again(offerMessage(player, ask) ) ); // a person can have their own words for it
+		add(fillHall(hearWords(player, ask) || hallButton('hear', 'Hear an offer, from {name}'), {name: midName(ask.name)}), ()=> again(offerMessage(player, ask) ) ); // a person can have their own words for it
 	else
 		add(hallButton('none', 'Nobody is waiting to see you'), ()=> {}, false);
 	if(resultsWaiting(player).length)

@@ -60,7 +60,7 @@ for(const person of PEOPLE) {
 for(const name in DISASTERS)
 	if(DISASTERS[name].help) need('disasters.txt: # ' + name + ', ## help', DISASTERS[name].help);
 const clashes = [];
-const ASK_FIELDS = new Set(['id', 'name', 'trade', 'kind', 'random', 'needs', 'questions', 'steps', 'does', 'buttons', 'gift', 'handOver', 'letterName', 'offer', 'hear', 'countdown', 'later', 'letter']);
+const ASK_FIELDS = new Set(['id', 'name', 'trade', 'kind', 'random', 'needs', 'questions', 'steps', 'does', 'buttons', 'gift', 'handOver', 'letterName', 'offer', 'hear', 'countdown', 'later', 'letter', 'returns', 'terms', 'recalls', 'words']);
 need('hall.txt: # hall', HALL.text);
 for(const key of HALL_LINE_KEYS) need('hall.txt: # lines, ' + key, HALL_LINES[key]);
 for(const ask of HALL_ASKS) {

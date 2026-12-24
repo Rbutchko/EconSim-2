@@ -368,3 +368,196 @@ button: "Get better friends." (WIP)
 ## refuse
 button: Refuse (WIP)
 He nods and turns away. The man with the seal announces that he is an envoy of the Lost King. He is here to investigate reports that the king's personal property is being sold as keepsakes. If anyone has a right to the king's property in his absence, he says, it is his retainers. He orders everyone outside while he searches the hall. He finds nothing of yours, and after a while he lets everyone back in. (WIP)
+
+[THE GLASSBLOWER. The author's idea and outline, 2026-12-23. The words are Claude's, all WIP, to rewrite. Five visits, a year apart, each one its own piece below: he arrives, he needs tools, he needs a letter, he needs a loan, he says thanks.]
+[HOW THE NOES COUNT (the author): the tools, the letter and the loan can each be turned down. One no, and the story goes on, but the spectacles cost more at the end. Two, and he gives up and leaves: that's 'refuse twice', under the letter and the loan. Talking the price down on the first visit ends it at once.]
+[HIS SECRET (the author, 2026-12-23): he never says what the tools, the ore or the bigger workshop are for. He's guarding it, and says so honestly, so the player has to decide on trust. He keeps it to the end.]
+[WHAT THE MERCHANT WANTS (the author, 2026-12-23): the spectacles. He says so once, to himself, when he asks how to go about getting them on the first visit. After that there are no hunches or hints, and the choices are only about the favor.]
+[NOT A NO: encouraging him or making a run for it on the first visit, 'Leave it for now' on any visit, and 'Not today' at the very end. Nothing here runs out: he waits for his answer, like everyone without a countdown.]
+[WHEN: the first visit is a random encounter. After that he comes back a year after his last answer, at the top of the hall, and never waits for room among the random ones. The tools wait until tools are open in the story, and the letter until the player knows the miners (both come with letter 4).]
+[{last year} and {his price} are filled in from the parts with those names, by what the player did before, the way {road} is in letter 7.]
+
+# The glassblower
+hear: Look up from your papers (WIP)
+[the first visit. {price}: twice the money the player has on them, and never less than twenty trips' worth (the author)]
+You're at your desk, squinting at a column of small numbers. You hold the page up close, then at arm's length, then tilt it toward the window. It doesn't help. (WIP)
+
+There's a commotion by the door. A man has come in with two round pieces of glass sitting on his nose, held together with wire, and half the hall has left its desks to look at him. He's a glassblower, he says, and new to the valley. He's looking for people who could help him set up here: tools, materials, a roof to work under. Someone waves a hand in front of his face, and people laugh, and drift back to their desks. (WIP)
+
+Then he stops at yours. He looks at you, and at the page at the end of your arm. (WIP)
+
+## trying
+button: Ask if you can try them on (WIP)
+[the only button here. Leads to run, talk down or encourage: by force, by a trick, or by helping him (the author)]
+He lifts them off his own nose and sets them on yours. The numbers on the page stand up straight, small and black and sharp. Halfway down there's a 3 that you've been reading as an 8 all week. (WIP)
+
+You ask what they cost, and he tells you: {price}. You start counting how many trips that would be, and stop at twenty. You think of the cart outside, and it has never seemed so small. (WIP)
+
+"One good pair takes me half a year, and I break more than I finish," he says, as if he owes you an apology for it. "How I make them, I don't tell anyone. But my father was the best carver in our town, and at forty he couldn't see his own work any more. I was too late for him." He looks at the pair on your nose. "You're a merchant. Tell me the truth. Are they any good?" (WIP)
+
+How should I go about trying to get them, you wonder. (WIP)
+
+## run
+button: Make a run for the door with them (WIP)
+[by force, the way a raven might try to knock the pitcher over. But the merchant is no fighter (the author). Nothing is taken and it isn't a no: it leads back to talk down or encourage, and this button is gone]
+You get as far as standing up. With the spectacles on, everything past your desk is a blur, and the door could be anywhere. You've never won a race in your life, or a fight. And if you fell, the spectacles would be the first thing to break. (WIP)
+
+You sit down again. "Is something wrong?" the glassblower asks. (WIP)
+
+## talk down
+button: Talk him down: "They're a toy. No one would buy something like that." (WIP)
+[the lie. The story ends here, for good]
+You tell him you might take them anyway, as a favor, for what you have in your purse. He looks at you for a long moment. "Well," he says, "you would know." (WIP)
+
+Then he holds out his hand for them. "But I couldn't take your money for a toy." He folds them into a cloth, thanks you for being honest with him, and walks out past the people who were laughing. You don't see him again, or the spectacles. (WIP)
+
+## encourage
+button: Encourage him: "They're good. Don't stop making them." (WIP)
+[the truth. Nothing comes of it, as far as the player can tell. He's back in a year]
+You tell him about the 3 and the 8. He doesn't seem to know where to look. "You're the first to say so," he says. He puts them back on his own nose, shakes your hand, and by evening he has left town, spectacles and all. (WIP)
+
+You hold the page at arm's length again, and get back to work. (WIP)
+
+# The glassblower's tools
+hear: See who is coughing at your desk (WIP)
+[a year later. He wants a load, a full cart of 200. {price}: a quarter under Riverside's usual price for each, like the ore in the ore dispute. The player gets the money]
+A year has gone by, and your numbers haven't got any bigger. You're bent so low over the page that you don't notice the man at your desk until he coughs. It's the glassblower. He has burns on both hands, and he seems pleased about it. (WIP)
+
+"I need tools," he says. "A full cart of them. I have to warn you, everything I have is going into this, so I can't pay what they're worth. I can give you {price} each." (WIP)
+
+You ask him what they're for. He glances at the other desks. "I can't tell you that," he says. "I'm sorry. It isn't you. I haven't told anyone." (WIP)
+
+## sell
+button: Sell him a full cart of tools, {amount}, at {price} each (WIP)
+notools: Sell him a full cart of tools: you need {amount} in your cart (WIP)
+[he's back in a year, with the letter]
+He goes through the whole cart, piece by piece, and holds up a hammer as if it were silver. Then he counts out {money}. The market would have paid you more, and you both know it. (WIP)
+
+"Now I can start," he says. He doesn't say what. (WIP)
+
+## refuse
+button: Tell him you can get more for them at the market (WIP)
+[a no, always the first. He's back in a year, with the letter]
+"Of course," he says. "You have a living to make too." He tries the next desk, and the one after that. He's still going from desk to desk when you leave. (WIP)
+
+# The glassblower's letter
+hear: Hear what the glassblower needs this time (WIP)
+[a year later. He wants regular ore, a steady supply of it for his new equipment (the author, 2026-12-23). The author's other version, if he'd rather: he asks you where red sand can be found, and the letter goes to whoever has it]
+{last year}
+
+"Now it's ore I need," he says. "A steady supply of it, for my new equipment. It has to keep coming, all year round, and the miners in Red Rock don't know me." He looks at you. "They know you. Would you write me a letter?" (WIP)
+
+You ask him what kind of equipment needs that much ore. "The kind I can't talk about," he says, and his ears turn red. (WIP)
+
+It's your name he'd be carrying. If he turns out to be trouble, the miners will remember whose friend he was, and you couldn't even tell them what it was all for. (WIP)
+
+## last year yes
+[if the player sold him the tools]
+"They're half worn out already, your tools," the glassblower tells you proudly, before he has even sat down. (WIP)
+
+## last year no
+[if the player turned him down]
+The glassblower has his tools now. He had to send away for them, he says, and they cost him a good deal more than he'd planned. He doesn't say it unkindly. (WIP)
+
+## write
+button: Write him a letter for the miners (WIP)
+[he's back in a year, with the loan]
+You write it with your nose almost touching the paper. You say that he's honest, that he works hard, and that he'll be back for more ore every month. You leave out what it's for, since you don't know. He reads it over your shoulder, and shows you a word you've spelled wrong. (WIP)
+
+## refuse
+button: Tell him you'd rather not put your name to it (WIP)
+[the first no: he's back in a year, with the loan. If he was turned down for the tools as well, it's refuse twice instead]
+"I understand. A name is hard to get back," he says. He'll go up to Red Rock himself, then, and knock on the door until somebody opens it. (WIP)
+
+## refuse twice
+[the second no. The story ends here, for good]
+He waits a moment, in case there's more. There isn't. "Then I think I know where I stand here," he says. He isn't angry. He shakes your hand, and thanks you for the time. (WIP)
+
+A week later the room he rented is empty, and nobody can tell you which way he went, or what he wanted with any of it. You don't see him again. (WIP)
+
+# The glassblower's loan
+hear: Pull up a chair for the glassblower (WIP)
+[a year later. {loan}: two trips' worth, or half the player's money if they don't have twice that. He waits to turn up until they have some money on them]
+{last year}
+
+He looks tired. "I have to make my workshop bigger," he says. "A good deal bigger. It'll take {loan}, and I don't have it." (WIP)
+
+You ask him what he needs all that room for. He opens his mouth, and closes it again. "I'd like to tell you," he says. "I really would. Not yet." (WIP)
+
+Then when would you get it back, at least? He thinks about that for longer than you'd like. (WIP)
+
+"I don't know," he says. "I could name you a day, but I'd be making it up." (WIP)
+
+## last year yes
+[if the player wrote the letter]
+"The foreman sends his regards," the glassblower tells you, "and a cart of ore every month, on the day he said." (WIP)
+
+## last year no
+[if the player didn't]
+It was months before the miners would listen to him, the glassblower tells you, and he paid for every trip up there. But the ore is coming in now. (WIP)
+
+## lend
+button: Lend him {loan} (WIP)
+nomoney: Lend him {loan}: you don't have that much on you any more (WIP)
+[he's back in a year, with the thanks]
+He counts it, writes the amount on a piece of paper, and signs his name under it. Where the date should go, he leaves a space. (WIP)
+
+## under way
+[the line at the hall while the loan is out, since the usual one gives a date]
+Under way: your loan to the glassblower. There's a space where the date should be. (WIP)
+
+## refuse
+button: Tell him you can't lend money without a date (WIP)
+[the first no: he's back in a year, with the thanks. If he was turned down before, it's refuse twice instead]
+"That's fair," he says. "I'm not sure I would either." He'll have to build it one wall at a time, then. He looks as if he's already counting the bricks. (WIP)
+
+## refuse twice
+[the second no. The story ends here, for good]
+He nods, and looks around the hall for a while, as if he wants to remember it. "I'd have liked you to see it," he says. (WIP)
+
+Before the month is out his workshop is locked and empty, and whatever he was making has gone with him. You don't see him again. (WIP)
+
+# The glassblower's thanks
+hear: See what is different about the hall (WIP)
+[a year later, for a player with one no or none. The player sees what it was all for, but he keeps his secret, and nothing explains how the player got the price down (the author)]
+Something about the hall is different, and it takes you a moment to see what. The clerk is reading the ledger without a finger under the line. The miller has a pair of spectacles pushed up on his forehead, and is looking everywhere for them. By the window an old woman threads a needle on the first try. (WIP)
+
+The glassblower sits down across from you. He has two apprentices with him now, and he has to send them off to look at the ceiling before he can get a word in. (WIP)
+
+{last year}
+
+"That first day, I was ready to give up and go home," he says. "I'd asked everywhere. Then you looked at these and saw what they were, and you told me the truth." He puts a small wooden case on your desk. "This is the best pair I've ever made." (WIP)
+
+{his price}
+
+## last year yes
+[if the player lent him the money: they get {loan} back, all of it, as soon as this shows]
+He puts a purse in front of you first. It's your {loan}, down to the last coin, and with it the piece of paper with the space where the date should be. He has filled it in. It says today. (WIP)
+
+## last year no
+[if they didn't: that was their one no]
+"It took longer than I hoped, one wall at a time," he says. "But it's standing." (WIP)
+
+## his price
+[with no noes. {price}: two trips' worth (the author)]
+"I sell them for more than this. But not to you. {price}." (WIP)
+
+## his price after a no
+[with one no. {price}: four trips' worth, Claude's guess, to tune]
+"I wish I could make it less. One of those years cost me dearly, and it's still in the price. {price}." (WIP)
+
+## buy
+button: Buy the spectacles, for {price} (WIP)
+nomoney: Buy the spectacles: you don't have {price} (WIP)
+[later, when there's an inventory: add 'spectacles' to it. What they do is still to be decided (the author)]
+You put them on. The far end of the hall goes soft, and your desk comes up to meet you. The numbers stand up straight, small and black and sharp, and you read the whole page through, twice, for no reason at all. (WIP)
+
+## not today
+button: Not today (WIP)
+[not a no. He asks again a year later, with 'again' below, at the same price, for as long as it takes. So he never blocks the hall for a player who can't pay]
+"They'll keep," he says, and puts the case back in his pocket. "So will the price." (WIP)
+
+## again
+button: Say hello to the glassblower (WIP)
+[every time after 'Not today', in place of the whole visit above. It leads to the same two buttons]
+The glassblower stops at your desk on his way past, and pats the pocket with the case in it. "Still {price}," he says. "Still yours." (WIP)
