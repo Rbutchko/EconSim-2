@@ -1531,7 +1531,7 @@ hr {
 	margin-bottom: 14px;
 	padding: 12px 14px;
 }
-#own-slots {
+#own-slots, #own-stores {
 	display: grid;
 	gap: 8px;
 	grid-template-columns: repeat(4, minmax(0, 104px) );
@@ -1559,7 +1559,7 @@ hr {
 	min-width: 0;
 	padding: 4px 2px;
 }
-.own-slot.filled {
+.own-spot.filled {
 	background: #fffdf6;
 	cursor: grab;
 	touch-action: none; /* a finger on it drags it, not the page */
@@ -1814,4 +1814,24 @@ hr {
 	position: absolute;
 	right: -5px;
 	top: -5px;
+}
+
+/* the warehouses on the Character tab, folded away with a tap on their name */
+#warehouse-fold {
+	background: none;
+	border: none;
+	color: inherit;
+	padding: 10px 0 0;
+}
+#warehouse-fold i {
+	font-size: 0.8em;
+	width: 1em;
+}
+#own-stores .cart-with {
+	justify-content: flex-end;
+	min-height: 60px;
+}
+#own-stores .cart-icon {
+	height: 28px;
+	width: 44px;
 }

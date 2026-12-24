@@ -69,6 +69,7 @@ class Warehouse extends Firm {
 		this.number = number;
 		this.good = null;      // what it holds, or what its orders are for. null: it's free for any good
 		this.cost = 0;         // what's been paid for what's in it
+		this.from = holding.village; // where that was bought, for the trip reports. Goods brought in by hand may be from elsewhere
 		this.orders = {};      // 'buy' and 'sell' -> {price, amount, money}: the most to pay or the least to take, and what it's done so far
 		this.repeat = false;   // go on with the orders for good, instead of filling up once and selling out once?
 		this.sell = {};        // for the market: good -> price
@@ -150,8 +151,10 @@ class Warehouse extends Firm {
 		let order = this.orders[side];
 		order.amount += amount;
 		order.money += money;
-		if(side == 'buy')
+		if(side == 'buy') {
 			this.cost += money;
+			this.from = this.village; // if they're from several places, the last one, as in the carts
+		}
 		else {
 			let had = this.amount() + amount, cost = this.cost * amount / had; // its share of what's been paid for all of it
 			this.cost -= cost;
@@ -169,9 +172,102 @@ class Warehouse extends Firm {
 
 const holdingIn = (player, village)=> player.holdings.find(holding => holding.village == village) || null;
 
+// ---- moving goods by hand (the author, 2026-12-24) ----
+// On the Character tab, goods can be dragged between what the player has on them, their carts and their warehouses, anywhere they fit, while
+// they're where the warehouses are. What was paid for them goes along. Without a holding here, only a thing of their own can be put
+// on an empty cart, as before (putOnCart in player.js).
+// A place is {slot}, {cart} or {warehouse}, each by its number, or {feed: true}, the horses' wheat, which goods can only go into
+const canMoveGoods = (player)=> !!player.village && !!holdingIn(player, player.village);
+const warehouseAt = (player, place)=> holdingIn(player, player.village).warehouses[place.warehouse];
+const samePlace = (a, b)=> a.slot === b.slot && a.cart === b.cart && a.warehouse === b.warehouse && a.feed === b.feed;
+// is a trade going on for this cart? Then its goods stay where they are until that's done or called off
+const cartTrading = (player, i)=> Object.values(player.orders).some(order => (order.carts || []).includes(i) );
+
+// what's there to pick up: {good, amount, cost, from}, or null
+function goodsAt(player, place) {
+	if(place.slot !== undefined) return player.own[place.slot] && Object.assign({}, player.own[place.slot]);
+	if(place.feed || !canMoveGoods(player) ) return null;
+	if(place.warehouse !== undefined) {
+		let warehouse = warehouseAt(player, place), {good, cost, from} = warehouse;
+		return warehouse.amount() > 0 ? {good, amount: warehouse.amount(), cost, from} : null;
+	}
+	let {good, amount} = player.carts[place.cart], cargo = player.cargo[good];
+	amount = Math.floor(amount);
+	return amount > 0 ? {good, amount, cost: cargo ? cargo.cost * amount / cargo.amount : 0, from: cargo ? cargo.from : player.village} : null;
+}
+function roomAt(player, place, good) {
+	if(place.slot !== undefined) return player.slotRoom(place.slot, good);
+	if(place.feed) return good == 'wheat' ? player.feedRoom() : 0;
+	if(place.cart !== undefined) return player.cartRoom(place.cart, good);
+	let warehouse = warehouseAt(player, place);
+	return warehouse.good && warehouse.good != good ? 0 : warehouse.room(good);
+}
+// why goods can't go from one place to another, or nothing: 'none' (nothing to move), 'trading' (a cart that's in the middle of a trade),
+// 'closed' (no market would take it from them yet), 'room'
+function whyNotMove(player, from, to) {
+	let goods = goodsAt(player, from);
+	if(!goods || samePlace(from, to) ) return 'none';
+	if(from.slot !== undefined && to.slot !== undefined) return player.canMoveOwn(from.slot, to.slot) ? '' : 'room';
+	if(to.cart !== undefined && !isOpen(player, 'goods', goods.good) ) return 'closed';
+	if(!canMoveGoods(player) ) return to.cart !== undefined && player.cartOpen(to.cart) ? '' : 'room';
+	if([from, to].some(place => place.cart !== undefined && cartTrading(player, place.cart) ) ) return 'trading';
+	return roomAt(player, to, goods.good) > 0 ? '' : 'room';
+}
+// as much as fits. Returns how much went
+function moveGoods(player, from, to) {
+	if(whyNotMove(player, from, to) ) return 0;
+	let {good, amount, cost, from: bought} = goodsAt(player, from);
+	if(from.slot !== undefined && to.slot !== undefined) {
+		player.moveOwn(from.slot, to.slot); // or the two change places
+		let left = player.own[from.slot];
+		return left && left.good == good ? amount - left.amount : amount;
+	}
+	if(!canMoveGoods(player) ) return player.putOnCart(from.slot, to.cart) ? amount : 0;
+	let moved = Math.min(amount, roomAt(player, to, good) ), paid = cost * moved / amount;
+	if(from.cart !== undefined && to.cart !== undefined) { // still the same cargo, in another cart
+		player.carts[from.cart].amount -= moved;
+		Object.assign(player.carts[to.cart], {good, amount: player.carts[to.cart].amount + moved});
+		player.settleCarts();
+		return moved;
+	}
+	// out of the one
+	if(from.slot !== undefined) {
+		let thing = player.own[from.slot];
+		Object.assign(thing, {amount: thing.amount - moved, cost: thing.cost - paid});
+		if(thing.amount <= 0) player.own[from.slot] = null;
+	}
+	else if(from.cart !== undefined) {
+		player.carts[from.cart].amount -= moved;
+		useCargo(player, good, moved);
+	}
+	else {
+		let warehouse = warehouseAt(player, from);
+		warehouse.inventory[good] -= moved;
+		warehouse.cost -= paid;
+		warehouse.settle();
+	}
+	// and into the other
+	if(to.slot !== undefined) {
+		player.takeAlong(good, moved, paid, [to.slot]);
+		player.own[to.slot].from = bought;
+	}
+	else if(to.feed) player.addFeed(moved);
+	else if(to.cart !== undefined) player.loadCart(to.cart, {good, amount: moved, cost: paid, from: bought});
+	else {
+		let warehouse = warehouseAt(player, to);
+		warehouse.good = good;
+		warehouse.inventory[good] += moved;
+		warehouse.cost += paid;
+		warehouse.from = bought;
+		warehouse.settle();
+	}
+	player.settleCarts();
+	return moved;
+}
+
 // for now only the button for testing opens one, in Riverside (the author, 2026-12-24). Later the story does
 function openHolding(player, village=villages[0]) {
 	if(holdingIn(player, village) ) return;
 	player.holdings.push(new Holding(player, village) );
-	if(player.open) openUp(player, {tabs: ['holdings']}); // without the story it's all open
+	if(player.open) openUp(player, {tabs: ['holdings', 'character']}); // the Character tab is where goods go in and out by hand. Without the story it's all open
 }

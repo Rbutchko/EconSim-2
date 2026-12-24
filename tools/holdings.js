@@ -131,14 +131,62 @@ function world({seed}) {
 	const held = holding.warehouses.map(warehouse => warehouse.amount() ).join();
 	pass(30);
 	expect('nothing bought without money', holding.warehouses.map(warehouse => warehouse.amount() ).join() == held && holding.money == 0);
-	return {seed, trades, earned: Math.round(holding.earned), wrong: wrong.concat(errors.slice(0, 5) )};
+
+	// ---- goods moved by hand, anywhere they fit, between market days: none are lost or made, and what was paid for them goes along ----
+	const {moveGoods, goodsAt, whyNotMove, SLOTS} = run('({moveGoods, goodsAt, whyNotMove, SLOTS})');
+	player.clearOrders();
+	player.addCart();
+	const places = SLOTS.map( (slot, i)=> ({slot: i}) ).concat(player.carts.map( (cart, i)=> ({cart: i}) ), holding.warehouses.map( (warehouse, i)=> ({warehouse: i}) ), {feed: true});
+	const theirs = ()=> {
+		let total = {cost: 0, wheat: player.feed};
+		for(const place of places) {
+			const there = goodsAt(player, place);
+			if(!there) continue;
+			total[there.good] = (total[there.good] || 0) + there.amount;
+			total.cost += there.cost;
+		}
+		return total;
+	};
+	let moves = 0;
+	const pick = (list)=> list[Math.floor(run('rng')() * list.length)];
+	holding.putIn(player.inventory.money);
+	for(const [good, amount] of [['bread', 8], ['tools', 5]]) player.takeAlong(good, amount, amount * 10);
+	for(let i = 0; i < 1500; i++) {
+		if(i % 50 == 0) { // some trading in between, so there's something to move
+			const warehouse = pick(holding.warehouses), good = warehouse.good || pick(['wheat', 'bread', 'tools', 'leather', 'metal']);
+			warehouse.setOrder(good, 'buy', home.usualPrices[good] * 1.2);
+			if(i % 100 == 0) player.easyOrder('wheat', player.holding('wheat', [0]).length ? 'sell' : 'buy', [0]);
+			pass(6);
+		}
+		const full = places.filter(place => goodsAt(player, place) ), from = i % 5 && full.length ? pick(full) : pick(places), to = pick(places), had = theirs(), there = goodsAt(player, from), why = whyNotMove(player, from, to);
+		const moved = moveGoods(player, from, to), has = theirs(), what = JSON.stringify(from) + ' to ' + JSON.stringify(to);
+		if(!!why == moved > 0) say(what + ' moved ' + moved + ' though ' + why);
+		if(moved > (there ? there.amount : 0) ) say(what + ' moved more than there was');
+		if(moved) moves++;
+		for(const key of new Set(Object.keys(had).concat(Object.keys(has) ) ) )
+			if(key != 'cost' && Math.abs( (had[key] || 0) - (has[key] || 0) ) > 1e-6) say(what + ': ' + key + ' went from ' + had[key] + ' to ' + has[key]);
+		if(!to.feed && Math.abs(had.cost - has.cost) > 0.01) say(what + ': what was paid went from ' + had.cost + ' to ' + has.cost);
+		for(const good of player.goods() ) {
+			const carried = player.inCarts(good), cargo = player.cargo[good];
+			if(Math.abs(player.inventory[good] - carried) > 1e-6 || Math.abs( (cargo ? cargo.amount : 0) - carried) > 1e-6) say(what + ': the carts don\'t match for ' + good);
+		}
+		player.carts.forEach(cart => { if(cart.good && cart.amount * run('weightOf')(cart.good) > run('CART_SIZE') ) say('a cart holds ' + cart.amount + ' ' + cart.good); });
+		player.own.forEach( (thing, slot)=> { if(thing && thing.amount > run('slotSize')(SLOTS[slot], thing.good) ) say(SLOTS[slot].name + ' holds ' + thing.amount + ' ' + thing.good); });
+		rules();
+	}
+	expect('goods were moved', moves > 100);
+	// on the road, or in a village with no warehouses of theirs, nothing but what they could always do
+	player.clearOrders();
+	player.travelTo(crestwood);
+	expect('nothing to move on the road', places.every(place => place.slot !== undefined || !goodsAt(player, place) ) );
+	return {seed, trades, moves, earned: Math.round(holding.earned), wrong: wrong.concat(errors.slice(0, 5) )};
 }
 
 async function main() {
 	const at = process.argv.indexOf('--worlds'), worlds = at > 0 ? Number(process.argv[at + 1]) : 4;
 	const results = await inParallel(__filename, [...Array(worlds).keys()].map(i => ({seed: i + 1}) ) );
-	for(const {seed, trades, earned, wrong} of results)
-		console.log('world ' + seed + ': ' + trades + ' trades, sales made ' + earned + '. ' + (wrong.length ? 'WRONG:\n  ' + wrong.join('\n  ') : 'all in order') );
+	for(const {seed, trades, moves, earned, wrong} of results)
+		console.log('world ' + seed + ': ' + trades + ' trades, ' + moves + ' moves by hand, sales made ' + earned + '. ' + (wrong.length ? 'WRONG:\n  ' + wrong.join('\n  ') : 'all in order') );
 	if(results.some(result => result.wrong.length) ) process.exit(1);
 }
 if(!serveWorker(world) ) main();

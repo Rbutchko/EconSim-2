@@ -233,6 +233,8 @@ to the page's address.
   if there's a choice, whether it goes in the bag, the backpack or the hand. Jones sells the wheat for the horses, as much as fits or as you can pay for. In Crestwood
   the inn has bread, and the rancher has wheat once you've made friends with Mr. Sheep.
   To sell something of yours, drag it onto an empty cart, or tap it and then the cart: it takes up that whole cart, and is sold on the Market tab.
+  Where you have warehouses, the Character tab shows those too, and you can drag goods between yourself, your carts and them, as much as fits (`moveGoods` in `js/holdings.js`). What you paid for
+  them goes along, so the trip reports stay right. A cart that's in the middle of a trade keeps its goods until that's done.
 - **People** (`js/people.js`, with the words in `story/people.txt`). At the top of the Village tab you can visit the people the story has introduced, while you're in their village.
   Jones is there from the start: when he has nothing particular to tell, he says one thing that fits the moment, like what the coming season
   will do to wheat, or something about a good in your cart (`idle` in `js/people.js`).

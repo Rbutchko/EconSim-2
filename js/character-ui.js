@@ -3,11 +3,12 @@
 // What goes there is bought by visiting people on the Village tab (sells in people.js).
 //
 // Something of their own is sold by putting it on an empty cart: drag it there, or tap it and then tap the cart. The same way it goes
-// from one slot to another. Drags are pointer events, so they work the same with a finger and a mouse. The tab's wrapper holds the
+// from one slot to another. Where they have warehouses, those are here too, and goods can go from any place to any other they fit
+// (moveGoods in holdings.js). Drags are pointer events, so they work the same with a finger and a mouse. The tab's wrapper holds the
 // drag and not the slot, since a slot may be drawn anew while a tick passes (as on the chart, market-ui.js)
 
-let chosenSlot = null;     // the slot tapped, waiting for where it should go
-let ownDrag = null;        // {slot, spot, x, y, pointer, moved, ghost}: a press, and a drag once it has moved
+let chosenSpot = null;     // the place tapped, {slot}, {cart} or {warehouse}, waiting for where what's in it should go
+let ownDrag = null;        // {spot, full, x, y, pointer, moved, ghost}: a press, full if there's something there to pick up, and a drag once it has moved
 let ownNote = '';          // what the last thing done came to, until the next
 const openTrips = new Set(); // the trip reports the player has opened
 const openFolds = new Map([['last', true]]); // the folds of trip reports they've tapped, 'last', 'best', 'worst' or a year -> is it open? Only the last trips are at first
@@ -18,17 +19,17 @@ function setupCharacter() {
 	let pack = $('#character-pack');
 	pack.on('pointerdown', '.own-spot', (evt)=> {
 		if(ownDrag) return; // a second finger
-		let spot = $(evt.currentTarget), slot = spot.data('slot');
-		ownDrag = {spot: spotOf(spot), slot: slot !== undefined && player.own[slot] ? slot : null, x: evt.clientX, y: evt.clientY, pointer: evt.originalEvent.pointerId};
-		if(ownDrag.slot !== null) pack[0].setPointerCapture(ownDrag.pointer);
+		let spot = spotOf($(evt.currentTarget) );
+		ownDrag = {spot, full: !!goodsAt(player, spot), x: evt.clientX, y: evt.clientY, pointer: evt.originalEvent.pointerId};
+		if(ownDrag.full) pack[0].setPointerCapture(ownDrag.pointer);
 	});
 	pack.on('pointermove', (evt)=> {
-		if(!ownDrag || ownDrag.pointer !== evt.originalEvent.pointerId || ownDrag.slot === null || !player.own[ownDrag.slot]) return;
+		if(!ownDrag || ownDrag.pointer !== evt.originalEvent.pointerId || !ownDrag.full || !goodsAt(player, ownDrag.spot) ) return;
 		if(!ownDrag.moved) {
 			if(Math.abs(evt.clientX - ownDrag.x) + Math.abs(evt.clientY - ownDrag.y) < DRAG_AFTER) return;
 			ownDrag.moved = true;
-			chosenSlot = ownDrag.slot; // lights up where it can go
-			ownDrag.ghost = $('<div id="own-ghost">').html(getSprite(player.own[ownDrag.slot].good, 'md') ).appendTo('body');
+			chosenSpot = ownDrag.spot; // lights up where it can go
+			ownDrag.ghost = $('<div id="own-ghost">').html(getSprite(goodsAt(player, ownDrag.spot).good, 'md') ).appendTo('body');
 			lightUp();
 		}
 		ownDrag.ghost.css({left: evt.clientX, top: evt.clientY});
@@ -41,17 +42,21 @@ function setupCharacter() {
 		endOwnDrag();
 		if(!drag.moved) return tapSpot(drag.spot);
 		let target = spotAt(evt);
-		chosenSlot = null;
-		if(target.length) putOwn(drag.slot, spotOf(target) );
+		chosenSpot = null;
+		if(target.length) putOwn(drag.spot, spotOf(target) );
 		drawCharacter();
 	});
 	pack.on('pointercancel', (evt)=> {
 		if(!ownDrag || ownDrag.pointer !== evt.originalEvent.pointerId) return;
-		if(ownDrag.moved) chosenSlot = null;
+		if(ownDrag.moved) chosenSpot = null;
 		endOwnDrag();
 		drawCharacter();
 	});
 	pack.on('click', '.own-spot', (evt)=> { if(evt.originalEvent && evt.originalEvent.detail === 0) tapSpot(spotOf($(evt.currentTarget) ) ); }); // from the keyboard
+	$('#warehouse-fold').click( ()=> {
+		warehousesFolded = !warehousesFolded;
+		drawCharacter();
+	});
 	$('#own-things').on('click', '.own-special', (evt)=> {
 		let id = $(evt.currentTarget).data('thing');
 		chosenThing = chosenThing == id ? null : id;
@@ -68,8 +73,10 @@ function setupCharacter() {
 		drawCharacter();
 	});
 }
-// a slot or a cart on the page: {slot} or {cart}, by its place, or {feed: true}
-const spotOf = (spot)=> spot.is('#own-feed') ? {feed: true} : spot.data('cart') !== undefined ? {cart: spot.data('cart')} : {slot: spot.data('slot')};
+// a slot, a cart or a warehouse on the page: {slot}, {cart} or {warehouse}, by its place, or {feed: true}
+const spotOf = (spot)=> spot.is('#own-feed') ? {feed: true} : spot.data('cart') !== undefined ? {cart: spot.data('cart')} : spot.data('warehouse') !== undefined ? {warehouse: spot.data('warehouse')} : {slot: spot.data('slot')};
+const spotWords = (spot)=> spot.slot !== undefined ? 'your ' + SLOTS[spot.slot].name.toLowerCase() : spot.feed ? 'the horse feed' : spot.warehouse !== undefined ? 'warehouse ' + (spot.warehouse + 1)
+	: player.carts.length > 1 ? 'cart ' + (spot.cart + 1) : 'your cart';
 const spotAt = (evt)=> $(document.elementFromPoint(evt.clientX, evt.clientY) || []).closest('#character-pack .own-spot');
 function endOwnDrag() {
 	if(ownDrag && ownDrag.ghost) ownDrag.ghost.remove();
@@ -79,48 +86,52 @@ function endOwnDrag() {
 
 // a tap picks something up, and the next one says where it goes. On itself, it's put back
 function tapSpot(spot) {
-	if(chosenSlot !== null && !player.own[chosenSlot]) chosenSlot = null; // used up meanwhile
-	if(chosenSlot === null) {
-		if(spot.slot !== undefined && player.own[spot.slot]) {
-			chosenSlot = spot.slot;
+	if(chosenSpot && !goodsAt(player, chosenSpot) ) chosenSpot = null; // used up meanwhile
+	if(!chosenSpot) {
+		if(goodsAt(player, spot) ) {
+			chosenSpot = spot;
 			ownNote = '';
 		}
 		else if(spot.feed)
 			ownNote = 'Wheat for your horses. Each cart\'s horse eats one every ' + FEED_EVERY + ' ticks on the road, and you can keep ' + FEED_SIZE + ' for each. Jones ' + (player.visitScenes.includes('Mysterious sheep: rancher') ? 'and the rancher in Crestwood sell it' : 'sells it') + '. (WIP)';
 	}
 	else {
-		let from = chosenSlot;
-		chosenSlot = null;
-		if(spot.slot !== from) putOwn(from, spot);
+		let from = chosenSpot;
+		chosenSpot = null;
+		if(!samePlace(spot, from) ) putOwn(from, spot);
 	}
 	drawCharacter();
 }
 
 // where something of theirs goes, and what came of it, in words
 function putOwn(from, spot) {
-	let thing = player.own[from];
+	let thing = goodsAt(player, from);
 	ownNote = '';
-	if(!thing || spot.slot === from) return;
-	if(spot.slot !== undefined) {
-		if(!player.moveOwn(from, spot.slot) )
-			ownNote = thing.good == 'armor' ? 'Armor is too heavy to carry. You can only wear it. (WIP)' : SLOTS[spot.slot].only ? 'You can only wear armor there. (WIP)' : 'There\'s no room for it there. (WIP)';
-		return;
-	}
-	if(spot.feed)
-		ownNote = 'That\'s only for the horses\' wheat, which Jones sells. (WIP)';
-	else if(!player.canSellOwn(from) )
-		ownNote = 'No market here would buy ' + thing.good + ' from you yet. (WIP)';
-	else if(!player.cartOpen(spot.cart) )
-		ownNote = 'That cart isn\'t empty, and a cart carries one good at a time. (WIP)';
-	else {
-		player.putOnCart(from, spot.cart);
+	if(!thing || samePlace(from, spot) ) return;
+	let {good, amount} = thing, why = whyNotMove(player, from, spot);
+	if(why) return ownNote = cantMove(from, spot, good, why);
+	let moved = moveGoods(player, from, spot);
+	if(from.slot !== undefined && spot.slot !== undefined) return; // plain to see
+	if(from.slot !== undefined && spot.cart !== undefined) {
 		player.picked = [spot.cart]; // so the Market's button sells it
 		pickedWarehouse = null;
-		chosenGood = thing.good;
-		resetTradeTable();
-		drawPlayerUI();
-		ownNote = 'On ' + (player.carts.length > 1 ? 'cart ' + (spot.cart + 1) : 'your cart') + ' now: ' + thing.amount + ' ' + thing.good + '. You can sell that on the Market tab. (WIP)';
+		chosenGood = good;
 	}
+	resetTradeTable();
+	drawPlayerUI();
+	ownNote = canMoveGoods(player) ? moved + ' ' + good + ' moved to ' + spotWords(spot) + (moved < amount ? '. There was no room for the other ' + (amount - moved) : '') + '. (WIP)'
+		: 'On ' + spotWords(spot) + ' now: ' + moved + ' ' + good + '. You can sell that on the Market tab. (WIP)';
+}
+function cantMove(from, spot, good, why) {
+	if(why == 'trading') return 'That cart is in the middle of a trade. Call it off on the Market tab first. (WIP)';
+	if(why == 'closed') return 'No market here would buy ' + good + ' from you yet. (WIP)';
+	if(spot.slot !== undefined) return good == 'armor' ? 'Armor is too heavy to carry. You can only wear it. (WIP)' : SLOTS[spot.slot].only ? 'You can only wear armor there. (WIP)' : 'There\'s no room for it there. (WIP)';
+	if(spot.feed) return canMoveGoods(player) && good == 'wheat' ? 'Your horses have all the wheat you can keep for them. (WIP)' : 'That\'s only for the horses\' wheat, which Jones sells. (WIP)';
+	if(spot.warehouse !== undefined) {
+		let warehouse = warehouseAt(player, spot);
+		return warehouse.name() + (warehouse.good == good ? ' is full' : warehouse.good ? (warehouse.amount() > 0 ? ' holds ' : ' is set for ') + warehouse.good + ', and holds one good at a time' : ' has no room for that') + '. (WIP)';
+	}
+	return player.carts[spot.cart].good == good ? 'That cart is full. (WIP)' : 'That cart isn\'t empty, and a cart carries one good at a time. (WIP)';
 }
 
 // ---- drawing ----
@@ -128,9 +139,9 @@ const weightWords = (amount, of)=> '<small class="own-weight">' + round(amount, 
 
 function drawCharacter() {
 	if(!$('#character').hasClass('active') || ownDrag) return; // it holds still while a finger is on it: some phones lose a drag whose start is drawn anew
-	if(chosenSlot !== null && !player.own[chosenSlot]) chosenSlot = null;
+	if(chosenSpot && !goodsAt(player, chosenSpot) ) chosenSpot = null;
 	player.settleCarts();
-	let thing = player.own[chosenSlot];
+	let thing = chosenSpot && goodsAt(player, chosenSpot), moving = canMoveGoods(player);
 	setHTML($('#own-slots'), SLOTS.map( (slot, i)=> {
 		let has = player.own[i];
 		return '<button class="own-spot own-slot' + (has ? ' filled' : '') + '" data-slot="' + i + '" aria-label="' + slot.name + ': ' + (has ? has.amount + ' ' + has.good : 'empty') + '">' +
@@ -141,15 +152,18 @@ function drawCharacter() {
 	setHTML($('#own-feed'), '<span class="own-thing">' + (player.feed ? getSprite('wheat', 'md') : '') + '</span><span><span class="own-name">Horse feed:</span> ' + (player.feed ? player.feed + ' wheat' : 'none') + // his name, 'just an idea'
 		'<br>' + weightWords(player.feed, player.feedSize() ) + '</span>');
 	setHTML($('#own-note'), ownNote ? '<b>' + ownNote + '</b>'
+		: moving ? (thing ? 'You picked up the ' + thing.good + ' from ' + spotWords(chosenSpot) + '. Tap where it should go. (WIP)'
+			: 'Drag goods between you, your carts and your warehouses, or tap them and then where they should go. As much goes as fits. (WIP)')
 		: thing ? 'You picked up the ' + thing.good + '. Tap an empty cart to sell all of it from there, or another place on you. (WIP)'
 		: player.own.some(has => has) ? 'To sell something of yours, drag it onto an empty cart, or tap it and then the cart. It takes up the whole cart, and doesn\'t come back to you. (WIP)'
 		: 'You have nothing on you. What the people you visit sell you goes here. (WIP)');
 	setHTML($('#own-carts'), player.carts.map( (cart, i)=> {
 		let name = player.carts.length > 1 ? 'Cart ' + (i + 1) : 'Cart';
-		return '<button class="own-spot own-cart" data-cart="' + i + '">' + oneCart(player, i, '', 'character') +
+		return '<button class="own-spot own-cart' + (goodsAt(player, {cart: i}) ? ' filled' : '') + '" data-cart="' + i + '">' + oneCart(player, i, '', 'character') +
 			'<span><span class="own-name">' + name + ':</span> ' + (cart.good && cart.amount > 0 ? Math.floor(cart.amount) + ' ' + cart.good : cart.good ? 'waiting for ' + cart.good : 'empty') +
 			'<br>' + weightWords(cart.good ? cart.amount * weightOf(cart.good) : 0, CART_SIZE) + '</span></button>';
 	}).join('') );
+	drawOwnWarehouses(moving);
 	lightUp();
 	drawThings();
 	drawTrips();
@@ -169,9 +183,23 @@ function drawThings() {
 
 // what's picked up, and where it can go
 function lightUp() {
-	let thing = player.own[chosenSlot];
-	$('#own-slots .own-slot').each( (i, slot)=> { $(slot).toggleClass('chosen', !!thing && i == chosenSlot).toggleClass('can-go', !!thing && player.canMoveOwn(chosenSlot, i) ); });
-	$('#own-carts .own-cart').each( (i, cart)=> { $(cart).toggleClass('can-go', !!thing && player.cartOpen(i) && player.canSellOwn(chosenSlot) ); });
+	$('#character-pack .own-spot').each( (i, box)=> {
+		let spot = spotOf($(box) );
+		$(box).toggleClass('chosen', !!chosenSpot && samePlace(chosenSpot, spot) ).toggleClass('can-go', !!chosenSpot && !whyNotMove(player, chosenSpot, spot) );
+	});
+}
+
+// their warehouses, under the carts, only while they're where those are (the author, 2026-12-24: "under a submenu too")
+let warehousesFolded = false;
+function drawOwnWarehouses(here) {
+	$('#own-warehouses').toggle(here);
+	if(!here) return;
+	setHTML($('#warehouse-fold').attr('aria-expanded', !warehousesFolded), '<i class="fas fa-chevron-' + (warehousesFolded ? 'right' : 'down') + '"></i> Your warehouses');
+	setHTML($('#own-stores').toggle(!warehousesFolded), holdingIn(player, player.village).warehouses.map( (warehouse, i)=> {
+		let amount = warehouse.amount();
+		return '<button class="own-spot own-slot' + (amount > 0 ? ' filled' : '') + '" data-warehouse="' + i + '" aria-label="' + warehouse.name() + ': ' + holdsWords(warehouse) + '">' +
+			oneWarehouse(warehouse, '', 'store', false) + '<span class="own-name">' + warehouse.number + '</span>' + weightWords(amount ? amount * weightOf(warehouse.good) : 0, WAREHOUSE_SIZE) + '</button>';
+	}).join('') );
 }
 
 // Every trip report (the author, 2026-12-24: keep them all), in folds: the last ten, the best and the worst five, and then all of them by year,

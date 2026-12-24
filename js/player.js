@@ -319,14 +319,18 @@ class Player extends Firm {
 	putOnCart(i, cart) {
 		let thing = this.own[i];
 		if(!this.canSellOwn(i) || !this.cartOpen(cart) ) return false;
-		let had = this.cargo[thing.good]; // in another cart: it keeps where it came from
 		this.own[i] = null;
-		Object.assign(this.carts[cart], {good: thing.good, amount: thing.amount});
-		this.inventory[thing.good] = (this.inventory[thing.good] || 0) + thing.amount;
-		let from = had ? had.from : thing.from;
-		loadCargo(this, thing.good, thing.amount, thing.cost);
-		this.cargo[thing.good].from = from;
+		this.loadCart(cart, thing);
 		return true;
+	}
+	// goods that weren't bought on the market, into a cart with room for them. cost: what was paid for all of them, and from: where
+	loadCart(i, {good, amount, cost, from}) {
+		let cart = this.carts[i], had = this.cargo[good]; // in another cart: it keeps where it came from
+		Object.assign(cart, {good, amount: cart.amount + amount});
+		this.inventory[good] = (this.inventory[good] || 0) + amount;
+		from = had ? had.from : from;
+		loadCargo(this, good, amount, cost);
+		this.cargo[good].from = from;
 	}
 	goods() {
 		return Object.keys(this.inventory).filter(good => !CANT_CARRY.includes(good) );
