@@ -598,6 +598,7 @@ IDEAS
     > what we know: buyers go in random order today, the player included (doTrades in js/trade.js), so moving them within the shuffled list costs almost nothing to run
     > in 4 test worlds, buying first cost about 4% less than now, and last about 3% more. leather filled in about 8 ticks instead of 13. it only helps buying: sales go by price
     > suggested by claude, not decided: never move a player to the back, and have the game say so when it helps them
+- debt (the author, 2026-12-23): when a player can't pay a fine or another cost, they go into debt. moneylenders too, at some point. the consequences of not paying are still to be thought through. goes with the players' loans and collateral, under multiplayer below. implementation tbd
 - ideas for multiplayer (2026-12-23). just the core ideas, implementation tbd:
     > guild politics between players (suggested by claude, the author found it interesting)
     > players offering each other deals, with loans and collateral (suggested by claude, the author found it interesting)
