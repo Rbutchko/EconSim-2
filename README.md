@@ -70,13 +70,14 @@ Every firm, households included, follows the same few rules. A *batch* is one pr
 
 **Every tick: produce** (`Firm` in `js/main.js`)
 
-1. Every 14 ticks, pay upkeep. A firm that can't is bankrupt.
+1. Every 14 ticks, pay upkeep. A firm that can't is bankrupt, unless what it lacks is scarce in the whole village (see *When
+   tools or lumber run short*, below).
 2. Make a batch if it has the inputs, without touching the goods set aside for its next upkeep.
 3. Stop while 16 batches sit unsold.
 
 **Every 3 ticks, on the village's market day: buy**, from the cheapest seller first, in this order (`js/buy.js`)
 
-1. Upkeep goods, up to 2 payments' worth.
+1. Upkeep goods, up to 2 payments' worth. A firm pays at most twice their usual price, a household whatever its food costs.
 2. Inputs, up to 6 batches' worth, as long as a batch should earn 5% more than it costs.
 3. Comforts (households only), after keeping enough money to eat for a while.
 4. The goods needed to start a new firm, if it is expanding.
@@ -101,6 +102,16 @@ money is worth.
 
 **When a firm closes,** its money and goods go to the firm that started it, if that is still open, or else to the village's
 noble (`liquidate()` in `js/main.js`). The noble keeps what it can't use in its stores.
+
+**When tools or lumber run short.** Every trade pays its upkeep in tools or lumber, and it takes lumber and ore to make tools, and
+tools to make those. So a village that ran out of tools used to lose nearly every firm within weeks, and never came back. A good
+counts as scarce when buyers went without at the last market, or when it costs over twice what it usually does (`isScarce()` in
+`js/buy.js`). While it is:
+
+- a firm can miss up to 12 upkeep payments, about half a year, before it closes (`waitsOutShortage()` in `js/main.js`)
+- farms, foresters and mines can work without tools, for half the output (`workByHand()` in `js/buy.js`)
+
+In a normal year nothing is scarce for more than a few market days, so firms open and close as before. See `notes/dying-towns.md`.
 
 **At the start** every firm gets the price and stock its goods normally settle at, and each village gets about the mix of firms it
 settles at (`STARTING_PRICES` and `START_MIX` in `js/main.js`). Otherwise the first year is a famine.
@@ -151,6 +162,9 @@ depends on the noble's rents and on how many households can afford arms.
 come back. When that happens and its goods would sell for at least 25% more than its inputs cost there, the noble founds
 a new firm and pays its start, from money beyond its men's pay; at most one a year for each trade (`FOUND_MARGIN`). It
 waits three seasons first (`FOUND_WAIT_SEASONS`), so a player who hears of it from Jones has a chance to bring the goods.
+
+If buyers want its goods and nobody has any, it's founded whatever they last sold for, and if the noble can't pay, the richest
+household does. The trades that make food, tools and lumber (`VITAL_TRADES`) only wait one season then.
 
 ## Villages
 

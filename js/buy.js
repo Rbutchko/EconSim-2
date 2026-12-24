@@ -4,6 +4,10 @@
 const INPUT_STOCK_LOTS = 3; // was 6, see TARGET_STOCK_LOTS in pricing.js
 // lots' worth of cash a household keeps for food before it buys comforts
 const COMFORT_SAVINGS_LOTS = 4;
+// a good is scarce when buyers went without at the last market, or when it costs this many times what it usually does.
+// In a normal year that's one market day in fifty or so
+const SCARCE_PRICE = 2;
+const BY_HAND = 0.5; // how much of its normal output a firm makes without tools, see workByHand
 
 function spendableMoney(firm) {
 	return Math.max(firm.inventory['money'] - firm.moneyToSave, 0);
@@ -71,12 +75,27 @@ function buyResources(firm, purchaseCosts, resources) {
 	}
 }
 
+// Goods for a firm's upkeep, at up to SCARCE_PRICE times their usual price: above that it waits (see waitsOutShortage in main.js).
+// Paying anything for them took all the money that farms had for wages, so then nobody grew food either
+function buyUpkeep(firm, purchaseCosts, upkeep) {
+	for(let resource in upkeep) {
+		let most = SCARCE_PRICE * firm.village.usualPriceOf(resource) || Infinity; // no usual price before the first market
+		buyFromSellers(firm, purchaseCosts, resource, upkeep[resource] - firm.stock(resource), most);
+		let missing = upkeep[resource] - firm.stock(resource), offer = bestOffer(purchaseCosts, resource);
+		if(missing > 0 && offer && offer.seller[PRICE] > most)
+			noteShortage(firm.village, resource, missing);
+	}
+}
+
 function doBuy(firm, purchaseCosts) {
 	firm.moneyToSave = 0;
 	let upkeep = {};
 	for(let resource in firm.upkeepCost)
 		upkeep[resource] = firm.upkeepCost[resource] * UPKEEP_PAYMENTS_HELD;
-	buyResources(firm, purchaseCosts, upkeep);
+	if(upkeepRises(firm) )
+		buyUpkeep(firm, purchaseCosts, upkeep);
+	else
+		buyResources(firm, purchaseCosts, upkeep); // a household has to eat, whatever it costs
 
 	buyInputs(firm, purchaseCosts);
 	if(firm.store) buyStore(firm, purchaseCosts);
@@ -123,12 +142,15 @@ function noteBought(firm, good, amount, cost) {
 // enough in store for a lot? Then it's reckoned at what the store cost
 const fromStore = (firm, input, amount)=> firm.store && firm.storeCost[input] && firm.has(input, amount);
 
-// cost of the inputs for one lot, or null if not enough is for sale (unless it's in store)
-function quoteLot(firm, purchaseCosts) {
+// cost of the inputs for one lot, or null if not enough is for sale (unless it's in store). An input that isn't for sale, but that
+// the firm has for this many lots, counts at what it last sold for: a mine with plenty of tools goes on when the market has none
+function quoteLot(firm, purchaseCosts, lots=1) {
 	let lotCost = 0;
 	for(let input in firm.produceCost) {
 		let amount = firm.produceCost[input];
 		let cost = fromStore(firm, input, amount) ? amount * firm.storeCost[input] : quote(purchaseCosts, input, amount);
+		if(cost === null && firm.has(input, (firm.upkeepCost[input] || 0) + lots * amount) )
+			cost = amount * firm.village.priceOf(input);
 		if(cost === null) return null;
 		lotCost += cost;
 	}
@@ -142,9 +164,38 @@ function hasLots(firm, lots) {
 	return true;
 }
 
+function isScarce(village, good) {
+	let lastMarket = village.ledger[good];
+	return !lastMarket || lastMarket.short > 0 || village.marketPrices[good] > SCARCE_PRICE * village.usualPrices[good];
+}
+
+// While tools are scarce, a firm that uses them up in its work (farms, foresters and mines) can do without, for half the output,
+// if it can't get any or that earns more. Tools take ore and lumber, and those take tools, so a village without any could never
+// make its first ones again
+function workByHand(firm, purchaseCosts) {
+	if(firm.byHand && !firm.produceCost.tools) // farms have been given theirs back already, see chooseHarvest
+		firm.produceCost = firm.costWithTools;
+	firm.byHand = false;
+	let tools = firm.produceCost.tools;
+	if(!tools || !isScarce(firm.village, 'tools') || firm.has('tools', tools + firm.upkeepCost.tools) ) return;
+
+	let cost = quoteLot(firm, purchaseCosts), profit = lotRevenue(firm) - cost;
+	let canBuy = cost !== null && cost <= spendableMoney(firm);
+	firm.costWithTools = firm.produceCost;
+	firm.produceCost = Object.assign({}, firm.produceCost);
+	delete firm.produceCost.tools;
+	firm.byHand = true;
+	let costByHand = quoteLot(firm, purchaseCosts);
+	if(canBuy && (costByHand === null || lotRevenue(firm) - costByHand <= profit) ) {
+		firm.produceCost = firm.costWithTools;
+		firm.byHand = false;
+	}
+}
+
 // Top up production inputs one lot at a time, while a lot is affordable and worth making.
 // Whole lots keep the inputs in the right ratio.
 function buyInputs(firm, purchaseCosts) {
+	workByHand(firm, purchaseCosts);
 	firm.lotCost = quoteLot(firm, purchaseCosts);
 	if(firm.lotCost !== null) firm.lastLotCost = firm.lotCost;
 	let lotCost = firm.lotCost, known = true; // known: nothing has been bought since, so the quote still holds
@@ -155,7 +206,7 @@ function buyInputs(firm, purchaseCosts) {
 			needed[input] = firm.reserve(input) + lot * firm.produceCost[input];
 
 		if(!known)
-			lotCost = quoteLot(firm, purchaseCosts);
+			lotCost = quoteLot(firm, purchaseCosts, lot);
 		known = true;
 		if(lotCost === null) {
 			for(let input in firm.produceCost) {

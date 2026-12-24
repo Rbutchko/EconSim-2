@@ -44,6 +44,8 @@ class Firm {
 		this.moneyToSave = 0;
 		this.expanding = false;
 		this.timesExpanded = 0;
+		this.missedUpkeeps = 0; // payments missed in a row, see waitsOutShortage
+		this.byHand = false;    // working without tools for now, see workByHand() in buy.js
 
 		this.laborHeld = 0; // labour held as the last market opened
 		this.laborUsed = 0; // and used or handed on since
@@ -82,10 +84,15 @@ class Firm {
 		return !hasMaster(this);
 	}
 	payUpkeep() {
-		let rises = !NO_UPKEEP_RISE.includes(this.type() );
-		if(rises && !this.recipeUpkeep) this.recipeUpkeep = Object.assign({}, this.upkeepCost);
+		let rising = upkeepRises(this);
+		if(rising && !this.recipeUpkeep) this.recipeUpkeep = Object.assign({}, this.upkeepCost);
 		if(this.hasUpkeep() ) {
 			this.payAll(this.upkeepCost);
+			this.missedUpkeeps = 0;
+		}
+		else if(rising && this.waitsOutShortage() ) {
+			this.missedUpkeeps++;
+			return;
 		}
 		else {
 			this.bankrupt = true;
@@ -93,9 +100,17 @@ class Firm {
 			return;
 		}
 		// what the next payment will be, a whole period ahead so the firm can buy for it
-		if(rises)
+		if(rising)
 			for(let resource in this.recipeUpkeep)
 				this.upkeepCost[resource] = Math.round(this.recipeUpkeep[resource] * upkeepRise(ticks + UPKEEP_PERIOD) );
+	}
+	// Short of something for its upkeep that's scarce in the whole village? Then it isn't closed for it yet: it gets by on what it
+	// has, up to SHORTAGE_UPKEEPS payments in a row. One that's only broke, with plenty for sale, closes as always.
+	// Every trade's upkeep is tools or lumber, so a village that ran out of them used to lose all its firms within weeks, the rich
+	// ones too, and with them everyone who could have made more. See notes/dying-towns.md
+	waitsOutShortage() {
+		return this.missedUpkeeps < SHORTAGE_UPKEEPS
+			&& Object.keys(this.upkeepCost).some(good => !this.has(good, this.upkeepCost[good]) && isScarce(this.village, good) );
 	}
 	doProduction() {
 		if(isOverstocked(this) )
@@ -129,7 +144,7 @@ class Firm {
 	}
 	// how much of its normal output the firm manages, 0 to 1
 	productivity() {
-		return 1;
+		return this.byHand ? BY_HAND : 1;
 	}
 	// after each trading round: set the price and decide whether to invest
 	adjust() {
@@ -241,7 +256,9 @@ const UPKEEP_PERIOD = 14; // ticks between upkeep payments; each firm pays at it
 const UPKEEP_RISE = 3;
 const UPKEEP_RISE_FROM = 300;
 const UPKEEP_RISE_OVER = 600;
+const SHORTAGE_UPKEEPS = 12; // upkeep payments a firm can miss in a row while what it lacks is scarce, about half a year. Not households: they have to eat
 const NO_UPKEEP_RISE = ['pop', 'noble', 'player'];
+const upkeepRises = (firm)=> !NO_UPKEEP_RISE.includes(firm.type() );
 const upkeepRise = (tick)=> 1 + (UPKEEP_RISE - 1) * Math.min(1, Math.max(0, (tick - UPKEEP_RISE_FROM) / UPKEEP_RISE_OVER) );
 
 // What goods cost at the start: roughly what they settle at in a normal village, so nobody has to find that out by trial

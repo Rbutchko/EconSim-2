@@ -44,6 +44,12 @@ const RECRUITS = 1;            // most a noble takes on in one upkeep period. Fe
 const FOUND_MARGIN = 0.25;
 const FOUND_WAIT_SEASONS = 3;
 const FOUND_EVERY_YEARS = 1;
+// When buyers want its goods and nobody has any, what they last sold for says nothing: a mine that closed in a glut would seem
+// worthless for good. Then someone founds it whatever that was, and if the noble can't pay for it, the richest household does, with
+// up to half its money. A trade the whole village lives on comes back sooner, and is tried again as soon if it fails: without
+// food, or the tools and lumber for everyone's upkeep, a village doesn't last three seasons
+const VITAL_TRADES = ['farm', 'mill', 'baker', 'forester', 'mine', 'refinery', 'smith'];
+const FOUND_VITAL_SEASONS = 1;
 const PAY_IN_RESERVE = 10;     // take on another only with this many upkeep periods' pay for all of them in the purse
 
 class Noble extends Firm {
@@ -146,18 +152,28 @@ class Noble extends Firm {
 			if(village.isAtCap(type) ) continue;
 			if(!(type in village.goneSince) )
 				village.goneSince[type] = ticks;
-			if(ticks - village.goneSince[type] < FOUND_WAIT_SEASONS * SEASON_LENGTH) continue;
-			let every = FOUND_EVERY_YEARS * YEAR_LENGTH;
+			let wanted = Object.keys(RECIPES[type].producedGoods).some(good => {
+				let lastMarket = village.ledger[good];
+				return lastMarket && lastMarket.short > 0 && lastMarket.offered == 0;
+			});
+			let vital = wanted && VITAL_TRADES.includes(type);
+			if(ticks - village.goneSince[type] < (vital ? FOUND_VITAL_SEASONS : FOUND_WAIT_SEASONS) * SEASON_LENGTH) continue;
+			let every = vital ? FOUND_VITAL_SEASONS * SEASON_LENGTH : FOUND_EVERY_YEARS * YEAR_LENGTH;
 			if(ticks - (village.founded[type] || -every) < every) continue;
 			let {cost, revenue} = lotValue(type, village);
-			if(!(cost > 0) || revenue < cost * (1 + FOUND_MARGIN) ) continue;
-			let start = roundMoney(STARTUP_LOTS * cost);
-			if(this.inventory.money - reserve < start) continue;
+			if(!(cost > 0) || (!wanted && revenue < cost * (1 + FOUND_MARGIN) ) ) continue;
+			let start = roundMoney(STARTUP_LOTS * cost), founder = this;
+			if(this.inventory.money - reserve < start) {
+				if(!wanted) continue;
+				founder = village.firms().filter(firm => firm.type() == 'pop').concat(this)
+					.reduce( (richest, other)=> other.inventory.money > richest.inventory.money ? other : richest);
+				start = Math.min(start, roundMoney(founder.inventory.money / 2) );
+			}
 			let firm = newFirm(type, village);
 			for(let resource in firm.sell)
 				if(resource != 'money') firm.sell[resource] = village.marketPrices[resource] || STARTING_PRICES[resource];
 			firm.inventory.money = 0;
-			this.give(firm, 'money', start); // what it starts with, all of it from the noble
+			founder.give(firm, 'money', start); // what it starts with
 			if(hasMaster(firm) )
 				findMaster(firm);
 			village.founded[type] = ticks;
