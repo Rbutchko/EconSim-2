@@ -220,7 +220,7 @@ function setupChartPlans() {
 		if(mouseDrift.x > 2 * mouseDrift.y + 3) kind = 'time';
 		if(mouseDrift.y > 2 * mouseDrift.x + 3) kind = 'price';
 		if(viewYear > 0) kind = 'time'; // a later year has times only (later-years.js)
-		if(traderHere() ) kind = 'price'; // and a warehouse prices only
+		if(chosenGood == 'labor') kind = 'price'; // and hiring prices only
 		guide = {kind, tick: point.tick, price: point.price};
 		drawGuide();
 	});
@@ -402,7 +402,7 @@ const ourOrder = (good)=> player.othersTrading(good, player.picked) ? null : pla
 // which side a new line is for: buy first and sell later, buy low and sell high. With no plans, as the cart says;
 // with one, the other side; with both, it moves the one of the same kind nearest to it
 function sideForNew(good, value) {
-	if(traderHere(good) ) return warehouseSide(traderHere(good), good, value.price);
+	if(traderHere(good) ) return warehouseSide(traderHere(good), good, value);
 	let have = plansOf(good), sides = SIDES.filter(side => have[side]);
 	if(sides.length == 0) return activeSide(good);
 	if(sides.length == 1) return otherSide(sides[0]);
@@ -413,7 +413,7 @@ function sideForNew(good, value) {
 
 // a plan on one side, in place of what was there. A trade going on on the other side goes on: buying now, to sell in spring
 function planTrade(good, side, value) {
-	if(traderHere(good) ) return traderHere(good).setOrder(good, side, value.price);
+	if(traderHere(good) ) return traderHere(good).setOrder(good, side, value.price, value.at);
 	if(ourOrder(good) && ourOrder(good).side == side)
 		player.setOrder(good, side, 0);
 	player.plans[good] = Object.assign(player.plans[good] || {}, {[side]: value}); // the plans of the carts picked (player.js)
@@ -426,7 +426,7 @@ function planTrade(good, side, value) {
 // Otherwise it goes across the whole chart
 function priceSpan(good, side, layout, area) {
 	let other = plansOf(good)[otherSide(side)], right = area.left + area.width;
-	if(!other || !other.at) return {left: area.left, width: area.width};
+	if(!other || !other.at || traderHere(good) ) return {left: area.left, width: area.width}; // a warehouse's price counts all the time
 	let x = Math.min(Math.max(planX(layout, other.at), area.left), right);
 	return side == activeSide(good) ? {left: area.left, width: x - area.left} : {left: x, width: right - x};
 }
@@ -497,7 +497,7 @@ function drawPlans(good) {
 			drawFlashes(plans, layout, area, good);
 			if(!plansOpen() ) return drawGuide(); // no edges to drag from yet
 		}
-		if(!warehouse) $('<div class="chart-edge edge-time" data-kind="time" title="Drag to plan a time"><b>&#8660;</b></div>')
+		if(good != 'labor') $('<div class="chart-edge edge-time" data-kind="time" title="Drag to plan a time"><b>&#8660;</b></div>')
 			.css({left: area.left, width: area.width, top: area.top + area.height, height: chartHeight - area.top - area.height}).appendTo(plans);
 		$('<div class="chart-edge edge-price" data-kind="price" title="Drag to plan a price"><b>&#8661;</b></div>')
 			.css({left: 0, width: area.left, top: area.top, height: area.height}).appendTo(plans);

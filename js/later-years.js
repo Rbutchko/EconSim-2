@@ -44,7 +44,7 @@ function setViewYear(k) {
 
 // before the chart is drawn: shown only where the cart is, once it's open. Anywhere else the chart is the coming year
 function drawYearBar() {
-	let show = laterYearsOpen() && viewed == player.village && !traderHere(); // a warehouse has prices only
+	let show = laterYearsOpen() && viewed == player.village && !traderHere(); // a warehouse only has this year's
 	if(!show) viewYear = 0;
 	let future = viewYear > 0;
 	$('#year-bar').toggle(show).toggleClass('future', future);

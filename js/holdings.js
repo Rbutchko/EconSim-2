@@ -4,8 +4,8 @@
 // No DOM in here, so it also runs in Node (tools/holdings.js); the page is in holdings-ui.js.
 //
 // A warehouse is small on purpose: buying and selling through one mustn't beat making things. It holds one good at a time, like a cart,
-// and trades by itself on market days, also while the player is away. The player sets the most it pays and the least it takes, on the
-// Market tab. All of a holding's warehouses spend from the holding's money and put what they earn back in it. When that runs out, they
+// and trades by itself on market days, also while the player is away. The player sets the most it pays and the least it takes, or the
+// time of year it buys and sells (the author, 2026-12-24), on the Market tab. All of a holding's warehouses spend from the holding's money and put what they earn back in it. When that runs out, they
 // stop buying: nobody goes into debt, and what the player travels with is never touched.
 //
 // Every tick the lines carry goods, and then the firms work. On a market day the warehouses trade and the firms hire.
@@ -15,6 +15,7 @@ const WAREHOUSES_AT_START = 4;
 const BOARD_ROWS = 5;          // the board on the Holdings tab, in boxes down. How many across goes by the screen, see fitBoard
 const BOARD_PLACES = 24;       // at least, so a narrow one gets more rows
 const boardOf = (cols)=> ({cols, rows: Math.max(BOARD_ROWS, Math.ceil(BOARD_PLACES / cols) )});
+const ORDER_LASTS = SEASON_LENGTH / 3; // ticks: how long an order for a time goes on at most, once it has come. As long as "early spring"
 const HOLDING_LOG = 60;        // how many of its latest trades a holding remembers
 
 class Holding {
@@ -148,8 +149,8 @@ class Holding {
 		return this.warehouses.filter(warehouse => warehouse.hasOrders() ).concat(this.firms.filter(firm => firm.on && this.hiring.price() ) );
 	}
 	toMarket() {
-		for(let firm of this.firms)
-			firm.toMarket();
+		for(let box of this.boxes() )
+			box.toMarket();
 	}
 	afterMarket() {
 		for(let warehouse of this.warehouses)
@@ -179,7 +180,8 @@ class Warehouse extends Firm {
 		this.good = null;      // what it holds, or what its orders are for. null: it's free for any good
 		this.cost = 0;         // what's been paid for what's in it
 		this.from = holding.village; // where that was bought, for the trip reports. Goods brought in by hand may be from elsewhere
-		this.orders = {};      // 'buy' and 'sell' -> {price, amount, money}: the most to pay or the least to take, and what it's done so far
+		this.orders = {};      // 'buy' and 'sell' -> {price, amount, money}: the most to pay or the least to take, and what it's done so far.
+		                       // Or for a time {at, amount, money}, and once that has come also {until, price}: a little over or under the market's, see toMarket
 		this.repeat = false;   // go on with the orders for good, instead of filling up once and selling out once?
 		this.sell = {};        // for the market: good -> price
 		// its money is the holding's
@@ -207,13 +209,14 @@ class Warehouse extends Firm {
 	whyNot(good, side, price) {
 		if(this.good && this.good != good) return this.amount() > 0 ? 'holds' : 'set';
 		let other = side && this.orders[side == 'buy' ? 'sell' : 'buy'];
-		if(other && (side == 'buy' ? price >= other.price : price <= other.price) ) return 'prices';
+		if(price && other && !other.at && (side == 'buy' ? price >= other.price : price <= other.price) ) return 'prices';
 		return '';
 	}
-	setOrder(good, side, price) {
-		if(!this.holding.isHere() || !(price > 0) || CANT_CARRY.includes(good) || !isOpen(this.owner, 'goods', good) || this.whyNot(good, side, price) ) return false;
+	// at a price, or at a time instead: a tick
+	setOrder(good, side, price, at) {
+		if(!this.holding.isHere() || !(at ? at > ticks : price > 0) || CANT_CARRY.includes(good) || !isOpen(this.owner, 'goods', good) || this.whyNot(good, side, price) ) return false;
 		this.good = good;
-		this.orders[side] = {price, amount: 0, money: 0};
+		this.orders[side] = Object.assign(at ? {at} : {price}, {amount: 0, money: 0});
 		this.settle();
 		return true;
 	}
@@ -233,7 +236,7 @@ class Warehouse extends Firm {
 		if(this.holding.isHere() ) this.repeat = repeat;
 	}
 	settle() {
-		this.sell = this.orders.sell ? {[this.good]: this.orders.sell.price} : {};
+		this.sell = this.isOpen('sell') ? {[this.good]: this.orders.sell.price} : {};
 		if(this.amount() > 0) return;
 		this.cost = 0;
 		if(!this.hasOrders() && !this.joined() ) this.good = null;
@@ -270,12 +273,40 @@ class Warehouse extends Firm {
 	}
 
 	// ---- a market day (trade.js) ----
+	// does the order on this side count now? One for a time only once it has come, and then the other side waits, so it doesn't sell
+	// what it's just buying
+	isOpen(side) {
+		let order = this.orders[side], other = this.orders[side == 'buy' ? 'sell' : 'buy'];
+		return !!order && (!order.at || !!order.until) && !(other && other.until);
+	}
+	// nothing for this side to do? With a line, goods may still come or go
+	isDone(side) {
+		return !this.joined() && (side == 'buy' ? this.room() == 0 : this.amount() == 0);
+	}
+	// Orders whose time has come go at the market's price, like the carts' one-click orders (EASY_BUY in player.js)
+	toMarket() {
+		for(let side in this.orders) {
+			let order = this.orders[side], other = this.orders[side == 'buy' ? 'sell' : 'buy'];
+			if(!order.at) continue;
+			if(!order.until && ticks >= order.at && !(other && other.until) ) {
+				if(this.isDone(side) ) this.nextYear(order); // full, or empty: nothing to do this time
+				else order.until = ticks + ORDER_LASTS;
+			}
+			if(order.until) order.price = Math.max(MIN_PRICE, this.village.priceOf(this.good) * (side == 'buy' ? EASY_BUY : EASY_SELL) );
+		}
+		this.settle();
+	}
+	nextYear(order) {
+		delete order.until;
+		delete order.price;
+		while(order.at <= ticks) order.at += YEAR_LENGTH;
+	}
 	forSale(good) {
-		return this.orders.sell && good == this.good ? this.amount() : 0;
+		return this.isOpen('sell') && good == this.good ? this.amount() : 0;
 	}
 	buy(purchaseCosts) {
 		let order = this.orders.buy;
-		if(!order || this.room() == 0) return;
+		if(!this.isOpen('buy') || this.room() == 0) return;
 		let had = this.amount(), money = this.holding.money;
 		buyFromOthers(this, purchaseCosts, this.good, this.room(), order.price);
 		this.traded('buy', this.amount() - had, money - this.holding.money);
@@ -284,11 +315,17 @@ class Warehouse extends Firm {
 		let sold = this.sold[this.good] || 0;
 		this.sold = {}; // counted
 		if(sold > 0) this.traded('sell', sold, sold * this.orders.sell.price);
+		for(let side in this.orders) { // one for a time ends once it's done, or after a while. With repeat, or if nothing came of it, it waits for next year
+			let order = this.orders[side];
+			if(!order.until || (!this.isDone(side) && ticks < order.until) ) continue;
+			if(this.repeat || !order.amount) this.nextYear(order);
+			else this.finish(side);
+		}
 		if(!this.repeat) {
 			// one round: it buys until it's full, and sells until it's empty. With both, it doesn't stop selling before it's been full
 			let {buy, sell} = this.orders;
-			if(buy && buy.amount > 0 && this.room() == 0) this.finish('buy');
-			if(sell && sell.amount > 0 && this.amount() == 0 && (!buy || sell.amount >= this.size() ) ) this.finish('sell');
+			if(buy && !buy.at && buy.amount > 0 && this.room() == 0) this.finish('buy');
+			if(sell && !sell.at && sell.amount > 0 && this.amount() == 0 && (!buy || sell.amount >= this.size() ) ) this.finish('sell');
 		}
 		this.settle();
 	}

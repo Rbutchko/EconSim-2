@@ -274,7 +274,7 @@ function drawHireButton(button) {
 const hiringInWords = (hiring)=> (hiring.price() ? 'Your firms hire what they can use, at this price or less.' : 'Your firms hire nobody until you set a price.') +
 	' It\'s the same for all of them. The holding has ' + coins(hiring.holding.money, 2, true) + ' to pay with. (WIP)';
 
-const WAREHOUSE_HINT = 'Set a price for this warehouse: drag in from the side of the chart. With a mouse, you can also point and click. Click a price to remove it. (WIP)';
+const WAREHOUSE_HINT = 'Set a price or a time for this warehouse: drag in from the side of the chart for a price, or from the bottom for a time. With a mouse, you can also point and click. Click one to remove it. (WIP)';
 
 // the warehouses here, in the cart picker
 function warehousePicks() {
@@ -292,14 +292,19 @@ function pickWarehouse(i) {
 function warehousePlans(warehouse, good) {
 	let have = {};
 	for(let side in warehouse.good == good ? warehouse.orders : {})
-		have[side] = {price: warehouse.orders[side].price, order: true};
+		have[side] = warehouse.orders[side].at ? {at: warehouse.orders[side].at} : {price: warehouse.orders[side].price, order: true};
 	return have;
 }
 // Which side a new price is for. With none yet, as the warehouse says: sell what it holds, otherwise buy. With one, a price on
 // its far side is for the other: over what it pays is a sale, under what it asks a buy. With both, the nearest moves
-function warehouseSide(warehouse, good, price) {
+// A time, or a price next to a time: the other side of the one there is, or with both, the one of the same kind nearest to it
+function warehouseSide(warehouse, good, {price, at}) {
 	if(good == 'labor') return 'buy';
-	let {buy, sell} = warehousePlans(warehouse, good);
+	let have = warehousePlans(warehouse, good), {buy, sell} = have, kind = at ? 'at' : 'price', same = SIDES.filter(side => have[side] && have[side][kind]);
+	if( (buy || sell) && (at || same.length < Object.keys(have).length) ) {
+		if(!buy || !sell) return buy ? 'sell' : 'buy';
+		return same.sort( (a, b)=> Math.abs(have[a][kind] - (at || price) ) - Math.abs(have[b][kind] - (at || price) ) )[0] || (warehouse.amount() > 0 ? 'sell' : 'buy');
+	}
 	if(buy && sell) return price <= buy.price ? 'buy' : price >= sell.price ? 'sell' : price - buy.price < sell.price - price ? 'buy' : 'sell';
 	if(buy) return price > buy.price ? 'sell' : 'buy';
 	if(sell) return price < sell.price ? 'buy' : 'sell';
@@ -326,7 +331,7 @@ const todaysPrice = (good)=> Math.max(round(viewed.marketPrices[good] || 0, 1), 
 function drawWarehouseButton(button, warehouse, good, price) {
 	let mine = warehouse.good == good, orders = mine ? Object.keys(warehouse.orders) : [], holds = mine ? warehouse.amount() : 0, taken = warehouse.whyNot(good, 'buy', 0);
 	let text, can = true;
-	if(orders.length) text = orders.length > 1 ? 'Stop both orders' : 'Stop ' + orders[0] + 'ing at ' + coins(warehouse.orders[orders[0]].price);
+	if(orders.length) text = orders.length > 1 ? 'Stop both orders' : 'Stop ' + orders[0] + 'ing ' + (warehouse.orders[orders[0]].at ? 'in ' + timeOfYear(warehouse.orders[orders[0]].at) : 'at ' + coins(warehouse.orders[orders[0]].price) );
 	else if(taken) [text, can] = [(taken == 'holds' ? 'Holds ' : 'Set for ') + warehouse.good, false];
 	else if(!price) [text, can] = ['None for sale yet', false];
 	else if(holds > 0) text = 'Sell ' + holds + ' <span class="btn-price">at ' + coins(todaysPrice(good) ) + '</span>' + gainWords(holds * todaysPrice(good) - warehouse.cost);
@@ -352,7 +357,8 @@ const warehouseHolds = (warehouse, good)=> warehouse.good == good && warehouse.a
 // under the chart: what's in it, what it's doing, and the money there is for it
 function warehouseInWords(warehouse) {
 	let {buy, sell} = warehouse.orders, again = warehouse.repeat;
-	let does = !buy && !sell ? 'It has no orders.' : [buy ? 'It buys until it\'s full' : '', sell ? (buy ? 'sells' : 'It sells') + ' until it\'s empty' : ''].filter(words => words).join(' and ') + (again ? ', again and again.' : ', once.');
+	let when = (order, till)=> order.at ? ' in ' + timeOfYear(order.at) : till, every = again ? (buy && buy.at || sell && sell.at ? ', every year.' : ', again and again.') : ', once.';
+	let does = !buy && !sell ? 'It has no orders.' : 'It ' + [buy ? 'buys' + when(buy, ' until it\'s full') : '', sell ? 'sells' + when(sell, ' until it\'s empty') : ''].filter(words => words).join(' and ') + every;
 	return '<b>' + warehouse.name() + '</b> (' + holdsWords(warehouse) + '). ' + does + ' The holding has ' + coins(warehouse.holding.money, 2, true) + ' to buy with. (WIP)';
 }
 
@@ -411,7 +417,7 @@ function firmMore(firm) {
 // the rest, in a box that's extended
 function warehouseMore(warehouse) {
 	let {buy, sell} = warehouse.orders, off = warehouse.holding.isHere() ? '' : ' disabled';
-	let lines = ['buy', 'sell'].filter(side => warehouse.orders[side]).map(side => '<div><span>' + priceWords(side, warehouse.orders[side].price, warehouse.good) +
+	let lines = ['buy', 'sell'].filter(side => warehouse.orders[side]).map(side => '<div><span>' + (warehouse.orders[side].at ? timeWords(side, warehouse.orders[side].at, warehouse.good) + (warehouse.orders[side].until ? ' <small>(now)</small>' : '') : priceWords(side, warehouse.orders[side].price, warehouse.good) ) +
 		'</span><button class="btn btn-sm btn-outline-dark warehouse-stop" data-side="' + side + '"' + off + '>Stop</button></div>');
 	if(buy && warehouse.room() > 0 && warehouse.holding.money < buy.price) lines.push('<div class="loss">The holding doesn\'t have the money to buy more. (WIP)</div>');
 	let sends = warehouse.good ? [warehouse.good] : [...new Set(warehouse.holding.firms.reduce( (all, firm)=> all.concat(firm.inputs() ), []) )];

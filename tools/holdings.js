@@ -227,6 +227,40 @@ function world({seed}) {
 		tools.setOrder('tools', 'buy', home.usualPrices.tools * 2);
 	}
 
+	// ---- at a time of year instead of a price ----
+	{
+		const now = ()=> run('ticks'), YEAR = run('YEAR_LENGTH'), LASTS = run('ORDER_LASTS'), [, , timed, both] = holding.warehouses;
+		player.inventory.money = 3000;
+		holding.putIn(3000);
+		const buyAt = now() + 30, sellAt = now() + 130;
+		expect('no time that has gone by', !timed.setOrder('wheat', 'buy', undefined, now() ) );
+		expect('two times', timed.setOrder('wheat', 'buy', undefined, buyAt) && timed.setOrder('wheat', 'sell', undefined, sellAt) );
+		expect('a time and a price', both.setOrder('flour', 'buy', undefined, buyAt) && both.setOrder('flour', 'sell', 0.01) ); // so cheap it would sell at once
+		pass(29);
+		expect('nothing before its time', timed.amount() == 0 && both.amount() == 0);
+		pass(LASTS + 6, ()=> { if(both.orders.buy && both.orders.buy.until) expect('it does not sell what it is just buying', !both.sold.flour); });
+		expect('bought at its time: ' + timed.amount(), timed.amount() == 50 && !timed.orders.buy && !!timed.orders.sell);
+		expect('and then the price counted: ' + both.amount(), both.amount() == 0 && !both.orders.buy);
+		pass(sellAt - now() - 1);
+		expect('kept until its time', timed.amount() == 50);
+		pass(LASTS + 6);
+		expect('sold at its time: ' + timed.amount(), timed.amount() == 0 && !timed.hasOrders() && timed.good === null);
+		// again every year
+		timed.setOrder('wheat', 'sell', undefined, now() + 5); // empty then, so it waits a year
+		const first = timed.orders.sell.at, again = now() + 40;
+		timed.setOrder('wheat', 'buy', undefined, again);
+		timed.setRepeat(true);
+		pass(12);
+		expect('nothing to sell: next year', timed.orders.sell.at == first + YEAR);
+		pass(80);
+		expect('it has bought, and will next year', timed.amount() == 50 && timed.orders.buy.at == again + YEAR && !timed.orders.buy.until);
+		pass(YEAR);
+		expect('sold and bought again: ' + timed.orders.sell.at, timed.orders.sell.at == first + 2 * YEAR && timed.orders.buy.at == again + 2 * YEAR && timed.amount() == 50);
+		timed.setRepeat(false);
+		timed.clearOrder('buy');
+		timed.clearOrder('sell');
+	}
+
 	// ---- goods moved by hand, anywhere they fit, between market days: none are lost or made, and what was paid for them goes along ----
 	const {moveGoods, goodsAt, whyNotMove, SLOTS} = run('({moveGoods, goodsAt, whyNotMove, SLOTS})');
 	player.clearOrders();
@@ -242,11 +276,16 @@ function world({seed}) {
 		}
 		return total;
 	};
-	let moves = 0, calledOff = 0, fed = 0;
+	let moves = 0, fed = 0;
 	const pick = (list)=> list[Math.floor(run('rng')() * list.length)];
 	holding.putIn(player.inventory.money);
 	for(const [good, amount] of [['bread', 8], ['tools', 5]]) player.takeAlong(good, amount, amount * 10);
 	player.addFeed(20, 200);
+	const hand = {slot: player.own.findIndex(thing => thing && thing.good == 'tools')}, other = {warehouse: holding.warehouses.findIndex(warehouse => !warehouse.good)};
+	holding.warehouses[other.warehouse].setOrder('leather', 'buy', 0.01);
+	expect('old orders stop it', whyNotMove(player, hand, other) == 'set' && !moveGoods(player, hand, other) && holding.warehouses[other.warehouse].hasOrders() );
+	holding.warehouses[other.warehouse].callOff();
+	expect('until they are called off', !whyNotMove(player, hand, other) );
 	for(let i = 0; i < 1500; i++) {
 		if(i % 50 == 0) { // some trading in between, so there's something to move
 			const warehouse = pick(holding.warehouses), good = warehouse.good || pick(['wheat', 'bread', 'tools', 'leather', 'metal']);
@@ -261,7 +300,6 @@ function world({seed}) {
 			expect('nothing goes over its orders', warehouse.amount() == 0 && warehouse.hasOrders() && !moveGoods(player, from, to) && warehouse.hasOrders() );
 			warehouse.callOff();
 			expect('and then it does', !warehouse.hasOrders() && !warehouse.repeat && !whyNotMove(player, from, to) );
-			calledOff++;
 		}
 		const why = whyNotMove(player, from, to);
 		const moved = moveGoods(player, from, to), has = theirs(), what = JSON.stringify(from) + ' to ' + JSON.stringify(to);
@@ -282,7 +320,7 @@ function world({seed}) {
 		rules();
 	}
 	expect('goods were moved', moves > 100);
-	expect('some of them out of the horse feed, or over old orders: ' + fed + ', ' + calledOff, fed > 5 && calledOff > 0);
+	expect('some of them out of the horse feed: ' + fed, fed > 5);
 	// on the road, or in a village with no warehouses of theirs, nothing but what they could always do
 	player.clearOrders();
 	player.needsFood = ()=> true;
