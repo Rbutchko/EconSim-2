@@ -76,7 +76,8 @@ Every firm, households included, follows the same few rules. A *batch* is one pr
 
 **Every 3 ticks, on the village's market day: buy**, from the cheapest seller first, in this order (`js/buy.js`)
 
-1. Upkeep goods, up to 2 payments' worth.
+1. Upkeep goods, up to 2 payments' worth. Then the clothes or leather a workshop wears out (`WEAR` in `js/main.js`), at up to 1.5 times
+   the usual price. Going without those never closes it.
 2. Inputs, up to 6 batches' worth, as long as a batch should earn 5% more than it costs.
 3. Comforts (households only), after keeping enough money to eat for a while.
 4. The goods needed to start a new firm, if it is expanding.

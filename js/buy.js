@@ -77,6 +77,10 @@ function doBuy(firm, purchaseCosts) {
 	for(let resource in firm.upkeepCost)
 		upkeep[resource] = firm.upkeepCost[resource] * UPKEEP_PAYMENTS_HELD;
 	buyResources(firm, purchaseCosts, upkeep);
+	for(let good in firm.wear) {
+		let missing = firm.wear[good] * UPKEEP_PAYMENTS_HELD - firm.stock(good);
+		if(missing > 0) buyFromSellers(firm, purchaseCosts, good, missing, WEAR_MAX_PRICE * firm.village.usualPriceOf(good) );
+	}
 
 	buyInputs(firm, purchaseCosts);
 	if(firm.store) buyStore(firm, purchaseCosts);
