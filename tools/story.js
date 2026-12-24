@@ -24,9 +24,9 @@ const context = {console, Math, storySources};
 vm.createContext(context);
 const code = FILES.map(file => fs.readFileSync(path.join(ROOT, 'js', file + '.js'), 'utf8') ).join('\n') + `
 for(const file of STORY_FILES) applyStory(file, storySources[file]);
-this.result = {warnings: storyWarnings, OPENING, LETTERS, SCENES, MOMENTS, PEOPLE, DISASTERS, HALL, HALL_ASKS, hallParts, disputeSteps, HALL_LINES, HALL_LINE_KEYS};`;
+this.result = {warnings: storyWarnings, OPENING, LETTERS, SCENES, MOMENTS, PEOPLE, DISASTERS, HALL, HALL_ASKS, hallParts, disputeSteps, HALL_LINES, HALL_LINE_KEYS, THINGS, THING_WORDS};`;
 vm.runInContext(code, context, {filename: 'story'});
-const {warnings, OPENING, LETTERS, SCENES, MOMENTS, PEOPLE, DISASTERS, HALL, HALL_ASKS, hallParts, disputeSteps, HALL_LINES, HALL_LINE_KEYS} = context.result;
+const {warnings, OPENING, LETTERS, SCENES, MOMENTS, PEOPLE, DISASTERS, HALL, HALL_ASKS, hallParts, disputeSteps, HALL_LINES, HALL_LINE_KEYS, THINGS, THING_WORDS} = context.result;
 
 // what the game has that has no words yet
 const missing = [];
@@ -62,6 +62,7 @@ for(const name in DISASTERS)
 const clashes = [];
 const ASK_FIELDS = new Set(['id', 'name', 'trade', 'kind', 'random', 'needs', 'questions', 'steps', 'does', 'buttons', 'gift', 'handOver', 'letterName', 'offer', 'hear', 'countdown', 'later', 'letter', 'returns', 'terms', 'recalls', 'words']);
 need('hall.txt: # hall', HALL.text);
+for(const id in THINGS) need('hall.txt: # things, ' + THINGS[id].name.toLowerCase(), THING_WORDS[id]);
 for(const key of HALL_LINE_KEYS) need('hall.txt: # lines, ' + key, HALL_LINES[key]);
 for(const ask of HALL_ASKS) {
 	need('hall.txt: # ' + ask.name + ', the offer', ask.offer);

@@ -482,7 +482,7 @@ function tellOn(player, ask, does, values) {
 	}
 	if(does.price) player.inventory.money = roundMoney(player.inventory.money - terms[does.price]);
 	if(does.lends) tale.lent = terms[does.price];
-	if(does.keeps) (hall.things = hall.things || []).push(does.keeps); // the Character tab shows them. What the spectacles do is still to be decided (the author)
+	if(does.keeps) (hall.things = hall.things || []).push(does.keeps); // one of THINGS, on the Character tab. What the spectacles do is still to be decided (the author)
 	if(does.no && ++tale.noes >= NOES_TO_END) values.over = true; // and he doesn't come back
 	if(does.next || values.over) tale.next = values.over ? null : {id: does.next, from: ticks + YEAR_LENGTH};
 }
@@ -495,9 +495,22 @@ function askAgain(player, ask) {
 	for(let step of disputeSteps(ask) ) delete hall.stepValues[ask.id + ':' + step];
 }
 
-// what the player is known for, for the Character tab. A letter of introduction is gone from it once it's been handed over
-const accoladesOf = (player)=> player.hall ? (player.hall.badges || []).filter(badge => !(player.hall.shown || []).includes(badge) ) : [];
-const keepsakesOf = (player)=> player.hall && player.hall.things || [];
+// ---- for the Character tab ----
+// Special things the player holds: they weigh nothing, take no place and can't be sold. What they say when tapped is in story/hall.txt,
+// under # things and their name. A letter of introduction is there until it's handed over
+const THINGS = {
+	spectacles: {name: 'Spectacles', icon: 'spectacles'},
+	letterofintroduction: {name: 'Letter of introduction', icon: 'letter'}
+};
+const THING_WORDS = {}; // id -> the line about it, from story/hall.txt
+const isLetterName = (badge)=> HALL_ASKS.some(ask => ask.letterName == badge);
+function thingsOf(player) {
+	let hall = player.hall || {}, ids = (hall.things || []).slice();
+	if( (hall.badges || []).some(badge => isLetterName(badge) && !(hall.shown || []).includes(badge) ) ) ids.push('letterofintroduction');
+	return ids.map(id => Object.assign({id, about: THING_WORDS[id] || ''}, THINGS[id]) );
+}
+// what they're known for, like the ravens' patron: the badges that aren't a thing to hold
+const accoladesOf = (player)=> player.hall ? (player.hall.badges || []).filter(badge => !isLetterName(badge) ) : [];
 
 // the letter at the mine lodge: what's needed to show it now. {room, stock, can}. Asked again on each visit until it's shown
 function letterOffer(player, person) {

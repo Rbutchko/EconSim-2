@@ -1587,6 +1587,9 @@ hr {
 .own-name {
 	font-weight: bold;
 }
+.own-slot .own-name { /* 'Backpack' fits on the narrowest phones */
+	font-size: 0.8rem;
+}
 .own-weight {
 	color: #6c5a35;
 	white-space: nowrap;
@@ -1630,6 +1633,24 @@ hr {
 	position: fixed;
 	transform: translate(-50%, -85%) scale(1.15);
 	z-index: 1070;
+}
+#own-things {
+	display: flex;
+	flex-wrap: wrap;
+	gap: 8px;
+	margin-bottom: 10px;
+}
+.own-special {
+	background: #fffdf6;
+	border: 2px solid #8a6d3b;
+	border-radius: 8px;
+	line-height: 0;
+	padding: 2px;
+	touch-action: manipulation;
+}
+.own-special.chosen {
+	border-color: #b8860b;
+	box-shadow: 0 0 0 2px #b8860b;
 }
 #character-accolades {
 	list-style: none;

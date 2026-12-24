@@ -226,8 +226,8 @@ const STORY_PLACES = {
 		kind[restOf(piece.name).toLowerCase()] = longText(readBlock(piece).text);
 	},
 	hall: (piece)=> {
-		if(['buttons', 'lines'].includes(keyOf(piece.name) ) ) { // the words on the hall's buttons, and its other short lines
-			let into = keyOf(piece.name) == 'buttons' ? HALL_BUTTONS : HALL_LINES;
+		if(['buttons', 'lines', 'things'].includes(keyOf(piece.name) ) ) { // the words on the hall's buttons, its other short lines, and about special things
+			let into = {buttons: HALL_BUTTONS, lines: HALL_LINES, things: THING_WORDS}[keyOf(piece.name)];
 			for(let line of piece.lines) {
 				let field = line.match(/^\s*([A-Za-z][A-Za-z ]*?)\s*:\s+(.*?)\s*$/);
 				if(field) into[keyOf(field[1])] = field[2];

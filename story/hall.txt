@@ -22,6 +22,11 @@ wait: Ask {name} to wait while you think it over (WIP)
 decline: Turn it down (WIP)
 back: Back to the hall (WIP)
 
+# things
+[The special things on the Character tab: what it says when you tap one. The name before the colon is how the game finds it.]
+spectacles: The best pair the glassblower ever made. Held up to a page, they make the small print stand up straight. (WIP)
+letter of introduction: From a shopkeeper in Riverside to the miners of Red Rock. It says you're someone to trust. Take it to the mine lodge. (WIP)
+
 # lines
 [The hall's other short lines: on its card, under results, in the notes when something waits there, and why the price moved. Filled in: {name} as in the middle of a sentence (the miller), {who} as at the start (The miller), {good} and {Good}, {stake}, {payout}, {gain} (how much was gained or lost), {from} and {to} (prices, or seasons in cheaper, dearer and otherway), {start}, {end}, {deadline}, {village}]
 card result: A result is waiting for you (WIP)

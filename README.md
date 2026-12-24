@@ -214,7 +214,8 @@ to the page's address.
   and what's in the cart, or on you, decides what you can do. The first is a broken wheel.
 - **The Character tab** (`js/character-ui.js`, with the rules under `SLOTS` in `js/player.js`), opened by letter 6, just before the trouble on the Red Rock road. It shows
   what you have on you, what's in each cart, your latest trip reports, your accolades, and your reputation in each town you've been to (nothing earns it yet).
-  You have two bags and a hand, each with one kind of thing up to 10 weight, and up to five pieces of armor on. You start with nothing.
+  You have a bag, a backpack and a hand, each with one kind of thing up to 10 weight, and up to five pieces of armor on. You start with nothing.
+  Special things, like the glassblower's spectacles, have a row of their own once you have any (`THINGS` in `js/hall.js`): they weigh nothing and can't be sold.
   Things for yourself are bought on the Village tab, at the market price and out of the village's real stock, or from the baker, the smith and the armorer.
   To sell something of yours, drag it onto an empty cart, or tap it and then the cart: it takes up that whole cart, and is sold on the Market tab.
   Every trip you eat one of the loaves on you, and without any it takes 3 ticks longer. This starts once the story has introduced it.

@@ -46,6 +46,10 @@ const icons = {
 	'camp'	  : 'camp-green.png', // the hideout on the map: SGI_133 with the sand around the tent made green
 	'raven'	  : 'raven.png', // the merchant hall's emblem once the ravens have flown (hall.js). The raven holding a coin, for now, until its final art (the author, 2026-12-22)
 
+	// special things on the Character tab (THINGS in hall.js)
+	'spectacles': 'spectacles.png', // made for the game by Claude (2026-12-23), a 3D drawing made with code: no one else's picture is in it. For now, until the author picks one
+	'letter'  : 'SGI_117.PNG',
+
 	'winter':'SGI_170',
 	'spring':'SGI_64',
 	'summer':'SGI_134',

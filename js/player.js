@@ -11,14 +11,14 @@ const CART_SIZE = 200;
 const WEIGHT = {'metal': 2, 'meat': 2, 'wool': 2, 'skins': 2, 'leather': 2, 'arrows': 0.5, 'tools': 1, 'clothes': 3, 'shoes': 4, 'books': 10, 'armor': 30};
 const weightOf = (good)=> WEIGHT[good] || 1;
 
-// What the player has on them, apart from the carts (the author's design, 2026-12-23): two bags and a hand, each with one kind of thing up to
+// What the player has on them, apart from the carts (the author's design, 2026-12-23): a bag, a backpack and a hand, each with one kind of thing up to
 // BAG_WEIGHT, and the armor they wear. Armor is too heavy for a bag, so there are no spares ("that's perfect"). It starts empty.
 // The Character tab shows it (character-ui.js), and letter 6 opens that. Until then nobody can have anything on them.
 // only: the one good a slot takes, and pieces: how many of it
 const BAG_WEIGHT = 10;
 const SLOTS = [
 	{name: 'Bag'},
-	{name: 'Bag'},
+	{name: 'Backpack'}, // his names, so there aren't two bags
 	{name: 'Hand', first: 'tools'}, // first: a good that goes here before the bags. What else the hand is for comes later (the author)
 	{name: 'Armor', only: 'armor', pieces: 5}
 ];
@@ -281,7 +281,7 @@ class Player extends Firm {
 		return true;
 	}
 	// To sell something of their own they put it on an open cart, and it takes up the whole cart, however little it is: one load
-	// fills a cart (the author). From then on it's goods like any other, and it doesn't go back (no moving goods from a cart to the bags)
+	// fills a cart (the author). From then on it's goods like any other, and it doesn't go back (no moving goods from a cart to what they carry)
 	cartOpen(i) {
 		return !!this.carts[i] && !this.carts[i].good;
 	}

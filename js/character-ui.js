@@ -50,6 +50,11 @@ function setupCharacter() {
 		drawCharacter();
 	});
 	pack.on('click', '.own-spot', (evt)=> { if(evt.originalEvent && evt.originalEvent.detail === 0) tapSpot(spotOf($(evt.currentTarget) ) ); }); // from the keyboard
+	$('#own-things').on('click', '.own-special', (evt)=> {
+		let id = $(evt.currentTarget).data('thing');
+		chosenThing = chosenThing == id ? null : id;
+		drawThings();
+	});
 	$('#character-trips').on('click', '.trip-row', (evt)=> { // anywhere on the row
 		let trip = player.trips[$(evt.currentTarget).data('trip')];
 		if(!openTrips.delete(trip) ) openTrips.add(trip);
@@ -95,7 +100,7 @@ function putOwn(from, spot) {
 	if(!thing || spot.slot === from) return;
 	if(spot.slot !== undefined) {
 		if(!player.moveOwn(from, spot.slot) )
-			ownNote = thing.good == 'armor' ? 'Armor is too heavy to carry in a bag or a hand. You can only wear it. (WIP)' : SLOTS[spot.slot].only ? 'You can only wear armor there. (WIP)' : 'There\'s no room for it there. (WIP)';
+			ownNote = thing.good == 'armor' ? 'Armor is too heavy to carry. You can only wear it. (WIP)' : SLOTS[spot.slot].only ? 'You can only wear armor there. (WIP)' : 'There\'s no room for it there. (WIP)';
 		return;
 	}
 	if(!player.canSellOwn(from) )
@@ -129,7 +134,7 @@ function drawCharacter() {
 	}).join('') );
 	setHTML($('#own-note'), ownNote ? '<b>' + ownNote + '</b>'
 		: thing ? 'You picked up the ' + thing.good + '. Tap an empty cart to sell all of it from there, or another place on you. (WIP)'
-		: player.own.some(has => has) ? 'To sell something of yours, drag it onto an empty cart, or tap it and then the cart. It takes up the whole cart, and doesn\'t come back into your bags. (WIP)'
+		: player.own.some(has => has) ? 'To sell something of yours, drag it onto an empty cart, or tap it and then the cart. It takes up the whole cart, and doesn\'t come back to you. (WIP)'
 		: 'You have nothing on you. What you buy for yourself on the Village tab goes here. (WIP)');
 	setHTML($('#own-carts'), player.carts.map( (cart, i)=> {
 		let name = player.carts.length > 1 ? 'Cart ' + (i + 1) : 'Cart';
@@ -138,11 +143,20 @@ function drawCharacter() {
 			'<br>' + weightWords(cart.good ? cart.amount * weightOf(cart.good) : 0, CART_SIZE) + '</span></button>';
 	}).join('') );
 	lightUp();
-	let keepsakes = keepsakesOf(player);
-	setHTML($('#own-keepsakes').toggle(keepsakes.length > 0), 'You also keep: <b>' + capitalize(keepsakes.join(', ') ) + '</b> (WIP)');
+	drawThings();
 	drawTrips();
 	setHTML($('#character-accolades'), accoladesOf(player).map(badge => '<li><i class="fas fa-award"></i> ' + badge + '</li>').join('') || '<li class="none">None yet. (WIP)</li>');
 	setHTML($('#character-reputation'), villages.filter(village => player.visited.has(village.name) ).map(village => '<div><small>' + village.name + '</small><br><b>' + (player.reputation[village.name] || 0) + '</b></div>').join('') );
+}
+
+// Special things, like the spectacles (THINGS in hall.js): a box each under the places, only while there are any. They weigh nothing,
+// and can't be dragged or sold. A tap says what one is, and a second tap puts that away
+let chosenThing = null;
+function drawThings() {
+	let things = thingsOf(player), chosen = things.find(thing => thing.id == chosenThing);
+	$('#own-special').toggle(things.length > 0);
+	setHTML($('#own-things'), things.map(thing => '<button class="own-special' + (thing == chosen ? ' chosen' : '') + '" data-thing="' + thing.id + '" title="' + thing.name + '" aria-label="' + thing.name + '">' + getSprite(thing.icon, 'md') + '</button>').join('') );
+	setHTML($('#own-thing-about').toggle(!!chosen), chosen ? '<b>' + chosen.name + '.</b> ' + chosen.about : '');
 }
 
 // what's picked up, and where it can go
