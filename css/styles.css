@@ -1167,6 +1167,8 @@ hr {
 	left: 50%;
 	position: fixed;
 	transform: translateX(-50%);
+	width: max-content; /* as wide as the longest note, but never wider than the screen: then it takes more lines */
+	max-width: calc(100vw - 24px);
 	z-index: 1060; /* above the page. Hidden while a letter is open (messages-ui.js) */
 }
 .trade-toast {
@@ -1175,7 +1177,6 @@ hr {
 	color: #fff;
 	cursor: pointer;
 	padding: 8px 16px;
-	white-space: nowrap;
 }
 .trade-toast-sell {
 	background: #28a745;
