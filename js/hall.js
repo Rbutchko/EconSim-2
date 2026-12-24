@@ -151,6 +151,7 @@ const atHall = (player)=> !!player.village && player.village.name == HALL_VILLAG
 //   said: what the last person said as they left, for the top of the hall
 //   paid: id -> {tick, stake}, money given to someone like Merick, which came to nothing. For meeting them again later
 //   random: the id of the random encounter waiting now. badges: what the player is known for, like the ravens' patron
+//   met: id -> the tick when they were heard, for the year's slots (slotFree)
 function hallOf(player) {
 	return player.hall = player.hall || {heard: {}, answered: {}, deals: [], missed: [], said: '', past: []};
 }
@@ -212,22 +213,20 @@ const leftForNow = (player, ask)=> !!hallOf(player).heard[ask.id];
 function randomPick(player, open) {
 	let hall = hallOf(player), kept = open.find(ask => ask.id == hall.random);
 	if(kept) return kept;
-	if(!mayMeetAnother(hall.met || []) ) open = open.filter(ask => ask.starts !== undefined); // only those with a time of their own
+	if(!slotFree(hall) ) open = open.filter(ask => ask.starts !== undefined); // only those with a time of their own
 	let pick = open.length ? open[Math.floor(Math.random() * open.length)] : null;
 	hall.random = pick && pick.id;
-	if(pick && pick.starts === undefined) (hall.met = hall.met || []).push(ticks);
 	return pick;
 }
-// Random encounters are spaced out, so there's always more to come (the author, 2026-12-22): a season apart at least,
-// and no more than two in the first half of a year and one in the second. Those with a time of their own (the raven's
-// nest in spring), the story's (the steward) and the top of the hall (Jones, the miller) don't count
-const RANDOM_SPACING = {apart: SEASON_LENGTH, firstHalf: 2, secondHalf: 1};
-// met: the ticks of the ones met so far. The inn in Crestwood keeps its own (people.js)
-function mayMeetAnother(met) {
-	let half = (tick)=> Math.floor(tick / (YEAR_LENGTH / 2) );
-	if(met.length && ticks - met[met.length - 1] < RANDOM_SPACING.apart) return false;
-	let inHalf = met.filter(tick => half(tick) == half(ticks) ).length;
-	return inHalf < (half(ticks) % 2 == 0 ? RANDOM_SPACING.firstHalf : RANDOM_SPACING.secondHalf);
+// A year has two slots, and one opens each half (the author, 2026-12-23: three random encounters a year went by too fast).
+// Everyone heard at the hall takes one, the special ones too: the story's (the steward) and those with a limited time (Jones,
+// the miller, the raven's nest in spring). But those come when they come, even past two. A random encounter only comes while
+// one of the open slots is free. What a year leaves unused, or goes over, isn't carried into the next
+const YEAR_SLOTS = 2;
+// is there a slot free now? hall.met: when each one was heard (hearOffer)
+function slotFree(hall) {
+	let open = Math.floor(ticks % YEAR_LENGTH / (YEAR_LENGTH / YEAR_SLOTS) ) + 1;
+	return Object.values(hall.met || {}).filter(tick => yearOf(tick) == yearOf(ticks) ).length < open;
 }
 
 // a gift, like bread for the ravens: one of the player's own (the food in their corner of the cart, until there's a
@@ -252,8 +251,10 @@ function stakeFor(ask, player) {
 function hearOffer(player, ask) {
 	let start = openOffer(player, ask), hall = hallOf(player);
 	if(start === null) return null;
-	if(!hall.heard[ask.id] || hall.heard[ask.id].start != start)
+	if(!hall.heard[ask.id] || hall.heard[ask.id].start != start) {
 		hall.heard[ask.id] = {start, stake: stakeFor(ask, player)};
+		(hall.met = hall.met || {})[ask.id] = ticks; // it takes one of the year's slots (slotFree)
+	}
 	return {ask, start, end: start == ANY_TIME ? ANY_TIME : endOf(ask, start), stake: hall.heard[ask.id].stake};
 }
 // is someone still waiting for the player's answer, after they asked for time to think?

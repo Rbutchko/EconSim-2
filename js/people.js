@@ -204,14 +204,23 @@ function innOffers(player, person) {
 		.map(name => ({say: scenes[name].hear || (person.listen || '{story}').replace('{story}', name), to: name}) );
 }
 // What turns up at the inn by chance, once the player has heard one of the first stories: one at a time, picked at random, and it
-// waits until they've seen it. Spaced out like the merchant hall's random encounters, by the same rule (RANDOM_SPACING in hall.js)
-// but on the inn's own clock: the first comes a season after that first story at least
+// waits until they've seen it. Spaced out by INN_SPACING, on the inn's own clock: the first comes a season after that first story at least
 function innLater(player, person, unseen) {
 	let turns = player.innTurns, left = unseen.filter(name => person.scenes[name].later);
 	if(left.includes(turns.waiting) ) return turns.waiting;
-	if(!left.length || turns.since === null || ticks - turns.since < RANDOM_SPACING.apart || !mayMeetAnother(turns.met) ) return null;
+	if(!left.length || turns.since === null || ticks - turns.since < INN_SPACING.apart || !mayTurnUp(turns.met) ) return null;
 	turns.met.push(ticks);
 	return turns.waiting = left[Math.floor(Math.random() * left.length)]; // not the simulation's rng, so it doesn't change the world
+}
+// a season apart at least, and no more than two in the first half of a year and one in the second. (The merchant hall had this
+// rule too, until the author slowed it to two a year: slotFree in hall.js)
+const INN_SPACING = {apart: SEASON_LENGTH, firstHalf: 2, secondHalf: 1};
+// met: the ticks at which things turned up so far
+function mayTurnUp(met) {
+	let half = (tick)=> Math.floor(tick / (YEAR_LENGTH / 2) );
+	if(met.length && ticks - met[met.length - 1] < INN_SPACING.apart) return false;
+	let inHalf = met.filter(tick => half(tick) == half(ticks) ).length;
+	return inHalf < (half(ticks) % 2 == 0 ? INN_SPACING.firstHalf : INN_SPACING.secondHalf);
 }
 // did the player get the wine merchant taken away, at the merchant hall? Only that answer settles it as 'drink' (hall.js)
 const wineCaught = (player)=> !!player.hall && player.hall.answered.wine == 'drink';
