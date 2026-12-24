@@ -165,11 +165,11 @@ pictures, and its market if it has one. The note above it says how to add a plac
 
 ## The player
 
-You're a trader with a cart (`js/player.js`; the page is in `player-ui.js`). The simulation runs for 585 ticks (almost
-two years) before you arrive: the first year is unsettled while the start shakes out, and the second gives usual prices to compare with.
+You're a trader with a cart (`js/player.js`; the page is in `player-ui.js`). The simulation runs for 510 ticks (to late
+summer of year 2) before you arrive: the first year is unsettled while the start shakes out, and the rest gives usual prices to compare with.
 
 **The story** is told in letters you send home, each with some of the money you've earned. The game opens with a short text about
-merchants, which isn't a letter (`OPENING` in `js/letters.js`). You start with 3 gold (money is shown as gold, silver and copper: 10 copper a silver, 100 silver a gold; see `coins` in `js/display.js`), and only wheat in Riverside to trade, 15 ticks
+merchants, which isn't a letter (`OPENING` in `js/letters.js`). You start with 3 gold (money is shown as gold, silver and copper: 10 copper a silver, 100 silver a gold; see `coins` in `js/display.js`), and only wheat in Riverside to trade, 90 ticks
 before winter makes it dearer. You sign the first letter with your name before it goes out. Each letter opens up more: the first planned trades,
 which you try out in Riverside, the second the roads to the other villages, the third flour and bread, the fourth ore, metal and tools, the fifth the steward's records of Riverside, and the sixth starts
 the story of the broken wheel. A

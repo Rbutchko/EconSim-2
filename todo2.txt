@@ -167,7 +167,7 @@ getting by should be easy and relaxing, with an open sky above that for anyone w
       with every good open: about 790g, 2740g, 6000g. a rare world earns far more, from a good whose trade died out somewhere
       holding goods in one village for the seasons now earns little: 100-270g after three years. the food stores calmed the seasons, so going from town to town wins by far
     > done: letters 2 on cost good trips (goodTrip in js/letters.js), worked out when the letter before goes out. letter n costs n-1 trips and keeps 3.
-      the world now runs two years before the player arrives: in the first, prices swing wildly while the start shakes out, and letter 2 was priced at 3-5 times a settled trip
+      the world now runs almost two years before the player arrives (to late summer of the second): in the first, prices swing wildly while the start shakes out, and letter 2 was priced at 3-5 times a settled trip
       pace with the early goods (simulated trader, quests ignored): letters on days 28, 136, 186, 378, 465, and letter 6 mostly after 3 years. it makes about 6 good trips' worth a year: a real trip earns less than the best route at full price, since selling a cartload lowers the price
       a year is 5 minutes at normal speed. tune with trips: in js/letters.js
     > measured with a simulated player (1000 coins, one cart, 6 worlds): a year of going from town to town earned about 12500, one cart of wheat or wool held for the season about 6300. so travelling wins for now, because a cart only holds so much. a warehouse would turn that around
@@ -351,6 +351,7 @@ design
     > road.js already does story moments on a trip (onRoad in a letter: after so many ticks, with choices and consequences). random ones need a pool to draw from, each with when it fits (what's in the cart, the season, the road, what's happened before) and how often, never the same twice in a row. like the risks: fair, seen coming, from what the player did (meat draws wolves)
 - story beats when nothing can pause: now the whole game waits while a message is open. idea: only the player stops, say on the road, until they've read it and answered, while the world keeps moving. so don't let waiting cost them much, and never let a message expire
 - new players arrive in any season. the opening's hint counts on winter being close
+    > the start is late summer of year 2 for now (the author, 2026-12-23; it was late fall): Jones and the miller stop turning up at the merchant hall a season before their deadline, so in late fall the miller was gone already. winter is a season and a bit away, so the first wheat trade takes longer to pay (PLAYER_ARRIVES in js/player.js)
 - letters destroy money, and the mints only make a limited amount. with many players that could slowly push all prices down
 - more players make prices harder to predict, which is good. one cart is about 9% of a day's wheat sales in red rock, so ten arriving together nearly double the supply
 - if that makes earning much harder, letters can cost far less. but a fixed price fits badly when the number of players changes, so maybe: ask for deeds more than coins, tie the price to something in the world (like cartloads of wheat), or add villages as players join
