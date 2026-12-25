@@ -205,11 +205,11 @@ function world({seed}) {
 		// what a chain should make, before it has made anything
 		{
 			const outlook = run('outlookOf'), {labor: pay, tools: tool, wheat: grain} = home.usualPrices, seen = [1, 2, 3, 4].map(season => outlook(wheat, season) );
-			const near = (a, b)=> Math.abs(a - b) < 0.01 * Math.abs(b), wage = Math.min(pay, holding.hiring.price() ), bushels = 35 * home.outputOf('farm');
+			const near = (a, b)=> Math.abs(a - b) < 0.01 * Math.abs(b), wage = Math.min(pay, holding.hiring.price() ), grows = (season)=> run('SEASONS')[season].wheat, bushels = 35 * home.outputOf('farm') * grows(2);
 			expect('no outlook at the start of a chain', !outlook(tools) );
 			expect('the parts add up', seen.every( ({parts, cost, sells, gain})=> near(parts.labor + parts.tools, cost) && near(sells, 50 * grain) && near(gain, sells - cost) ) );
 			expect('a run in spring: ' + JSON.stringify(seen[1].parts), near(seen[1].parts.labor, 50 * 10 * wage / bushels) && near(seen[1].parts.tools, 50 * tool / bushels) );
-			expect('winter costs twice as much, and summer the least', near(seen[0].cost, 2 * seen[1].cost) && seen[2].cost < 0.7 * seen[1].cost);
+			expect('winter costs the most, by as much as less grows, and summer the least', near(seen[0].cost, grows(2) / grows(1) * seen[1].cost) && seen[2].cost < 0.7 * seen[1].cost);
 			expect('sell is what the end of a line is for', wheat.usualSide() == 'sell' && tools.usualSide() == 'buy' && wheat.amount() == 0);
 			expect('looking changes nothing', !farm.harvesting && farm.produceCost.labor == 10);
 		}

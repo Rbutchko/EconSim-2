@@ -656,7 +656,7 @@ const ownFirmOf = (Trade)=> class extends Trade {
 // ---- does a chain pay? (the author, 2026-12-24) ----
 // What a box's good should cost, for one of it, followed back along the lines: {good (or labor): money}. By the prices the player has set,
 // but no more than those things usually cost here, since a buyer takes the cheapest first. That's when it's made in this season:
-// a field gives four times as much in summer as in winter, for the same work, and the player's prices often have a farm work most in winter.
+// a field gives several times as much in summer as in winter, for the same work, and the player's prices often have a farm work most in winter.
 // With several boxes it comes from, it's what's between them. seen: the boxes on the way here, so a loop ends
 function costParts(box, good, season=currentSeason, seen=[]) {
 	seen = seen.concat(box);
