@@ -193,6 +193,12 @@ class Warehouse extends Firm {
 	amount() {
 		return this.good ? this.inventory[this.good] : 0;
 	}
+	// What an order is most likely for, when nothing says so yet: what a line brings in is to be sold, and what a line takes away has to be
+	// bought. With both or neither, it goes by whether it holds any
+	usualSide() {
+		let {lines} = this.holding, comes = lines.some(line => line.to == this), goes = lines.some(line => line.from == this);
+		return comes != goes ? (comes ? 'sell' : 'buy') : this.amount() > 0 ? 'sell' : 'buy';
+	}
 	// how much of a good fits in an empty one
 	size(good=this.good) {
 		return Math.floor(WAREHOUSE_SIZE / weightOf(good) );
@@ -463,6 +469,22 @@ const ownFirmOf = (Trade)=> class extends Trade {
 	isFull() {
 		return this.products().every(good => this.inventory[good] >= this.shelf(good) );
 	}
+	// about what a run uses and makes in a season: {uses, makes}. With the extra hands at harvest, if they're worth this much each
+	runIn(season, wage) {
+		let was = this.harvesting, uses = Object.assign({}, this.usualCost || this.produceCost), makes = {};
+		this.harvesting = false;
+		for(let good of this.products() ) makes[good] = expectedOutput(this, good, season);
+		if(this.harvest) {
+			this.harvesting = true;
+			let more = this.products().map(good => harvestExtra(this, good, season) ), {labor=0} = this.harvest.cost;
+			if(more.reduce( (sum, amount, i)=> sum + amount * this.village.usualPriceOf(this.products()[i]), 0) > labor * wage) {
+				this.products().forEach( (good, i)=> { makes[good] += more[i]; });
+				uses.labor += labor;
+			}
+		}
+		this.harvesting = was;
+		return {uses, makes};
+	}
 	// a run, if it's on and has all it needs
 	work() {
 		if(!this.on || this.isFull() ) return false;
@@ -531,6 +553,40 @@ const ownFirmOf = (Trade)=> class extends Trade {
 		return {why: !price ? 'price' : this.holding.money < price * this.produceCost.labor ? 'money' : 'hands'};
 	}
 };
+
+// ---- does a chain pay? (the author, 2026-12-24) ----
+// What a box's good should cost, for one of it, followed back along the lines: {good (or labor): money}. By the prices the player has set,
+// but no more than those things usually cost here, since a buyer takes the cheapest first. That's when it's made in this season:
+// a field gives four times as much in summer as in winter, for the same work, and the player's prices often have a farm work most in winter.
+// With several boxes it comes from, it's what's between them. seen: the boxes on the way here, so a loop ends
+function costParts(box, good, season=currentSeason, seen=[]) {
+	seen = seen.concat(box);
+	let {holding, village} = box, usual = (thing)=> village.usualPriceOf(thing), each = (parts, share)=> { for(let thing in parts) parts[thing] *= share; return parts; };
+	let add = (all, parts)=> { for(let thing in parts) all[thing] = (all[thing] || 0) + parts[thing]; return all; };
+	let brought = (thing)=> holding.lines.filter(line => line.to == box && line.good == thing && !seen.includes(line.from) ).map(line => costParts(line.from, thing, season, seen) );
+	let between = (ways)=> each(ways.reduce(add, {}), 1 / ways.length);
+	if(box instanceof Warehouse) {
+		let {buy} = box.orders, ways = brought(good);
+		if(buy || !ways.length) ways.push({[good]: buy && !buy.at ? Math.min(buy.price, usual(good) ) : !buy && box.good == good && box.amount() > 0 ? box.cost / box.amount() : usual(good)});
+		return between(ways);
+	}
+	let all = {}, wage = Math.min(holding.hiring.price() || Infinity, usual('labor') ), {uses, makes} = box.runIn(season, wage);
+	for(let thing in uses) {
+		let ways = thing == 'labor' ? [{labor: wage}] : brought(thing);
+		add(all, each(ways.length ? between(ways) : {[thing]: usual(thing)}, uses[thing]) );
+	}
+	let worth = Object.keys(makes).reduce( (sum, thing)=> sum + makes[thing] * usual(thing), 0); // as in work(): each good it makes carries its share
+	return each(all, usual(good) / worth);
+}
+// For a warehouse that lines bring its goods to: what a full one should cost, sell for and leave, or null.
+// {amount, parts: {good: money}, cost, price (for one), sells, gain}. Without a price to sell at, it's the usual one here
+function outlookOf(warehouse, season=currentSeason) {
+	let {good, holding: {lines}, orders: {sell}} = warehouse;
+	if(!good || !lines.some(line => line.to == warehouse) || (!sell && lines.some(line => line.from == warehouse) ) ) return null;
+	let amount = warehouse.size(), parts = costParts(warehouse, good, season), cost = 0, price = sell && !sell.at ? sell.price : warehouse.village.usualPriceOf(good);
+	for(let thing in parts) cost += parts[thing] *= amount;
+	return {amount, parts, cost, price, sells: price * amount, gain: price * amount - cost};
+}
 
 const holdingIn = (player, village)=> player.holdings.find(holding => holding.village == village) || null;
 

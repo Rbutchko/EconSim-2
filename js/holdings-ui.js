@@ -295,7 +295,7 @@ function warehousePlans(warehouse, good) {
 		have[side] = warehouse.orders[side].at ? {at: warehouse.orders[side].at} : {price: warehouse.orders[side].price, order: true};
 	return have;
 }
-// Which side a new price is for. With none yet, as the warehouse says: sell what it holds, otherwise buy. With one, a price on
+// Which side a new price is for. With none yet, as the warehouse says: sell what it holds or what a line brings it, otherwise buy (usualSide). With one, a price on
 // its far side is for the other: over what it pays is a sale, under what it asks a buy. With both, the nearest moves
 // A time, or a price next to a time: the other side of the one there is, or with both, the one of the same kind nearest to it
 function warehouseSide(warehouse, good, {price, at}) {
@@ -303,12 +303,12 @@ function warehouseSide(warehouse, good, {price, at}) {
 	let have = warehousePlans(warehouse, good), {buy, sell} = have, kind = at ? 'at' : 'price', same = SIDES.filter(side => have[side] && have[side][kind]);
 	if( (buy || sell) && (at || same.length < Object.keys(have).length) ) {
 		if(!buy || !sell) return buy ? 'sell' : 'buy';
-		return same.sort( (a, b)=> Math.abs(have[a][kind] - (at || price) ) - Math.abs(have[b][kind] - (at || price) ) )[0] || (warehouse.amount() > 0 ? 'sell' : 'buy');
+		return same.sort( (a, b)=> Math.abs(have[a][kind] - (at || price) ) - Math.abs(have[b][kind] - (at || price) ) )[0] || warehouse.usualSide();
 	}
 	if(buy && sell) return price <= buy.price ? 'buy' : price >= sell.price ? 'sell' : price - buy.price < sell.price - price ? 'buy' : 'sell';
 	if(buy) return price > buy.price ? 'sell' : 'buy';
 	if(sell) return price < sell.price ? 'buy' : 'sell';
-	return warehouse.amount() > 0 ? 'sell' : 'buy';
+	return warehouse.usualSide();
 }
 // why it can't have that price, or nothing
 function cantOrder(warehouse, good, side, price) {
@@ -323,22 +323,22 @@ function pressWarehouse(warehouse, good) {
 		warehouse.clearOrder('sell');
 	}
 	else
-		warehouse.setOrder(good, warehouse.amount() > 0 ? 'sell' : 'buy', todaysPrice(good) );
+		warehouse.setOrder(good, warehouse.usualSide(), todaysPrice(good) );
 	drawAll();
 }
 // whole coppers, so it's the price the player reads
 const todaysPrice = (good)=> Math.max(round(viewed.marketPrices[good] || 0, 1), 1 / COPPER_IN);
 function drawWarehouseButton(button, warehouse, good, price) {
-	let mine = warehouse.good == good, orders = mine ? Object.keys(warehouse.orders) : [], holds = mine ? warehouse.amount() : 0, taken = warehouse.whyNot(good, 'buy', 0);
+	let mine = warehouse.good == good, orders = mine ? Object.keys(warehouse.orders) : [], holds = mine ? warehouse.amount() : 0, sells = mine && warehouse.usualSide() == 'sell', taken = warehouse.whyNot(good, 'buy', 0);
 	let text, can = true;
 	if(orders.length) text = orders.length > 1 ? 'Stop both orders' : 'Stop ' + orders[0] + 'ing ' + (warehouse.orders[orders[0]].at ? 'in ' + timeOfYear(warehouse.orders[orders[0]].at) : 'at ' + coins(warehouse.orders[orders[0]].price) );
 	else if(taken) [text, can] = [(taken == 'holds' ? 'Holds ' : 'Set for ') + warehouse.good, false];
 	else if(!price) [text, can] = ['None for sale yet', false];
-	else if(holds > 0) text = 'Sell ' + holds + ' <span class="btn-price">at ' + coins(todaysPrice(good) ) + '</span>' + gainWords(holds * todaysPrice(good) - warehouse.cost);
+	else if(sells) text = 'Sell ' + (holds || 'what comes in') + ' <span class="btn-price">at ' + coins(todaysPrice(good) ) + '</span>' + (holds ? gainWords(holds * todaysPrice(good) - warehouse.cost) : '');
 	else if(warehouse.holding.money < todaysPrice(good) ) [text, can] = ['No money in the holding', false];
 	else text = 'Buy ' + warehouse.size(good) + ' <span class="btn-price">at ' + coins(todaysPrice(good) ) + '</span>';
 	setHTML(button, text).prop('disabled', !can)
-		.toggleClass('btn-dark', can && !orders.length && !holds).toggleClass('btn-success', can && !orders.length && holds > 0).toggleClass('btn-warning', orders.length > 0)
+		.toggleClass('btn-dark', can && !orders.length && !sells).toggleClass('btn-success', can && !orders.length && sells).toggleClass('btn-warning', orders.length > 0)
 		.toggleClass('btn-outline-dark', !can).removeClass('sold');
 }
 // next to the button at the top of the chart
@@ -356,10 +356,10 @@ const repeatWords = (warehouse)=> '<i class="fas fa-redo"></i> Repeat: ' + (ware
 const warehouseHolds = (warehouse, good)=> warehouse.good == good && warehouse.amount() > 0 ? warehouse.amount() + ' <small>(paid ' + coins(warehouse.cost / warehouse.amount() ) + ' each)</small>' : '';
 // under the chart: what's in it, what it's doing, and the money there is for it
 function warehouseInWords(warehouse) {
-	let {buy, sell} = warehouse.orders, again = warehouse.repeat;
+	let {buy, sell} = warehouse.orders, again = warehouse.repeat, costs = !buy && outlookOf(warehouse); // while they set its price
 	let when = (order, till)=> order.at ? ' in ' + timeOfYear(order.at) : till, every = again ? (buy && buy.at || sell && sell.at ? ', every year.' : ', again and again.') : ', once.';
 	let does = !buy && !sell ? 'It has no orders.' : 'It ' + [buy ? 'buys' + when(buy, ' until it\'s full') : '', sell ? 'sells' + when(sell, ' until it\'s empty') : ''].filter(words => words).join(' and ') + every;
-	return '<b>' + warehouse.name() + '</b> (' + holdsWords(warehouse) + '). ' + does + ' The holding has ' + coins(warehouse.holding.money, 2, true) + ' to buy with. (WIP)';
+	return '<b>' + warehouse.name() + '</b> (' + holdsWords(warehouse) + '). ' + does + (costs ? ' Made in ' + getSeasonName(currentSeason) + ', each should cost you about ' + coins(costs.cost / costs.amount, 2) + '.' : ' The holding has ' + coins(warehouse.holding.money, 2, true) + ' to buy with.') + ' (WIP)';
 }
 
 // ---- the Holdings tab ----
@@ -414,6 +414,18 @@ function firmMore(firm) {
 		'<div><small>It hires</small> ' + (price ? 'at ' + coins(price) + ' or less' : 'nobody yet') + ' <button class="btn btn-sm firm-hire ' + (price ? 'btn-outline-dark' : 'btn-dark') + '"' + off + '>' + (price ? 'Change' : 'Set a price') + '</button></div></div>' +
 		'<div class="box-buttons">' + sendButtons(firm, firm.products(), off) + ' <button class="btn btn-sm firm-on ' + (firm.on ? 'btn-outline-dark' : 'btn-dark') + '"' + off + '>Switch ' + (firm.on ? 'off' : 'on') + '</button></div>';
 }
+// at the end of a chain: what it should make, and what that costs (the author, 2026-12-24)
+function outlookWords(warehouse) {
+	let outlook = outlookOf(warehouse);
+	if(!outlook) return '';
+	let {amount, parts, cost, sells, gain} = outlook, {sell} = warehouse.orders, row = (words, money, classes='')=> '<div class="' + classes + '"><span>' + words + '</span><span>' + money + '</span></div>';
+	let others = [WINTER, SPRING, SUMMER, FALL].filter(season => season != currentSeason).map(season => [season, outlookOf(warehouse, season).gain]), varies = others.some( ([season, other])=> Math.abs(other - gain) > 0.02 * cost);
+	return '<div class="box-more outlook"><b>Expected for ' + amount + ' ' + warehouse.good + (varies ? ', made in ' + getSeasonName(currentSeason) : '') + '</b>' +
+		row('Sells for' + (sell && !sell.at ? '' : ' <small>(the usual price)</small>'), coins(sells, 2) ) +
+		Object.keys(parts).sort( (a, b)=> parts[b] - parts[a]).map(good => row(getSprite(good, 'xs') + ' ' + capitalize(good), '&minus;' + coins(parts[good], 2) ) ).join('') +
+		row(gain < 0 ? 'Loses' : 'Makes', gainOrLoss(gain), 'outlook-sum') +
+		'<small>' + (varies ? 'Made in ' + others.map( ([season, other])=> getSeasonName(season) + ': ' + gainOrLoss(other) ).join(', in ') + '. ' : '') + '(WIP)</small></div>';
+}
 // the rest, in a box that's extended
 function warehouseMore(warehouse) {
 	let {buy, sell} = warehouse.orders, off = warehouse.holding.isHere() ? '' : ' disabled';
@@ -421,7 +433,7 @@ function warehouseMore(warehouse) {
 		'</span><button class="btn btn-sm btn-outline-dark warehouse-stop" data-side="' + side + '"' + off + '>Stop</button></div>');
 	if(buy && warehouse.room() > 0 && warehouse.holding.money < buy.price) lines.push('<div class="loss">The holding doesn\'t have the money to buy more. (WIP)</div>');
 	let sends = warehouse.good ? [warehouse.good] : [...new Set(warehouse.holding.firms.reduce( (all, firm)=> all.concat(firm.inputs() ), []) )];
-	return '<div class="warehouse-orders">' + (lines.join('') || 'No orders') + '</div>' +
+	return '<div class="warehouse-orders">' + (lines.join('') || 'No orders') + '</div>' + outlookWords(warehouse) +
 		'<div class="box-buttons"><button class="btn btn-sm warehouse-prices ' + (buy || sell ? 'btn-outline-dark' : 'btn-dark') + '"' + off + '>' + (buy || sell ? 'Change its orders' : 'Set an order') + '</button> ' +
 		'<button class="btn btn-sm warehouse-repeat ' + (warehouse.repeat ? 'btn-dark' : 'btn-outline-dark') + '" aria-pressed="' + warehouse.repeat + '"' + off + '>' + repeatWords(warehouse) + '</button> ' + sendButtons(warehouse, sends, off) + '</div>';
 }

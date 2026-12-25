@@ -187,6 +187,17 @@ function world({seed}) {
 		pass(12);
 		expect('nothing without a price for work', farm.waitsFor().why == 'price' && !farm.made.wheat && farm.inventory.labor == 0);
 		holding.hiring.setPrice(home.marketPrices.labor * 2.5); // work is dear in some springs
+		// what a chain should make, before it has made anything
+		{
+			const outlook = run('outlookOf'), {labor: pay, tools: tool, wheat: grain} = home.usualPrices, seen = [1, 2, 3, 4].map(season => outlook(wheat, season) );
+			const near = (a, b)=> Math.abs(a - b) < 0.01 * Math.abs(b), wage = Math.min(pay, holding.hiring.price() ), bushels = 35 * home.outputOf('farm');
+			expect('no outlook at the start of a chain', !outlook(tools) );
+			expect('the parts add up', seen.every( ({parts, cost, sells, gain})=> near(parts.labor + parts.tools, cost) && near(sells, 50 * grain) && near(gain, sells - cost) ) );
+			expect('a run in spring: ' + JSON.stringify(seen[1].parts), near(seen[1].parts.labor, 50 * 10 * wage / bushels) && near(seen[1].parts.tools, 50 * tool / bushels) );
+			expect('winter costs twice as much, and summer the least', near(seen[0].cost, 2 * seen[1].cost) && seen[2].cost < 0.7 * seen[1].cost);
+			expect('sell is what the end of a line is for', wheat.usualSide() == 'sell' && tools.usualSide() == 'buy' && wheat.amount() == 0);
+			expect('looking changes nothing', !farm.harvesting && farm.produceCost.labor == 10);
+		}
 		const paidFrom = holding.money;
 		pass(60);
 		expect('it made wheat: ' + farm.made.wheat, farm.made.wheat > 50);
@@ -218,6 +229,9 @@ function world({seed}) {
 		expect('a loop', holding.addLine(more, spare, 'wheat') && holding.addLine(spare, more, 'wheat') );
 		more.load('wheat', 31, 310, home);
 		pass(30);
+		more.setOrder('wheat', 'sell', 5);
+		expect('a loop has an outlook too', run('outlookOf')(more).cost > 0);
+		more.clearOrder('sell');
 		expect('all still there', more.amount() + spare.amount() == 31 && Math.abs(more.cost + spare.cost - 310) < 0.01);
 		empty();
 		expect('free again without lines and goods', holding.warehouses.every(warehouse => warehouse.good === null) );

@@ -30,10 +30,10 @@ const UPKEEP_PAYMENTS_HELD = 2;  // upkeep payments a firm keeps in stock
 const roundMoney = (amount)=> Math.round(amount * 1e6) / 1e6;
 
 // average amount of a product one lot makes this season
-function expectedOutput(firm, resource) {
+function expectedOutput(firm, resource, season=currentSeason) {
 	return (firm.producedGoods[resource] + firm.variance/2)
-		* (0.95 + 0.1*firm.efficiency) * firm.productivity() * firm.village.outputOf(firm.type() ) * SEASONS[currentSeason][resource]
-		+ harvestExtra(firm, resource);
+		* (0.95 + 0.1*firm.efficiency) * firm.productivity() * firm.village.outputOf(firm.type() ) * SEASONS[season][resource]
+		+ harvestExtra(firm, resource, season);
 }
 
 // ---- harvest ----
@@ -54,8 +54,8 @@ function chooseHarvest(firm) {
 	firm.produceCost = firm.harvesting ? firm.harvestCost : firm.usualCost;
 }
 // what the extra hands bring in, on average, this season
-function harvestExtra(firm, resource) {
-	if(!firm.harvesting || currentSeason != firm.harvest.season || !firm.harvest.goods[resource]) return 0;
+function harvestExtra(firm, resource, season=currentSeason) {
+	if(!firm.harvesting || season != firm.harvest.season || !firm.harvest.goods[resource]) return 0;
 	return firm.harvest.goods[resource] * (0.95 + 0.1*firm.efficiency) * firm.productivity() * firm.village.outputOf(firm.type() );
 }
 
