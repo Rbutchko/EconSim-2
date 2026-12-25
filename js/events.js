@@ -110,6 +110,15 @@ const SEASONS = {
 	}
 };
 
+// How strong the seasons are: 1 is the table above, 0.5 is half as far from each good's average over the year, so about as much is made
+// in a year either way. With gentler seasons, prices differ less through the year and more steadily between the villages, so carrying goods
+// pays better next to waiting (the author's idea, 2026-12-24)
+const SEASON_STRENGTH = 0.75;
+for(let good in SEASONS[WINTER]) {
+	let all = [WINTER, SPRING, SUMMER, FALL].map(season => SEASONS[season]), usual = all.reduce( (sum, season)=> sum + season[good], 0) / all.length;
+	for(let season of all) season[good] = usual + (season[good] - usual) * SEASON_STRENGTH;
+}
+
 // frequency is odds event occurs relative to other events
 const YEAR_EVENTS = {
 	'rename this 1': {

@@ -251,7 +251,8 @@ to the page's address.
 - **Years.** Next to the tick count at the top is the year. A year is 300 ticks, and the player arrives at the end of year 1.
 - **Seasons.** The box at the top shows the season, when the next one starts, and how far along the year is. The graph marks where each began.
   A season lasts 75 ticks (`js/events.js`), not quite two round trips between Riverside and Red Rock. It changes not only what grows, but also milling, baking and forging, so
-  the gap between wheat and flour moves through the year. Jones says what to expect when a season comes near.
+  the gap between wheat and flour moves through the year. `SEASON_STRENGTH` says how strong they are:
+  three quarters of the table in `js/events.js`, so that carrying goods between the villages pays better next to waiting for a good season (the author, 2026-12-24). Jones says what to expect when a season comes near.
 - **Folding.** A group of goods in the Market tab folds away with a click on its name. What's in the cart still shows.
 - **Placeholder art.** Pictures in `img/places` with WIP in their name are placeholders, and say so on the page. To replace one, add the final
   picture without WIP in its name and change the `art` line in `js/scenes.js`.

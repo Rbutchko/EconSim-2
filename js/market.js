@@ -130,8 +130,8 @@ function whyPrice(village, good) {
 		why.push(reasons[main] + ' of the ' + total + ' ' + plural(type) + ' have stopped work: ' + main + '.');
 
 	let season = SEASONS[currentSeason][good];
-	if(season <= 0.8) why.push('Less of it is made in ' + getSeasonName(currentSeason) + '.');
-	if(season >= 1.2) why.push('More of it is made in ' + getSeasonName(currentSeason) + '.');
+	if(season <= 1 - 0.2 * SEASON_STRENGTH) why.push('Less of it is made in ' + getSeasonName(currentSeason) + '.');
+	if(season >= 1 + 0.2 * SEASON_STRENGTH) why.push('More of it is made in ' + getSeasonName(currentSeason) + '.');
 	return why;
 }
 
