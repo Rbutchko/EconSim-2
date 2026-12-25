@@ -10,7 +10,7 @@ const KINGS_SHARE = 0.4;
 //   1. the household, every upkeep period, as far as it has it (NOBLE_HOUSEHOLD)
 //   2. its men at arms: their pay, and a reserve to keep paying them (see sizeArmy)
 //   3. luxuries, with what's left: NOBLE_LUXURIES, one step after the other
-const NOBLE_HOUSEHOLD = {'food': 20, 'meat': 30, 'clothes': 20, 'shoes': 8, 'armor': 2, 'books': 5};
+const NOBLE_HOUSEHOLD = {'food': 20, 'treat': 30, 'clothes': 20, 'shoes': 8, 'armor': 2, 'books': 5};
 
 // A rich noble lives in style. Each step is a set of goods, used up every upkeep period: the noble takes up to `most` sets
 // of the first, and only then turns to the next. The last has no limit. Only fine goods, so the money goes to the craftsmen

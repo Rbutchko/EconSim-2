@@ -509,6 +509,12 @@ IDEAS
     > the first firm that answers prices by changing what it makes: compare what a lot of each earns over its cost (a ratio, so sound whatever money is worth)
     > a famine lever from the market: when cloth pays, mills turn from grain, and flour and bread get dearer. fits crestwood (wool, tailors)
     > watch: every mill switching on the same day (let one switch at a time, or only on a big gap). one more good, with a weight and a story introduction
+- TWO KINDS OF LUXURY, AND A CITY THAT MAKES THE BOOKS (the author, 2026-12-24). names just an idea
+    > built: ale, brewed from wheat, for households, artisans and nobles, who take ale or meat, whichever is cheaper (treat in js/needs.js). that's the ordinary luxury. its words in story/descriptions.txt are still to write, and no letter opens it yet
+    > next: an opulent luxury: books, or other fine things. so a town can go without books, and they're still a possibility
+    > then all the books are made in one city, and the player brings them to the towns. goes with paper, scribes and the lost king's supporters, near the top
+    > speed: a fourth town as big as riverside took a tick from about 4.5 to 6.3 ms, and the fastest setting has 250 ms for each. loading at the start would take about 40% longer
+    > also tested: no limit on riverside's ranches calms meat too, but the town grew by almost half
 - ambushes (the author): getting ambushed on the way to somewhere, as an event that can happen. more of the rpg side, like the hideout: armor and men along would matter (see the armor the player wears, SLOTS in player.js)
 - things to do while waiting for a season, or on a long road (the author): the village people, reading and the rpg moments go a long way. ideas in the brainstorm of 2026-12-18
 
