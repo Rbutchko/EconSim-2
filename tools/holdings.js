@@ -192,7 +192,6 @@ function world({seed}) {
 		expect('no wheat line into a farm', holding.whyNotLine(wheat, farm, 'wheat') == 'takes' && !holding.addLine(wheat, farm, 'wheat') );
 		expect('no tools out of a farm', holding.whyNotLine(farm, tools, 'tools') == 'sends');
 		expect('lines drawn', holding.addLine(tools, farm, 'tools') && holding.addLine(farm, wheat, 'wheat') );
-		expect('none between warehouses', holding.whyNotLine(more, spare, 'wheat') == 'stores' && !holding.addLine(more, spare, 'wheat') );
 		expect('not twice', holding.whyNotLine(farm, wheat, 'wheat') == 'already');
 		expect('a line keeps an empty warehouse for its good', wheat.good == 'wheat' && !wheat.setOrder('flour', 'buy', 5) );
 		pass(12);
@@ -267,6 +266,28 @@ function world({seed}) {
 		expect('drawn again', holding.addLine(farm, wheat, 'wheat') && holding.lines.length == 1 && !holding.lines[0].ending);
 		pass(LINE_TICKS);
 		expect('and it goes on', wheat.amount() == 5 && holding.lines.length == 1);
+		// round and round: between two warehouses, nothing is made or lost (carry checks it)
+		empty();
+		expect('a loop', holding.addLine(more, spare, 'wheat') && holding.addLine(spare, more, 'wheat') );
+		more.load('wheat', 31, 310, home);
+		pass(33);
+		more.setOrder('wheat', 'sell', 5);
+		expect('a loop has an outlook too', run('outlookOf')(more).cost > 0);
+		more.clearOrder('sell');
+		expect('all still there', more.amount() + spare.amount() + onLines('wheat', 'amount') == 31 && Math.abs(more.cost + spare.cost + onLines('wheat', 'cost') - 310) < 0.01);
+		// one buys and sends to one that sells
+		empty();
+		player.inventory.money += 1000;
+		holding.putIn(1000);
+		holding.addLine(more, spare, 'wheat');
+		payWell();
+		more.setOrder('wheat', 'buy', home.usualPrices.wheat * 3);
+		spare.setOrder('wheat', 'sell', home.usualPrices.wheat * 4);
+		const bought = run('outlookOf')(spare).parts;
+		expect('what it costs: ' + JSON.stringify(bought), Math.abs(bought.wheat - 50 * home.usualPrices.wheat) < 0.01 && bought.labor > 0);
+		expect('breaks even at that', Math.abs(run('breakEven')(spare, 'wheat') * 50 - bought.wheat - bought.labor) < 0.01 && run('breakEven')(more, 'wheat') === null);
+		pass(40);
+		expect('sent on: ' + spare.amount(), spare.amount() > 0);
 		empty();
 		expect('free again without lines and goods', holding.warehouses.every(warehouse => warehouse.good === null) );
 		// and then back to work for the rest, with a line at each end

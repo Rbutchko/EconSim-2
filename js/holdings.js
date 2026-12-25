@@ -4,9 +4,8 @@
 // No DOM in here, so it also runs in Node (tools/holdings.js); the page is in holdings-ui.js.
 //
 // A warehouse is small on purpose: buying and selling through one mustn't beat making things. It holds one good at a time, like a cart,
-// and trades by itself on market days, also while the player is away. It either buys or sells, never both, and can't send its goods to
-// another warehouse (the author, 2026-12-24): so trading without a firm takes the player, who carries the goods from the one that buys to
-// the one that sells. The player sets the most it pays or the least it takes, or the time of year for it, on the Market tab. All of a holding's warehouses spend from the holding's money and put what they earn back in it. When that runs out, they
+// and trades by itself on market days, also while the player is away. It either buys or sells, never both (the author,
+// 2026-12-24). The player sets the most it pays or the least it takes, or the time of year for it, on the Market tab. All of a holding's warehouses spend from the holding's money and put what they earn back in it. When that runs out, they
 // stop buying: nobody goes into debt, and what the player travels with is never touched.
 //
 // Every tick the lines carry goods, and then the firms work. On a market day the warehouses trade and the firms hire.
@@ -97,12 +96,10 @@ class Holding {
 		return amount;
 	}
 	// ---- the lines ----
-	// why a good can't be carried from one box to another, or nothing: 'same' (box), 'sends' (it has none to send), 'stores' (between
-	// warehouses), 'takes' (the other has no use for it), 'holds' or 'set' (a warehouse that's for another good), 'already'
+	// why a good can't be carried from one box to another, or nothing: 'same' (box), 'sends' (it has none to send), 'takes' (the other has no use for it), 'holds' or 'set' (a warehouse that's for another good), 'already'
 	whyNotLine(from, to, good) {
 		if(from == to) return 'same';
 		if(!from.sends(good) ) return 'sends';
-		if(from instanceof Warehouse && to instanceof Warehouse) return 'stores';
 		if(!to.takes(good) ) return to instanceof Warehouse ? to.whyNot(good) : 'takes';
 		return this.openLines().some(line => line.from == from && line.to == to && line.good == good) ? 'already' : '';
 	}
@@ -378,9 +375,10 @@ class Warehouse extends Firm {
 		this.workCost -= cost;
 		return cost;
 	}
-	// is it waiting for workers? 'price' (none set), 'hands' (nobody works for that) or ''
+	// is it waiting for workers? 'price' (none set), 'money' (the holding can't pay one), 'hands' (nobody works for that) or ''
 	waitsFor() {
-		return !this.isOpen('buy') || this.room() == 0 || this.canCarry() > 0 ? '' : this.holding.hiring.price() ? 'hands' : 'price';
+		let price = this.holding.hiring.price();
+		return !this.isOpen('buy') || this.room() == 0 || this.canCarry() > 0 ? '' : !price ? 'price' : this.holding.money < Math.min(price, this.village.priceOf('labor') ) ? 'money' : 'hands';
 	}
 	buy(purchaseCosts) {
 		let order = this.orders.buy;
@@ -669,6 +667,14 @@ function outlookOf(warehouse, season=currentSeason) {
 	let amount = warehouse.size(), parts = costParts(warehouse, good, season), cost = 0, price = sell && !sell.at ? sell.price : warehouse.village.usualPriceOf(good);
 	for(let thing in parts) cost += parts[thing] *= amount;
 	return {amount, parts, cost, price, sells: price * amount, gain: price * amount - cost};
+}
+
+// what one of a warehouse's good costs in all, so selling it for more is a profit: by its chain, or else what was paid for what it
+// holds. null if it isn't selling, or nothing is known yet
+function breakEven(warehouse, good) {
+	if(warehouse.good != good || warehouse.side() != 'sell') return null;
+	let outlook = outlookOf(warehouse);
+	return outlook ? outlook.cost / outlook.amount : warehouse.amount() > 0 ? warehouse.cost / warehouse.amount() : null;
 }
 
 const holdingIn = (player, village)=> player.holdings.find(holding => holding.village == village) || null;

@@ -1059,6 +1059,20 @@ hr {
 	right: 0;
 	top: -20px;
 }
+.plan-price.break-even { /* what a warehouse's good costs. Its label is at the left, and the orders' at the right */
+	border-top: 2px dotted #7a4b8f;
+	color: #7a4b8f;
+	pointer-events: none;
+}
+.plan-price.break-even > span {
+	left: 0;
+	pointer-events: none;
+	right: auto;
+	top: 0;
+}
+.plan-price.break-even.label-up > span {
+	top: -20px;
+}
 .plan-time, .plan-now {
 	border-left: 2px dashed;
 }
@@ -1913,6 +1927,14 @@ hr {
 }
 .line-good.chosen {
 	border-color: #b8860b;
+}
+.chain-cost {
+	display: block;
+	line-height: 1.1;
+	white-space: nowrap;
+}
+.chain-cost .coin {
+	margin-left: 0;
 }
 .line.ending {
 	stroke-dasharray: 6 6;
