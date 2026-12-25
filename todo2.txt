@@ -1,16 +1,22 @@
 todo2
 
-NEXT (the author, 2026-12-25). none of these four are started. they gather his notes on each, so what's still open is marked as open
+NEXT (the author, 2026-12-25). none of it is started. it gathers his notes on each piece, so what's still open is marked as open
+
+four picks from the notes, to do in one session (the author agreed to all four, 2026-12-25)
+    > letter 7: the quest is to buy the cart in crestwood, instead of selling 500 there (see letter 7, below)
+    > letter 6: it can only be sent from riverside (see letter 6, below)
+    > seasons that set in at different times in different towns: a test first, to see if it makes trade between places pay more than waiting (see KEEPING THE HOLDING INTERESTING in ideas)
+    > show what you need for yourself, like bread and horse feed, on the village tab, so there's no switching back and forth with the character tab (see SMALL NOTES in ideas)
 
 a map with places you pass through
     > the core: locations you have to pass through on your way to other places, and being able to queue going through several to a distant one. today a trip goes straight from one place to the next
     > changing your destination mid trip, to say go back if you realize you forgot wheat. today nothing can be changed once the cart has left
     > a new city: a big one, northwest of crestwood, with a legation outside it. the legation is its own location near the city, sharing its market but separate on the map, and there you can ask questions or do various things in the story. name: maybe Signal Hill, which may be better than Beacon Station
       it could be the town that makes finished goods cheaply ('a town', under MULTIPLAYER), and it's where the books would be made, below
-    > an abandoned city, with a mysterious oak tree, to the east of red rock in the blighted area
+    > an abandoned city, with a mysterious oak tree, to the east of red rock in the blighted area. it's the old capital, and the oak is the one the lost king sat under in the widow's story (the author, 2026-12-25)
     > both cities need their introduction in the story, and events of their own
     > a river to the south, impassable, with a bridge that's closed for now
-    > events tied to passing through a specific place for the first time. one between red rock and crestwood, where you think you see someone (it still needs to be peaceful). one between riverside and red rock on the first trip, so leaving one and arriving in the other aren't two readings back to back. better something like the game itself than more reading, but not a minigame
+    > events tied to passing through a specific place for the first time. one between red rock and crestwood, where you think you see someone (it still needs to be peaceful; who it is isn't known yet). one between riverside and red rock on the first trip, so leaving one and arriving in the other aren't two readings back to back. better something like the game itself than more reading, but not a minigame
     > the bad guys could always be there in their place: before their letter it's just someplace to travel through, and when you get to that letter you get the quest to see them, and the place gets its card
     > hidden things to find on the map, with their own stories
     > open: roads from place to place, or a grid
@@ -539,12 +545,13 @@ first test: one shared world with a few friends, on a simple server without acco
 - THE END OF THE TUTORIAL (the author, 2026-12-19): the letters end with the reveal that the player's parents are dead, and the money sent home has been given away. it comes when the player has a freehold up and has beaten the robbers (perhaps with their own men at arms, and their own decisions). that's the single-player campaign, ready to share. multiplayer comes after
 - QUESTS, two kinds (the author): story quests, from the letters, and emergent quests that come from the world: a noble wants something badly, or needs its stores cleared (see liquidation), Jones' dead-trade news, the foreman's ore. keep them apart in the Letters tab
 - THE CAPITAL (the author, later): goods we haven't added yet (ropewalks, shipwrights, apiaries, confectioners, and so on) are luxuries made only in the capital, where the king spends some of what he collects in taxes. nobles buy them happily whenever they can. maybe unlocked by a quest further on: informing the authorities
+    > (claude's note, 2026-12-25) the old capital is the abandoned city now, so these goods need another place: perhaps the new city. open
 - TEXTS FOR LATER (the author's, to use when the story gets there):
     > connections: "A stranger in the middle ages was a dangerous thing. Without anything like an ID, a stranger could be anyone, from anywhere. Nor could you safely carry heavy, conspicuous coin over long distances. To do business, you needed references and introductions."
     > guilds: "Guilds were social groups that regulated and controlled a particular trade in a town. Too much competition, they believed, would hurt artisans' lives by raising supply and lowering prices. So each trade policed itself, making sure of its quality and keeping outside competition out."
     > the stars, perhaps for letter 3 at night (letter 3 is waiting for a night version): "Before the invention of electricity a person with average eyes could see thousands of stars at night. In addition, without the help of electric lighting, at night people could do very little work. So for thousands of years in the evenings people would look up at the stars and tell stories. Some ancients thought that stars were pinpricks on a cloak that covered the world, allowing bits of the light from beyond to shine in."
     > a noble, on why the lost king left: "He tried to change their ways. Stopped their evil and violent superstitions. Well, I won't go into detail, thanks to the Lost King that is over now. But the things those uneducated peasants and their mobs used to do. Truly evil stuff." and on the feuds he banned: "The poor stupid peasants refused to let the past be the past, preferring to revel in their petty hatred."
-    > on a road at night (the author hasn't said where): "In the deep dark you miss your step and nearly come crashing down to the ground. A look behind you reveals the root creeping through the road."
+    > a random event while traveling at night (the author, 2026-12-25; the words are a work in progress): "In the deep dark you miss your step and nearly come crashing down to the ground. A look behind you reveals the root creeping through the road."
 
 IDEAS
 the author's notes from three files, sorted on 2026-12-25: the entries from here to SMALL NOTES. just the core ideas, implementation tbd. what fit an older entry was added there
@@ -608,7 +615,7 @@ the author's notes from three files, sorted on 2026-12-25: the entries from here
     > making friends with Mr. Sheep and the rancher should open trading in skins and meat right then
     > giving aid to a village should get you its records, if you didn't have them already
     > after you get the second cart: two years to mess around with no quest, with a tip to explore. then the story resumes with the bandits
-    > on the way to buy ore in red rock, the miners' lodge offers you a deal: a decent one, but whether it's really good depends on the market. for 100 only (he wrote metal, but that quest is about ore: to check)
+    > on the way to buy ore in red rock, the miners' lodge offers you a deal: a decent one, but whether it's really good depends on the market. for 100 ore only
     > another word than 'year': it's too long for how much happens in one. cycles seems to make more sense, though maybe year is just needed
 
 - KEEPING THE HOLDING INTERESTING (the author's notes, 2026-12-25)
@@ -736,6 +743,7 @@ the author's notes from three files, sorted on 2026-12-25: the entries from here
     > built, in crestwood's inn (js/people.js, story/people.txt), with placeholder words. a player who got the wine merchant caught can tell him, or keep it to themselves
     > for when there's reputation (the author): telling him gives a boost. the game already remembers it: player.visitScenes has 'The inn: told', or 'The inn: kept'
 - give the capital a name (the author, 2026-12-22). it's just 'the capital' for now, in the widow's story at the inn (story/people.txt)
+    > it's the abandoned city now (the author, 2026-12-25), see the map under NEXT
 - the unicorn's story at the inn (the author, 2026-12-22), two things to revisit later:
     > bear or lion. it's a bear for now: lions also stand for rightful authority and are mostly a good symbol, while a bear is less exotic and has a worse name
     > a better way to show the creatures losing their respect and consideration for the unicorn than not rising when he walks by
