@@ -526,6 +526,13 @@ IDEAS
     > idea (the author): a warehouse may need books as well to be active, an easy way to make books the bottleneck on warehouses. see the controlled books idea
     > next: the other nine trades with the priority toggle, the way in through the story, and long games for the balance
     > rent for the player's ranches and hunters (the author: adjust balance as needed, later): the village's own pay the Howards rent, because there's only room for so many and their goods stay dear. the player's don't, so they may outshine the other firms
+- ALE, AND A CITY THAT MAKES THE BOOKS (the author, 2026-12-24). not started, only tested
+    > ale, brewed from wheat: a second luxury besides meat, for households, artisans and nobles, who take whichever is the better deal
+    > why: households buy meat at any price, since nothing else will do, so in riverside it swung from about 12 to 300 silver or more, twice a year. the author doesn't mind an odd spike now and then, only the same one over and over, and he doesn't want prices capped
+    > two kinds of luxury, names just an idea: ordinary (ale or meat) and opulent (books, or other fine things). with substitutes, a town can go without books, and they're still a possibility
+    > then all the books are made in one city, and the player brings them to the towns. goes with paper, scribes and the lost king's supporters, near the top
+    > speed: a fourth town as big as riverside took a tick from about 4.5 to 6.3 ms, and the fastest setting has 250 ms for each. loading at the start would take about 40% longer
+    > also tested: no limit on riverside's ranches calms meat too, but the town grew by almost half
 - ambushes (the author): getting ambushed on the way to somewhere, as an event that can happen. more of the rpg side, like the hideout: armor and men along would matter (see the armor the player wears, SLOTS in player.js)
 - things to do while waiting for a season, or on a long road (the author): the village people, reading and the rpg moments go a long way. ideas in the brainstorm of 2026-12-18
 
