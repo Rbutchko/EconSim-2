@@ -519,6 +519,8 @@ IDEAS
     > built: warehouses need workers to carry in what they buy, 2 for a full one, hired like a firm's (the author, WAREHOUSE_HANDS in js/holdings.js). in 10 test games of 3 years that took about a third off what four trading warehouses earn, and a little off a farm's. workers for what they sell too took far more off the farm
     > built: a warehouse only buys or only sells (the author's rule, 2026-12-24). lines between warehouses were out for an evening, but it didn't feel right to him to stop that artificially: trading between places should win by paying better
     > built: goods take 5 ticks along any line (the author's idea; LINE_TICKS in js/holdings.js, to adjust later). in 6 test games of 3 years a farm earned about 7 gold a year with it and 7.6 before, and about 6 with 10 ticks
+    > built: one box is selected at a time, and a panel in a set place above the board shows it (the author, 2026-12-24: boxes that extended were clunky, and the biggest ran off the board)
+    > built: a warehouse can buy or sell at several times of the year (the author, 2026-12-24)
     > built: the price chart marks what a warehouse's good costs, so anything over the line is profit (the author picked it; breakEven in js/holdings.js), and the last warehouse's small box shows that cost too
     > idea, saved for later: a fair price button that fills in prices that earn a little. the author found it a little handholdy, so only if chains stay too hard to set up
     > idea (the author): a warehouse may need books as well to be active, an easy way to make books the bottleneck on warehouses. see the controlled books idea

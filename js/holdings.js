@@ -208,7 +208,8 @@ class Warehouse extends Firm {
 		this.from = holding.village; // where that was bought, for the trip reports. Goods brought in by hand may be from elsewhere
 		this.way = null;       // 'buy' or 'sell', once the player has turned it (turn). Otherwise see usualSide
 		this.orders = {};      // 'buy' or 'sell', never both -> {price, amount, money}: the most to pay or the least to take, and what it's done so far.
-		                       // Or for a time {at, amount, money}, and once that has come also {until, price}: a little over or under the market's, see toMarket
+		                       // Or for times of year {times: [ticks, the next one first], amount, money}, as many as they like (the author,
+		                       // 2026-12-24). Once one has come also {until, price}: a little over or under the market's, see toMarket
 		this.repeat = false;   // go on with the order for good, instead of filling up once or selling out once?
 		this.sell = {};        // for the market: good -> price
 		this.work = 0;         // the weight that workers who've been paid can still carry. It keeps, unlike a firm's
@@ -259,18 +260,26 @@ class Warehouse extends Firm {
 		if(this.good && this.good != good) return this.amount() > 0 ? 'holds' : 'set';
 		return '';
 	}
-	// at a price, or at a time instead: a tick. In place of the order it had, on whichever side
+	// at a price, or at a time instead: a tick. In place of the order it had, on whichever side. But a time goes beside the times it has
 	setOrder(good, side, price, at) {
 		if(!this.holding.isHere() || !(at ? at > ticks : price > 0) || CANT_CARRY.includes(good) || !isOpen(this.owner, 'goods', good) || this.whyNot(good) ) return false;
 		this.good = good;
-		this.orders = {[side]: Object.assign(at ? {at} : {price}, {amount: 0, money: 0})};
+		let had = this.orders[side];
+		if(at && had && had.times) had.times = [...new Set(had.times.concat(at) )].sort( (a, b)=> had.until && a == had.times[0] ? -1 : had.until && b == had.times[0] ? 1 : a - b); // the one going on stays first
+		else this.orders = {[side]: Object.assign(at ? {times: [at]} : {price}, {amount: 0, money: 0})};
 		this.way = null;
 		this.settle();
 		return true;
 	}
-	clearOrder(side) {
-		if(!this.holding.isHere() ) return;
-		delete this.orders[side];
+	// at: only that one of its times
+	clearOrder(side, at) {
+		let order = this.orders[side];
+		if(!this.holding.isHere() || !order) return;
+		if(at && order.times && order.times.length > 1) {
+			if(at == order.times[0]) this.ended(order);
+			order.times = order.times.filter(time => time != at);
+		}
+		else delete this.orders[side];
 		this.settle();
 	}
 	// and nothing else is left of it, so an empty one is free for another good
@@ -325,7 +334,7 @@ class Warehouse extends Firm {
 	// does it have an order for this side that counts now? One for a time only does once that has come
 	isOpen(side) {
 		let order = this.orders[side];
-		return !!order && (!order.at || !!order.until);
+		return !!order && (!order.times || !!order.until);
 	}
 	// nothing left to do? With a line, goods may still come or go
 	isDone(side) {
@@ -335,8 +344,8 @@ class Warehouse extends Firm {
 	toMarket() {
 		for(let side in this.orders) {
 			let order = this.orders[side];
-			if(!order.at) continue;
-			if(!order.until && ticks >= order.at) {
+			if(!order.times) continue;
+			if(!order.until && ticks >= order.times[0]) {
 				if(this.isDone(side) ) this.nextYear(order); // full, or empty: nothing to do this time
 				else order.until = ticks + ORDER_LASTS;
 			}
@@ -344,10 +353,17 @@ class Warehouse extends Firm {
 		}
 		this.settle();
 	}
+	// this time comes again a year later
 	nextYear(order) {
+		let [at] = order.times;
+		while(at <= ticks) at += YEAR_LENGTH;
+		order.times = [...new Set(order.times.slice(1).concat(at) )].sort( (a, b)=> a - b);
+		this.ended(order);
+	}
+	ended(order) {
 		delete order.until;
 		delete order.price;
-		while(order.at <= ticks) order.at += YEAR_LENGTH;
+		Object.assign(order, {amount: 0, money: 0}); // counted for each time
 	}
 	forSale(good) {
 		return this.isOpen('sell') && good == this.good ? this.amount() : 0;
@@ -407,8 +423,8 @@ class Warehouse extends Firm {
 		if(!this.repeat) {
 			// one round: it buys until it's full, or sells until it's empty. What a line brings comes in bits, so then it's a full one's worth
 			let {buy, sell} = this.orders;
-			if(buy && !buy.at && buy.amount > 0 && this.room() == 0) this.finish('buy');
-			if(sell && !sell.at && sell.amount > 0 && this.amount() == 0 && (!this.joined() || sell.amount >= this.size() ) ) this.finish('sell');
+			if(buy && !buy.times && buy.amount > 0 && this.room() == 0) this.finish('buy');
+			if(sell && !sell.times && sell.amount > 0 && this.amount() == 0 && (!this.joined() || sell.amount >= this.size() ) ) this.finish('sell');
 		}
 		this.settle();
 	}
@@ -429,8 +445,12 @@ class Warehouse extends Firm {
 		this.holding.note(this, side, this.good, amount, money);
 	}
 	finish(side) {
-		let {amount, money} = this.orders[side];
-		delete this.orders[side];
+		let order = this.orders[side], {amount, money} = order;
+		if(order.times && order.times.length > 1) { // the others are still to come
+			order.times.shift();
+			this.ended(order);
+		}
+		else delete this.orders[side];
 		if(this.holding.isHere() && amount > 0) // while they're away it's only in the holding's log
 			this.owner.finished.push({side, good: this.good, amount, money, warehouse: this.name()});
 	}
@@ -648,7 +668,7 @@ function costParts(box, good, season=currentSeason, seen=[]) {
 	if(box instanceof Warehouse) {
 		let {buy} = box.orders, ways = brought(good);
 		if(!buy && !ways.length && box.good == good && box.amount() > 0) return {[good]: box.cost / box.amount()}; // brought by hand
-		if(buy || !ways.length) ways.push({[good]: buy && !buy.at ? Math.min(buy.price, usual(good) ) : usual(good), labor: wage * weightOf(good) / HANDS_CARRY});
+		if(buy || !ways.length) ways.push({[good]: buy && !buy.times ? Math.min(buy.price, usual(good) ) : usual(good), labor: wage * weightOf(good) / HANDS_CARRY});
 		return between(ways);
 	}
 	let all = {}, {uses, makes} = box.runIn(season, wage);
@@ -664,7 +684,7 @@ function costParts(box, good, season=currentSeason, seen=[]) {
 function outlookOf(warehouse, season=currentSeason) {
 	let {good, holding, orders: {sell}} = warehouse, lines = holding.openLines();
 	if(!good || warehouse.side() == 'buy' || !lines.some(line => line.to == warehouse) || (!sell && lines.some(line => line.from == warehouse) ) ) return null;
-	let amount = warehouse.size(), parts = costParts(warehouse, good, season), cost = 0, price = sell && !sell.at ? sell.price : warehouse.village.usualPriceOf(good);
+	let amount = warehouse.size(), parts = costParts(warehouse, good, season), cost = 0, price = sell && !sell.times ? sell.price : warehouse.village.usualPriceOf(good);
 	for(let thing in parts) cost += parts[thing] *= amount;
 	return {amount, parts, cost, price, sells: price * amount, gain: price * amount - cost};
 }

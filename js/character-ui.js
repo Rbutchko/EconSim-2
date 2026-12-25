@@ -218,7 +218,7 @@ function drawOwnWarehouses(here) {
 	setHTML($('#own-stores').toggle(!warehousesFolded), holdingIn(player, player.village).warehouses.map( (warehouse, i)=> {
 		let amount = warehouse.amount();
 		return '<button class="own-spot own-slot' + (amount > 0 ? ' filled' : '') + '" data-warehouse="' + i + '" aria-label="' + warehouse.name() + ': ' + holdsWords(warehouse) + '">' +
-			oneWarehouse(warehouse, '', 'store', false) + '<span class="own-name">' + warehouse.number + '</span>' + weightWords(amount ? amount * weightOf(warehouse.good) : 0, WAREHOUSE_SIZE) + '</button>';
+			oneWarehouse(warehouse, '', 'store', false) + weightWords(amount ? amount * weightOf(warehouse.good) : 0, WAREHOUSE_SIZE) + '<span class="own-name">' + warehouse.number + '</span></button>'; // the number last, or it reads as how much is in there (the author)
 	}).join('') );
 }
 

@@ -320,12 +320,36 @@ function world({seed}) {
 		timed.setOrder('wheat', 'buy', undefined, again);
 		for(const warehouse of [timed, other]) warehouse.setRepeat(true);
 		pass(12);
-		expect('nothing to sell: next year', other.orders.sell.at == first + YEAR);
+		expect('nothing to sell: next year', other.orders.sell.times[0] == first + YEAR);
 		pass(80);
-		expect('it has bought, and will next year', timed.amount() == 50 && timed.orders.buy.at == again + YEAR && !timed.orders.buy.until);
+		expect('it has bought, and will next year', timed.amount() == 50 && timed.orders.buy.times[0] == again + YEAR && !timed.orders.buy.until);
 		expect('carried over by hand', run('moveGoods')(player, {warehouse: 2}, {warehouse: 3}) == 50);
 		pass(YEAR);
-		expect('sold and bought again', other.orders.sell.at == first + 2 * YEAR && other.amount() == 0 && timed.orders.buy.at == again + 2 * YEAR && timed.amount() == 50);
+		expect('sold and bought again', other.orders.sell.times[0] == first + 2 * YEAR && other.amount() == 0 && timed.orders.buy.times[0] == again + 2 * YEAR && timed.amount() == 50);
+		for(const warehouse of [timed, other]) warehouse.callOff();
+		// several times a year for one warehouse, which still only buys or only sells. Both are full first
+		run('moveGoods')(player, {warehouse: 2}, {warehouse: 3});
+		timed.setOrder('wheat', 'buy', undefined, now() + 1);
+		pass(LASTS + 6);
+		expect('both full', timed.amount() == 50 && other.amount() == 50);
+		const spots = [now() + 100, now() + 20, now() + 60];
+		for(const at of spots) expect('one more time', timed.setOrder('wheat', 'sell', undefined, at) );
+		const sorted = spots.slice().sort( (a, b)=> a - b), times = ()=> timed.orders.sell ? timed.orders.sell.times.join(' ') : 'none';
+		expect('the next one first: ' + times(), times() == sorted.join(' ') );
+		timed.clearOrder('sell', sorted[1]);
+		expect('one taken away', times() == [sorted[0], sorted[2]].join(' ') );
+		pass(LASTS + 25);
+		expect('sold at the first of them, and only the other is left: ' + times() + ', ' + timed.amount(), timed.amount() == 0 && times() == String(sorted[2]) );
+		run('moveGoods')(player, {warehouse: 3}, {warehouse: 2});
+		pass(sorted[2] - now() + LASTS + 6);
+		expect('and at the other: ' + timed.amount(), timed.amount() == 0 && !timed.hasOrders() );
+		timed.setRepeat(true);
+		const later = [now() + 10, now() + 80];
+		for(const at of later) timed.setOrder('wheat', 'buy', undefined, at);
+		pass(later[1] - now() + LASTS + 6);
+		expect('with repeat, all of them come again: ' + timed.orders.buy.times.join(' '), timed.amount() == 50 && timed.orders.buy.times.join(' ') == later.map(at => at + YEAR).join(' ') );
+		timed.setOrder('wheat', 'sell', 500);
+		expect('a price takes their place', !timed.orders.sell.times && timed.orders.sell.price == 500);
 		for(const warehouse of [timed, other]) warehouse.callOff();
 	}
 

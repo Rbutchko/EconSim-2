@@ -267,18 +267,18 @@ function setupChartPlans() {
 	// a click anywhere on a plan's label removes it (to change one, remove it and set it again). Only if it was pressed there
 	// too, so a drag let go over a label doesn't take the plan away
 	let tagPressed = null;
-	wrap.on('pointerdown', '.plan-tag', (evt)=> { tagPressed = $(evt.currentTarget).data('side'); });
+	wrap.on('pointerdown', '.plan-tag', (evt)=> { tagPressed = $(evt.currentTarget).data('side') + $(evt.currentTarget).data('at'); });
 	wrap.on('pointerup', '.plan-tag', (evt)=> { // pointerup, not click, for the same reason
 		let side = $(evt.currentTarget).data('side'), at = $(evt.currentTarget).data('at'), pressed = tagPressed;
 		tagPressed = null;
-		if(pressed == side) at ? removeLater(chosenGood, at) : removePlan(chosenGood, side); // with a time: a later year's plan
+		if(pressed == side + at) at && viewYear > 0 ? removeLater(chosenGood, at) : removePlan(chosenGood, side, at); // in a later year: that year's plan
 	});
 }
 
-// a plan taken away, or the order it has become
-function removePlan(good, side) {
+// a plan taken away, or the order it has become. at: which one, for a warehouse with several times
+function removePlan(good, side, at) {
 	if(traderHere(good) ) {
-		traderHere(good).clearOrder(side);
+		traderHere(good).clearOrder(side, at);
 		return drawAll();
 	}
 	let plans = player.plans[good] || {};
@@ -319,7 +319,7 @@ function setGuide(evt) {
 	clearGuide();
 	justSet = chartPoint(evt); // where it was let go
 	let near = nearLine(chosenGood, plan);
-	if(near) return removePlan(chosenGood, near); // a click on a line takes it away
+	if(near) return removePlan(chosenGood, near, timeNear(chosenGood, near, plan) ); // a click on a line takes it away
 	let side = sideForNew(chosenGood, value);
 	if(cantPlan(chosenGood, side, value) ) return drawAll(); // the guide said why
 	planTrade(chosenGood, side, value);
@@ -486,11 +486,15 @@ function drawPlans(good) {
 			if(!plan || !(plan.at || plan.price) ) continue;
 			let set = lineSet && lineSet.side == side && Date.now() < lineSet.until; // just set: bold, with a check
 			let classes = 'plan-' + side + (side == active || warehouse ? '' : ' waiting') + (set ? ' just-set' : '');
-			let label = (set ? '<i class="fas fa-check"></i> Set: ' : '') + loading(side) + (plan.at ? timeWords(side, plan.at, good) : priceWords(side, plan.price, good) );
-			let line = plan.at
-				? chartLine(plans, area, 'plan-time ' + classes, {left: planX(layout, plan.at), top: area.top, height: area.height}, label)
-				: chartLine(plans, area, 'plan-price ' + classes, Object.assign({top: layout.getYLocation(plan.price)}, priceSpan(good, side, layout, area) ), label);
-			line.children('span').addClass('plan-tag').attr({'data-side': side, title: 'Click to remove it'});
+			let several = plan.times && plan.times.length > 1; // a warehouse's times: a line each, with short labels, one under the other, so they can all be read
+			(plan.times || [plan.at]).slice().sort( (a, b)=> planX(layout, a) - planX(layout, b) ).forEach( (at, i)=> {
+				let label = (set && !several ? '<i class="fas fa-check"></i> Set: ' : '') + loading(side) + (several ? capitalize(timeOfYear(at) ) : at ? timeWords(side, at, good) : priceWords(side, plan.price, good) );
+				let line = at
+					? chartLine(plans, area, 'plan-time ' + classes, {left: planX(layout, at), top: area.top, height: area.height}, label)
+					: chartLine(plans, area, 'plan-price ' + classes, Object.assign({top: layout.getYLocation(plan.price)}, priceSpan(good, side, layout, area) ), label);
+				line.children('span').addClass('plan-tag').attr({'data-side': side, title: 'Click to remove it'});
+				if(plan.times) line.children('span').attr('data-at', at).css(several ? {bottom: 'auto', top: i % 4 * 22} : {});
+			});
 		}
 		if(warehouse)
 			setHTML($('#chart-others'), good == 'labor' ? hiringInWords(warehouse) : warehouseInWords(warehouse) );
@@ -551,7 +555,7 @@ function drawGuide() {
 	let into = $('#chart-guide').empty();
 	if(!guide || !goodChart || viewed != player.village) return;
 	let layout = goodChart.getChartLayoutInterface(), area = layout.getChartAreaBoundingBox();
-	let near = nearLine(chosenGood, guide), value = near ? plansOf(chosenGood)[near] // the line it would take away, shown there
+	let near = nearLine(chosenGood, guide), at = near && timeNear(chosenGood, near, guide), value = at ? {at} : near ? plansOf(chosenGood)[near] // the line it would take away, shown there
 		: guide.kind == 'time' ? {at: nextTimeAt(guide.tick)} : {price: guide.price};
 	let side = near || sideForNew(chosenGood, value); // its color says which
 	let cant = near ? '' : cantPlan(chosenGood, side, value);
@@ -575,12 +579,17 @@ function nearLine(good, point) {
 	let distance = (side)=> {
 		let plan = have[side];
 		if(!plan || (point.dragging && (plan.at ? 'time' : 'price') != point.kind) ) return Infinity;
-		if(plan.at) return Math.abs(planX(layout, plan.at) - nextTimeX(layout, point.tick) );
+		if(plan.at) return Math.abs(planX(layout, timeNear(good, side, point) || plan.at) - nextTimeX(layout, point.tick) );
 		let span = priceSpan(good, side, layout, area);
 		return x < span.left - NEAR_A_LINE || x > span.left + span.width + NEAR_A_LINE ? Infinity : Math.abs(layout.getYLocation(plan.price) - y);
 	};
 	let closest = SIDES.filter(side => distance(side) < NEAR_A_LINE).sort( (a, b)=> distance(a) - distance(b) );
 	return closest[0];
+}
+// of a warehouse's times for a side, the one nearest to a place on the chart. Without any, undefined
+function timeNear(good, side, point) {
+	let layout = chartLayout(), far = (at)=> Math.abs(planX(layout, at) - nextTimeX(layout, point.tick) );
+	return (plansOf(good)[side].times || []).slice().sort( (a, b)=> far(a) - far(b) )[0];
 }
 // where a time line set from this place on the chart would be drawn
 const nextTimeX = (layout, tick)=> planX(layout, nextTimeAt(tick) );

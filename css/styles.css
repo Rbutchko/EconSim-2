@@ -1767,12 +1767,6 @@ hr {
 	-webkit-user-drag: none;
 	pointer-events: none;
 }
-.board-box.open {
-	background: #fff; /* nothing shows through from the boxes under it */
-	box-shadow: 0 4px 14px rgba(0, 0, 0, 0.3);
-	padding-bottom: 10px;
-	z-index: 2;
-}
 .board-box.dragged {
 	box-shadow: 0 6px 16px rgba(0, 0, 0, 0.35);
 	opacity: 0.9;
@@ -1799,18 +1793,6 @@ hr {
 .box-head:focus:not(:focus-visible) { /* only for the keyboard: a press shows by what it does */
 	outline: none;
 }
-.board-box.open .box-head {
-	column-gap: 14px;
-	flex-direction: row;
-	justify-content: flex-start;
-	padding: 8px 12px;
-	text-align: left;
-}
-.board-box.open .fa-chevron-up {
-	align-self: flex-start;
-	margin-left: auto;
-	opacity: 0.5;
-}
 .box-head > small {
 	margin-top: 4px;
 	white-space: nowrap;
@@ -1822,21 +1804,45 @@ hr {
 .cart-goods.faded, .cart-goods .faded { /* what a warehouse is set for, with none of it in there yet */
 	opacity: 0.35;
 }
-.warehouse-orders { /* room for both, so the buttons don't jump when one is set or stopped */
-	margin: 0 12px 8px;
-	min-height: 70px;
+/* the box selected, above the board: who it is, then its orders and figures, then what can be done. In view while the board scrolls */
+#box-panel {
+	background: #fff;
+	margin-bottom: 8px;
+	min-height: 230px; /* so the board mostly stays put from one box to the next */
+	padding: 8px 12px;
+	position: sticky;
+	top: 0;
+	z-index: 5;
+}
+.panel-head {
+	align-items: center;
+	column-gap: 12px;
+	display: flex;
+	line-height: 1.3;
+}
+.panel-more {
+	margin: 4px 0 6px;
 }
 .warehouse-orders > div {
 	align-items: center;
+	column-gap: 12px;
 	display: flex;
-	justify-content: space-between;
 	margin-bottom: 4px;
 }
-.box-more {
-	margin: 0 12px 8px;
+.panel-cells {
+	column-gap: 14px;
+	display: flex;
+	flex-wrap: wrap;
+	row-gap: 2px;
 }
-.box-more > div {
-	margin-bottom: 4px;
+.panel-cells > span > small {
+	display: block;
+	line-height: 1.2;
+	opacity: 0.75;
+}
+.outlook-sum {
+	border-left: 1px solid rgba(0, 0, 0, 0.35);
+	padding-left: 10px;
 }
 .box-amount {
 	margin-right: 6px;
@@ -1846,15 +1852,37 @@ hr {
 	display: flex;
 	flex-wrap: wrap;
 	gap: 6px;
-	margin: 0 12px;
 }
-.outlook > div {
-	display: flex;
-	justify-content: space-between;
+@media (min-width: 768px) {
+	#box-panel {
+		column-gap: 20px;
+		display: grid;
+		grid-template-columns: 190px 1fr;
+		min-height: 176px;
+	}
+	.box-buttons {
+		align-self: end;
+		grid-column: 2;
+	}
+	#box-panel .panel-head {
+		align-self: start;
+	}
+	.warehouse-orders { /* several times side by side */
+		column-gap: 24px;
+		display: flex;
+		flex-wrap: wrap;
+	}
 }
-.outlook > .outlook-sum {
-	border-top: 1px solid currentColor;
-	font-weight: bold;
+@media (max-width: 767px) {
+	#box-panel .btn {
+		font-size: 0.8rem;
+		padding: 0.25rem 0.4rem;
+	}
+}
+@media (max-height: 560px) { /* a phone on its side: nothing would be left of the board */
+	#box-panel {
+		position: static;
+	}
 }
 .board-box.off .cart-with {
 	filter: grayscale(1);
