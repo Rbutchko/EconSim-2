@@ -101,11 +101,18 @@ function world({seed}) {
 
 	// ---- once: fills up, and stops. Then sells out, and stops, and is free for another good ----
 	const [one, two, , four] = holding.warehouses;
+	one.setOrder('wheat', 'buy', market('wheat') * 1.5);
+	pass(12);
+	expect('nobody to carry it in, so it buys nothing', one.amount() == 0 && one.waitsFor() == 'price' && holding.money == 2500);
+	one.clearOrder('buy');
+	const payWell = ()=> holding.hiring.setPrice(home.usualPrices.labor * 3), PER_LOAD = run('WAREHOUSE_HANDS'), hired = ()=> holding.log.filter(entry => entry.side == 'hire').reduce( (sum, entry)=> sum + entry.amount, 0);
+	payWell();
 	expect('a price it can have', one.setOrder('wheat', 'buy', market('wheat') * 1.5) );
 	expect('no sale for less than it pays', !one.setOrder('wheat', 'sell', market('wheat') ) );
 	expect('one good at a time', !one.setOrder('flour', 'buy', market('flour') ) );
 	pass(60);
 	expect('full of wheat, holds ' + one.amount(), one.amount() == 50 && !one.orders.buy);
+	expect('carried in by ' + hired(), hired() == PER_LOAD && one.work < 1e-6 && Math.abs(one.workCost) < 0.01 && one.inventory.labor == 0);
 	// it's the cheapest seller now, and their other warehouse and their cart want wheat: they still don't buy it from themselves
 	one.setOrder('wheat', 'sell', market('wheat') * 0.5);
 	two.setOrder('wheat', 'buy', market('wheat') * 1.5);
@@ -175,6 +182,7 @@ function world({seed}) {
 		player.inventory.money = 3000;
 		holding.putIn(3000);
 		const [tools, wheat, more, spare] = holding.warehouses;
+		holding.hiring.stop();
 		expect('no wheat line into a farm', holding.whyNotLine(wheat, farm, 'wheat') == 'takes' && !holding.addLine(wheat, farm, 'wheat') );
 		expect('no tools out of a farm', holding.whyNotLine(farm, tools, 'tools') == 'sends');
 		expect('lines drawn', holding.addLine(tools, farm, 'tools') && holding.addLine(farm, wheat, 'wheat') );
@@ -184,6 +192,7 @@ function world({seed}) {
 		expect('nothing without tools', farm.waitsFor().why == 'input' && !farm.made.wheat);
 		tools.setOrder('tools', 'buy', home.usualPrices.tools * 2);
 		tools.setRepeat(true);
+		tools.load('tools', 3, 3 * home.usualPrices.tools, home); // by hand, since nobody carries any in
 		pass(12);
 		expect('nothing without a price for work', farm.waitsFor().why == 'price' && !farm.made.wheat && farm.inventory.labor == 0);
 		holding.hiring.setPrice(home.marketPrices.labor * 2.5); // work is dear in some springs
@@ -207,7 +216,7 @@ function world({seed}) {
 		pass(30);
 		expect('and hires nobody', farm.made.wheat == stopped && farm.inventory.labor == 0 && Math.abs(holding.money - moneyThen) < 20 * home.marketPrices.tools);
 		const spent = paidFrom - holding.money, inGoods = costOfAll();
-		expect('what was spent is in the goods, or was lost: ' + spent + ', ' + inGoods, inGoods > 0 && inGoods <= spent + tools.cost + 200);
+		expect('what was spent is in the goods, or was lost: ' + spent + ', ' + inGoods, inGoods > 0 && inGoods <= spent + tools.cost + 200 + 3 * home.usualPrices.tools);
 		// shared by two lines, while it sells
 		expect('a second line', holding.addLine(farm, more, 'wheat') );
 		wheat.setOrder('wheat', 'sell', 0.1);

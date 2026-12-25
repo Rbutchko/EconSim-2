@@ -11,6 +11,10 @@
 // Every tick the lines carry goods, and then the firms work. On a market day the warehouses trade and the firms hire.
 
 const WAREHOUSE_SIZE = 50;     // what one holds, in weight. A cart holds 200 (CART_SIZE in player.js)
+const WAREHOUSE_HANDS = 2;     // labor: the workers it takes to carry a full one's goods in from the market (the author, 2026-12-24: warehouses use
+                               // labor as well). Whoever buys from it carries those off: with workers for that too, a farm's chain lost
+                               // more by it than warehouses that only trade, and making things has to be worth more than trading them
+const HANDS_CARRY = WAREHOUSE_SIZE / WAREHOUSE_HANDS; // weight, for one of them
 const WAREHOUSES_AT_START = 4;
 const BOARD_ROWS = 5;          // the board on the Holdings tab, in boxes down. How many across goes by the screen, see fitBoard
 const BOARD_PLACES = 24;       // at least, so a narrow one gets more rows
@@ -184,6 +188,9 @@ class Warehouse extends Firm {
 		                       // Or for a time {at, amount, money}, and once that has come also {until, price}: a little over or under the market's, see toMarket
 		this.repeat = false;   // go on with the orders for good, instead of filling up once and selling out once?
 		this.sell = {};        // for the market: good -> price
+		this.work = 0;         // the weight that workers who've been paid can still carry. It keeps, unlike a firm's
+		this.workCost = 0;     // what was paid for that
+		this.bought = 0;       // on this market day
 		// its money is the holding's
 		Object.defineProperty(this.inventory, 'money', {get: ()=> holding.money, set: (money)=> holding.money = money, enumerable: true});
 	}
@@ -310,16 +317,50 @@ class Warehouse extends Firm {
 	forSale(good) {
 		return this.isOpen('sell') && good == this.good ? this.amount() : 0;
 	}
+	// Workers carry in what it buys, at the holding's one price for work. Nothing's needed for what comes by the lines or by hand.
+	// How many of its good they can carry now:
+	canCarry() {
+		return Math.floor( (this.work + this.inventory.labor * HANDS_CARRY) / weightOf(this.good) + 1e-6);
+	}
+	// as many as it takes to fill it, once anyone sells for as little as it pays
+	hire(purchaseCosts) {
+		let {buy} = this.orders, most = this.holding.hiring.price(), offers = purchaseCosts[this.good] || [];
+		if(!most || !offers.some(offer => offer[PRICE] <= buy.price && ownerOf(offer[SELLER]) != this.owner) ) return;
+		let want = Math.ceil( (this.room() * weightOf(this.good) - this.work) / HANDS_CARRY - 1e-6);
+		if(want <= 0) return;
+		let money = this.holding.money;
+		buyFromOthers(this, purchaseCosts, 'labor', want, most);
+		this.workCost += money - this.holding.money;
+		if(this.inventory.labor > 0) this.holding.note(this, 'hire', 'labor', this.inventory.labor, money - this.holding.money);
+	}
+	// this many of its good carried in: what that cost
+	carried(amount) {
+		let load = amount * weightOf(this.good), cost = this.workCost * Math.min(1, load / this.work);
+		this.work = Math.max(0, this.work - load);
+		this.workCost -= cost;
+		return cost;
+	}
+	// is it waiting for workers? 'price' (none set), 'hands' (nobody works for that) or ''
+	waitsFor() {
+		return !this.isOpen('buy') || this.room() == 0 || this.canCarry() > 0 ? '' : this.holding.hiring.price() ? 'hands' : 'price';
+	}
 	buy(purchaseCosts) {
 		let order = this.orders.buy;
 		if(!this.isOpen('buy') || this.room() == 0) return;
-		let had = this.amount(), money = this.holding.money;
-		buyFromOthers(this, purchaseCosts, this.good, this.room(), order.price);
-		this.traded('buy', this.amount() - had, money - this.holding.money);
+		this.hire(purchaseCosts);
+		let had = this.amount(), money = this.holding.money, most = Math.min(this.room(), this.canCarry() );
+		if(most <= 0) return;
+		buyFromOthers(this, purchaseCosts, this.good, most, order.price);
+		this.bought = this.amount() - had;
+		this.traded('buy', this.bought, money - this.holding.money);
 	}
 	afterMarket() {
 		let sold = this.sold[this.good] || 0;
 		this.sold = {}; // counted
+		this.work += this.inventory.labor * HANDS_CARRY;
+		this.inventory.labor = 0;
+		if(this.bought > 0) this.cost += this.carried(this.bought); // part of what those cost now
+		this.bought = 0;
 		if(sold > 0) this.traded('sell', sold, sold * this.orders.sell.price);
 		for(let side in this.orders) { // one for a time ends once it's done, or after a while. With repeat, or if nothing came of it, it waits for next year
 			let order = this.orders[side];
@@ -359,7 +400,7 @@ class Warehouse extends Firm {
 	}
 }
 
-// The most all of a holding's firms pay for work, one price for all of them (the author, 2026-12-24), set on the Market tab like a
+// The most all of a holding's firms and warehouses pay for work, one price for all of them (the author, 2026-12-24), set on the Market tab like a
 // warehouse's price to buy. Without one, nobody is hired
 class Hiring {
 	constructor(holding) {
@@ -563,14 +604,16 @@ function costParts(box, good, season=currentSeason, seen=[]) {
 	seen = seen.concat(box);
 	let {holding, village} = box, usual = (thing)=> village.usualPriceOf(thing), each = (parts, share)=> { for(let thing in parts) parts[thing] *= share; return parts; };
 	let add = (all, parts)=> { for(let thing in parts) all[thing] = (all[thing] || 0) + parts[thing]; return all; };
+	let wage = Math.min(holding.hiring.price() || Infinity, usual('labor') );
 	let brought = (thing)=> holding.lines.filter(line => line.to == box && line.good == thing && !seen.includes(line.from) ).map(line => costParts(line.from, thing, season, seen) );
 	let between = (ways)=> each(ways.reduce(add, {}), 1 / ways.length);
 	if(box instanceof Warehouse) {
 		let {buy} = box.orders, ways = brought(good);
-		if(buy || !ways.length) ways.push({[good]: buy && !buy.at ? Math.min(buy.price, usual(good) ) : !buy && box.good == good && box.amount() > 0 ? box.cost / box.amount() : usual(good)});
+		if(!buy && !ways.length && box.good == good && box.amount() > 0) return {[good]: box.cost / box.amount()}; // brought by hand
+		if(buy || !ways.length) ways.push({[good]: buy && !buy.at ? Math.min(buy.price, usual(good) ) : usual(good), labor: wage * weightOf(good) / HANDS_CARRY});
 		return between(ways);
 	}
-	let all = {}, wage = Math.min(holding.hiring.price() || Infinity, usual('labor') ), {uses, makes} = box.runIn(season, wage);
+	let all = {}, {uses, makes} = box.runIn(season, wage);
 	for(let thing in uses) {
 		let ways = thing == 'labor' ? [{labor: wage}] : brought(thing);
 		add(all, each(ways.length ? between(ways) : {[thing]: usual(thing)}, uses[thing]) );
