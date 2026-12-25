@@ -79,7 +79,14 @@ const EDGE = 40;            // a drag this near the top or bottom of the window 
 let boardDrag = null;       // {box, element, x, y (where it was pressed), pointer, moved, at, offset, place (where it would land)}
 
 function setupBoard() {
-	let board = $('#board'), wrapper = board[0];
+	let board = $('#board'), wrapper = board[0], done = false;
+	// A press on a box is done once the finger lifts. The click that comes after it could land on a button of the box that has just
+	// extended there, so it's dropped
+	wrapper.addEventListener('pointerdown', ()=> { done = false; }, true);
+	wrapper.addEventListener('click', (evt)=> {
+		if(done && evt.detail !== 0) evt.stopPropagation();
+		done = false;
+	}, true);
 	board.on('pointerdown', '.box-head', (evt)=> {
 		if(boardDrag) return; // a second finger
 		let element = $(evt.currentTarget).closest('.board-box'), corner = element[0].getBoundingClientRect(), pointer = evt.originalEvent.pointerId;
@@ -112,6 +119,7 @@ function setupBoard() {
 		let drag = boardDrag;
 		if(!drag || drag.pointer !== evt.originalEvent.pointerId) return;
 		boardDrag = null;
+		done = true;
 		if(drag.moved) player.holdings[0].moveBox(drag.box, drag.place.col, drag.place.row);
 		else if(joining) join(drag.box);
 		else toggleBox(drag.box);
@@ -176,7 +184,7 @@ function join(box) {
 	boardNote = '';
 	if(!why) holding.addLine(from, box, good);
 	else if(why != 'same') { // on itself: never mind
-		boardNote = box.name() + (why == 'takes' ? ' has no use for ' + good : why == 'already' ? ' already gets ' + good + ' from there' : (why == 'holds' ? ' holds ' : ' is set for ') + box.good + ', and holds one good at a time') + '. (WIP) ';
+		boardNote = box.name() + (why == 'takes' ? ' has no use for ' + good : why == 'stores' ? ' can\'t get goods from another warehouse. Carry them over yourself on the Character tab, or send them to a firm' : why == 'already' ? ' already gets ' + good + ' from there' : (why == 'holds' ? ' holds ' : ' is set for ') + box.good + ', and holds one good at a time') + '. (WIP) ';
 		return; // still waiting
 	}
 	joining = null;
@@ -190,7 +198,7 @@ function drawLines(dragged) {
 	let holding = player.holdings[0], cell = $('#warehouses').data('cell'), half = {x: cell / 2 - 4, y: CELL_HEIGHT / 2 - 4};
 	let middle = (box)=> dragged && dragged.box == box ? dragged : {x: box.at.col * cell + half.x, y: box.at.row * CELL_HEIGHT + half.y};
 	if(!holding.lines.includes(chosenLine) ) chosenLine = null;
-	let paths = '', goods = '';
+	let paths = '', goods = '', wayOf = []; // wayOf: each line's places, from 0 to 1
 	holding.lines.forEach( (line, i)=> {
 		let a = middle(line.from), b = middle(line.to), alike = holding.lines.filter(other => [other.from, other.to].includes(line.from) && [other.from, other.to].includes(line.to) );
 		let dx = b.x - a.x, dy = b.y - a.y, far = Math.hypot(dx, dy) || 1, aside = (alike.indexOf(line) - (alike.length - 1) / 2) * 30;
@@ -199,15 +207,35 @@ function drawLines(dragged) {
 		let at = (part)=> ({x: a.x + shift.x + dx * (out + (1 - 2 * out) * part), y: a.y + shift.y + dy * (out + (1 - 2 * out) * part)});
 		let start = at(0), end = at(1), covered = ({x, y})=> holding.boxes().some(box => { let m = middle(box); return Math.abs(m.x - x) < half.x + 10 && Math.abs(m.y - y) < half.y + 10; });
 		let mark = at([0.5, 0.4, 0.6, 0.3, 0.7, 0.2, 0.8].find(part => !covered(at(part) ) ) || 0.5), d = 'M' + [start.x, start.y].map(Math.round).join(' ') + ' L' + [end.x, end.y].map(Math.round).join(' ');
-		paths += '<path class="line' + (line == chosenLine ? ' chosen' : '') + '" d="' + d + '"/><path class="line-touch" data-line="' + i + '" d="' + d + '"/>';
-		goods += '<button class="line-good' + (line == chosenLine ? ' chosen' : '') + '" data-line="' + i + '" style="left: ' + Math.round(mark.x) + 'px; top: ' + Math.round(mark.y) + 'px" aria-label="' + line.good + ', from ' + line.from.name() + ' to ' + line.to.name() + '">' +
+		wayOf.push(at);
+		paths += '<path class="line' + (line == chosenLine ? ' chosen' : '') + (line.ending ? ' ending' : '') + '" d="' + d + '"/><path class="line-touch" data-line="' + i + '" d="' + d + '"/>';
+		goods += '<button class="line-good' + (line == chosenLine ? ' chosen' : '') + (line.moving.length ? ' busy' : '') + '" data-line="' + i + '" style="left: ' + Math.round(mark.x) + 'px; top: ' + Math.round(mark.y) + 'px" aria-label="' + line.good + ', from ' + line.from.name() + ' to ' + line.to.name() + '">' +
 			getSprite(line.good, 'xs') + '<i class="fas fa-caret-right" style="transform: rotate(' + Math.round(Math.atan2(dy, dx) * 180 / Math.PI) + 'deg)"></i></button>';
 		if(line == chosenLine && !dragged) goods += '<div class="line-about" style="left: ' + Math.round(Math.min(Math.max(mark.x, 110), cell * holding.board.cols - 118) ) + 'px; top: ' + Math.round(mark.y + (mark.y > CELL_HEIGHT * (holding.board.rows - 1) ? -112 : 18) ) + 'px">' +
-			'<b>' + capitalize(line.good) + '</b><br>' + line.from.name() + ' to ' + line.to.name() + '<br><small>' + (line.carried ? 'It has carried ' + whole(line.carried) + ' so far' : 'It hasn\'t carried any yet') + '. (WIP)</small><br>' +
-			'<button class="btn btn-sm btn-outline-dark line-remove"' + (holding.isHere() ? '' : ' disabled') + '>Remove</button></div>';
+			'<b>' + capitalize(line.good) + '</b><br>' + line.from.name() + ' to ' + line.to.name() + '<br><small>' + (line.carried ? 'It has carried ' + whole(line.carried) + ' so far' : 'It hasn\'t carried any yet') + (line.moving.length ? ', and ' + whole(line.moving.reduce( (sum, {amount})=> sum + amount, 0) ) + (line.carried ? ' more' : '') + ' on the way' : '') + '. ' + (line.ending ? 'It ends once those are there. ' : '') + '(WIP)</small><br>' +
+			'<button class="btn btn-sm btn-outline-dark line-remove"' + (holding.isHere() && !line.ending ? '' : ' disabled') + '>Remove</button></div>';
 	});
 	setHTML($('#board-lines'), '<svg aria-hidden="true">' + paths + '</svg>');
 	setHTML($('#board-goods'), goods);
+	drawLoads(wayOf, !!dragged);
+}
+// The goods on their way, each load on its line as far as it has come. They keep their elements from tick to tick, so they glide.
+// atOnce: a box is being dragged, and they go along with it
+function drawLoads(wayOf, atOnce) {
+	let into = $('#board-loads'), old = new Map(into.children().get().map(element => [element.dataset.load, element]) ), from = player.holdings[0];
+	from.lines.forEach( (line, i)=> line.moving.forEach(load => {
+		let key = [from.boxes().indexOf(line.from), line.good, from.boxes().indexOf(line.to), load.at].join(' '), element = old.get(key);
+		let place = (part)=> { let {x, y} = wayOf[i](part); $(element).css({left: x, top: y}); };
+		if(!element) {
+			element = $('<span class="line-load" data-load="' + key + '">' + getSprite(line.good, 'xs') + '</span>').appendTo(into)[0];
+			place(0);
+			element.getBoundingClientRect(); // so it starts out from the box
+		}
+		old.delete(key);
+		element.style.transition = atOnce ? 'none' : 'left ' + tickLength() + 'ms linear, top ' + tickLength() + 'ms linear';
+		place(1 - Math.max(0, load.at - ticks) / LINE_TICKS);
+	}) );
+	old.forEach(element => element.remove() );
 }
 
 function drawBoard() {
@@ -274,7 +302,8 @@ function drawHireButton(button) {
 const hiringInWords = (hiring)=> (hiring.price() ? 'Your firms and warehouses hire who they need, at this price or less.' : 'Nobody is hired until you set a price. Firms need workers to make things, and warehouses to carry in what they buy.') +
 	' It\'s the same for all of them. The holding has ' + coins(hiring.holding.money, 2, true) + ' to pay with. (WIP)';
 
-const WAREHOUSE_HINT = 'Set a price or a time for this warehouse: drag in from the side of the chart for a price, or from the bottom for a time. With a mouse, you can also point and click. Click one to remove it. (WIP)';
+// a warehouse has one order, to buy or to sell, so a new one takes the place of the old
+const warehouseHint = (warehouse)=> 'Set a price or a time for this warehouse to ' + warehouse.side() + ': drag in from the side of the chart for a price, or from the bottom for a time. With a mouse, you can also point and click. Click it to remove it. (WIP)';
 
 // the warehouses here, in the cart picker
 function warehousePicks() {
@@ -295,50 +324,31 @@ function warehousePlans(warehouse, good) {
 		have[side] = warehouse.orders[side].at ? {at: warehouse.orders[side].at} : {price: warehouse.orders[side].price, order: true};
 	return have;
 }
-// Which side a new price is for. With none yet, as the warehouse says: sell what it holds or what a line brings it, otherwise buy (usualSide). With one, a price on
-// its far side is for the other: over what it pays is a sale, under what it asks a buy. With both, the nearest moves
-// A time, or a price next to a time: the other side of the one there is, or with both, the one of the same kind nearest to it
-function warehouseSide(warehouse, good, {price, at}) {
-	if(good == 'labor') return 'buy';
-	let have = warehousePlans(warehouse, good), {buy, sell} = have, kind = at ? 'at' : 'price', same = SIDES.filter(side => have[side] && have[side][kind]);
-	if( (buy || sell) && (at || same.length < Object.keys(have).length) ) {
-		if(!buy || !sell) return buy ? 'sell' : 'buy';
-		return same.sort( (a, b)=> Math.abs(have[a][kind] - (at || price) ) - Math.abs(have[b][kind] - (at || price) ) )[0] || warehouse.usualSide();
-	}
-	if(buy && sell) return price <= buy.price ? 'buy' : price >= sell.price ? 'sell' : price - buy.price < sell.price - price ? 'buy' : 'sell';
-	if(buy) return price > buy.price ? 'sell' : 'buy';
-	if(sell) return price < sell.price ? 'buy' : 'sell';
-	return warehouse.usualSide();
-}
-// why it can't have that price, or nothing
-function cantOrder(warehouse, good, side, price) {
-	let why = warehouse.whyNot(good, side, price);
-	return why == 'holds' ? warehouse.name() + ' holds ' + warehouse.good : why == 'set' ? warehouse.name() + ' is set for ' + warehouse.good
-		: why == 'prices' ? 'It has to sell for more than it pays' : '';
+// why it can't have an order for that good, or nothing
+function cantOrder(warehouse, good) {
+	let why = warehouse.whyNot(good);
+	return why == 'holds' ? warehouse.name() + ' holds ' + warehouse.good : why == 'set' ? warehouse.name() + ' is set for ' + warehouse.good : '';
 }
 // a good's button, for the warehouse picked: stop its orders, or an order at today's price
 function pressWarehouse(warehouse, good) {
-	if(warehouse.good == good && warehouse.hasOrders() ) {
-		warehouse.clearOrder('buy');
-		warehouse.clearOrder('sell');
-	}
-	else
-		warehouse.setOrder(good, warehouse.usualSide(), todaysPrice(good) );
+	if(warehouse.good == good && warehouse.hasOrders() ) warehouse.clearOrder(warehouse.side() );
+	else warehouse.setOrder(good, warehouse.side(), todaysPrice(good) );
 	drawAll();
 }
 // whole coppers, so it's the price the player reads
 const todaysPrice = (good)=> Math.max(round(viewed.marketPrices[good] || 0, 1), 1 / COPPER_IN);
 function drawWarehouseButton(button, warehouse, good, price) {
-	let mine = warehouse.good == good, orders = mine ? Object.keys(warehouse.orders) : [], holds = mine ? warehouse.amount() : 0, sells = mine && warehouse.usualSide() == 'sell', taken = warehouse.whyNot(good, 'buy', 0);
+	let mine = warehouse.good == good, side = warehouse.side(), order = mine && warehouse.orders[side], holds = mine ? warehouse.amount() : 0, sells = side == 'sell', taken = warehouse.whyNot(good);
 	let text, can = true;
-	if(orders.length) text = orders.length > 1 ? 'Stop both orders' : 'Stop ' + orders[0] + 'ing ' + (warehouse.orders[orders[0]].at ? 'in ' + timeOfYear(warehouse.orders[orders[0]].at) : 'at ' + coins(warehouse.orders[orders[0]].price) );
+	if(order) text = 'Stop ' + side + 'ing ' + (order.at ? 'in ' + timeOfYear(order.at) : 'at ' + coins(order.price) );
 	else if(taken) [text, can] = [(taken == 'holds' ? 'Holds ' : 'Set for ') + warehouse.good, false];
 	else if(!price) [text, can] = ['None for sale yet', false];
 	else if(sells) text = 'Sell ' + (holds || 'what comes in') + ' <span class="btn-price">at ' + coins(todaysPrice(good) ) + '</span>' + (holds ? gainWords(holds * todaysPrice(good) - warehouse.cost) : '');
+	else if(warehouse.room(good) == 0) [text, can] = [warehouse.amount() == warehouse.size() ? 'Full' : 'Full, with what\'s on its way', false];
 	else if(warehouse.holding.money < todaysPrice(good) ) [text, can] = ['No money in the holding', false];
-	else text = 'Buy ' + warehouse.size(good) + ' <span class="btn-price">at ' + coins(todaysPrice(good) ) + '</span>';
+	else text = 'Buy ' + warehouse.room(good) + ' <span class="btn-price">at ' + coins(todaysPrice(good) ) + '</span>';
 	setHTML(button, text).prop('disabled', !can)
-		.toggleClass('btn-dark', can && !orders.length && !sells).toggleClass('btn-success', can && !orders.length && sells).toggleClass('btn-warning', orders.length > 0)
+		.toggleClass('btn-dark', can && !order && !sells).toggleClass('btn-success', can && !order && sells).toggleClass('btn-warning', !!order)
 		.toggleClass('btn-outline-dark', !can).removeClass('sold');
 }
 // next to the button at the top of the chart
@@ -351,14 +361,23 @@ function pressRepeat() {
 	if(warehouse) warehouse.setRepeat(!warehouse.repeat);
 	drawAll();
 }
+// it buys or it sells, and this turns it around
+function drawTurn(button, warehouse) {
+	button.toggle(!!warehouse);
+	if(warehouse) setHTML(button, '<i class="fas fa-exchange-alt"></i> It ' + warehouse.side() + 's').attr('title', 'Turn it around: ' + (warehouse.side() == 'buy' ? 'sell' : 'buy') + ' instead' + (warehouse.hasOrders() ? ', and stop its order' : '') );
+}
+function pressTurn() {
+	let warehouse = warehouseHere();
+	if(warehouse) warehouse.turn();
+	drawAll();
+}
 const repeatWords = (warehouse)=> '<i class="fas fa-redo"></i> Repeat: ' + (warehouse.repeat ? 'on' : 'off');
 
 const warehouseHolds = (warehouse, good)=> warehouse.good == good && warehouse.amount() > 0 ? warehouse.amount() + ' <small>(paid ' + coins(warehouse.cost / warehouse.amount() ) + ' each)</small>' : '';
 // under the chart: what's in it, what it's doing, and the money there is for it
 function warehouseInWords(warehouse) {
-	let {buy, sell} = warehouse.orders, again = warehouse.repeat, idle = buy && !warehouse.holding.hiring.price() ? ' <b>It needs workers to carry in what it buys: set what you\'ll pay, under Workers.</b>' : '', costs = !buy && outlookOf(warehouse); // while they set its price
-	let when = (order, till)=> order.at ? ' in ' + timeOfYear(order.at) : till, every = again ? (buy && buy.at || sell && sell.at ? ', every year.' : ', again and again.') : ', once.';
-	let does = !buy && !sell ? 'It has no orders.' : 'It ' + [buy ? 'buys' + when(buy, ' until it\'s full') : '', sell ? 'sells' + when(sell, ' until it\'s empty') : ''].filter(words => words).join(' and ') + every;
+	let {buy, sell} = warehouse.orders, order = buy || sell, again = warehouse.repeat, idle = buy && !warehouse.holding.hiring.price() ? ' <b>It needs workers to carry in what it buys: set what you\'ll pay, under Workers.</b>' : '', costs = !buy && outlookOf(warehouse); // while they set its price
+	let does = !order ? 'It has no order.' : 'It ' + warehouse.side() + 's' + (order.at ? ' in ' + timeOfYear(order.at) : ' until it\'s ' + (buy ? 'full' : 'empty') ) + (!again ? ', once.' : order.at ? ', every year.' : ', again and again.');
 	return '<b>' + warehouse.name() + '</b> (' + holdsWords(warehouse) + '). ' + does + idle + (costs ? ' Made in ' + getSeasonName(currentSeason) + ', each should cost you about ' + coins(costs.cost / costs.amount, 2) + '.' : ' The holding has ' + coins(warehouse.holding.money, 2, true) + ' to buy with.') + ' (WIP)';
 }
 
@@ -398,7 +417,7 @@ function firmPicture(firm) {
 }
 function firmStateWords(firm) {
 	let waits = firm.waitsFor();
-	return !waits ? 'Working' : {off: 'Switched off', full: 'Full: its ' + waits.good + ' has nowhere to go', input: 'Waiting for ' + waits.good, price: 'Waiting for workers: set what you\'ll pay',
+	return !waits ? 'Working' : {off: 'Switched off', full: 'Full: its ' + waits.good + ' has nowhere to go', input: 'Waiting for ' + waits.good, coming: 'Waiting for ' + waits.good + ', on the way', price: 'Waiting for workers: set what you\'ll pay',
 		money: 'The holding can\'t pay for workers', hands: 'Nobody works for what you pay'}[waits.why];
 }
 // Its goods to send along a line, a button each. A free warehouse can be for anything the firms use
@@ -434,8 +453,8 @@ function warehouseMore(warehouse) {
 	if(buy && warehouse.room() > 0 && warehouse.holding.money < buy.price) lines.push('<div class="loss">The holding doesn\'t have the money to buy more. (WIP)</div>');
 	let waits = warehouse.waitsFor();
 	if(waits) lines.push('<div><span class="loss">' + (waits == 'price' ? 'It needs workers to carry in what it buys. (WIP)' : 'Nobody carries for what you pay. (WIP)') + '</span><button class="btn btn-sm btn-dark firm-hire"' + off + '>' + (waits == 'price' ? 'Set a price' : 'Change') + '</button></div>');
-	let sends = warehouse.good ? [warehouse.good] : [...new Set(warehouse.holding.firms.reduce( (all, firm)=> all.concat(firm.inputs() ), []) )];
-	return '<div class="warehouse-orders">' + (lines.join('') || 'No orders') + '</div>' + outlookWords(warehouse) +
-		'<div class="box-buttons"><button class="btn btn-sm warehouse-prices ' + (buy || sell ? 'btn-outline-dark' : 'btn-dark') + '"' + off + '>' + (buy || sell ? 'Change its orders' : 'Set an order') + '</button> ' +
+	let sends = [...new Set(warehouse.holding.firms.reduce( (all, firm)=> all.concat(firm.inputs() ), []) )].filter(good => warehouse.sends(good) ); // only to firms
+	return '<div class="warehouse-orders">' + (lines.join('') || 'No order') + '</div>' + outlookWords(warehouse) +
+		'<div class="box-buttons"><button class="btn btn-sm warehouse-prices ' + (buy || sell ? 'btn-outline-dark' : 'btn-dark') + '"' + off + '>' + (buy || sell ? 'Change its order' : 'Set an order') + '</button> ' +
 		'<button class="btn btn-sm warehouse-repeat ' + (warehouse.repeat ? 'btn-dark' : 'btn-outline-dark') + '" aria-pressed="' + warehouse.repeat + '"' + off + '>' + repeatWords(warehouse) + '</button> ' + sendButtons(warehouse, sends, off) + '</div>';
 }

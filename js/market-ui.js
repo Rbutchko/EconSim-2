@@ -56,6 +56,7 @@ function setupMarketTable() {
 	// and Sell now (or Buy now)
 	$('#good-strip .strip-trade').click( ()=> pressTrade(chosenGood) );
 	$('#good-strip .strip-repeat').click(pressRepeat); // for a warehouse (holdings-ui.js)
+	$('#good-strip .strip-turn').click(pressTurn);
 	$('#good-strip .strip-cancel').click( ()=> {
 		cancelPlans(chosenGood);
 		player.calledOff();
@@ -124,6 +125,7 @@ function drawGoodStrip(good) {
 	setHTML(strip.find('.strip-tag'), report ? '<span class="level level-' + report.level + '">' + report.level + '</span>' : '');
 	let warehouse = here && warehouseHere();
 	drawRepeat(strip.find('.strip-repeat'), good == 'labor' ? null : warehouse);
+	drawTurn(strip.find('.strip-turn'), good == 'labor' ? null : warehouse);
 	let planned = here && !traderHere(good) && hasPlans(good), side = player.sideFor(good);
 	strip.find('.strip-trade').toggle(!planned);
 	if(!planned) drawTradeButton(strip.find('.strip-trade'), good, here);
@@ -343,7 +345,7 @@ const timeWords = (side, at, good)=> (side == 'sell' ? 'Sell ' : 'Buy ') + good 
 // why a buying plan couldn't happen, or nothing if it could: no room in the cart, or no money for even one.
 // A plan for a time counts on what's being sold, or planned to be sold by then, to make room and money: sell wheat in fall, buy ore after
 function cantPlan(good, side, value) {
-	if(traderHere(good) ) return cantOrder(traderHere(good), good, side, value.price);
+	if(traderHere(good) ) return cantOrder(traderHere(good), good);
 	let order = timeOrder(good, side, value);
 	if(order) return order;
 	if(player.laterPlans[good]) { // with plans for later years, they all have to take turns, buy and sell (later-years.js)
@@ -402,7 +404,7 @@ const ourOrder = (good)=> player.othersTrading(good, player.picked) ? null : pla
 // which side a new line is for: buy first and sell later, buy low and sell high. With no plans, as the cart says;
 // with one, the other side; with both, it moves the one of the same kind nearest to it
 function sideForNew(good, value) {
-	if(traderHere(good) ) return warehouseSide(traderHere(good), good, value);
+	if(traderHere(good) ) return good == 'labor' ? 'buy' : traderHere(good).side();
 	let have = plansOf(good), sides = SIDES.filter(side => have[side]);
 	if(sides.length == 0) return activeSide(good);
 	if(sides.length == 1) return otherSide(sides[0]);

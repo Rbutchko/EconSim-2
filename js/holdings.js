@@ -4,8 +4,9 @@
 // No DOM in here, so it also runs in Node (tools/holdings.js); the page is in holdings-ui.js.
 //
 // A warehouse is small on purpose: buying and selling through one mustn't beat making things. It holds one good at a time, like a cart,
-// and trades by itself on market days, also while the player is away. The player sets the most it pays and the least it takes, or the
-// time of year it buys and sells (the author, 2026-12-24), on the Market tab. All of a holding's warehouses spend from the holding's money and put what they earn back in it. When that runs out, they
+// and trades by itself on market days, also while the player is away. It either buys or sells, never both, and can't send its goods to
+// another warehouse (the author, 2026-12-24): so trading without a firm takes the player, who carries the goods from the one that buys to
+// the one that sells. The player sets the most it pays or the least it takes, or the time of year for it, on the Market tab. All of a holding's warehouses spend from the holding's money and put what they earn back in it. When that runs out, they
 // stop buying: nobody goes into debt, and what the player travels with is never touched.
 //
 // Every tick the lines carry goods, and then the firms work. On a market day the warehouses trade and the firms hire.
@@ -20,6 +21,7 @@ const BOARD_ROWS = 5;          // the board on the Holdings tab, in boxes down. 
 const BOARD_PLACES = 24;       // at least, so a narrow one gets more rows
 const boardOf = (cols)=> ({cols, rows: Math.max(BOARD_ROWS, Math.ceil(BOARD_PLACES / cols) )});
 const ORDER_LASTS = SEASON_LENGTH / 3; // ticks: how long an order for a time goes on at most, once it has come. As long as "early spring"
+const LINE_TICKS = 5;          // how long goods are on the way along a line, however long it is (the author, 2026-12-24)
 const HOLDING_LOG = 60;        // how many of its latest trades a holding remembers
 
 class Holding {
@@ -30,7 +32,8 @@ class Holding {
 		this.earned = 0;       // what its warehouses' sales have made so far, over what the goods cost
 		this.log = [];         // latest first: {tick, who (a box's name), side, good, amount, money}
 		this.firms = [];
-		this.lines = [];       // {from, to (boxes), good, carried (so far)}
+		this.lines = [];       // {from, to (boxes), good, carried (so far), moving, ending}. moving: what's on the way, the first to arrive
+		                       // first: {amount, cost, from (where it was bought), at (the tick it arrives)}. ending: removed, once those are there
 		this.hiring = new Hiring(this);
 		this.warehouses = [];
 		for(let i = 1; i <= warehouses; i++)
@@ -94,34 +97,57 @@ class Holding {
 		return amount;
 	}
 	// ---- the lines ----
-	// why a good can't be carried from one box to another, or nothing: 'same' (box), 'sends' (it has none to send), 'takes' (the other has
-	// no use for it), 'holds' or 'set' (a warehouse that's for another good), 'already'
+	// why a good can't be carried from one box to another, or nothing: 'same' (box), 'sends' (it has none to send), 'stores' (between
+	// warehouses), 'takes' (the other has no use for it), 'holds' or 'set' (a warehouse that's for another good), 'already'
 	whyNotLine(from, to, good) {
 		if(from == to) return 'same';
 		if(!from.sends(good) ) return 'sends';
+		if(from instanceof Warehouse && to instanceof Warehouse) return 'stores';
 		if(!to.takes(good) ) return to instanceof Warehouse ? to.whyNot(good) : 'takes';
-		return this.lines.some(line => line.from == from && line.to == to && line.good == good) ? 'already' : '';
+		return this.openLines().some(line => line.from == from && line.to == to && line.good == good) ? 'already' : '';
 	}
 	addLine(from, to, good) {
 		if(!this.isHere() || this.whyNotLine(from, to, good) ) return false;
 		for(let box of [from, to])
 			if(box instanceof Warehouse) box.good = good; // it's for that good now, also while it's empty
-		this.lines.push({from, to, good, carried: 0});
+		let ending = this.lines.find(line => line.from == from && line.to == to && line.good == good);
+		if(ending) ending.ending = false;
+		else this.lines.push({from, to, good, carried: 0, moving: [], ending: false});
 		return true;
 	}
+	// what's still on the way arrives first, and until then the line is there
 	removeLine(line) {
 		if(!this.isHere() ) return;
+		line.ending = true;
+		if(!line.moving.length) this.dropLine(line);
+	}
+	dropLine(line) {
 		this.lines = this.lines.filter(other => other != line);
 		for(let box of [line.from, line.to])
 			if(box instanceof Warehouse) box.settle();
 	}
-	// Everything a box has of a good goes, as far as there's room. Two lines from the same box share it evenly, and what one can't take
-	// goes to the other. Only what was there when the tick began, so nothing goes through two boxes at once
+	openLines() {
+		return this.lines.filter(line => !line.ending);
+	}
+	// what's on the way to a box, of one good, that gets there by this tick. A box keeps room for it (roomFor), so it always fits
+	coming(box, good, by=Infinity) {
+		return this.lines.filter(line => line.to == box && line.good == good).reduce( (sum, line)=> sum + line.moving.reduce( (all, load)=> all + (load.at <= by ? load.amount : 0), 0), 0);
+	}
+	// First, what has been on the way long enough arrives. Then everything a box has of a good goes, as far as there's room where it's
+	// going. Two lines from the same box share it evenly, and what one can't take goes to the other
 	carry() {
+		for(let line of this.lines.slice() ) {
+			while(line.moving.length && line.moving[0].at <= ticks) {
+				let {amount, cost, from} = line.moving.shift();
+				line.to.load(line.good, amount, cost, from);
+				line.carried += amount;
+			}
+			if(line.ending && !line.moving.length) this.dropLine(line);
+		}
 		let moves = [], room = new Map(); // room: box -> good -> what still fits
-		for(let from of new Set(this.lines.map(line => line.from) ) )
-			for(let good of new Set(this.lines.filter(line => line.from == from).map(line => line.good) ) ) {
-				let open = this.lines.filter(line => line.from == from && line.good == good), left = from.amountOf(good);
+		for(let from of new Set(this.openLines().map(line => line.from) ) )
+			for(let good of new Set(this.openLines().filter(line => line.from == from).map(line => line.good) ) ) {
+				let open = this.openLines().filter(line => line.from == from && line.good == good), left = from.amountOf(good);
 				open = open.slice(ticks % open.length).concat(open.slice(0, ticks % open.length) ); // so an odd one isn't always the same line's
 				while(left > 0 && open.length > 0) {
 					let each = Math.max(1, Math.floor(left / open.length) );
@@ -137,8 +163,7 @@ class Holding {
 			}
 		for(let {line, amount} of moves) {
 			let {cost, from} = line.from.unload(line.good, amount);
-			line.to.load(line.good, amount, cost, from);
-			line.carried += amount;
+			line.moving.push({amount, cost, from, at: ticks + LINE_TICKS});
 		}
 	}
 	tick() {
@@ -184,9 +209,10 @@ class Warehouse extends Firm {
 		this.good = null;      // what it holds, or what its orders are for. null: it's free for any good
 		this.cost = 0;         // what's been paid for what's in it
 		this.from = holding.village; // where that was bought, for the trip reports. Goods brought in by hand may be from elsewhere
-		this.orders = {};      // 'buy' and 'sell' -> {price, amount, money}: the most to pay or the least to take, and what it's done so far.
+		this.way = null;       // 'buy' or 'sell', once the player has turned it (turn). Otherwise see usualSide
+		this.orders = {};      // 'buy' or 'sell', never both -> {price, amount, money}: the most to pay or the least to take, and what it's done so far.
 		                       // Or for a time {at, amount, money}, and once that has come also {until, price}: a little over or under the market's, see toMarket
-		this.repeat = false;   // go on with the orders for good, instead of filling up once and selling out once?
+		this.repeat = false;   // go on with the order for good, instead of filling up once or selling out once?
 		this.sell = {};        // for the market: good -> price
 		this.work = 0;         // the weight that workers who've been paid can still carry. It keeps, unlike a firm's
 		this.workCost = 0;     // what was paid for that
@@ -203,33 +229,45 @@ class Warehouse extends Firm {
 	// What an order is most likely for, when nothing says so yet: what a line brings in is to be sold, and what a line takes away has to be
 	// bought. With both or neither, it goes by whether it holds any
 	usualSide() {
-		let {lines} = this.holding, comes = lines.some(line => line.to == this), goes = lines.some(line => line.from == this);
+		let lines = this.holding.openLines(), comes = lines.some(line => line.to == this), goes = lines.some(line => line.from == this);
 		return comes != goes ? (comes ? 'sell' : 'buy') : this.amount() > 0 ? 'sell' : 'buy';
+	}
+	// does it buy or sell? An empty one with no order can still go either way
+	side() {
+		return Object.keys(this.orders)[0] || this.way || this.usualSide();
+	}
+	// from buying to selling, or back. The order it had was for the other, so that goes
+	turn() {
+		if(!this.holding.isHere() ) return;
+		let way = this.side() == 'buy' ? 'sell' : 'buy';
+		this.orders = {};
+		this.settle();
+		this.way = way;
 	}
 	// how much of a good fits in an empty one
 	size(good=this.good) {
 		return Math.floor(WAREHOUSE_SIZE / weightOf(good) );
 	}
+	// not counting the room for what's on its way here
 	room(good=this.good) {
-		return this.good && this.good != good && this.amount() > 0 ? 0 : Math.max(0, this.size(good) - (this.good == good ? this.amount() : 0) );
+		return this.good && this.good != good && this.amount() > 0 ? 0 : Math.max(0, this.size(good) - (this.good == good ? this.amount() + this.holding.coming(this, good) : 0) );
 	}
 	hasOrders() {
 		return !!(this.orders.buy || this.orders.sell);
 	}
 
 	// ---- orders ----
-	// why an order can't be set, or nothing: 'holds' (another good), 'set' (for another good), 'prices' (it would sell for no more than it pays)
-	whyNot(good, side, price) {
+	// why an order can't be set, or nothing: 'holds' (another good), 'set' (for another good)
+	whyNot(good) {
 		if(this.good && this.good != good) return this.amount() > 0 ? 'holds' : 'set';
-		let other = side && this.orders[side == 'buy' ? 'sell' : 'buy'];
-		if(price && other && !other.at && (side == 'buy' ? price >= other.price : price <= other.price) ) return 'prices';
 		return '';
 	}
-	// at a price, or at a time instead: a tick
+	// at a price, or at a time instead: a tick. In place of the order it had, on whichever side
 	setOrder(good, side, price, at) {
-		if(!this.holding.isHere() || !(at ? at > ticks : price > 0) || CANT_CARRY.includes(good) || !isOpen(this.owner, 'goods', good) || this.whyNot(good, side, price) ) return false;
+		if(!this.holding.isHere() || !(at ? at > ticks : price > 0) || CANT_CARRY.includes(good) || !isOpen(this.owner, 'goods', good) || this.whyNot(good) ) return false;
 		this.good = good;
-		this.orders[side] = Object.assign(at ? {at} : {price}, {amount: 0, money: 0});
+		this.orders = {[side]: Object.assign(at ? {at} : {price}, {amount: 0, money: 0})};
+		this.way = null;
 		this.settle();
 		return true;
 	}
@@ -238,10 +276,11 @@ class Warehouse extends Firm {
 		delete this.orders[side];
 		this.settle();
 	}
-	// all of them, so an empty one is free for another good
+	// and nothing else is left of it, so an empty one is free for another good
 	callOff() {
 		if(!this.holding.isHere() ) return;
 		this.orders = {};
+		this.way = null;
 		this.repeat = false;
 		this.settle();
 	}
@@ -286,22 +325,21 @@ class Warehouse extends Firm {
 	}
 
 	// ---- a market day (trade.js) ----
-	// does the order on this side count now? One for a time only once it has come, and then the other side waits, so it doesn't sell
-	// what it's just buying
+	// does it have an order for this side that counts now? One for a time only does once that has come
 	isOpen(side) {
-		let order = this.orders[side], other = this.orders[side == 'buy' ? 'sell' : 'buy'];
-		return !!order && (!order.at || !!order.until) && !(other && other.until);
+		let order = this.orders[side];
+		return !!order && (!order.at || !!order.until);
 	}
-	// nothing for this side to do? With a line, goods may still come or go
+	// nothing left to do? With a line, goods may still come or go
 	isDone(side) {
 		return !this.joined() && (side == 'buy' ? this.room() == 0 : this.amount() == 0);
 	}
-	// Orders whose time has come go at the market's price, like the carts' one-click orders (EASY_BUY in player.js)
+	// An order whose time has come goes at the market's price, like the carts' one-click orders (EASY_BUY in player.js)
 	toMarket() {
 		for(let side in this.orders) {
-			let order = this.orders[side], other = this.orders[side == 'buy' ? 'sell' : 'buy'];
+			let order = this.orders[side];
 			if(!order.at) continue;
-			if(!order.until && ticks >= order.at && !(other && other.until) ) {
+			if(!order.until && ticks >= order.at) {
 				if(this.isDone(side) ) this.nextYear(order); // full, or empty: nothing to do this time
 				else order.until = ticks + ORDER_LASTS;
 			}
@@ -369,10 +407,10 @@ class Warehouse extends Firm {
 			else this.finish(side);
 		}
 		if(!this.repeat) {
-			// one round: it buys until it's full, and sells until it's empty. With both, it doesn't stop selling before it's been full
+			// one round: it buys until it's full, or sells until it's empty. What a line brings comes in bits, so then it's a full one's worth
 			let {buy, sell} = this.orders;
 			if(buy && !buy.at && buy.amount > 0 && this.room() == 0) this.finish('buy');
-			if(sell && !sell.at && sell.amount > 0 && this.amount() == 0 && (!buy || sell.amount >= this.size() ) ) this.finish('sell');
+			if(sell && !sell.at && sell.amount > 0 && this.amount() == 0 && (!this.joined() || sell.amount >= this.size() ) ) this.finish('sell');
 		}
 		this.settle();
 	}
@@ -435,7 +473,8 @@ class Hiring {
 // It works like the village's firms of its trade: the same recipe and the same production (Firm in main.js). But it doesn't trade by
 // itself: its goods come and go by the lines, and on market days it only hires. It has no upkeep for now, starts no firms of its own, and
 // isn't one of the village's firms (newFirm in main.js), so it never closes and doesn't count in the village's records.
-const RUNS_KEPT = 3; // it takes in as much as this many runs use, and stops when this many runs' worth of what it makes is still there
+const RUNS_KEPT = 3; // it stops when this many runs' worth of what it makes is still there, and takes in as much as this many runs use,
+                     // and more for the ticks that goods are on the way, so it needn't wait for each load
 
 const OWN_CLASSES = {}; // trade -> its class for a player
 function newOwnFirm(holding, type) {
@@ -486,7 +525,7 @@ const ownFirmOf = (Trade)=> class extends Trade {
 		return this.inventory[good];
 	}
 	roomFor(good) {
-		return this.takes(good) ? Math.max(0, RUNS_KEPT * this.produceCost[good] - this.inventory[good]) : 0;
+		return this.takes(good) ? Math.max(0, (RUNS_KEPT + LINE_TICKS) * this.produceCost[good] - this.inventory[good] - this.holding.coming(this, good) ) : 0;
 	}
 	load(good, amount, cost) {
 		this.inventory[good] += amount;
@@ -551,11 +590,12 @@ const ownFirmOf = (Trade)=> class extends Trade {
 		super.toMarket();
 		this.holding.earned -= this.useUp('labor', had - this.inventory.labor, had);
 	}
-	// how many runs it could make before the next market: with what it has, what the lines can bring it, and the room there is for what it makes
+	// how many runs it could make before the next market, one a tick: with what it has, what gets here by then, and the room there is for
+	// what it makes
 	runsAhead() {
-		let {lines} = this.holding, runs = TRADE_INTERVAL;
-		for(let good of this.inputs() )
-			runs = Math.min(runs, Math.floor( (this.inventory[good] + lines.filter(line => line.to == this && line.good == good).reduce( (sum, line)=> sum + line.from.amountOf(good), 0) ) / this.produceCost[good]) );
+		let lines = this.holding.openLines(), runs = 0;
+		for(let tick = 1; tick <= TRADE_INTERVAL; tick++)
+			if(this.inputs().every(good => this.inventory[good] + this.holding.coming(this, good, ticks + tick) >= (runs + 1) * this.produceCost[good]) ) runs++;
 		let room = this.products().map(good => (this.shelf(good) - this.inventory[good] + lines.filter(line => line.from == this && line.good == good).reduce( (sum, line)=> sum + line.to.roomFor(good), 0) )
 			/ Math.max(1, expectedOutput(this, good) ) );
 		return Math.max(0, Math.min(runs, Math.ceil(Math.max(...room) ) ) );
@@ -582,13 +622,13 @@ const ownFirmOf = (Trade)=> class extends Trade {
 		this.costs.labor = (this.costs.labor || 0) + money - this.holding.money;
 		if(hired > 0) this.holding.note(this, 'hire', 'labor', hired, money - this.holding.money);
 	}
-	// what it's waiting for: {why, good}, or null while it works. why: 'off', 'full', 'input', 'price' (none set), 'money' or 'hands'
+	// what it's waiting for: {why, good}, or null while it works. why: 'off', 'full', 'input', 'coming' (that's on its way), 'price' (none set), 'money' or 'hands'
 	waitsFor() {
 		if(!this.on) return {why: 'off'};
 		if(ticks - this.lastMade <= TRADE_INTERVAL) return null;
 		if(this.isFull() ) return {why: 'full', good: this.products()[0]};
 		let missing = this.inputs().find(good => this.inventory[good] < this.produceCost[good]);
-		if(missing) return {why: 'input', good: missing};
+		if(missing) return {why: this.holding.coming(this, missing) > 0 ? 'coming' : 'input', good: missing};
 		if(this.inventory.labor >= this.produceCost.labor) return null;
 		let price = this.holding.hiring.price();
 		return {why: !price ? 'price' : this.holding.money < price * this.produceCost.labor ? 'money' : 'hands'};
@@ -605,7 +645,7 @@ function costParts(box, good, season=currentSeason, seen=[]) {
 	let {holding, village} = box, usual = (thing)=> village.usualPriceOf(thing), each = (parts, share)=> { for(let thing in parts) parts[thing] *= share; return parts; };
 	let add = (all, parts)=> { for(let thing in parts) all[thing] = (all[thing] || 0) + parts[thing]; return all; };
 	let wage = Math.min(holding.hiring.price() || Infinity, usual('labor') );
-	let brought = (thing)=> holding.lines.filter(line => line.to == box && line.good == thing && !seen.includes(line.from) ).map(line => costParts(line.from, thing, season, seen) );
+	let brought = (thing)=> holding.openLines().filter(line => line.to == box && line.good == thing && !seen.includes(line.from) ).map(line => costParts(line.from, thing, season, seen) );
 	let between = (ways)=> each(ways.reduce(add, {}), 1 / ways.length);
 	if(box instanceof Warehouse) {
 		let {buy} = box.orders, ways = brought(good);
@@ -624,8 +664,8 @@ function costParts(box, good, season=currentSeason, seen=[]) {
 // For a warehouse that lines bring its goods to: what a full one should cost, sell for and leave, or null.
 // {amount, parts: {good: money}, cost, price (for one), sells, gain}. Without a price to sell at, it's the usual one here
 function outlookOf(warehouse, season=currentSeason) {
-	let {good, holding: {lines}, orders: {sell}} = warehouse;
-	if(!good || !lines.some(line => line.to == warehouse) || (!sell && lines.some(line => line.from == warehouse) ) ) return null;
+	let {good, holding, orders: {sell}} = warehouse, lines = holding.openLines();
+	if(!good || warehouse.side() == 'buy' || !lines.some(line => line.to == warehouse) || (!sell && lines.some(line => line.from == warehouse) ) ) return null;
 	let amount = warehouse.size(), parts = costParts(warehouse, good, season), cost = 0, price = sell && !sell.at ? sell.price : warehouse.village.usualPriceOf(good);
 	for(let thing in parts) cost += parts[thing] *= amount;
 	return {amount, parts, cost, price, sells: price * amount, gain: price * amount - cost};
