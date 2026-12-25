@@ -8,6 +8,7 @@ a map with places you pass through
     > a new city: a big one, northwest of crestwood, with a legation outside it. the legation is its own location near the city, sharing its market but separate on the map, and there you can ask questions or do various things in the story. name: maybe Signal Hill, which may be better than Beacon Station
       it could be the town that makes finished goods cheaply ('a town', under MULTIPLAYER), and it's where the books would be made, below
     > an abandoned city, with a mysterious oak tree, to the east of red rock in the blighted area
+    > both cities need their introduction in the story, and events of their own
     > a river to the south, impassable, with a bridge that's closed for now
     > events tied to passing through a specific place for the first time. one between red rock and crestwood, where you think you see someone (it still needs to be peaceful). one between riverside and red rock on the first trip, so leaving one and arriving in the other aren't two readings back to back. better something like the game itself than more reading, but not a minigame
     > the bad guys could always be there in their place: before their letter it's just someplace to travel through, and when you get to that letter you get the quest to see them, and the place gets its card
