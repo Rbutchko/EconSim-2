@@ -68,7 +68,14 @@ function setupHoldings() {
 		chosenGood = 'labor';
 		showChart();
 	});
+	// where the press was: a tap on a box can change the panel's height, and then its click lands on whatever the board has there now
+	let onEmpty = false, onLine = false;
+	boxes.on('pointerdown', (evt)=> {
+		onEmpty = $(evt.target).is('#warehouses, #board-lines > svg');
+		onLine = $(evt.target).closest('.line-good, .line-touch').length > 0;
+	});
 	boxes.on('click', '.line-good, .line-touch', (evt)=> {
+		if(evt.originalEvent.detail && !onLine) return; // from the keyboard there's no press
 		let line = player.holdings[0].lines[$(evt.currentTarget).data('line')];
 		chosenLine = chosenLine == line ? null : line;
 		drawHoldings();
@@ -78,8 +85,6 @@ function setupHoldings() {
 		chosenLine = null;
 		drawAll();
 	});
-	let onEmpty = false; // the press, since a box that's drawn anew as a finger lifts leaves its click to the board
-	boxes.on('pointerdown', (evt)=> { onEmpty = $(evt.target).is('#warehouses, #board-lines > svg'); });
 	boxes.on('click', ()=> { // on the empty board: never mind
 		if(!onEmpty || !(joining || chosenLine) ) return;
 		joining = chosenLine = null;
