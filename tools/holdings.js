@@ -431,6 +431,43 @@ function world({seed}) {
 	while(!player.village) step();
 	const took = run('ticks') - left;
 	expect('it takes longer without that feed: ' + took + ', not ' + (well + player.feedDelay(short) ), took == well + player.feedDelay(short) );
+
+	// ---- one firm of each trade, fed by each other and four warehouses, for a year ----
+	player.travelTo(home);
+	while(!player.village) step();
+	for(const line of holding.lines.slice() ) { line.moving = []; holding.removeLine(line); }
+	for(const warehouse of holding.warehouses) {
+		warehouse.callOff();
+		if(warehouse.amount() ) warehouse.unload(warehouse.good, warehouse.amount() );
+	}
+	player.inventory.money = 10000;
+	holding.putIn(10000);
+	holding.hiring.setPrice(home.usualPrices.labor * 1.5);
+	const [tools, lumber, bread, ale] = holding.warehouses, [farm, mill, baker, brewer] = [holding.firms[0], ...run('OWN_TRADES').slice(1).map(type => holding.addFirm(type) )];
+	const before = [farm, mill, baker, brewer].map(firm => Object.assign({}, firm.made) );
+	expect('all the lines drawn', [[tools, farm, 'tools'], [farm, mill, 'wheat'], [farm, brewer, 'wheat'], [mill, baker, 'flour'], [lumber, baker, 'lumber'], [baker, bread, 'bread'], [brewer, ale, 'ale']].every( ([from, to, good])=> holding.addLine(from, to, good) ) );
+	expect('no wheat to a baker', holding.whyNotLine(farm, baker, 'wheat') == 'takes');
+	tools.setOrder('tools', 'buy', home.usualPrices.tools * 2);
+	lumber.setOrder('lumber', 'buy', home.usualPrices.lumber * 2);
+	bread.setOrder('bread', 'sell', home.usualPrices.bread / 2);
+	ale.setOrder('ale', 'sell', home.usualPrices.ale / 2);
+	for(const warehouse of holding.warehouses) warehouse.setRepeat(true);
+	for(const firm of holding.firms) { // a run uses just what it takes, and makes only its own goods
+		const work = firm.doProduction;
+		firm.doProduction = function() {
+			const had = Object.assign({}, firm.inventory), ran = work.call(firm);
+			if(ran) for(const good in had) {
+				const more = firm.inventory[good] - had[good], uses = firm.produceCost[good] || 0;
+				if(good != 'money' && !(good in firm.producedGoods ? more >= 0 : Math.abs(more + uses) < 1e-6) ) say(firm.name() + ' has ' + more + ' ' + good + ' after a run');
+			}
+			for(const good in firm.inventory) if(!(firm.inventory[good] >= 0) ) say(firm.name() + ' has ' + firm.inventory[good] + ' ' + good);
+			return ran;
+		};
+	}
+	const sales = holding.earned;
+	pass(300);
+	[farm, mill, baker, brewer].forEach( (firm, i)=> { const [good] = firm.products(); expect('the ' + firm.name() + ' worked', firm.made[good] > (before[i][good] || 0) ); });
+	expect('what it says it costs', [bread, ale].every(warehouse => run('outlookOf')(warehouse).cost > 0) && holding.earned != sales);
 	return {seed, trades, moves, earned: Math.round(holding.earned), wrong: wrong.concat(errors.slice(0, 5) )};
 }
 

@@ -1,5 +1,5 @@
 // A player's holding: the firms and warehouses they own in a village, the lines that carry goods between those, and the money kept
-// there for them (the author's design, 2026-12-24). Only a farm so far. Still to come: the other trades, priorities, and the way in
+// there for them (the author's design, 2026-12-24). A farm, a mill, a baker and a brewer so far (OWN_TRADES). Still to come: the other trades, priorities, and the way in
 // through the story.
 // No DOM in here, so it also runs in Node (tools/holdings.js); the page is in holdings-ui.js.
 //
@@ -46,8 +46,12 @@ class Holding {
 	boxes() {
 		return this.warehouses.concat(this.firms);
 	}
-	addFirm(type, col=1, row=2) {
+	// without a place, it goes under the warehouses, with room around it for its lines. Its goods are open to them from now on
+	addFirm(type, col, row) {
+		let across = Math.floor(this.board.cols / 2), {length} = this.firms;
+		if(col === undefined) [col, row] = [1 + 2 * (length % across), 2 + 2 * ( (length % across + Math.floor(length / across) ) % 2)]; // one up and one down, so a line past the next one shows
 		let firm = newOwnFirm(this, type);
+		if(this.owner.open) openUp(this.owner, {goods: firm.inputs().concat(firm.products() )}); // without the story it's all open
 		this.firms.push(firm);
 		this.moveBox(firm, col, row);
 		return firm;
@@ -494,6 +498,13 @@ class Hiring {
 const RUNS_KEPT = 3; // it stops when this many runs' worth of what it makes is still there, and takes in as much as this many runs use,
                      // and more for the ticks that goods are on the way, so it needn't wait for each load
 
+// How big a player's firm is next to the village's, where it's smaller: fewer goods and hands for a run, and less made by it (the author's
+// idea, 2026-12-24, for small warehouses). A village's mill grinds 400 wheat in a run, and a warehouse holds 50. This one keeps up with one farm
+const OWN_SIZE = {mill: 0.1, baker: 0.5};
+
+const OWN_TRADES = ['farm', 'mill', 'baker', 'brewer']; // the ones a player can have (the author, 2026-12-25: "not all the professions, a few more"). With one of
+                                                        // each, four warehouses are just enough: for tools, lumber, bread and ale
+
 const OWN_CLASSES = {}; // trade -> its class for a player
 function newOwnFirm(holding, type) {
 	OWN_CLASSES[type] = OWN_CLASSES[type] || ownFirmOf(FIRM_CLASSES[type]);
@@ -507,6 +518,10 @@ const ownFirmOf = (Trade)=> class extends Trade {
 		this.owner = holding.owner;
 		this.village = holding.village;
 		this.efficiency = 0.5;
+		let size = OWN_SIZE[type] || 1, sized = (goods)=> { for(let good in goods) goods[good] *= size; return goods; };
+		sized(this.produceCost);
+		sized(this.producedGoods);
+		this.variance *= size;
 		this.upkeepCost = {};
 		this.sell = {};
 		this.store = null;
@@ -788,7 +803,8 @@ function moveGoods(player, from, to) {
 // for now only the button for testing opens one, in Riverside (the author, 2026-12-24). Later the story does
 function openHolding(player, village=villages[0]) {
 	if(holdingIn(player, village) ) return;
-	let holding = new Holding(player, village), farm = holding.addFirm('farm');
+	let holding = new Holding(player, village);
+	holding.addFirm('farm');
 	player.holdings.push(holding);
-	if(player.open) openUp(player, {tabs: ['holdings', 'character'], goods: farm.inputs().concat(farm.products() )}); // the Character tab is where goods go in and out by hand. Without the story it's all open
+	if(player.open) openUp(player, {tabs: ['holdings', 'character']}); // the Character tab is where goods go in and out by hand
 }

@@ -524,7 +524,8 @@ IDEAS
     > built: the price chart marks what a warehouse's good costs, so anything over the line is profit (the author picked it; breakEven in js/holdings.js), and the last warehouse's small box shows that cost too
     > idea, saved for later: a fair price button that fills in prices that earn a little. the author found it a little handholdy, so only if chains stay too hard to set up
     > idea (the author): a warehouse may need books as well to be active, an easy way to make books the bottleneck on warehouses. see the controlled books idea
-    > next: the other nine trades with the priority toggle, the way in through the story, and long games for the balance
+    > built: a mill, a baker and a brewer (the author, 2026-12-25: "not all the professions, a few more"), with testing buttons to add them. the mill is a tenth of a village one and the baker half (OWN_SIZE in js/holdings.js), the author's idea of smaller manufacturing, so small warehouses can keep up
+    > next: the other trades with the priority toggle, the way in through the story, and long games for the balance
     > rent for the player's ranches and hunters (the author: adjust balance as needed, later): the village's own pay the Howards rent, because there's only room for so many and their goods stay dear. the player's don't, so they may outshine the other firms
 - ALE, AND A CITY THAT MAKES THE BOOKS (the author, 2026-12-24). not started, only tested
     > ale, brewed from wheat: a second luxury besides meat, for households, artisans and nobles, who take whichever is the better deal

@@ -27,6 +27,7 @@ function setupHoldings() {
 		drawAll();
 	});
 	setupBoard();
+	$('#add-firms').on('click', 'button', (evt)=> addTestFirm($(evt.currentTarget).data('type') ) );
 	let boxes = $('#warehouses'), panel = $('#box-panel');
 	// The panel can grow over a finger that taps a box, and then the browser's click for that tap lands on whichever button is there.
 	// So a click counts only if it was pressed in the panel too (or came from the keyboard)
@@ -186,16 +187,17 @@ function drawLines(dragged) {
 	let holding = player.holdings[0], cell = $('#warehouses').data('cell'), half = {x: cell / 2 - 4, y: CELL_HEIGHT / 2 - 4};
 	let middle = (box)=> dragged && dragged.box == box ? dragged : {x: box.at.col * cell + half.x, y: box.at.row * CELL_HEIGHT + half.y};
 	if(!holding.lines.includes(chosenLine) ) chosenLine = null;
-	let paths = '', goods = '', wayOf = []; // wayOf: each line's places, from 0 to 1
+	let paths = '', goods = '', wayOf = [], marks = []; // wayOf: each line's places, from 0 to 1. marks: where their goods are
 	holding.lines.forEach( (line, i)=> {
 		let a = middle(line.from), b = middle(line.to), alike = holding.lines.filter(other => [other.from, other.to].includes(line.from) && [other.from, other.to].includes(line.to) );
 		let dx = b.x - a.x, dy = b.y - a.y, far = Math.hypot(dx, dy) || 1, aside = (alike.indexOf(line) - (alike.length - 1) / 2) * 30;
 		if(holding.boxes().indexOf(line.from) > holding.boxes().indexOf(line.to) ) aside = -aside; // the same side for both ways
 		let shift = {x: -dy / far * aside, y: dx / far * aside}, out = Math.min(half.x / Math.abs(dx || 0.01), half.y / Math.abs(dy || 0.01), 0.5);
 		let at = (part)=> ({x: a.x + shift.x + dx * (out + (1 - 2 * out) * part), y: a.y + shift.y + dy * (out + (1 - 2 * out) * part)});
-		let start = at(0), end = at(1), covered = ({x, y})=> holding.boxes().some(box => { let m = middle(box); return Math.abs(m.x - x) < half.x + 10 && Math.abs(m.y - y) < half.y + 10; });
-		let mark = at([0.5, 0.4, 0.6, 0.3, 0.7, 0.2, 0.8].find(part => !covered(at(part) ) ) || 0.5), d = 'M' + [start.x, start.y].map(Math.round).join(' ') + ' L' + [end.x, end.y].map(Math.round).join(' ');
+		let start = at(0), end = at(1), covered = ({x, y})=> holding.boxes().some(box => { let m = middle(box); return Math.abs(m.x - x) < half.x + 10 && Math.abs(m.y - y) < half.y + 10; }) || marks.some(mark => Math.abs(mark.x - x) < 48 && Math.abs(mark.y - y) < 32);
+		let mark = at([0.5, 0.4, 0.6, 0.3, 0.7, 0.2, 0.8, 0.1, 0.9].find(part => !covered(at(part) ) ) || 0.5), d = 'M' + [start.x, start.y].map(Math.round).join(' ') + ' L' + [end.x, end.y].map(Math.round).join(' ');
 		wayOf.push(at);
+		marks.push(mark);
 		paths += '<path class="line' + (line == chosenLine ? ' chosen' : '') + (line.ending ? ' ending' : '') + '" d="' + d + '"/><path class="line-touch" data-line="' + i + '" d="' + d + '"/>';
 		goods += '<button class="line-good' + (line == chosenLine ? ' chosen' : '') + (line.moving.length ? ' busy' : '') + '" data-line="' + i + '" style="left: ' + Math.round(mark.x) + 'px; top: ' + Math.round(mark.y) + 'px" aria-label="' + line.good + ', from ' + line.from.name() + ' to ' + line.to.name() + '">' +
 			getSprite(line.good, 'xs') + '<i class="fas fa-caret-right" style="transform: rotate(' + Math.round(Math.atan2(dy, dx) * 180 / Math.PI) + 'deg)"></i></button>';
@@ -245,6 +247,14 @@ function unlockHolding() {
 	else player.finished.push({note: 'You have four warehouses in ' + player.holdings[0].village.name + ' now, on the Holdings tab while you\'re there. (WIP)'});
 	drawAll();
 }
+
+// and those for more firms, one each time. Without them there's only the farm until the story has a way to get the others
+function addTestFirm(type) {
+	chosenBox = player.holdings[0].addFirm(type);
+	$('#holdings-tab').tab('show');
+	drawAll();
+}
+const drawAddFirms = ()=> setHTML($('#add-firms'), player.holdings.length ? 'For testing, add a ' + OWN_TRADES.map(type => '<button class="btn btn-sm btn-outline-dark" data-type="' + type + '">' + type + '</button>').join(' ') : '');
 
 // ---- drawings ----
 // a warehouse in the same few lines as the carts (cartIcon in display.js): a house with a roof, and what's in it as a load inside
@@ -380,6 +390,7 @@ function warehouseInWords(warehouse) {
 function drawHoldings() {
 	let holding = player.holdings[0]; // one for now, in Riverside
 	$('#unlock-firms').toggle(!holding);
+	drawAddFirms();
 	$('#holding').toggle(!!holding);
 	if(!holding || !$('#holdings').hasClass('active') ) return;
 	let here = holding.isHere();
