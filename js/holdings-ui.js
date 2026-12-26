@@ -490,7 +490,7 @@ function boardBox(box, i, cell) {
 	let {col, row} = box.at, place = 'left: ' + col * cell + 'px; top: ' + row * CELL_HEIGHT + 'px; width: ' + (cell - 8) + 'px', firm = !(box instanceof Warehouse);
 	let classes = (!box.on || box.holding.ranOut() ? ' off' : '') + (joining && !box.holding.whyNotLine(joining.from, box, joining.good) ? ' can-go' : '') + ( (joining ? joining.from : chosenBox) == box ? ' chosen' : '');
 	return '<div class="board-box holding-card' + classes + '" data-box="' + i + '" style="' + place + '"><button class="box-head" aria-pressed="' + (chosenBox == box) + '" title="' + box.name() + ': ' + boxState(box).toLowerCase() + '">' +
-		(firm ? firmPicture(box) : oneWarehouse(box, '', 'box', false) + stopMark(box) ) + priorityMark(box) + '<small>' + box.name() + '</small>' + (firm ? '' : chainCost(box) ) + '</button></div>';
+		(firm ? firmPicture(box) : oneWarehouse(box, '', 'box', false) ) + stopMark(box) + priorityMark(box) + '<small>' + box.name() + '</small>' + (firm ? '' : chainCost(box) ) + '</button></div>';
 }
 const boxState = (box)=> box instanceof Warehouse ? capitalize(holdsWords(box) ) + (box.holding.ranOut() ? '. The rent has run out' : box.on ? '' : '. Switched off') : firmStateWords(box);
 // who gets goods first when several boxes want the same (the author, 2026-12-25). Only once there's more than the story's first two warehouses, which have nothing to share
@@ -511,7 +511,7 @@ function drawPanel() {
 		return panel.css('margin-top', Math.max(0, was - panel.outerHeight() ) );
 	}
 	panel.removeClass('joining').css('margin-top', '');
-	setHTML(panel, '<div class="panel-head">' + (firm ? firmPicture(box) : oneWarehouse(box, '', 'panel', false) ) + '<span><b>' + box.name() + '</b><br>' + boxState(box) +
+	setHTML(panel, '<div class="panel-head">' + (firm ? firmPicture(box) : oneWarehouse(box, '', 'panel', false) ) + '<span><b>' + box.name() + '</b><br>' + (firm ? stoppedWords(box) : '') + boxState(box) +
 		(!firm && box.amount() > 0 ? '<br><small>Paid ' + coins(box.cost / box.amount() ) + ' each</small>' : '') + '</span></div>' + (firm ? firmMore(box) : warehouseMore(box) ) );
 }
 // some figures side by side, each under its name: [words, figure, classes]
@@ -522,6 +522,11 @@ function firmPicture(firm) {
 	let full = Math.max(...firm.products().map(good => firm.inventory[good] / firm.shelf(good) ) );
 	return '<span class="cart-with firm-picture"><span class="cart-body">' + getSprite(firm.type(), 'md') + '<span class="firm-shelf"><span style="width: ' + Math.round(Math.min(1, full) * 100) + '%"></span></span></span>' +
 		'<span class="cart-goods">' + firm.products().map(good => '<span' + (firm.inventory[good] > 0 ? '' : ' class="faded"') + '>' + getSprite(good, 'xs') + '</span>').join('') + '</span></span>';
+}
+// in its panel, when it's full: the same words as for a chain's last warehouse
+function stoppedWords(firm) {
+	let stop = fullStop(firm);
+	return !stop ? '' : '<span' + (stop.calm ? '' : ' class="loss"') + '><i class="fas fa-pause"></i> Production ' + (stop.calm ? 'is resting' : 'stopped') + '.</span> ';
 }
 function firmStateWords(firm) {
 	let waits = firm.waitsFor(), goes = waits && firm.holding.openLines().find(line => line.from == firm && line.good == waits.good);
@@ -654,8 +659,8 @@ function uptimeWords(warehouse) {
 		(stop ? '<div' + (stop.calm ? '' : ' class="loss"') + '><small>' + capitalizeFirst(stopWords(stop) ) + ' (WIP)</small></div>' : '') + '</div>';
 }
 // on the small box: grey while it's only resting, red when it needs the player
-function stopMark(warehouse) {
-	let uptime = uptimeOf(warehouse), stop = uptime && uptime.stop;
+function stopMark(box) { // and on a firm that's full
+	let uptime = box instanceof Warehouse && uptimeOf(box), stop = uptime ? uptime.stop : box instanceof Warehouse ? null : fullStop(box);
 	return stop ? '<i class="fas fa-pause stop-mark' + (stop.calm ? '' : ' loss') + '" title="Production ' + (stop.calm ? 'is resting' : 'stopped') + '"></i>' : '';
 }
 // ---- what a warehouse is for ----

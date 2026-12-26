@@ -966,9 +966,9 @@ function stopOf(box, seen=[]) {
 		if(why == 'input' && bring.every(line => seen.includes(line.from) ) ) return {box, why: 'loop', good, calm: false}; // they wait for each other
 		return bring.map(line => stopOf(line.from, seen) ).find(stop => stop) || null;
 	}
-	if(why == 'full') { // it's where that should go that's full, or there's nowhere
-		let to = holding.openLines().filter(line => line.from == box && line.good == good).map(line => line.to).find(to => !(to.roomFor(good) > 0) );
-		return to ? stopOf(to, seen) : {box, why, good, calm: false};
+	if(why == 'full') { // it's where that should go that's full, or there's nowhere. Once there's room again, the next tick takes it there
+		let all = holding.openLines().filter(line => line.from == box && line.good == good).map(line => line.to), to = all.find(to => !(to.roomFor(good) > 0) );
+		return to ? stopOf(to, seen) : all.length ? null : {box, why, good, calm: false};
 	}
 	return {box, why, good, calm: why == 'hands' || why == 'off'};
 }
@@ -1018,6 +1018,14 @@ function apart(costs) {
 function onlyTakers(firm, good) {
 	let takers = [...new Set(firm.holding.openLines().filter(line => line.from == firm && line.good == good).map(line => line.to) )];
 	return takers.length && takers.every(box => !(box instanceof Warehouse) ) ? takers : null;
+}
+// Does a firm stand still because it's full (the author, 2026-12-26)? {calm}, or null. Calm if what it makes goes to a warehouse that only waits for a better
+// price. It isn't when the player can do something about it: there's no line, or none to a warehouse that could sell what the other firms have no room for
+function fullStop(firm) {
+	let waits = firm.waitsFor();
+	if(!waits || waits.why != 'full' || firm.holding.openLines().some(line => line.from == firm && line.to.roomFor(line.good) > 0) ) return null; // that goes on its way next tick
+	let stop = stopOf(firm);
+	return {calm: !firm.products().some(good => onlyTakers(firm, good) ) && (!stop || stop.calm)};
 }
 // What makes up the most of a chain's cost: {box, good (or labor), share}, or null. That's the price that matters most
 function dearestPart(warehouse) {

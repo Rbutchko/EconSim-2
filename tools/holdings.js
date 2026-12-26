@@ -243,6 +243,7 @@ function world({seed}) {
 		expect('it made wheat: ' + farm.made.wheat, farm.made.wheat > 50);
 		expect('the wheat got to the warehouse: ' + wheat.amount(), wheat.amount() == 50);
 		expect('full, it stops', farm.waitsFor().why == 'full' && farm.isFull() );
+		expect('and it says so: ' + JSON.stringify(run('fullStop')(farm) ), (run('fullStop')(farm) || {}).calm === false );
 		// how much it worked, and what stops it
 		{
 			const uptime = ()=> run('uptimeOf')(wheat), now = uptime(), share = farm.days.filter(day => day).length / farm.days.length;
