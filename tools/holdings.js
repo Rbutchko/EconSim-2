@@ -731,7 +731,7 @@ function lentFarm(seed) {
 	const total = (good)=> home.firms().concat(player, holding.warehouses, holding.firms).reduce( (sum, one)=> sum + (good == 'money' && one.owner ? 0 : one.inventory[good] || 0), 0) +
 		(good == 'money' ? holding.money : holding.lines.reduce( (sum, line)=> sum + (line.good != good ? 0 : line.moving.reduce( (all, load)=> all + load.amount, 0) ), 0) );
 	const before = total('money'), farm = run('takeLoan')(player, jones);
-	expect('the price is paid: ' + price, price > 0 && Math.abs(player.inventory.money + price - 30000) < 0.01 && Math.abs(before - total('money') ) < 0.01);
+	expect('the price is paid: ' + price, Math.abs(price - 42 * run('SILVER') ) < 0.01 && Math.abs(player.inventory.money + price - 30000) < 0.01 && Math.abs(before - total('money') ) < 0.01);
 	expect('only once, and he is away', !run('lendOffer')(player, jones) && run('isAway')(player, jones) && !run('toTell')(player, jones).length);
 	expect('no rent for it', holding.rent() == rent && farm.name() == 'Jones\'s farm');
 	expect('the first two goals', quests().join() == 'true,true,false,false');

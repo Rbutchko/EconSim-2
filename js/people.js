@@ -60,7 +60,7 @@ const PEOPLE = [
 			farm: {ifSent: '8'},
 			back: {ifBack: true}
 		},
-		lends: {type: 'farm', price: 500, tells: 'farm'}, // the author, 2026-12-26: for a small price. It earns about 15 gold in that year, and the rent for a farm is 8 gold a year (RENTS in holdings.js)
+		lends: {type: 'farm', price: 42 * SILVER, tells: 'farm'}, // the author, 2026-12-26: for a small price, that grew with the money there is (notes/money-supply.md). It earns about 110 silver a year (16 test games of 7 years), but less than this price in 1 of 4, and a farm's rent is 72 silver a year (RENTS in holdings.js)
 		spots: {
 			good: 'wheat', amount: 25, // a start, not a living: the story starts the player with 75 wheat and a few coins
 		},
