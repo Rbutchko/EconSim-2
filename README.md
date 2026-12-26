@@ -109,11 +109,12 @@ settles at (`STARTING_PRICES` and `START_MIX` in `js/main.js`). Otherwise the fi
 ## Substitute goods
 
 A recipe can ask for a *need* instead of a good. Pops eat `food`, which is bread or meat, whichever is cheaper that
-day. Needs are listed in `js/needs.js`, along with how much of the need each good covers:
+day, and nobles and pops buy a `treat`, ale or meat. Needs are listed in `js/needs.js`, along with how much of the need each good covers:
 
 ```js
 const NEEDS = {
-	'food': {'bread': 1, 'meat': 1}
+	'food': {'bread': 1, 'meat': 1},
+	'treat': {'ale': 1, 'meat': 1}
 };
 ```
 
@@ -127,7 +128,7 @@ sink: whatever the noble spends goes back to the people selling, and without the
 
 Each village has one noble house (`NOBLE_HOUSES`), Riverside three: the smaller villages can't support two and still keep
 men at arms. In Riverside each capped firm pays the rest of its rent to one of them, so some houses are richer than others,
-and they compete for the same fine goods. A noble spends on a household (food, meat, clothes, shoes, armor and books) and on men
+and they compete for the same fine goods. A noble spends on a household (food, ale or meat, clothes, shoes, armor and books) and on men
 at arms.
 
 **Living in style.** A noble with money to spare beyond the soldiers' pay also buys luxuries (`NOBLE_LUXURIES`), more the
@@ -153,7 +154,8 @@ come back. When that happens and its goods would sell for at least 25% more than
 a new firm and pays its start, from money beyond its men's pay; at most one a year for each trade (`FOUND_MARGIN`). It
 waits three seasons first (`FOUND_WAIT_SEASONS`), so a player who hears of it from Jones has a chance to bring the goods.
 
-The trades that make food, tools and lumber (`VITAL_TRADES`) aren't waited for, because every other trade needs them. If buyers want
+The trades that make food, tools and lumber (`VITAL_TRADES`) aren't waited for, because every other trade needs them. They're founded
+while there are some left too, when buyers go without more than half of what they want. If buyers want
 their goods and nobody has any, one is founded whatever they last sold for, and if the noble can't pay, the richest household does.
 See `notes/dying-towns.md`.
 
@@ -200,14 +202,24 @@ to the page's address.
 - **Trip reports** (`js/trips.js`). On the road the status line says what to expect from the last prices you heard. After
   selling, the sale's note at the bottom says what the trip made, and fades out like the others. Clicking it opens the whole report
   on the Character tab, which keeps them all, in folds: the last ten, the top and bottom five, and every one by year (until it opens, the Letters tab has the latest): what you paid, what you really got, the profit or loss, and how the price changed since your last visit.
-- **The Holdings tab**, opened by the fourth letter, will hold the player's own firms. For now it only shows the fallow field by the
-  canal in Riverside, which the Howards might lease one day. The second letter first notices the field; the steward explains it in the fourth.
+- **The Holdings tab**, opened by the fifth letter, shows the fallow field by the canal in Riverside, which the Howards might lease one day. The third
+  letter first notices the field; the steward explains it in the fifth. It will hold the player's own firms, and the first step is there: a holding (`js/holdings.js`, `holdings-ui.js`),
+  four small warehouses with money of their own. Nothing in the story opens it yet, only the testing button.
+- **Warehouses** hold 50 weight each (`WAREHOUSE_SIZE`), one good at a time, and trade by themselves on market days, also while you travel. On the Holdings tab each is a small box with its good's icon, faded while it's empty, and a shade for how full it is; click it and the panel above the board (`drawPanel` in `js/holdings-ui.js`) shows the rest, always in the same place. The boxes lie on a board and you drag them where you like (`setupBoard` in `js/holdings-ui.js`). They snap to a grid, so none covers another. Tap the cart next to "now" on
+  a good's chart to pick a warehouse instead, then set the most it pays or the least it takes by dragging on the chart, or press the button for an order at today's price. A warehouse buys or it sells, never both (the author): "It buys" next to that button turns it around. With Repeat off
+  it fills up once or sells out once; with it on, it goes on until you stop it. Instead of a price, an order can also be for a time of year (the author's idea), or for several, dragged in from the bottom of the chart: it buys or sells at the market's price when each one comes, until it's full or empty or for a third of a season, and with Repeat again every year. They buy with the holding's money, which you can only put in or take out in Riverside. When it runs out they stop buying.
+  They never buy from each other or from your carts. `npm run holdings` checks that no goods or money get lost on the way.
+- **Your own firms** (`newOwnFirm` in `js/holdings.js`): a farm, and with the testing buttons at the bottom of the page any other trade but a mine, a refinery, a mint and an armorer (`OWN_TRADES`), and more warehouses. A firm uses the recipe and the production of the village's firms of its trade, the mill at a tenth of their size, the baker at half and the smith at two fifths (`OWN_SIZE`), so a mill keeps up with one farm and small warehouses can feed them. One that makes several goods goes on while there's room for any of them, and throws out what there's no room for. But it doesn't trade: its goods come and go by lines on the board. Select a box, press "Send wheat to" and
+  tap the box it should go to. Goods take 5 ticks to get there, on any line (`LINE_TICKS`), and you see them on their way. Two lines from the same box share evenly, and a box keeps room for what's coming. A line you remove ends once what's on it has arrived. Every tick the lines carry what fits, and then the firm works. On market days it hires what it can use, up to one price for all your firms, set on the Market under Workers. Warehouses hire at that price too, to carry in what they buy (`WAREHOUSE_HANDS`). Any box can have a price for work of its own instead, set from its panel (`Hiring`). The warehouse at the end of a chain shows what one of its good costs in all, and in the panel what a full one should make and each cost (`outlookOf`), by the season it's made in, and the price chart marks that cost with a break-even line (`breakEven`), or two when that goes by the season, for the cheapest and the dearest (`breakEvens`): a farm's wheat costs far more to make in winter than in spring.
+  With a farm, a mill, a baker and a brewer, four warehouses are just enough: for the farm's tools, the baker's lumber, the bread and the ale.
+  An empty warehouse can be for another good at any time: draw a line with that good to it, choose it in the panel, or trade the good on the Market (`changeTo`). Its lines with the old good go, what's on them turns back, and it needs a new price. Repeat stays as it was.
+  The last warehouse of a chain also shows on how many days its firms worked, and says why when they stand still (`uptimeOf`, `stopOf`): resting, in grey, while they only wait for a better price, as any firm does, and stopped, in red, when they need you. "Step by step" there lists what each box adds to the cost of one (`costSteps`), and under the board each full year of a chain is kept with its plan, the best first (`countYear`): another price is still the same year, another chain starts a new one. A firm is idle most of the time even when it earns the most: in tests a farm, a mill and a baker did best working about a quarter of all days. Firms have no upkeep for now. What went into its goods, tools and wages, goes along with them as what they cost you.
 - **Day and night** (`scenes.js`) come with the story, not the clock. Leaving Riverside the first time makes it night, and the music
   starts. It stays night where the player arrives next (Red Rock, usually), and turns to day when they set out from there. While it's
   night, pictures with a night version (`nightArt` in `PLACES`) show it everywhere: the scene, the page behind, the banner and the Map tab.
 - **The Village tab** (`js/village-report.js` works it out, `village-ui.js` draws it) shows the trades as a web of who supplies whom, with
   the few things that stand out above it. Click a trade for its details. It's written up every 15 ticks (`RECORDS_EVERY`), so there's time to read it. The story opens it for Riverside only, and only while you're there. When testing it also shows where all goods and money are.
-- **Testing.** The button at the bottom of the page unlocks everything and lets the story go on. `?skipstory` starts without the story.
+- **Testing.** The buttons at the bottom of the page unlock everything and let the story go on, give you 100 gold, and unlock your own warehouses. `?skipstory` starts without the story.
 - **Messages** (`js/messages-ui.js`). Letters you've sent, and scenes (`js/scenes.js`, with their words in `story/scenes.txt`) about what you see the first time you
   arrive somewhere. They wait at the top of the page until you open them, with an arrow to the next one. A scene
   marked `now: true`, like reaching a new village, opens right away. They're all kept on the Letters tab.
@@ -220,7 +232,7 @@ to the page's address.
 - **The Character tab** (`js/character-ui.js`, with the rules under `SLOTS` in `js/player.js`), opened by letter 6, just before the trouble on the Red Rock road. It shows
   what you have on you, what's in each cart, your trip reports, your accolades, and your reputation in each town you've been to (nothing earns it yet).
   You have a bag, a backpack and a hand, each with one kind of thing up to 10 weight (5 in the hand), and up to five pieces of armor on. You start with nothing.
-  Horse feed has a place of its own: only wheat, up to 30 for each cart, and it doesn't count as wheat on you.
+  Horse feed has a place of its own: only wheat, up to 30 for each cart, and it doesn't count as wheat on you. Otherwise it's a slot like the others: the wheat can be moved to another one or sold from an empty cart.
 - **Food for the road** (`roadNeeds` in `js/player.js`), once the foreman has told you about the baker. You eat one bread every 10 ticks on the road, and each cart's horse
   one wheat every 5. The Map tab says what a road takes, and the top bar what you have. Without food the road takes 3 ticks longer for every 10, and the same again without feed.
 - **Your own things.** Special things, like the glassblower's spectacles, have a row of their own once you have any (`THINGS` in `js/hall.js`): they weigh nothing and can't be sold.
@@ -228,6 +240,9 @@ to the page's address.
   if there's a choice, whether it goes in the bag, the backpack or the hand. Jones sells the wheat for the horses, as much as fits or as you can pay for. In Crestwood
   the inn has bread, and the rancher has wheat once you've made friends with Mr. Sheep.
   To sell something of yours, drag it onto an empty cart, or tap it and then the cart: it takes up that whole cart, and is sold on the Market tab.
+  Where you have warehouses, the Character tab shows those too, and you can drag goods between yourself, your carts and them, as much as fits (`moveGoods` in `js/holdings.js`). What you paid for
+  them goes along, so the trip reports stay right. A cart that's in the middle of a trade keeps its goods until that's done.
+  An empty warehouse that's in use for another good asks first, since its price and its lines go when it changes.
 - **People** (`js/people.js`, with the words in `story/people.txt`). At the top of the Village tab you can visit the people the story has introduced, while you're in their village.
   Jones is there from the start: when he has nothing particular to tell, he says one thing that fits the moment, like what the coming season
   will do to wheat, or something about a good in your cart (`idle` in `js/people.js`).
@@ -260,7 +275,7 @@ to the page's address.
 - **Marks.** A tab the player hasn't looked at yet says "new". Letters carry a wax seal, as can any scene with `important: true`.
 - **Records.** The Letters tab also lists your ten latest, ten best and ten worst trades, and totals such as what you've earned and sent home. They last
   as long as the game does: refreshing the page starts over.
-- **The cart** holds a weight of 200 (`CART_SIZE`). Most goods weigh 1, arrows half; metal, meat, wool, skins and leather 2,
+- **The cart** holds a weight of 200 (`CART_SIZE`). Most goods weigh 1, arrows half; metal, meat, ale, wool, skins and leather 2,
   clothes 3, shoes 4, a book 10, and a piece of armor 30 (`WEIGHT`). Money weighs nothing. The more work has gone into a good,
   the more of its worth fits in a cart, so finished goods pay better per trip. Metal is the exception: it's dense.
 
@@ -294,7 +309,9 @@ make shoes from the leather, and tailors make clothes from the wool and some lea
 comforts, not needs: pops buy them once they have some cash set aside for food. A pop without clothes does 20%
 less work, and one without shoes 10% less. So sheep compete with people for wheat.
 
-Ranches and hunters also sell meat. Besides being food, it's a comfort: a pop that has some does 5% more work. Hunters need no feed,
+Ranches and hunters also sell meat. Besides being food, it's a treat: a pop that has some, or some ale, does 5% more work. Brewers make the ale from wheat (the author,
+2026-12-24). Before there was ale, only meat would do, and pops paid anything for it: its price in Riverside went from about 12 silver to 300
+or more and back, twice a year. Hunters need no feed,
 but there is only enough game for 5 of them in a village. Fletchers make arrows from lumber and a little
 metal, for hunters and soldiers. Armorers turn metal and some leather into armor.
 

@@ -18,6 +18,7 @@ const icons = {
 	'leather': 'SGI_32',
 	'shoes' : 'SGI_161',
 	'meat'  : 'SGI_166.PNG',
+	'ale'   : 'SGI_104', // a barrel. the mug is the inn's
 	'arrows': 'SGI_14',
 	'armor' : 'SGI_12',
 	'books' : 'SGI_22',
@@ -36,6 +37,7 @@ const icons = {
 	'cobbler' : 'SGI_71',
 	'hunter'  : 'SGI_09.PNG',
 	'fletcher': 'SGI_10',
+	'brewer'  : 'SGI_72',
 	'armorer' : 'SGI_174',
 	'bookmaker': 'SGI_91',
 	'noble'   : 'SGI_35',

@@ -1,7 +1,7 @@
 [The longer texts to read on with, under scenes and on visits. How to write in these files: story/README.md]
 [# good bread is about bread, # trade baker about bakers, # topic coins something to ask about. A new one shows up once a scene or a person in js/ uses it.]
-[Still to write, goods: meat, tools, wool, skins, leather, clothes, shoes, arrows, armor, books]
-[and trades: forester, refinery, smith, ranch, hunter, tailor, tanner, cobbler, fletcher, armorer, bookmaker, mint]
+[Still to write, goods: meat, ale, tools, wool, skins, leather, clothes, shoes, arrows, armor, books]
+[and trades: forester, refinery, smith, ranch, hunter, brewer, tailor, tanner, cobbler, fletcher, armorer, bookmaker, mint]
 
 # good bread
 

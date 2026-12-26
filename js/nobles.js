@@ -10,7 +10,7 @@ const KINGS_SHARE = 0.4;
 //   1. the household, every upkeep period, as far as it has it (NOBLE_HOUSEHOLD)
 //   2. its men at arms: their pay, and a reserve to keep paying them (see sizeArmy)
 //   3. luxuries, with what's left: NOBLE_LUXURIES, one step after the other
-const NOBLE_HOUSEHOLD = {'food': 20, 'meat': 30, 'clothes': 20, 'shoes': 8, 'armor': 2, 'books': 5};
+const NOBLE_HOUSEHOLD = {'food': 20, 'treat': 30, 'clothes': 20, 'shoes': 8, 'armor': 2, 'books': 5};
 
 // A rich noble lives in style. Each step is a set of goods, used up every upkeep period: the noble takes up to `most` sets
 // of the first, and only then turns to the next. The last has no limit. Only fine goods, so the money goes to the craftsmen
@@ -143,7 +143,13 @@ class Noble extends Firm {
 		let village = this.village, reserve = pay * PAY_IN_RESERVE * this.soldiers.length;
 		for(let type in RECIPES) {
 			if(type == 'pop' || type == 'noble') continue;
-			if(village.count(type) > 0) {
+			// one that every other trade needs, and there are some left, but buyers go without more than half of what they want: a mine
+			// collapse took most of Riverside's mines, nobody founded more, and the tools ran out (2026-12-24)
+			let scarce = VITAL_TRADES.includes(type) && Object.keys(RECIPES[type].producedGoods).some(good => {
+				let {short=0, offered=0} = village.ledger[good] || {};
+				return short > offered;
+			});
+			if(village.count(type) > 0 && !scarce) {
 				delete village.goneSince[type];
 				continue;
 			}
@@ -155,7 +161,7 @@ class Noble extends Firm {
 			if(!vital && ticks - (village.founded[type] || -every) < every) continue;
 			let wanted = vital && Object.keys(RECIPES[type].producedGoods).some(good => {
 				let lastMarket = village.ledger[good];
-				return lastMarket && lastMarket.short > 0 && !lastMarket.offered;
+				return lastMarket && lastMarket.short > lastMarket.offered;
 			});
 			let {cost, revenue} = lotValue(type, village);
 			if(!(cost > 0) || (!wanted && revenue < cost * (1 + FOUND_MARGIN) ) ) continue;
@@ -200,6 +206,19 @@ class Noble extends Firm {
 }
 FIRM_CLASSES['noble'] = Noble;
 
+// What a good would sell for. One that nobody sells keeps its last price, however old, so then it's what people pay for the others
+// that will do instead: ale by the price of meat (see needs.js)
+function worthOf(good, village) {
+	let last = village.ledger[good], price = village.priceOf(good);
+	if(last && last.offered > 0) return price;
+	for(let need in NEEDS) {
+		let others = Object.keys(NEEDS[need]).filter(other => other != good && village.priceOf(other) > 0);
+		if(NEEDS[need][good] && others.length)
+			price = Math.max(price, Math.min(...others.map(other => village.priceOf(other) / NEEDS[need][other]) ) * NEEDS[need][good]);
+	}
+	return price;
+}
+
 // what one lot of a trade would cost in inputs and bring in, at the village's prices. 0 cost: an input's price isn't known
 function lotValue(type, village) {
 	let recipe = RECIPES[type], cost = 0, revenue = 0;
@@ -209,7 +228,7 @@ function lotValue(type, village) {
 		cost += recipe.produceCost[resource] * price;
 	}
 	for(let resource in recipe.producedGoods)
-		revenue += (recipe.producedGoods[resource] + recipe.variance / 2) * village.outputOf(type) * (resource == 'money' ? 1 : village.priceOf(resource) );
+		revenue += (recipe.producedGoods[resource] + recipe.variance / 2) * village.outputOf(type) * (resource == 'money' ? 1 : worthOf(resource, village) );
 	return {cost, revenue};
 }
 

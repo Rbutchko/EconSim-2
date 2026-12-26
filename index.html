@@ -58,6 +58,8 @@
 	<script src="js/player-ui.js"></script>
 	<script src="js/character-ui.js"></script>
 	<script src="js/player.js"></script>
+	<script src="js/holdings.js"></script>
+	<script src="js/holdings-ui.js"></script>
 	<script src="js/music.js"></script>
 	<script src="js/ui.js"></script>
 
@@ -161,7 +163,7 @@
 					<div>
 						<h5 id="good-title"></h5>
 						<!-- the chosen good's trade, as on its row in the list below, so it can be done here at the chart (market-ui.js) -->
-						<div id="good-strip"><span class="strip-price"></span><span class="strip-tag"></span><button class="btn btn-sm btn-dark trade-btn strip-trade"></button><button class="btn btn-sm btn-warning strip-cancel">Cancel plans</button><button class="btn btn-sm strip-now"></button></div>
+						<div id="good-strip"><span class="strip-price"></span><span class="strip-tag"></span><button class="btn btn-sm btn-dark trade-btn strip-trade"></button><button class="btn btn-sm btn-outline-dark strip-turn" style="display: none"></button><button class="btn btn-sm strip-repeat" style="display: none"></button><button class="btn btn-sm btn-warning strip-cancel">Cancel plans</button><button class="btn btn-sm strip-now"></button></div>
 						<p id="good-why"></p>
 					</div>
 				</div>
@@ -259,6 +261,10 @@
 				</div>
 				<h5>Your carts</h5>
 				<div id="own-carts"></div>
+				<div id="own-warehouses" style="display: none">
+					<h5><button id="warehouse-fold"></button></h5>
+					<div id="own-stores"></div>
+				</div>
 			</div>
 			<div class="character-card">
 				<h5>Trip reports</h5>
@@ -274,7 +280,31 @@
 			</div>
 		</div>
 		<div class="tab-pane fade" id="holdings" role="tabpanel" aria-labelledby="holdings-tab">
-			<!-- opened by the fourth letter. For now only the field the Howards might lease; later the player's own firms -->
+			<!-- the player's warehouses and their money (holdings-ui.js), hidden until they have any. Later their firms too -->
+			<div id="holding" style="display: none">
+				<h5>Your holding (WIP)</h5>
+				<div class="holding-card">
+					<div>The holding's money: <b id="holding-money"></b></div>
+					<div id="holding-moves">
+						<span class="money-moves" data-way="in"><span>Put in</span></span>
+						<span class="money-moves" data-way="out"><span>Take out</span></span>
+					</div>
+					<small id="holding-note"></small>
+				</div>
+				<!-- the box selected on the board: a set place for it, so the board never moves -->
+				<div id="box-panel" class="holding-card"></div>
+				<small id="board-note"></small>
+				<div id="board"><div id="warehouses"><div id="board-lines"></div><div id="board-loads" aria-hidden="true"></div><div id="board-place"></div><div id="board-boxes"></div><div id="board-goods"></div></div></div>
+				<div class="holding-card">
+					<b>Their years, the best first</b>
+					<div id="holding-years"></div>
+				</div>
+				<div class="holding-card">
+					<b>Their latest trades</b>
+					<div id="holding-log"></div>
+				</div>
+			</div>
+			<!-- opened by the fifth letter: the field the Howards might lease -->
 			<h5>The fallow field by the canal (WIP)</h5>
 			<p>This empty field features a few stones and some curious chipmunks.</p>
 		</div>
@@ -345,7 +375,7 @@
 		</div>
 	</div>
 
-	<div id="testing-bar" class="text-center my-4"><button id="unlock-all" class="btn btn-sm btn-outline-dark">For testing: unlock everything</button> <button id="test-money" class="btn btn-sm btn-outline-dark">For testing: 10 gold</button></div>
+	<div id="testing-bar" class="text-center my-4"><button id="unlock-all" class="btn btn-sm btn-outline-dark">For testing: unlock everything</button> <button id="test-money" class="btn btn-sm btn-outline-dark">For testing: 100 gold</button> <button id="unlock-firms" class="btn btn-sm btn-outline-dark">For testing: unlock firms</button> <span id="add-firms"></span></div>
 	</div>
 
 	<!-- 

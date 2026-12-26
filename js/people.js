@@ -335,7 +335,10 @@ function buySupplies(player, kind, slot) {
 // wheat for the horses (feed in player.js), from Jones: as much as fits, or as they can pay for (the author, 2026-12-23)
 const feedOffer = (player)=> ownOffer(player, 'wheat', Infinity, player.feedRoom() );
 const hasFeedFor = (player, person)=> !!person.sellsFeed && isOpen(player, 'tabs', 'character') && player.feedRoom() > 0; // not once it's full
-const buyFeed = (player)=> buyOwn(player, 'wheat', feedOffer(player), (amount)=> player.addFeed(amount) );
+function buyFeed(player) {
+	let offer = feedOffer(player);
+	return buyOwn(player, 'wheat', offer, (amount)=> player.addFeed(amount, offer.cost) );
+}
 // putAway: puts it where it goes
 function buyOwn(player, good, {amount, cost}, putAway) {
 	if(amount <= 0) return 0;

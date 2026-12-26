@@ -18,7 +18,7 @@ const PRICE_ABOVE = 0.2;  // the last, this much over it
 
 // one trading round in one village
 function doTrades(village) {
-	let firms = village.firms().concat(village.visitors);
+	let firms = village.firms().concat(village.visitors, ...village.holdings.map(holding => holding.traders() ) );
 	village.roundTrades = {};
 	openLedger(village);
 	village.prevActivity = village.activity;

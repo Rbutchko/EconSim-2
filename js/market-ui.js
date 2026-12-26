@@ -15,6 +15,10 @@ const SAME_PRESS = 300; // milliseconds: pressed again this quickly, it's a doub
 let lastPress = {};     // good -> when its trade button was last pressed
 
 
+// what's on the Market: every good, and with firms of their own here, work
+const marketGoods = ()=> player.goods().concat('labor');
+const onMarket = (good)=> good == 'labor' ? !!hiringHere() : isOpen(player, 'goods', good);
+
 function setupMarketTable() {
 	let tmpHTML = '<thead><tr><th></th><th>Good</th><th class="spark">Last year</th><th class="num">Price</th><th></th><th class="num in-cart">In cart</th><th></th></tr></thead>';
 	for(let group in GOOD_GROUPS) {
@@ -37,7 +41,7 @@ function setupMarketTable() {
 		drawMarketTable();
 	}) );
 
-	for(let good of player.goods() ) {
+	for(let good of marketGoods() ) {
 		let row = $('#market-' + good);
 		row.click( ()=> {
 			chosenGood = good;
@@ -51,6 +55,8 @@ function setupMarketTable() {
 	// the strip at the top of the chart, for the chosen good (the author, 2026-12-21): its trade button, or with plans, Cancel plans
 	// and Sell now (or Buy now)
 	$('#good-strip .strip-trade').click( ()=> pressTrade(chosenGood) );
+	$('#good-strip .strip-repeat').click(pressRepeat); // for a warehouse (holdings-ui.js)
+	$('#good-strip .strip-turn').click(pressTurn);
 	$('#good-strip .strip-cancel').click( ()=> {
 		cancelPlans(chosenGood);
 		player.calledOff();
@@ -75,6 +81,8 @@ function pressTrade(good) {
 	// for a quick change of mind (the author, 2026-12-21)
 	if(Date.now() - (lastPress[good] || 0) < SAME_PRESS) return;
 	lastPress[good] = Date.now();
+	if(good == 'labor') return pressHiring();
+	if(warehouseHere() ) return pressWarehouse(warehouseHere(), good);
 	if(player.orders[good] || player.plans[good]) {
 		if(player.orders[good]) player.setOrder(good, 'buy', 0); // cancel
 		else { delete player.plans[good]; delete player.laterPlans[good]; } // cancel the plans, later years' too
@@ -115,7 +123,11 @@ function drawGoodStrip(good) {
 	let strip = $('#good-strip'), here = viewed == player.village, report = priceReport(viewed, good, seenUntil(viewed) );
 	setHTML(strip.find('.strip-price'), report ? TREND_ARROWS[report.trend] + ' ' + coins(report.price) : '&ndash;');
 	setHTML(strip.find('.strip-tag'), report ? '<span class="level level-' + report.level + '">' + report.level + '</span>' : '');
-	let planned = here && hasPlans(good), side = player.sideFor(good);
+	let warehouse = here && warehouseHere();
+	drawRepeat(strip.find('.strip-repeat'), good == 'labor' ? null : warehouse);
+	if(good != 'labor') hiringFor = null;
+	good == 'labor' ? drawHiringFor(strip.find('.strip-turn'), here) : drawTurn(strip.find('.strip-turn'), warehouse);
+	let planned = here && !traderHere(good) && hasPlans(good), side = player.sideFor(good);
 	strip.find('.strip-trade').toggle(!planned);
 	if(!planned) drawTradeButton(strip.find('.strip-trade'), good, here);
 	strip.find('.strip-cancel').toggle(planned);
@@ -127,27 +139,30 @@ const TREND_ARROWS = {'rising': '<i class="fas fa-arrow-up"></i>', 'falling': '<
 
 function drawMarketTable() {
 	if(!$('#market').hasClass('active') ) return;
+	if(!onMarket(chosenGood) && chosenGood == 'labor') chosenGood = 'wheat'; // they've left the village their firms are in
 	let here = viewed == player.village;
 	let wait = viewed.ticksToMarket() + 1;
-	$('#market-note').html( (player.notice ? '<b>' + player.notice + '</b><br>' : '') + (here && player.carts.length > 1 ? pickedInWords() + ' ' : '') + (here ? 'Market in ' + viewed.name + ' in ' + wait + (wait == 1 ? ' tick' : ' ticks') + '. Click a good to see more about it.'
+	$('#market-note').html( (player.notice ? '<b>' + player.notice + '</b><br>' : '') + (here && (player.carts.length > 1 || warehouseHere() ) ? pickedInWords() + ' ' : '') + (here ? 'Market in ' + viewed.name + ' in ' + wait + (wait == 1 ? ' tick' : ' ticks') + '. Click a good to see more about it.'
 		: 'Prices in ' + viewed.name + (seenUntil(viewed) == ticks ? ' today. ' : ' from ' + (ticks - seenUntil(viewed) ) + (ticks - seenUntil(viewed) == 1 ? ' tick ago. ' : ' ticks ago. ') ) +
 			whereIsCart() ) );
 
 	Object.keys(GOOD_GROUPS).forEach( (group, i)=> {
-		let goods = GOOD_GROUPS[group].filter(good => isOpen(player, 'goods', good) ), folded = foldedGroups.has(group);
+		let goods = GOOD_GROUPS[group].filter(onMarket), folded = foldedGroups.has(group);
 		let row = $('#market-table .good-group').eq(i).toggle(goods.length > 0).toggleClass('folded', folded);
 		row.find('.fold-btn').attr('aria-expanded', !folded);
 		// what's inside, so nothing in the cart is forgotten
 		row.find('.folded-goods').html(!folded ? '' : goods.map(good => getSprite(good, 'xs') + ' ' + (player.inventory[good] > 0 ? '<b>' + player.inventory[good] + ' ' + good + ' in cart</b>' : good) ).join(' &nbsp; ') );
 	});
+	let warehouse = here && warehouseHere();
+	setHTML($('#market-table th.in-cart'), warehouse ? 'Stored' : 'In cart');
 	let isFolded = (good)=> [...foldedGroups].some(group => GOOD_GROUPS[group].includes(good) );
-	for(let good of player.goods() ) {
+	for(let good of marketGoods() ) {
 		let row = $('#market-' + good);
-		row.toggle(isOpen(player, 'goods', good) && !isFolded(good) );
+		row.toggle(onMarket(good) && !isFolded(good) );
 		let report = priceReport(viewed, good, seenUntil(viewed) );
 		row.toggleClass('chosen', good == chosenGood);
 		let cargo = player.cargo[good];
-		setHTML(row.find('.in-cart'), cargo ? cargo.amount + ' <small>(paid ' + coins(cargo.cost / cargo.amount) + ' each)</small>' : '');
+		setHTML(row.find('.in-cart'), good == 'labor' ? '' : warehouse ? warehouseHolds(warehouse, good) : cargo ? cargo.amount + ' <small>(paid ' + coins(cargo.cost / cargo.amount) + ' each)</small>' : '');
 		drawTradeButton(row.find('.trade-btn'), good, here);
 		if(!report) {
 			setHTML(row.find('.price'), '&ndash;');
@@ -167,7 +182,9 @@ function drawMarketTable() {
 function likelyGain(good, price, amount=player.inventory[good]) {
 	let cargo = player.cargo[good];
 	if(!cargo || !(player.inventory[good] > 0) || !price || !(amount > 0) ) return '';
-	let gain = amount * price * EASY_SELL - cargo.cost * amount / cargo.amount;
+	return gainWords(amount * price * EASY_SELL - cargo.cost * amount / cargo.amount);
+}
+function gainWords(gain) {
 	return '<br><small class="likely ' + (gain < 0 ? 'loss' : 'gain') + '">' + (gain < 0 ? 'down ' : 'up ') + coins(Math.abs(gain), 2) + '</small>';
 }
 
@@ -206,6 +223,7 @@ function setupChartPlans() {
 		if(mouseDrift.x > 2 * mouseDrift.y + 3) kind = 'time';
 		if(mouseDrift.y > 2 * mouseDrift.x + 3) kind = 'price';
 		if(viewYear > 0) kind = 'time'; // a later year has times only (later-years.js)
+		if(chosenGood == 'labor') kind = 'price'; // and hiring prices only
 		guide = {kind, tick: point.tick, price: point.price};
 		drawGuide();
 	});
@@ -250,16 +268,20 @@ function setupChartPlans() {
 	// a click anywhere on a plan's label removes it (to change one, remove it and set it again). Only if it was pressed there
 	// too, so a drag let go over a label doesn't take the plan away
 	let tagPressed = null;
-	wrap.on('pointerdown', '.plan-tag', (evt)=> { tagPressed = $(evt.currentTarget).data('side'); });
+	wrap.on('pointerdown', '.plan-tag', (evt)=> { tagPressed = $(evt.currentTarget).data('side') + $(evt.currentTarget).data('at'); });
 	wrap.on('pointerup', '.plan-tag', (evt)=> { // pointerup, not click, for the same reason
 		let side = $(evt.currentTarget).data('side'), at = $(evt.currentTarget).data('at'), pressed = tagPressed;
 		tagPressed = null;
-		if(pressed == side) at ? removeLater(chosenGood, at) : removePlan(chosenGood, side); // with a time: a later year's plan
+		if(pressed == side + at) at && viewYear > 0 ? removeLater(chosenGood, at) : removePlan(chosenGood, side, at); // in a later year: that year's plan
 	});
 }
 
-// a plan taken away, or the order it has become
-function removePlan(good, side) {
+// a plan taken away, or the order it has become. at: which one, for a warehouse with several times
+function removePlan(good, side, at) {
+	if(traderHere(good) ) {
+		traderHere(good).clearOrder(side, at);
+		return drawAll();
+	}
 	let plans = player.plans[good] || {};
 	if(ourOrder(good) && ourOrder(good).side == side) player.setOrder(good, side, 0);
 	else delete plans[side];
@@ -271,7 +293,7 @@ function removePlan(good, side) {
 }
 
 const plansOpen = ()=> isOpen(player, 'abilities', 'plans'); // the first letter opens them
-const canPlan = ()=> goodChart && viewed == player.village && plansOpen();
+const canPlan = ()=> goodChart && viewed == player.village && (plansOpen() || !!traderHere() );
 const chartLayout = ()=> goodChart.getChartLayoutInterface();
 
 // (jQuery 1.12 leaves pointerType and pointerId on evt.originalEvent)
@@ -298,7 +320,7 @@ function setGuide(evt) {
 	clearGuide();
 	justSet = chartPoint(evt); // where it was let go
 	let near = nearLine(chosenGood, plan);
-	if(near) return removePlan(chosenGood, near); // a click on a line takes it away
+	if(near) return removePlan(chosenGood, near, timeNear(chosenGood, near, plan) ); // a click on a line takes it away
 	let side = sideForNew(chosenGood, value);
 	if(cantPlan(chosenGood, side, value) ) return drawAll(); // the guide said why
 	planTrade(chosenGood, side, value);
@@ -318,12 +340,13 @@ function nextTimeAt(x) {
 const SIDES = ['buy', 'sell'];
 const otherSide = (side)=> side == 'buy' ? 'sell' : 'buy';
 // the good is named, so it's plain which one the chart is for. No count of ticks: where the line is says when
-const priceWords = (side, price, good)=> (side == 'sell' ? 'Sell ' : 'Buy ') + good + ' at ' + coins(price) + (side == 'sell' ? ' or more' : ' or less');
+const priceWords = (side, price, good)=> good == 'labor' ? 'Hire at ' + coins(price) + ' or less' : (side == 'sell' ? 'Sell ' : 'Buy ') + good + ' at ' + coins(price) + (side == 'sell' ? ' or more' : ' or less');
 const timeWords = (side, at, good)=> (side == 'sell' ? 'Sell ' : 'Buy ') + good + ' in ' + timeOfYear(at);
 
 // why a buying plan couldn't happen, or nothing if it could: no room in the cart, or no money for even one.
 // A plan for a time counts on what's being sold, or planned to be sold by then, to make room and money: sell wheat in fall, buy ore after
 function cantPlan(good, side, value) {
+	if(traderHere(good) ) return cantOrder(traderHere(good), good);
 	let order = timeOrder(good, side, value);
 	if(order) return order;
 	if(player.laterPlans[good]) { // with plans for later years, they all have to take turns, buy and sell (later-years.js)
@@ -368,6 +391,7 @@ function timeOrder(good, side, value) {
 // a good's plans on each side, with the trade going on now, if any: {at} or {price}, and order: true for the trade going on
 // (a one-click trade has neither a time nor a price to show)
 function plansOf(good) {
+	if(traderHere(good) ) return warehousePlans(traderHere(good), good);
 	let have = Object.assign({}, player.plans[good]), order = ourOrder(good);
 	if(order) have[order.side] = order.planned ? {price: order.price, order: true} : {order: true};
 	return have;
@@ -381,6 +405,7 @@ const ourOrder = (good)=> player.othersTrading(good, player.picked) ? null : pla
 // which side a new line is for: buy first and sell later, buy low and sell high. With no plans, as the cart says;
 // with one, the other side; with both, it moves the one of the same kind nearest to it
 function sideForNew(good, value) {
+	if(traderHere(good) ) return good == 'labor' ? 'buy' : traderHere(good).side();
 	let have = plansOf(good), sides = SIDES.filter(side => have[side]);
 	if(sides.length == 0) return activeSide(good);
 	if(sides.length == 1) return otherSide(sides[0]);
@@ -391,6 +416,7 @@ function sideForNew(good, value) {
 
 // a plan on one side, in place of what was there. A trade going on on the other side goes on: buying now, to sell in spring
 function planTrade(good, side, value) {
+	if(traderHere(good) ) return traderHere(good).setOrder(good, side, value.price, value.at);
 	if(ourOrder(good) && ourOrder(good).side == side)
 		player.setOrder(good, side, 0);
 	player.plans[good] = Object.assign(player.plans[good] || {}, {[side]: value}); // the plans of the carts picked (player.js)
@@ -403,7 +429,7 @@ function planTrade(good, side, value) {
 // Otherwise it goes across the whole chart
 function priceSpan(good, side, layout, area) {
 	let other = plansOf(good)[otherSide(side)], right = area.left + area.width;
-	if(!other || !other.at) return {left: area.left, width: area.width};
+	if(!other || !other.at || traderHere(good) ) return {left: area.left, width: area.width}; // a warehouse's price counts all the time
 	let x = Math.min(Math.max(planX(layout, other.at), area.left), right);
 	return side == activeSide(good) ? {left: area.left, width: x - area.left} : {left: x, width: right - x};
 }
@@ -422,14 +448,15 @@ function chartLine(into, area, classes, css, label) {
 }
 
 // a buy loads the cart and a sale unloads it: a small cart with an arrow going in or coming out, on each plan line
-const loading = (side)=> '<span title="' + (side == 'buy' ? 'Loading the cart' : 'Unloading the cart') + '">' + cartIcon(0, side == 'buy' ? 'in' : 'out') + '</span> ';
+const loading = (side)=> { if(chosenGood == 'labor') return ''; let into = warehouseHere() ? 'warehouse' : 'cart', arrow = side == 'buy' ? 'in' : 'out';
+	return '<span title="' + (side == 'buy' ? 'Loading the ' : 'Unloading the ') + into + '">' + (into == 'cart' ? cartIcon(0, arrow) : warehouseIcon(0, arrow) ) + '</span> '; };
 
 // over the chart: now, the plans set, colored like the buy and sell buttons, and the edges to drag from
 function drawPlans(good) {
 	let plans = $('#chart-plans').empty();
 	$('#cart-menu').hide(); // shown again under the carts at now, if it's open
-	let here = viewed == player.village;
-	$('#chart-hint').toggle(plansOpen() ).css('visibility', here ? '' : 'hidden'); // away from the cart it keeps its room, so the table below doesn't jump
+	let here = viewed == player.village, warehouse = here && traderHere(good); // or whoever hires for their firms, with a price of the same kind
+	$('#chart-hint').toggle(plansOpen() || !!warehouse).css('visibility', here ? '' : 'hidden'); // away from the cart it keeps its room, so the table below doesn't jump
 	$('#chart-others').toggle(here);
 	if(!goodChart) return;
 	let layout = goodChart.getChartLayoutInterface(), area = layout.getChartAreaBoundingBox(), chartHeight = $('#good-chart').height();
@@ -447,29 +474,38 @@ function drawPlans(good) {
 		return drawGuide();
 	}
 	chartLine(plans, area, 'plan-now', {left: layout.getXLocation(ticks), top: area.top, height: area.height},
-		'<span class="now-words"><span class="now-word">now</span>' + (here ? '' : '<small class="cart-where">' + (player.village ? 'in ' + player.village.name : 'on the road') + '</small>') + '</span>' + (here && player.carts.length > 1 // with more than one, the carts picked, as a button that opens the cart picker (map-ui.js)
-			? '<button class="now-carts" aria-expanded="' + cartMenuOpen + '" title="Pick the carts to plan and trade for">' + cartWithGoods(player, 'empty', player.picked, 'now') + '<i class="fas fa-caret-' + (cartMenuOpen ? 'up' : 'down') + '"></i></button>'
+		'<span class="now-words"><span class="now-word">now</span>' + (here ? '' : '<small class="cart-where">' + (player.village ? 'in ' + player.village.name : 'on the road') + '</small>') + '</span>' + (good == 'labor' ? '' : here && canPickCarts() // with more than one, or with warehouses here, the ones picked, as a button that opens the cart picker (map-ui.js)
+			? '<button class="now-carts" aria-expanded="' + cartMenuOpen + '" title="Pick what to plan and trade for">' + (warehouse ? oneWarehouse(warehouse, 'empty', 'now') : cartWithGoods(player, 'empty', player.picked, 'now') ) + '<i class="fas fa-caret-' + (cartMenuOpen ? 'up' : 'down') + '"></i></button>'
 			: cartWithGoods(player, 'empty', here ? player.picked : player.allCarts() ) ) );
 	drawCartMenu();
 	if(here) {
 		// both sides: whose turn it is drawn solid, the other faint, waiting
-		let have = plansOf(good), active = activeSide(good);
+		let have = plansOf(good), active = warehouse ? null : activeSide(good); // a warehouse's two prices both count all the time
+		if(warehouse && good != 'labor') drawBreakEven(good, warehouse, plans, layout, area); // under its order
 		for(let side of SIDES) {
 			let plan = have[side];
 			if(!plan || !(plan.at || plan.price) ) continue;
 			let set = lineSet && lineSet.side == side && Date.now() < lineSet.until; // just set: bold, with a check
-			let classes = 'plan-' + side + (side == active ? '' : ' waiting') + (set ? ' just-set' : '');
-			let label = (set ? '<i class="fas fa-check"></i> Set: ' : '') + loading(side) + (plan.at ? timeWords(side, plan.at, good) : priceWords(side, plan.price, good) );
-			let line = plan.at
-				? chartLine(plans, area, 'plan-time ' + classes, {left: planX(layout, plan.at), top: area.top, height: area.height}, label)
-				: chartLine(plans, area, 'plan-price ' + classes, Object.assign({top: layout.getYLocation(plan.price)}, priceSpan(good, side, layout, area) ), label);
-			line.children('span').addClass('plan-tag').attr({'data-side': side, title: 'Click to remove it'});
+			let classes = 'plan-' + side + (side == active || warehouse ? '' : ' waiting') + (set ? ' just-set' : '');
+			let several = plan.times && plan.times.length > 1; // a warehouse's times: a line each, with short labels, one under the other, so they can all be read
+			(plan.times || [plan.at]).slice().sort( (a, b)=> planX(layout, a) - planX(layout, b) ).forEach( (at, i)=> {
+				let label = (set && !several ? '<i class="fas fa-check"></i> Set: ' : '') + loading(side) + (several ? capitalize(timeOfYear(at) ) : at ? timeWords(side, at, good) : priceWords(side, plan.price, good) );
+				let line = at
+					? chartLine(plans, area, 'plan-time ' + classes, {left: planX(layout, at), top: area.top, height: area.height}, label)
+					: chartLine(plans, area, 'plan-price ' + classes, Object.assign({top: layout.getYLocation(plan.price)}, priceSpan(good, side, layout, area) ), label);
+				line.children('span').addClass('plan-tag').attr({'data-side': side, title: 'Click to remove it'});
+				if(plan.times) line.children('span').attr('data-at', at).css(several ? {bottom: 'auto', top: i % 4 * 22} : {});
+			});
 		}
-		drawWaitingLater(good, plans, layout, area);
-		drawOtherPlans(plans, layout, area, good);
-		drawFlashes(plans, layout, area, good);
-		if(!plansOpen() ) return drawGuide(); // no edges to drag from yet
-		$('<div class="chart-edge edge-time" data-kind="time" title="Drag to plan a time"><b>&#8660;</b></div>')
+		if(warehouse)
+			setHTML($('#chart-others'), good == 'labor' ? hiringInWords(warehouse) : warehouseInWords(warehouse) );
+		else {
+			drawWaitingLater(good, plans, layout, area);
+			drawOtherPlans(plans, layout, area, good);
+			drawFlashes(plans, layout, area, good);
+			if(!plansOpen() ) return drawGuide(); // no edges to drag from yet
+		}
+		if(good != 'labor') $('<div class="chart-edge edge-time" data-kind="time" title="Drag to plan a time"><b>&#8660;</b></div>')
 			.css({left: area.left, width: area.width, top: area.top + area.height, height: chartHeight - area.top - area.height}).appendTo(plans);
 		$('<div class="chart-edge edge-price" data-kind="price" title="Drag to plan a price"><b>&#8661;</b></div>')
 			.css({left: 0, width: area.left, top: area.top, height: area.height}).appendTo(plans);
@@ -510,7 +546,7 @@ function drawOtherPlans(plans, layout, area, good) {
 				prices.push(other);
 		}
 	}
-	$('#chart-others').html(prices.length ? 'Also planned: ' + prices.map(other => SIDES.filter(side => plansOf(other)[side] && plansOf(other)[side].price)
+	setHTML($('#chart-others'), prices.length ? 'Also planned: ' + prices.map(other => SIDES.filter(side => plansOf(other)[side] && plansOf(other)[side].price)
 		.map(side => priceWords(side, plansOf(other)[side].price, other) ).join(', ') ).join('; ') + '. Each is on its own good\'s chart.' : '');
 }
 
@@ -520,7 +556,7 @@ function drawGuide() {
 	let into = $('#chart-guide').empty();
 	if(!guide || !goodChart || viewed != player.village) return;
 	let layout = goodChart.getChartLayoutInterface(), area = layout.getChartAreaBoundingBox();
-	let near = nearLine(chosenGood, guide), value = near ? plansOf(chosenGood)[near] // the line it would take away, shown there
+	let near = nearLine(chosenGood, guide), at = near && timeNear(chosenGood, near, guide), value = at ? {at} : near ? plansOf(chosenGood)[near] // the line it would take away, shown there
 		: guide.kind == 'time' ? {at: nextTimeAt(guide.tick)} : {price: guide.price};
 	let side = near || sideForNew(chosenGood, value); // its color says which
 	let cant = near ? '' : cantPlan(chosenGood, side, value);
@@ -544,12 +580,17 @@ function nearLine(good, point) {
 	let distance = (side)=> {
 		let plan = have[side];
 		if(!plan || (point.dragging && (plan.at ? 'time' : 'price') != point.kind) ) return Infinity;
-		if(plan.at) return Math.abs(planX(layout, plan.at) - nextTimeX(layout, point.tick) );
+		if(plan.at) return Math.abs(planX(layout, timeNear(good, side, point) || plan.at) - nextTimeX(layout, point.tick) );
 		let span = priceSpan(good, side, layout, area);
 		return x < span.left - NEAR_A_LINE || x > span.left + span.width + NEAR_A_LINE ? Infinity : Math.abs(layout.getYLocation(plan.price) - y);
 	};
 	let closest = SIDES.filter(side => distance(side) < NEAR_A_LINE).sort( (a, b)=> distance(a) - distance(b) );
 	return closest[0];
+}
+// of a warehouse's times for a side, the one nearest to a place on the chart. Without any, undefined
+function timeNear(good, side, point) {
+	let layout = chartLayout(), far = (at)=> Math.abs(planX(layout, at) - nextTimeX(layout, point.tick) );
+	return (plansOf(good)[side].times || []).slice().sort( (a, b)=> far(a) - far(b) )[0];
 }
 // where a time line set from this place on the chart would be drawn
 const nextTimeX = (layout, tick)=> planX(layout, nextTimeAt(tick) );
@@ -564,15 +605,17 @@ function noRoomWords(good) {
 
 // one button per good: sell it if it's in the cart, otherwise buy as much as fits; or cancel an order that's still open
 function drawTradeButton(button, good, here) {
+	if(good == 'labor') return drawHireButton(button);
 	let order = player.orders[good], price = viewed.marketPrices[good];
 	// a sell order that went through shows so until the next market, unless there's more of it in the cart by then
-	let sold = here && !order && player.soldAll[good] && ticks - player.soldAll[good].tick <= TRADE_INTERVAL && !(player.inventory[good] > 0) ? player.soldAll[good] : null;
+	let sold = here && !warehouseHere() && !order && player.soldAll[good] && ticks - player.soldAll[good].tick <= TRADE_INTERVAL && !(player.inventory[good] > 0) ? player.soldAll[good] : null;
 	if(sold)
 		return setHTML(button, '<i class="fas fa-check"></i> Sold ' + sold.amount + ' for ' + coins(sold.money, 2) ).prop('disabled', true)
 			.removeClass('btn-dark btn-outline-dark btn-warning').addClass('btn-success sold');
 	if(!here) // looking at another village's market: trade happens only where the cart is
 		return setHTML(button, player.village ? 'Cart in ' + player.village.name : 'On the road').prop('disabled', true)
 			.removeClass('btn-dark btn-success btn-warning sold').addClass('btn-outline-dark');
+	if(warehouseHere() ) return drawWarehouseButton(button, warehouseHere(), good, price);
 	let side = player.sideFor(good); // for the carts picked at now on the chart
 	let amount = !here || !price ? 0 : side == 'sell' ? player.inCarts(good, player.cartsFor(good, 'sell') ) : player.canBuy(good, Math.max(price, MIN_PRICE) );
 	if(here && !order && (player.plans[good] || player.laterPlans[good]) )

@@ -8,7 +8,10 @@
 // The number is how much of the need one unit of that good covers: here one coal does the work of two lumber.
 // Goods are used up in the order they're listed. Firms sell goods, never needs.
 const NEEDS = {
-	'food': {'bread': 1, 'meat': 1}
+	'food': {'bread': 1, 'meat': 1},
+	// an ordinary luxury (the author, 2026-12-24): when only meat would do, households paid anything for it, and in Riverside it
+	// swung from about 12 silver to 300 or more and back, twice a year
+	'treat': {'ale': 1, 'meat': 1}
 };
 
 // the goods that will do for `resource`, and what each is worth. An ordinary good only stands for itself

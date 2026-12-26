@@ -121,6 +121,12 @@ hr {
 	#market-table td, #market-table th {
 		padding: 4px 3px;
 	}
+	#market-table#market-table td.price { /* so the trade buttons fit on the screen */
+		min-width: 5.4em;
+	}
+	#market-table#market-table td:nth-child(5) {
+		min-width: 0;
+	}
 	#market-table .trade-btn {
 		font-size: 13px;
 		line-height: 1.25;
@@ -1035,8 +1041,9 @@ hr {
 	z-index: 2;
 }
 @media (max-width: 767px) {
-	#chart-hint {
+	#chart-hint, #chart-others {
 		margin-left: 15px;
+		margin-right: 15px;
 	}
 }
 .plan-line {
@@ -1056,6 +1063,20 @@ hr {
 }
 .plan-price > span {
 	right: 0;
+	top: -20px;
+}
+.plan-price.break-even { /* what a warehouse's good costs. Its label is at the left, and the orders' at the right */
+	border-top: 2px dotted #7a4b8f;
+	color: #7a4b8f;
+	pointer-events: none;
+}
+.plan-price.break-even > span {
+	left: 0;
+	pointer-events: none;
+	right: auto;
+	top: 0;
+}
+.plan-price.break-even.label-up > span {
 	top: -20px;
 }
 .plan-time, .plan-now {
@@ -1530,7 +1551,7 @@ hr {
 	margin-bottom: 14px;
 	padding: 12px 14px;
 }
-#own-slots {
+#own-slots, #own-stores {
 	display: grid;
 	gap: 8px;
 	grid-template-columns: repeat(4, minmax(0, 104px) );
@@ -1558,7 +1579,7 @@ hr {
 	min-width: 0;
 	padding: 4px 2px;
 }
-.own-slot.filled {
+.own-spot.filled {
 	background: #fffdf6;
 	cursor: grab;
 	touch-action: none; /* a finger on it drags it, not the page */
@@ -1690,4 +1711,386 @@ hr {
 }
 #character-trips .trip-card td, #character-trips .trip-card th {
 	padding-right: 10px;
+}
+
+/* a holding, on the Holdings tab: its money, its warehouses and their trades (holdings-ui.js) */
+.holding-card {
+	background: rgba(255, 255, 255, 0.96);
+	border: 1px solid rgba(138, 109, 59, 0.5);
+	border-radius: 10px;
+	margin-bottom: 12px;
+	padding: 10px 12px;
+}
+#holding-moves {
+	display: flex;
+	flex-wrap: wrap;
+	gap: 6px 24px;
+	margin: 6px 0;
+}
+.money-moves {
+	align-items: center;
+	display: flex;
+	flex-wrap: wrap;
+	gap: 6px;
+}
+.money-moves > span {
+	min-width: 4.5em; /* so the two rows of buttons line up on a phone */
+}
+#board { /* all of it is in view, and it's all places for boxes */
+	background: #f3ecd8;
+	border: 1px solid rgba(138, 109, 59, 0.5);
+	border-radius: 10px;
+	margin: 4px 0 12px;
+	overflow: hidden;
+	padding: 8px 0 0 8px;
+}
+#board-note {
+	background: rgba(255, 255, 255, 0.85);
+	border-radius: 6px;
+	padding: 1px 6px;
+}
+#warehouses { /* the whole board, with a faint mark in the middle of each place (its size is in holdings-ui.js) */
+	background-image: radial-gradient(circle, rgba(138, 109, 59, 0.35) 2px, transparent 2.5px);
+	background-position: -4px -4px;
+	position: relative;
+}
+#board-place { /* where the box being dragged would land */
+	border: 2px dashed #8a6d3b;
+	border-radius: 10px;
+	display: none;
+	position: absolute;
+}
+.board-box {
+	cursor: default;
+	margin: 0;
+	padding: 0;
+	position: absolute;
+	-webkit-touch-callout: none;
+	-webkit-user-select: none;
+	user-select: none;
+}
+.board-box img {
+	-webkit-user-drag: none;
+	pointer-events: none;
+}
+.board-box.dragged {
+	box-shadow: 0 6px 16px rgba(0, 0, 0, 0.35);
+	opacity: 0.9;
+	z-index: 3;
+}
+.board-box:hover {
+	border-color: #b8860b;
+}
+.box-head { /* the whole small box, or the top of an extended one */
+	align-items: center;
+	background: none;
+	border: none;
+	border-radius: 10px;
+	color: inherit;
+	display: flex;
+	flex-direction: column;
+	justify-content: flex-end;
+	height: 102px; /* a place on the board, less its edges (CELL_HEIGHT in holdings-ui.js), so it never covers the next */
+	padding: 4px 2px 6px;
+	cursor: grab;
+	touch-action: none;
+	width: 100%;
+}
+.box-head:focus:not(:focus-visible) { /* only for the keyboard: a press shows by what it does */
+	outline: none;
+}
+.box-head > small {
+	letter-spacing: -0.02em;
+	line-height: 1.25;
+	margin-top: 3px;
+	white-space: nowrap;
+}
+.box-head .firm-picture .cart-body img {
+	height: 38px;
+	width: 38px;
+}
+.box-head .cart-with .cart-goods img {
+	height: 20px;
+	width: 20px;
+}
+.board-box .cart-icon {
+	height: 32px;
+	width: 50px;
+}
+.cart-goods.faded, .cart-goods .faded { /* what a warehouse is set for, with none of it in there yet */
+	opacity: 0.35;
+}
+/* the box selected, above the board: who it is, then its orders and figures, then what can be done. It stays there while the page scrolls (the author, 2026-12-25) */
+#box-panel {
+	background: #fff;
+	margin-bottom: 8px;
+	min-height: 230px; /* so the board mostly stays put from one box to the next */
+	padding: 8px 12px;
+}
+#box-panel.joining { /* a line waits for the box it goes to: see joiningWords */
+	border-color: #b8860b;
+	display: block;
+	min-height: 0;
+}
+.joining-words {
+	align-items: center;
+	display: flex;
+	gap: 10px;
+	line-height: 1.3;
+}
+.joining-words .btn {
+	flex: none;
+	margin-left: auto;
+}
+.panel-head {
+	align-items: center;
+	column-gap: 12px;
+	display: flex;
+	line-height: 1.3;
+}
+.panel-more {
+	margin: 4px 0 6px;
+}
+.warehouse-orders > div {
+	align-items: center;
+	column-gap: 12px;
+	display: flex;
+	margin-bottom: 4px;
+}
+.panel-cells {
+	column-gap: 14px;
+	display: flex;
+	flex-wrap: wrap;
+	row-gap: 2px;
+}
+.panel-cells > span > small {
+	display: block;
+	line-height: 1.2;
+	opacity: 0.75;
+}
+.outlook-sum {
+	border-left: 1px solid rgba(0, 0, 0, 0.35);
+	padding-left: 10px;
+}
+.box-amount {
+	margin-right: 6px;
+	white-space: nowrap;
+}
+.box-buttons {
+	display: flex;
+	flex-wrap: wrap;
+	gap: 6px;
+}
+@media (min-width: 768px) {
+	#box-panel {
+		column-gap: 20px;
+		display: grid;
+		grid-template-columns: 190px 1fr;
+		min-height: 176px;
+	}
+	.box-buttons {
+		align-self: end;
+		grid-column: 2;
+	}
+	#box-panel .panel-head {
+		align-self: start;
+	}
+	.warehouse-orders { /* several times side by side */
+		column-gap: 24px;
+		display: flex;
+		flex-wrap: wrap;
+	}
+}
+@media (max-width: 767px) {
+	#box-panel .btn {
+		font-size: 0.8rem;
+		padding: 0.25rem 0.4rem;
+	}
+}
+.board-box.off .cart-with {
+	filter: grayscale(1);
+	opacity: 0.45;
+}
+.board-box.can-go { /* where the good that's being sent can go */
+	border-style: dashed;
+	box-shadow: 0 0 0 2px rgba(34, 112, 42, 0.55);
+}
+.board-box.chosen {
+	border-color: #b8860b;
+	box-shadow: 0 0 0 2px #b8860b;
+}
+.firm-picture .cart-body {
+	line-height: 0;
+}
+.firm-shelf { /* how full its shelf is */
+	background: rgba(0, 0, 0, 0.12);
+	border-radius: 2px;
+	display: block;
+	height: 4px;
+	margin-top: 3px;
+	overflow: hidden;
+}
+.firm-shelf span {
+	background: #808080;
+	display: block;
+	height: 100%;
+}
+/* the lines on the board, behind the boxes, each with its good in the middle */
+#board-lines svg {
+	height: 100%;
+	left: 0;
+	position: absolute;
+	top: 0;
+	width: 100%;
+}
+.line {
+	fill: none;
+	stroke: #8a6d3b;
+	stroke-width: 3;
+}
+.line.chosen {
+	stroke: #b8860b;
+	stroke-width: 5;
+}
+.line-touch { /* wide enough for a finger */
+	cursor: pointer;
+	fill: none;
+	pointer-events: stroke;
+	stroke: transparent;
+	stroke-width: 24;
+}
+.line-good {
+	align-items: center;
+	background: #fffdf6;
+	border: 2px solid #8a6d3b;
+	border-radius: 14px;
+	color: #8a6d3b;
+	display: flex;
+	gap: 3px;
+	line-height: 1;
+	padding: 2px 5px;
+	position: absolute;
+	transform: translate(-50%, -50%);
+	z-index: 1;
+}
+.line-good.busy {
+	background: #fbe7b5;
+}
+.line-good.chosen {
+	border-color: #b8860b;
+}
+.steps-table {
+	margin: 6px 0 2px;
+}
+.steps-table td, .steps-table th {
+	font-size: 0.9rem;
+	padding: 2px 14px 2px 0;
+	vertical-align: top;
+}
+.worst-year {
+	color: #6c757d;
+	font-size: 0.85rem;
+}
+#holding-years .trip-card {
+	margin: 0 0 12px;
+	padding: 8px 10px;
+}
+.stop-mark { /* production stopped, on a chain's last warehouse */
+	color: #6c757d;
+	font-size: 0.8rem;
+	position: absolute;
+	right: 6px;
+	top: 6px;
+}
+.uptime {
+	margin: 4px 0;
+}
+.goods-to-choose {
+	margin-top: 4px;
+}
+.chain-cost {
+	display: block;
+	line-height: 1.1;
+	white-space: nowrap;
+}
+.chain-cost .coin {
+	margin-left: 0;
+}
+.line.ending {
+	stroke-dasharray: 6 6;
+}
+.line-load { /* goods on their way. It glides from tick to tick, see drawLoads */
+	background: #fffdf6;
+	border: 1px solid #8a6d3b;
+	border-radius: 50%;
+	height: 22px;
+	line-height: 0;
+	overflow: hidden;
+	pointer-events: none;
+	position: absolute;
+	transform: translate(-50%, -50%);
+	width: 22px;
+}
+.line-load img {
+	height: 20px;
+	width: 20px;
+}
+.line-about {
+	background: #fff;
+	border: 1px solid #b8860b;
+	border-radius: 10px;
+	box-shadow: 0 4px 14px rgba(0, 0, 0, 0.3);
+	line-height: 1.35;
+	padding: 8px 10px;
+	position: absolute;
+	transform: translateX(-50%);
+	width: 212px;
+	z-index: 4;
+}
+.cart-menu-row.warehouse-row { /* in the cart picker, under the carts: all four side by side, also on a phone */
+	border-top: 1px solid rgba(0, 0, 0, 0.15);
+	display: grid;
+	gap: 2px;
+	grid-template-columns: repeat(4, 1fr);
+	margin-top: 6px;
+	padding-top: 6px;
+}
+.warehouse-row .cart-pick {
+	padding: 2px;
+}
+.warehouse-row .cart-pick small {
+	font-size: 0.72rem;
+	line-height: 1.2;
+	white-space: normal;
+}
+.warehouse-badge { /* at the roof's corner, so what's in it can be seen */
+	background: #fff;
+	border-radius: 50%;
+	color: #8a6d3b;
+	font-size: 10px;
+	line-height: 1;
+	padding: 1px;
+	position: absolute;
+	right: -5px;
+	top: -5px;
+}
+
+/* the warehouses on the Character tab, folded away with a tap on their name */
+#warehouse-fold {
+	background: none;
+	border: none;
+	color: inherit;
+	padding: 10px 0 0;
+}
+#warehouse-fold i {
+	font-size: 0.8em;
+	width: 1em;
+}
+#own-stores .cart-with {
+	justify-content: flex-end;
+	min-height: 60px;
+}
+#own-stores .cart-icon {
+	height: 28px;
+	width: 44px;
 }

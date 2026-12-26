@@ -19,6 +19,7 @@ const RESOURCE_TYPES = [
 	'leather',
 	'shoes',
 	'meat',
+	'ale',
 	'arrows',
 	'armor',
 	'books'

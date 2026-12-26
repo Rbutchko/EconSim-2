@@ -46,7 +46,8 @@ const SEASONS = {
 		'meat'  : 1.1,
 		'arrows': 1,
 		'armor' : 1,
-		'books' : 1
+		'books' : 1,
+		'ale'   : 1
 	},
 	[SPRING]: {
 		'money' : 1,
@@ -66,7 +67,8 @@ const SEASONS = {
 		'meat'  : .9,
 		'arrows': 1,
 		'armor' : 1,
-		'books' : 1
+		'books' : 1,
+		'ale'   : 1
 	},
 	[SUMMER]: {
 		'money' : .9,
@@ -86,7 +88,8 @@ const SEASONS = {
 		'meat'  : .9,
 		'arrows': 1,
 		'armor' : 1,
-		'books' : 1
+		'books' : 1,
+		'ale'   : 1
 	},
 	[FALL]: {
 		'money' : 1,
@@ -106,7 +109,8 @@ const SEASONS = {
 		'meat'  : 1.1,
 		'arrows': 1,
 		'armor' : 1,
-		'books' : 1
+		'books' : 1,
+		'ale'   : 1
 	}
 };
 

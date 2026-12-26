@@ -37,6 +37,7 @@ function startPlaying() {
 	setupLetters();
 	setupVillageTab();
 	setupCharacter();
+	setupHoldings();
 	setupUnlockButton();
 	setupMap();
 	setupCartPicker();

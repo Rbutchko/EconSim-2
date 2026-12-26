@@ -29,7 +29,7 @@ class Pop extends Firm {
 		this.storeCost = {}; // resource -> what its stock cost, on average
 
 		// worn out every upkeep period. Going without isn't deadly, but the household works less
-		this.comfortCost = {'clothes': 5, 'shoes': 2, 'meat': 4};
+		this.comfortCost = {'clothes': 5, 'shoes': 2, 'treat': 4};
 		this.lacking = Object.keys(this.comfortCost); // what it went without this period
 
 		this.isSoldier = false; // a man at arms, see nobles.js: paid by the noble, so it does no other work
@@ -102,7 +102,7 @@ class Pop extends Firm {
 		return RAINY_DAY_UPKEEPS * this.upkeepCost.food * this.village.priceOf('food');
 	}
 	productivity() {
-		let bonus = (this.lacking.includes('meat') ? 0 : MEAT_BONUS) + (this.has('books', 1) ? BOOK_BONUS : 0);
+		let bonus = (this.lacking.includes('treat') ? 0 : TREAT_BONUS) + (this.has('books', 1) ? BOOK_BONUS : 0);
 		return this.lacking.reduce( (total, resource)=> total - (WORK_LOST_WITHOUT[resource] || 0), 1 + bonus);
 	}
 	payUpkeep() {
@@ -127,7 +127,7 @@ class Pop extends Firm {
 	}
 }
 // Goods that wear out (the author, 2026-12-21): a firm keeps some goods and uses `amount` of them up every `lasts` of its
-// upkeep periods (counted by upkeepsPaid): a household's clothes, shoes and meat every period, its armor and books once a
+// upkeep periods (counted by upkeepsPaid): a household's clothes, shoes and treats every period, its armor and books once a
 // year. One rule for all of them, so a good that should last longer (a coat for four periods) is a change of one number,
 // and capital, if it comes into the game (tools/capacity.js), can wear out the same way.
 // Returns false when it was due and the firm didn't have enough, so it went without
@@ -143,7 +143,7 @@ const WORK_LOST_WITHOUT = {'clothes': 0.2, 'shoes': 0.1};
 // longer to grow. 50 protects against a lack of work, and a real lack of food still hurts (see todo2.txt)
 const RAINY_DAY_UPKEEPS = 50;
 const ARMOR_LASTS = 14; // upkeep periods (about a year) before one piece of a household's armor needs replacing
-const COMFORT_LASTS = 1; // upkeep periods a household's clothes, shoes and meat (comfortCost) last: they're used up every period
+const COMFORT_LASTS = 1; // upkeep periods a household's clothes, shoes and treats (comfortCost) last: they're used up every period
 const EARNINGS_MEMORY = 0.1; // how fast a household's idea of its usual earnings changes, per upkeep period
 // A household's strip (the author, 2026-12-20): with all its time there, it would grow this share of what it eats, in wheat.
 // Under half, so it can't live on its strip alone and still has to work for wages. A bigger upkeep means a bigger strip.
@@ -157,7 +157,7 @@ function growsOnStrip(pop) {
 const BOOK_SAVINGS = 20;  // a household buys a book once it has the money for this many
 const BOOK_LASTS = 14;    // upkeep periods (about a year) before it needs a new one
 const BOOK_BONUS = 0.1;  // extra work a household gets done when it can keep accounts and read up on its trade
-const MEAT_BONUS = 0.05; // extra work a household gets done when it eats meat
+const TREAT_BONUS = 0.05; // extra work a household gets done with ale or meat (treat, see needs.js)
 
 // Sheep, fed on wheat: wool (shorn mostly in spring), skins and meat from the same flock
 class Ranch extends Firm {
@@ -253,6 +253,25 @@ class Hunter extends Firm {
 
 		this.expandReady = {'labor': 80, 'arrows': 60, 'tools': 25, 'lumber': 15};
 		this.expandCost = {'labor': 45, 'arrows': 30, 'tools': 12, 'lumber': 15};
+	}
+}
+
+// Ale from grain (the author, 2026-12-24)
+class Brewer extends Firm {
+	constructor(sellPrice) {
+		super({'money': 2000, 'labor': 40, 'wheat': 80, 'tools': 10});
+
+		this.sell = {'ale': sellPrice};
+
+		this.upkeepCost = {'tools': 1};
+		this.upkeepInterval = random(0, UPKEEP_PERIOD-1);
+
+		this.produceCost = {'wheat': 16, 'labor': 8};
+		this.producedGoods = {'ale': 10};
+		this.variance = 2;
+
+		this.expandReady = {'wheat': 160, 'labor': 80, 'tools': 25, 'lumber': 15};
+		this.expandCost = {'wheat': 80, 'labor': 45, 'tools': 12, 'lumber': 15};
 	}
 }
 
@@ -471,5 +490,5 @@ class Mint extends Firm {
 const FIRM_CLASSES = {
 	'mine': Mine, 'smith': Smith, 'forester': Forester, 'farm': Farm, 'mill': Mill, 'baker': Baker,
 	'refinery': Refinery, 'mint': Mint, 'ranch': Ranch, 'tailor': Tailor, 'tanner': Tanner, 'cobbler': Cobbler,
-	'hunter': Hunter, 'fletcher': Fletcher, 'armorer': Armorer, 'bookmaker': Bookmaker, 'pop': Pop
+	'hunter': Hunter, 'fletcher': Fletcher, 'brewer': Brewer, 'armorer': Armorer, 'bookmaker': Bookmaker, 'pop': Pop
 };

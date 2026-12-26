@@ -44,7 +44,7 @@ function setViewYear(k) {
 
 // before the chart is drawn: shown only where the cart is, once it's open. Anywhere else the chart is the coming year
 function drawYearBar() {
-	let show = laterYearsOpen() && viewed == player.village;
+	let show = laterYearsOpen() && viewed == player.village && !traderHere(); // a warehouse only has this year's
 	if(!show) viewYear = 0;
 	let future = viewYear > 0;
 	$('#year-bar').toggle(show).toggleClass('future', future);
@@ -57,7 +57,7 @@ function drawYearBar() {
 		'<i class="fas fa-chevron-right"></i>' + (ahead ? ' <span class="badge plans-ahead" title="' + ahead + ' planned further ahead">' + ahead + '</span>' : '') );
 	$('#year-now').toggle(future);
 	$('#chart-hint').html(future ? 'Planning for <b>' + yearsWords(viewYear) + '</b>: drag in from the bottom of the chart for a time of year, or point and click with a mouse. ' +
-		'The lines are last year\'s prices, as a guide. Prices are planned on this year\'s chart.' : normalHint);
+		'The lines are last year\'s prices, as a guide. Prices are planned on this year\'s chart.' : chosenGood == 'labor' ? HIRING_HINT : warehouseHere() ? warehouseHint(warehouseHere() ) : normalHint);
 }
 
 // ---- all of a good's trades in order ----
@@ -158,7 +158,7 @@ function drawLaterPlans(good, plans, layout, area, chartHeight) {
 				chartLine(plans, area, 'plan-time plan-other', {left: laterX(layout, otherHave[side].at, k), top: area.top, height: area.height},
 					loading(side) + getSprite(other, 'xs') + ' ' + (side == 'sell' ? 'Sell ' : 'Buy ') + other);
 	}
-	$('#chart-others').html('');
+	setHTML($('#chart-others'), '');
 	$('<div class="chart-edge edge-time" data-kind="time" title="Drag to plan a time"><b>&#8660;</b></div>')
 		.css({left: area.left, width: area.width, top: area.top + area.height, height: chartHeight - area.top - area.height}).appendTo(plans);
 }

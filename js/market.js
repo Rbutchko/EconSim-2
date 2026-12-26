@@ -9,10 +9,11 @@ const TREND_SIZE = 0.1;       // by at least this much
 
 // for showing the goods in an order that makes sense
 const GOOD_GROUPS = {
-	'Food': ['wheat', 'flour', 'bread', 'meat'],
+	'Food': ['wheat', 'flour', 'bread', 'meat', 'ale'],
 	'Wood and metal': ['lumber', 'ore', 'metal', 'tools'],
 	'Clothing': ['wool', 'skins', 'leather', 'clothes', 'shoes'],
-	'Arms and books': ['arrows', 'armor', 'books']
+	'Arms and books': ['arrows', 'armor', 'books'],
+	'Workers': ['labor'] // only for a player with firms of their own here, who can hire (holdings-ui.js)
 };
 
 // ---- bookkeeping, called by trade.js and buy.js ----

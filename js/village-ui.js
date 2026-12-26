@@ -13,7 +13,7 @@ const RECORDS_EVERY = 15; // ticks between two write-ups
 
 // where each trade stands in the web: [column, row]. Rows with nothing to show are left out
 const WEB = {
-	'mill': [1, 0], 'baker': [2, 0],
+	'mill': [1, 0], 'baker': [2, 0], 'brewer': [3, 0],
 	'farm': [0, 1], 'ranch': [1, 1], 'tailor': [3, 1], 'pop': [4, 1],
 	'hunter': [1, 2], 'tanner': [2, 2], 'cobbler': [3, 2],
 	'forester': [0, 3], 'fletcher': [1, 3], 'bookmaker': [3, 3], 'noble': [4, 3],
@@ -23,7 +23,7 @@ const WEB = {
 const WEB_COLUMNS = 5, ROW_HEIGHT = 134, CARD_WIDTH = 168, CARD_HEIGHT = 110; // the card's size is also in styles.css
 
 // who uses a good, besides the trades that make something out of it
-const OTHER_USERS = {'bread': 'pop', 'meat': 'pop', 'clothes': 'pop', 'shoes': 'pop', 'books': 'noble', 'armor': 'noble', 'tools': 'all'};
+const OTHER_USERS = {'bread': 'pop', 'meat': 'pop', 'ale': 'pop', 'clothes': 'pop', 'shoes': 'pop', 'books': 'noble', 'armor': 'noble', 'tools': 'all'};
 
 let records = null;     // the write-up on the page: {village, tick, trades: type -> tradeReport, goods, money}
 let chosenTrade = null; // the one described below the web
@@ -252,7 +252,7 @@ function drawTestingTables() {
 			'<td><div class="share-bar" style="width: ' + Math.round(group.share * 150) + 'px"></div> ' + Math.round(group.share * 100) + '%</td></tr>').join('') );
 }
 
-// for testing: opens all villages, goods and tabs (the story goes on as usual), or gives the player 10 gold, to get through quests quickly
+// for testing: opens all villages, goods and tabs (the story goes on as usual), gives the player 100 gold, to get through quests quickly, or opens a holding of their own (holdings.js)
 function setupUnlockButton() {
 	$('#testing-bar').toggle(!!player.open);
 	$('#unlock-all').click( ()=> {
@@ -265,7 +265,8 @@ function setupUnlockButton() {
 		drawAll();
 	});
 	$('#test-money').click( ()=> {
-		player.inventory.money += 10 * 1000 / COPPER_IN; // 10 gold
+		player.inventory.money += 100 * 1000 / COPPER_IN; // 100 gold
 		drawAll();
 	});
+	$('#unlock-firms').click(unlockHolding);
 }
