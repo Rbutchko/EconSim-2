@@ -114,23 +114,24 @@ const SEASONS = {
 	}
 };
 
-// ---- weather and other events (the author, 2026-12-25) ----
-// One a year on average, by chance: some years have none, and some have two. Weather comes to every village at once, like the
-// seasons. A vein, an accident or a wedding comes to one, so its prices part from the others'. Bigger and rarer things that need
-// help are in disasters.js. The words are in story/events.txt, under each event's name.
-//
-// season: when it can come. Leave it out for any. It lasts a season, unless there's a lasts: in ticks
-// frequency: how likely it is, next to the others that can come in the same season
-// signs: true if Jones sees it coming, a season ahead. An accident comes without warning, some time in its season
-// place: true if it comes to one village only. villages: only these
-// What it does while it lasts, as a share of what's normal:
-//   goods: how much of each good everyone makes. Wheat is also what grows on the households' strips
-//   trades: how much a trade makes, whatever it makes. With accident: true it's only the village's own firms, never a player's
-//   like: the season it's like, for everything that's made, or only for some goods: {good: season}
-//   lostWithout: the share of its work a household loses without a comfort, in place of WORK_LOST_WITHOUT in firms.js
-//   comforts: how much of one a household uses up each upkeep period, in place of COMFORTS there
-//   guests: what a noble house uses up besides its usual household, each upkeep period
+// frequency is odds event occurs relative to other events
 const YEAR_EVENTS = {
+	// ---- weather and other events (the author, 2026-12-25) ----
+	// One a year on average, by chance: some years have none, and some have two. Weather comes to every village at once, like the
+	// seasons. A vein, an accident or a wedding comes to one, so its prices part from the others'. Bigger and rarer things that need
+	// help are in disasters.js. The words are in story/events.txt, under each event's name.
+	//
+	// season: when it can come. Leave it out for any. It lasts a season, unless there's a lasts: in ticks
+	// signs: true if Jones sees it coming, a season ahead. An accident comes without warning, some time in its season
+	// place: true if it comes to one village only. villages: only these
+	// What it does while it lasts, as a share of what's normal:
+	//   goods: how much of each good everyone makes. Wheat is also what grows on the households' strips
+	//   trades: how much a trade makes, whatever it makes. With accident: true it's only the village's own firms, never a player's
+	//   like: the season it's like, for everything that's made, or only for some goods: {good: season}
+	//   lostWithout: the share of its work a household loses without a comfort, in place of WORK_LOST_WITHOUT in firms.js
+	//   comforts: how much of one a household uses up each upkeep period, in place of COMFORTS there
+	//   guests: what a noble house uses up besides its usual household, each upkeep period
+
 	'warm winter':  {season: WINTER, frequency: 1, signs: true, like: {'wheat': SPRING}, goods: {'wheat': 0.9}},
 	'snow':         {season: WINTER, frequency: 1, signs: true, lostWithout: {'clothes': 0.5}, comforts: {'clothes': 10}},
 
