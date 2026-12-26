@@ -179,3 +179,22 @@ On the way to Red Rock my wheel came off. Somebody had cut the pin. Luckily I ha
 
 ## road
 On the way to Red Rock my wheel came off. Somebody had cut the pin. Luckily I had tools in the cart, and had it back on in no time. Still, the foreman in Red Rock found me a proper pin, and wouldn't take a coin for it. I owe him. (WIP)
+
+# letter 8
+title: A Good Head for Wheat (WIP)
+hint: A farm needs tools and workers, and a way to sell its wheat. Have one warehouse buy tools and send them to the farm, and send the farm's wheat to another that sells it. (WIP)
+unlocks: You have two more warehouses on the Holdings tab. (WIP)
+
+Dear Mom and Dad,
+
+Riverside feels a little more like home every season. I have two more storehouses by the river now, next to the first two. That makes four, and the Howards' steward wrote them all down in his book, very neatly.
+
+Jones wants to talk to me about something. He won't say what, but his children told me at once: he wants to go and see his family. He hasn't been in years. I think he's only worried about who will look after the farm while they're gone.
+
+I have carried wheat up and down every road here, and I've never grown any. But he was the first friend I had in this place. If he asks me, I'll say yes.
+
+Is everyone well at home? I think about you when I see him pack. (WIP)
+
+Love,
+
+{name}

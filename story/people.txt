@@ -32,6 +32,41 @@ Jones waits until the door is shut before he says anything.
 
 "Remember what I said about the road? A carter told me something last week, and he made me promise not to say where I heard it. There's an old charcoal burners' camp up in the hills, off the Red Rock road. Nobody's burned charcoal there in twenty years. But there've been fires there at night, and horses, and men who don't buy anything at the market." He looks at you for a long moment. "If it were me, I'd leave it alone. But you won't. So if you go, be careful." (WIP)
 
+## tells farm
+intro: Jones is mending a traveling trunk on the kitchen table, and has to move a heap of children's coats before you can sit down. (WIP)
+
+"I had a letter," he says, and pats his shirt where it is. "From my family. It's been years, you know. The little ones have cousins they've never even met. I'd like to go and see them all, while everyone's still there to see."
+
+He looks out of the window. "But a field doesn't know you're on a visit. Somebody has to stay with it. And I thought, who do I know who has a good head for wheat?" He grins. "You've sold enough of it. Come and grow some."
+
+"One year, there and back. I'd ask a little for it, so nobody can say I gave my farm away, and whatever it earns in that year is yours. When I'm home again I'd like it back, mind you." (WIP)
+
+## tells back
+intro: Jones is home. You can hear it from the road, because all of the children are shouting at once. (WIP)
+
+He walks once around the field with you before he says a word.
+
+"Well, it's still here," he says at last, and he has to clear his throat. "I didn't sleep the first week, you know, for worrying about it. Then I thought, no, it's in good hands. And I slept like a stone." He shakes your hand, and doesn't let go of it for a while. "Thank you. Everyone at home knows your name now. I told them all about you." (WIP)
+
+## lends
+[his farm, for a year. offer: what he says on later visits, until you take it. {price} is what he asks]
+offer: "The farm's still yours to look after for a year, if you want it. The trunk is packed. I won't go until somebody says yes." (WIP)
+take: Run Jones's farm for a year: {price} (WIP)
+
+## leaving
+[once you've paid him]
+Jones counts the coins once, puts them away, and gives you a key as long as your hand.
+
+"Now listen. Tools wear out, so keep some coming. Nobody works for nothing, so offer a fair price for hands. And get the wheat out of the barn before it's full, or everyone just stands around." He stops to think. "And the brown hen bites."
+
+By noon the whole household is up on the wagon, waving, and you have a farm. You can find it on the Holdings tab. (WIP)
+
+## away
+[visits while he's gone. about: the words under his name. The news and the feed wheat come from the neighbor then]
+about: Visiting his family until {until} (WIP)
+
+The house is shut up, and only the chickens come out to meet you. A neighbor is feeding them, and leans on the fence for a chat. "Nothing from Jones yet. But I can tell you what I'd tell him." (WIP)
+
 ## spots
 offer: "You look like someone who's been counting the same coins twice. Take a few sacks of wheat, and pay me back when the road's been kinder. Or don't. It's only wheat." (WIP)
 take: Take the wheat Jones offers (WIP)

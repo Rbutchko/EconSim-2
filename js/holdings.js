@@ -1,6 +1,7 @@
 // A player's holding: the firms and warehouses they own in a village, the lines that carry goods between those, and the money kept
 // there for them (the author's design, 2026-12-24). Any trade that isn't a mine, a refinery, a mint or an armorer (OWN_TRADES). The third letter
-// opens two warehouses, so players learn trading with those well before they have firms (the author, 2026-12-25). The firms' way in is still to come.
+// opens two warehouses, so players learn trading with those well before they have firms (the author, 2026-12-25). The first firm is Jones's farm, which
+// they run while he's away, after the eighth letter (the author, 2026-12-26).
 // No DOM in here, so it also runs in Node (tools/holdings.js); the page is in holdings-ui.js.
 //
 // A warehouse is small on purpose: buying and selling through one mustn't beat making things. It holds one good at a time, like a cart,
@@ -37,6 +38,13 @@ const RENT_OPENS = YEAR_LENGTH; // ticks before it runs out that the next years 
 const RENTS = {warehouse: 250, farm: 4000, ranch: 10000, hunter: 8000};
 const RENT_WORKSHOP = 500;
 const rentOf = (type)=> RENTS[type] || RENT_WORKSHOP;
+const paysRent = (box)=> !box.lent; // not on land that's someone else's
+
+// ---- a firm that's lent (the author, 2026-12-26) ----
+// Jones lets the player run his farm for a small price while he visits his family (lends in people.js). It's like any firm of theirs, but it takes
+// none of their land, and it goes back to him when he's home. What time there is always shows, and they hear of it a season before
+const LENT_FOR = YEAR_LENGTH;
+const LENT_WARNS = SEASON_LENGTH;
 
 class Holding {
 	constructor(owner, village, warehouses=WAREHOUSES_AT_START) {
@@ -128,7 +136,7 @@ class Holding {
 	// ---- the rent ----
 	// for the next years, with what's there now
 	rent() {
-		return this.boxes().reduce( (sum, box)=> sum + rentOf(box instanceof Warehouse ? 'warehouse' : box.type() ), 0);
+		return this.boxes().filter(paysRent).reduce( (sum, box)=> sum + rentOf(box instanceof Warehouse ? 'warehouse' : box.type() ), 0);
 	}
 	ranOut() {
 		return ticks >= this.paidTo;
@@ -157,6 +165,64 @@ class Holding {
 		this.owner.finished.push({holdings: true, note: '<i class="fas fa-home"></i> ' + (over ? 'The time on your land in ' + this.village.name + ' has run out. Your holding stands still until you pay the rent. (WIP)'
 			: 'A year is left on your land in ' + this.village.name + '. You can pay the rent for the next ' + RENT_YEARS + ' years now. (WIP)')});
 		if(this.owner.newTabs && !this.owner.newTabs.includes('holdings') ) this.owner.newTabs.push('holdings');
+	}
+	// ---- a firm that's lent ----
+	lendFirm(type, name) {
+		let firm = this.addFirm(type);
+		firm.lent = {by: name, until: ticks + LENT_FOR};
+		return firm;
+	}
+	tellLent() {
+		for(let firm of this.firms.filter(firm => firm.lent) ) {
+			let {by, until} = firm.lent, note = '';
+			if(ticks == until - LENT_WARNS) note = by + ' is back in ' + LENT_WARNS + ' ticks. Until then, you can still run ' + firm.name() + '. (WIP)';
+			if(ticks >= until) {
+				let {kept, sold} = this.giveBack(firm);
+				note = by + ' is back, and runs the ' + firm.type() + ' again. Thank you for looking after it.' + (kept.length ? ' Your ' + kept.join(' and ') + ' went back to your warehouses.' : '') +
+					(sold.length ? ' ' + by + ' bought the ' + sold.join(' and ') + ' you had left there.' : '') + ' (WIP)';
+			}
+			if(!note) continue;
+			this.owner.finished.push({holdings: true, note: '<i class="fas fa-home"></i> ' + note});
+			if(this.owner.newTabs && !this.owner.newTabs.includes('holdings') ) this.owner.newTabs.push('holdings');
+		}
+	}
+	// It leaves the board, with its lines. What it made and has sent already arrives now, as there's room kept for it. The rest that's still the
+	// player's goes to their warehouses, as far as those have room for it. The village's richest farm (its owner's others) buys what's left then,
+	// at today's price, as far as it can pay. Returns the goods of both: {kept, sold}
+	giveBack(firm) {
+		let left = {}, kept = [], sold = [], add = (good, amount, cost)=> { left[good] = {amount: (left[good] || {amount: 0}).amount + amount, cost: (left[good] || {cost: 0}).cost + cost}; };
+		this.firms = this.firms.filter(other => other != firm);
+		for(let line of this.lines.filter(line => line.from == firm || line.to == firm) ) {
+			for(let {amount, cost, from} of line.moving.splice(0) )
+				if(line.from == firm) line.to.load(line.good, amount, cost, from);
+				else add(line.good, amount, cost);
+			this.dropLine(line);
+		}
+		for(let good of firm.inputs().concat(firm.products() ) )
+			if(firm.inventory[good] > 0) add(good, firm.inventory[good], firm.costs[good] || 0);
+		for(let good in left) {
+			let {amount, cost} = left[good], each = cost / amount;
+			for(let warehouse of this.warehouses.filter(warehouse => warehouse.good == good) ) {
+				let fits = Math.min(Math.floor(amount), warehouse.room() );
+				if(fits <= 0) continue;
+				warehouse.load(good, fits, fits * each, this.village);
+				amount -= fits;
+				if(!kept.includes(good) ) kept.push(good);
+			}
+			if(amount <= 0) continue;
+			let buyer = this.village.firms().filter(other => other.type() == firm.type() ).sort( (a, b)=> b.inventory.money - a.inventory.money)[0];
+			let price = this.village.priceOf(good), paid = buyer ? roundMoney(Math.max(0, Math.min(amount * price, buyer.inventory.money) ) ) : 0;
+			if(buyer) {
+				buyer.inventory[good] = (buyer.inventory[good] || 0) + amount;
+				buyer.inventory.money -= paid;
+			}
+			this.money = roundMoney(this.money + paid);
+			this.earned += paid - amount * each;
+			if(paid <= 0) continue;
+			this.note(firm, 'sell', good, amount, paid);
+			sold.push(good);
+		}
+		return {kept, sold};
 	}
 	// ---- the lines ----
 	// why a good can't be carried from one box to another, or nothing: 'same' (box), 'sends' (it has none to send), 'takes' (the other has no use for it), 'holds' or 'coming' (a warehouse with another good, see Warehouse.whyNot), 'already'
@@ -232,8 +298,12 @@ class Holding {
 	}
 	tick() {
 		this.tellRent();
+		this.tellLent();
 		for(let {good} of this.lines)
 			if(!(good in this.setUps) && tradeSetUp(this, good).sell) this.setUps[good] = ticks;
+		for(let type of new Set(this.firms.map(firm => firm.type() ) ) )
+			for(let [side, done] of Object.entries(firmSetUp(this, type) ) )
+				if(done && !( (type + ' ' + side) in this.setUps) ) this.setUps[type + ' ' + side] = ticks;
 		if(this.ranOut() ) return; // what's on the way waits too
 		this.carry();
 		for(let firm of this.firms)
@@ -675,6 +745,7 @@ const ownFirmOf = (Trade)=> class extends Trade {
 		this.ran = false; // since the last one
 		this.lost = 0;    // paid since then for work that nothing came of
 		this.at = this.home = null; // its place on the board
+		this.lent = null; // or {by: whose it is, until: the tick they're back}
 		this.costs = {};  // good -> what's been paid for what it has of it: goods, work, and for what it made, what went into that
 		this.made = {};   // good -> how much so far
 		for(let good in this.inventory)
@@ -682,7 +753,8 @@ const ownFirmOf = (Trade)=> class extends Trade {
 		Object.defineProperty(this.inventory, 'money', {get: ()=> holding.money, set: (money)=> holding.money = money, enumerable: true});
 	}
 	name() {
-		let alike = this.holding.firms.filter(firm => firm.type() == this.type() );
+		if(this.lent) return this.lent.by + '\'s ' + this.type();
+		let alike = this.holding.firms.filter(firm => firm.type() == this.type() && !firm.lent);
 		return capitalizeFirst(this.type() ) + (alike.length > 1 ? ' ' + (alike.indexOf(this) + 1) : '');
 	}
 	setOn(on) {
@@ -1139,6 +1211,20 @@ function tradeSetUp(holding, good) {
 	far.line = lines.length > 0;
 	far.sell = lines.some(line => does(line.to, 'sell') );
 	return far;
+}
+
+// The same for a firm of a trade: {buy, sell}. Everything it uses comes from a warehouse that buys it, and something it makes goes to one that
+// sells it. What the eighth letter asks for Jones's farm. Once done, it stays done, also when the farm is his again
+function firmSetUp(holding, type) {
+	let done = {buy: false, sell: false};
+	if(!holding) return done;
+	for(let firm of holding.firms.filter(firm => firm.type() == type) ) {
+		let lines = holding.openLines(), does = (box, side)=> box instanceof Warehouse && box.on && !!box.orders[side];
+		done.buy = done.buy || firm.inputs().every(good => lines.some(line => line.to == firm && line.good == good && does(line.from, 'buy') ) );
+		done.sell = done.sell || lines.some(line => line.from == firm && does(line.to, 'sell') );
+	}
+	for(let side in done) done[side] = done[side] || (type + ' ' + side) in holding.setUps;
+	return done;
 }
 
 // Some warehouses in Riverside, for the story: with these it has as many as that. They pay workers what those usually get, so there's one thing less to set

@@ -457,6 +457,7 @@ function drawHoldings() {
 	if(!holding || !$('#holdings').hasClass('active') ) return;
 	let here = holding.isHere();
 	$('#holding-years').parent().toggle(holding.firms.length > 0 || shownYears(holding).length > 0); // the records are for what firms make
+	if(hiringFor && !holding.boxes().includes(hiringFor) ) hiringFor = null;
 	setHTML($('#holding-money'), coins(holding.money, 2, true) );
 	$('.money-moves').each( (i, moves)=> {
 		let there = $(moves).data('way') == 'in' ? player.inventory.money : holding.money;
@@ -466,6 +467,7 @@ function drawHoldings() {
 		: 'You have to be in ' + holding.village.name + ' to put money in, take it out, or change an order. (WIP)');
 	drawRent(holding, here);
 	if(!holding.boxes().includes(chosenBox) ) chosenBox = holding.warehouses[0]; // there's always one, so the board stays where it is
+	if(joining && !holding.boxes().includes(joining.from) ) joining = null; // a lent firm that went back
 	drawBoard();
 	drawPanel();
 	drawYears(holding);
@@ -475,17 +477,20 @@ function drawHoldings() {
 // The rent for the land (the author, 2026-12-25): until when it's paid, what the next years cost, and the button for those once it's time
 function drawRent(holding, here) {
 	let rent = holding.rent(), out = holding.ranOut(), short = holding.rentShort(), until = dateOf(holding.paidTo), years = RENT_YEARS + ' years', parts = {};
-	for(let box of holding.boxes() ) {
+	for(let box of holding.boxes().filter(paysRent) ) {
 		let type = box instanceof Warehouse ? 'warehouse' : box.type();
 		parts[type] = (parts[type] || 0) + 1;
 	}
+	let lent = holding.firms.filter(firm => firm.lent).map(firm => '<div>' + lentWords(firm) + '</div>').join('');
 	let words = out ? '<span class="loss">The time on this land ran out in ' + until + '.</span> Everything stands still until you pay, and nothing gets lost.'
 		: (holding.rentPaid ? 'The rent is paid until ' : 'This land is free for you until ') + until + '.';
-	setHTML($('#holding-rent'), '<div>' + words + ' ' + (out ? years : 'The next ' + years) + ' cost <b>' + coins(rent) + '</b>.</div><small>' +
+	setHTML($('#holding-rent'), lent + '<div>' + words + ' ' + (out ? years : 'The next ' + years) + ' cost <b>' + coins(rent) + '</b>.</div><small>' +
 		capitalizeFirst(Object.keys(parts).map(type => (parts[type] > 1 ? parts[type] + ' ' + plural(type) : type) + ' ' + coins(parts[type] * rentOf(type) ) ).join(', ') ) + '.' + (holding.rentOpen() ? '' : ' You can pay in the last year.') + ' (WIP)</small>' +
 		(!holding.rentOpen() ? '' : '<div><button class="btn btn-sm ' + (out ? 'btn-dark' : 'btn-outline-dark') + '"' + (here && !short ? '' : ' disabled') + '>Pay ' + coins(rent) + ' for ' + years + '</button> <small>' +
 			(!here ? 'You have to be there to pay.' : short ? 'You need ' + coins(short) + ' more.' : player.inventory.money >= rent ? 'It comes out of your own money, not the holding\'s.' : 'You don\'t have enough on you, so ' + coins(roundMoney(rent - player.inventory.money) ) + ' comes out of the holding\'s money.') + '</small></div>') );
 }
+// how long a firm is still theirs to run: always in view, as it's a limited time (holdings.js)
+const lentWords = (firm)=> '<i class="fas fa-hourglass-half"></i> ' + firm.name() + ' is yours to run for <b>' + (firm.lent.until - ticks) + ' ticks</b> more, until ' + dateOf(firm.lent.until) + '. (WIP)';
 function boardBox(box, i, cell) {
 	let {col, row} = box.at, place = 'left: ' + col * cell + 'px; top: ' + row * CELL_HEIGHT + 'px; width: ' + (cell - 8) + 'px', firm = !(box instanceof Warehouse);
 	let classes = (!box.on || box.holding.ranOut() ? ' off' : '') + (joining && !box.holding.whyNotLine(joining.from, box, joining.good) ? ' can-go' : '') + ( (joining ? joining.from : chosenBox) == box ? ' chosen' : '');
