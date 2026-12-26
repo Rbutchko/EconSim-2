@@ -1,0 +1,64 @@
+/* Counting in twelves (js/twelves.js): the author's digits for ten and eleven, and what's typed with them */
+
+/* the font, with only those two digits. Written by tools/twelves-font.py, where they're drawn: change them there */
+@font-face { font-family: 'EconSim Twelves'; font-weight: normal; unicode-range: U+218A-218B; src: url(data:font/woff2;base64,d09GMgABAAAAAAMIAAoAAAAABSwAAAK9AAEAAAAAAAAAAAAAAAAAAAAAAAAAAAAABmAANAqFNIUEATYCJAMICwgABCAFeAczG0QEII7Ctm1ThiCGGGqyHOcVD/Vj7e3uP0PEM4mhXiSJhUSIhKQJb4QQiZCoN2SXzdx5L/EgENzaXdzZD1Z2939lhtZZX5ichOYeoAZ3wP3jVq+lSV2pLm+22XYO8xGLo2E2/dQz+gcqs+CAjob8GfBwI7D7otnNfh7JMAD+gNlBpUphAUlh1WYHODbB7uvdHfTSelsPIDLlcReNOADiEMAVXHomTz3iPeoVFQQygHUgPVmsCLNggZUgEgjplCiJKBFlqmwd1NhYn+pDpIt1VdjQULEaowyJkuKkQ0+P0UFIAhJTUMAqWISXLtYVUX192q9czCRiRRBbR8gA6exahujpkU5iZESIklJPKtP8CUotTqk2sW4cw1SK0pQkJoo4CTX5LIDwWAerAmMu1YoyJAoq/Dhk6lase1UxvXxxerox4fKqccFztD4Bc0RGifWjngsGHqtEIy7PKOErhpJzy01dpFRMi1dKxC/emX2XO5snJx+3puYWo3XEt9PhQVAgsKQZdnNxBy9qqv8/smaEsPOOl/0j54HfnF2GhwAM+mYuqfZzfvdzf3zrYj8Y3Ferrv5xPzZurl3fAvzWZLFWlUruTvnevHG5/Wrl+eZ71SeXS5f20a41KS5ZaVZVUVFrDrktIZOTmbOXy88+nJ4+fVb9Ft7QZV2BjhGPQVoZshny8oIKMQwueHtGdqe2e1mTzauUpx7+Vbn76/4xanloNBXCHQ7k/BBXtY57uQq5Fp0NietrYhCAOD01/Fr7my7t8k9Q7O/w46MEpqdPRn9Zyqw3KHlj4IGI5W0AxR8AAqNx0QCc8jeUbwlO0GyOxdLRaUEjn3oOqJaaEIQtS1szTTn6m/5j0YWlGjH1uSV1udVfInsD+MpWrky0QqU03KiXq0TdRFwt6ify1SqRqQoLbxSRkM2uyS3j5Za8dwAAAAA=) format('woff2'); }
+@font-face { font-family: 'EconSim Twelves'; font-weight: bold; unicode-range: U+218A-218B; src: url(data:font/woff2;base64,d09GMgABAAAAAAJ4AAoAAAAABWwAAAItAAEAAAAAAAAAAAAAAAAAAAAAAAAAAAAABmAANAqFfIVOATYCJAMICwgABCAFbwczG4UEAC4KbGPY6KgehpUtx+hp/KO/VBw+mI2g/l73SsJ1PI8oocYJSCH9ijGPFbB/uKaX/BchSfHXsmaUIyQ1WeFGYNz0jEKW6wcRlBUNoLgY/bED3GCBDbYXHaiBAiubzr/0v4nL6c9FS78tNqZ/AgHO6W1eNBalURe+BRLwmt4FFkEXWeTZOuuzOkF0GZgMvoHKIXxtgafYFfCwEYxGtaZ5Rdbxx9QekYjS2iko2zYHGkDNsXkGUPesAwKqPF4CDeIKEDcAxuK+PwBPY2+sE7BDMEp9rQoFsTf6KamEEFMUii7qBtNSKIjQYrWQ1Ad4SKPJykyImXgJhd+WWa3T8k7ihlFbLqcBIMRWCfG2LZyZsKAiEMGu3EFpmLg8a06wN4xXaoyCRiMI2Uxt785MtQMSyY3Z9vXoWvzwJR1cGhppqURiPgnt90WjlZaRoaWBBbawYAwNTlEmlTIai/DYojTSkc8KatkpZLK1M7PbO/uA7PmNqv5/4OmualOIEaDl3Z7abGYtyXuWzq61UL4Ys/yNWuJdyeTZV1GZBKNWWXeB94ZM+Sdhi0sGRkKbX469FwCifurxTly/Jv0vLe4TPmULtE8f5x8W36LglbGzVcrnDEJeB4JKh9UATvJquZLxlqNqi/roBA3op9Nmq8FBLasKttzBpAIf89/VPDnraFkfnVkbXX6A+TtAxbB5c5pNmuVwt27UjDWjlhXNmzECUzcKRCKOWxmdE4/O3FwAAAA=) format('woff2'); }
+/* end of the font */
+
+/* a digit takes the size and weight of the numbers around it, and never makes its line taller */
+twelve-digit {
+	font-family: 'EconSim Twelves';
+	line-height: 0;
+}
+twelve-number {
+	white-space: nowrap;
+}
+
+/* what a number in a box is in words, and the keys for the two digits, under the box that's being typed in */
+#twelve-keys {
+	position: absolute;
+	z-index: 1040;
+	display: flex;
+	align-items: center;
+	gap: 6px;
+	padding: 6px 8px;
+	border-radius: 6px;
+	background: #343a40;
+	color: #fff;
+	box-shadow: 0 2px 8px rgba(0, 0, 0, 0.35);
+}
+#twelve-keys button {
+	min-width: 44px;
+	height: 44px;
+	border: 0;
+	border-radius: 4px;
+	background: #fff;
+	color: #212529;
+	line-height: 1.1;
+}
+#twelve-keys button twelve-digit {
+	display: block;
+	font-size: 20px;
+	line-height: 1.1;
+}
+#twelve-keys button small {
+	display: block;
+	font-size: 11px;
+}
+#twelve-words {
+	max-width: 180px;
+	line-height: 1.2;
+}
+
+/* the browser's own tooltips can't show the two digits, so those that have one are shown like this */
+#twelve-tip {
+	position: fixed;
+	z-index: 1080;
+	max-width: 260px;
+	padding: 3px 8px;
+	border-radius: 4px;
+	background: #212529;
+	color: #fff;
+	font-size: 13px;
+	pointer-events: none;
+}
