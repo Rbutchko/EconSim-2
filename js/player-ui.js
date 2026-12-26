@@ -6,19 +6,20 @@ function tellFinished() {
 	let idle = !player.busy() && player.village; // so the player knows nothing more will happen by itself
 	for(let trade of player.finished.splice(0) ) {
 		let note = $('<div class="trade-toast trade-toast-' + (trade.side || 'note') + (trade.hall ? ' hall-note' : '') + '" role="status">').html(trade.note ? trade.note : '<i class="fas fa-check"></i> ' +
-			(trade.side == 'sell' ? 'Sold ' : 'Bought ') + trade.amount + ' ' + trade.good + ' for ' + coins(trade.money, 2) + (trade.warehouse ? '<br><small>' + trade.warehouse + ' is ' + (trade.side == 'sell' ? 'empty' : 'full') + '. (WIP)</small>' : '') +
+			(trade.side == 'sell' ? 'Sold ' : 'Bought ') + trade.amount + ' ' + trade.good + ' for ' + coins(trade.money, 2) +
 			(trade.trip ? tripInWords(trade.trip) : '') +
-			(idle && !trade.warehouse ? '<br><small>No other trades are planned or going on.</small>' : '') )
+			(idle ? '<br><small>No other trades are planned or going on.</small>' : '') )
 			.appendTo('#trade-toasts').click( ()=> {
 				note.remove();
 				if(trade.letters) return $('#letters-tab').tab('show');
+				if(trade.holdings) return $('#holdings-tab').tab('show');
 				if(!trade.trip) return;
 				if(isOpen(player, 'tabs', 'character') ) return showTrip(trade.trip);
 				$('#letters-tab').tab('show'); // the whole report is there until the Character tab opens
 				setTimeout( ()=> document.getElementById('last-trip').scrollIntoView({behavior: 'smooth'}), 200);
 			});
-		if(trade.trip || trade.letters) note.attr('title', trade.letters ? 'Click to open the Letters tab' : 'Click for the whole report').append('<small class="toast-more"> &rsaquo;</small>');
-		setTimeout( ()=> note.fadeOut(600, ()=> note.remove() ), trade.letters ? 15000 : trade.plan || trade.trip ? 10000 : 6000); // what the plans did, and a trip's result, stay longer
+		if(trade.trip || trade.letters || trade.holdings) note.attr('title', trade.letters ? 'Click to open the Letters tab' : trade.holdings ? 'Click to open the Holdings tab' : 'Click for the whole report').append('<small class="toast-more"> &rsaquo;</small>');
+		setTimeout( ()=> note.fadeOut(600, ()=> note.remove() ), trade.letters || trade.holdings ? 15000 : trade.plan || trade.trip ? 10000 : 6000); // what the plans did, and a trip's result, stay longer
 		if(trade.plan) flashPlan(trade.plan);
 	}
 }

@@ -29,6 +29,8 @@ function world({seed}) {
 	const say = (what)=> { if(wrong.length < 10) wrong.push('tick ' + run('ticks') + ': ' + what); };
 	run('verbose = false; seedRandom(' + seed + '); start(undefined, THREE_VILLAGES); while(ticks < PLAYER_ARRIVES) step(); player = new Player(villages[0]); openHolding(player)');
 	const player = run('player'), holding = player.holdings[0], step = run('step'), home = holding.village;
+	if(holding.paidTo - run('ticks') != 900 || holding.rent() != 5000) wrong.push('not three free years, or another rent: ' + holding.rent() );
+	holding.paidTo = Infinity; // without rent, until its own test at the end
 
 	// everyone in the village, before and after its market. The holding's money is counted once, not for each warehouse
 	const count = ()=> {
@@ -99,7 +101,7 @@ function world({seed}) {
 	holding.fitBoard(9);
 	expect('and back once there is room again', spots().join() == put.join() );
 
-	// ---- once: fills up, and stops. Then sells out, and stops, and is free for another good ----
+	// ---- it fills up, and keeps its order. Then it sells out, and once that's stopped it's free for another good ----
 	const [one, two, , four] = holding.warehouses;
 	one.setOrder('wheat', 'buy', market('wheat') * 1.5);
 	pass(12);
@@ -113,20 +115,21 @@ function world({seed}) {
 	expect('turned around', !one.hasOrders() && one.side() == 'buy' && one.setOrder('wheat', 'buy', market('wheat') * 1.5) );
 	pass(60);
 	expect('one good at a time', !one.setOrder('flour', 'buy', market('flour') ) && one.good == 'wheat');
-	expect('full of wheat, holds ' + one.amount(), one.amount() == 50 && !one.orders.buy);
+	expect('full of wheat, holds ' + one.amount(), one.amount() == 50 && !!one.orders.buy);
 	expect('carried in by ' + hired(), hired() == PER_LOAD && one.work < 1e-6 && Math.abs(one.workCost) < 0.01 && one.inventory.labor == 0);
 	// it's the cheapest seller now, and their other warehouse and their cart want wheat: they still don't buy it from themselves
 	one.setOrder('wheat', 'sell', market('wheat') * 0.5);
 	two.setOrder('wheat', 'buy', market('wheat') * 1.5);
 	player.easyOrder('wheat', 'buy');
 	pass(60);
-	expect('sold out, holds ' + one.amount(), one.amount() == 0 && !one.hasOrders() && one.good === null);
+	expect('sold out, holds ' + one.amount(), one.amount() == 0 && !!one.orders.sell && one.good == 'wheat');
+	one.clearOrder('sell');
+	expect('free again', one.good === null);
 	expect('the other bought elsewhere', two.amount() == 50);
 
 	// ---- again and again, all four, beside a cart in the same goods, while the player comes and goes ----
 	const goods = ['tools', 'wheat', 'meat', 'wheat']; // the last one sells what the second one buys, when the player is there to carry it over
 	holding.warehouses.forEach( (warehouse, i)=> {
-		warehouse.setRepeat(true);
 		warehouse.setOrder(goods[i], i == 3 ? 'sell' : 'buy', home.usualPrices[goods[i]] * 0.95);
 	});
 	player.inventory.money = 2000;
@@ -171,7 +174,6 @@ function world({seed}) {
 			goods.forEach( (good, i)=> { if(sum(good) != had[i]) say('the lines made ' + (sum(good) - had[i]) + ' ' + good); });
 			if(Math.abs(costOfAll() - cost) > 0.01) say('the lines changed what was paid from ' + cost + ' to ' + costOfAll() );
 		});
-		for(const warehouse of holding.warehouses) warehouse.setRepeat(false);
 		const empty = ()=> { // everything thrown out, so each test starts clean
 			for(const line of holding.lines.slice() ) {
 				line.moving = [];
@@ -197,7 +199,6 @@ function world({seed}) {
 		pass(12);
 		expect('nothing without tools', farm.waitsFor().why == 'input' && !farm.made.wheat);
 		tools.setOrder('tools', 'buy', home.usualPrices.tools * 2);
-		tools.setRepeat(true);
 		tools.load('tools', 3, 3 * home.usualPrices.tools, home); // by hand, since nobody carries any in
 		pass(12);
 		expect('nothing without a price for work', farm.waitsFor().why == 'price' && !farm.made.wheat && farm.inventory.labor == 0);
@@ -215,6 +216,19 @@ function world({seed}) {
 			expect('breaks even in summer and in winter: ' + JSON.stringify(lines), lines.length == 2 && near(lines[0].cost * 50, seen[2].cost) && lines[0].seasons.join() == '3' && near(lines[1].cost * 50, seen[0].cost) && lines[1].seasons.join() == '1');
 			const steps = run('costSteps')(wheat, 'wheat', 2), all = steps.reduce( (sum, {adds})=> sum + Object.values(adds).reduce( (some, cost)=> some + cost, 0), 0);
 			expect('step by step, it adds up to the same: ' + steps.map(step => step.box.name() ), near(all * 50, seen[1].cost) && steps.map(step => step.box).indexOf(tools) == 0 && steps[1].box == farm);
+			// the most it can pay for work: at that price, what's made in that season sells for just what it cost
+			wheat.setOrder('wheat', 'sell', grain);
+			const most = run('mostToPay')(farm.hiring, 'labor'), left = (season)=> outlook(wheat, season).gain / outlook(wheat, season).cost;
+			expect('work is worth the least in winter and the most in summer: ' + JSON.stringify(most), most.length == 2 && most[0].seasons.join() == '1' && most[1].seasons.join() == '3');
+			if(most[0].cost < pay) {
+				farm.hiring.setPrice(most[0].cost);
+				expect('and for that much nothing is left: ' + left(1), Math.abs(left(1) ) < 0.02 && left(3) > 0.02);
+				farm.hiring.stop();
+			}
+			wheat.clearOrder('sell');
+			expect('nothing for one that sells', run('mostToPay')(wheat, 'wheat').length == 0);
+			const dear = run('dearestPart')(wheat);
+			expect('the farm\'s work is the dearest: ' + dear.share, dear.box == farm && dear.good == 'labor' && dear.share > 0.5 && dear.share < 1);
 			expect('looking changes nothing', !farm.harvesting && farm.produceCost.labor == 10);
 		}
 		// one with its own price for work: the others still pay the holding's
@@ -252,12 +266,40 @@ function world({seed}) {
 		// shared by two lines, while it sells
 		expect('a second line', holding.addLine(farm, more, 'wheat') );
 		wheat.setOrder('wheat', 'sell', 0.1);
-		wheat.setRepeat(true);
 		more.setOrder('wheat', 'sell', 0.1);
-		more.setRepeat(true);
 		const [one1, two2] = [holding.lines[1], holding.lines[2] ], before1 = one1.carried;
 		pass(150);
 		expect('both carry: ' + (one1.carried - before1) + ' and ' + two2.carried, two2.carried > 100 && Math.abs(two2.carried - (one1.carried - before1) ) <= 0.35 * two2.carried);
+		// a higher priority: all it has room for first, and the other gets the rest
+		{
+			holding.addLine(farm, wheat, 'wheat');
+			const get = (low, high)=> {
+				for(const box of [wheat, more]) if(box.amount() ) box.unload('wheat', box.amount() );
+				for(const line of holding.lines) line.moving = [];
+				farm.inventory.wheat = 0;
+				for(const box of [wheat, more]) box.setOn(false);
+				farm.setOn(false);
+				wheat.setPriority(low);
+				more.setPriority(high);
+				farm.load('wheat', 60, 600);
+				holding.carry();
+				const [first, second] = [wheat, more].map(box => holding.coming(box, 'wheat') );
+				for(const line of holding.lines) line.moving = [];
+				return first + ' ' + second;
+			};
+			const shares = [get(1, 1), get(1, 2), get(0, 1), get(2, 0), get(2, 2)];
+			expect('shared by priority: ' + shares, shares.join() == '30 30,10 50,10 50,50 10,30 30');
+			expect('off, it does not sell', !wheat.isOpen('sell') && !!wheat.orders.sell && wheat.forSale('wheat') == 0 && !holding.traders().includes(wheat) );
+			for(const box of [wheat, more, farm]) box.setOn(true);
+			expect('and on again it does', wheat.isOpen('sell') && holding.traders().includes(wheat) );
+			// at the market: the others keep their places, and these change theirs between them
+			const others = [1, 2, 3].map(i => ({i})), buyers = [wheat, others[0], farm, others[1], more, others[2]];
+			farm.setPriority(2);
+			wheat.setPriority(0);
+			holding.inTurn(buyers);
+			expect('in turn at the market', [farm, others[0], more, others[1], wheat, others[2]].every( (buyer, i)=> buyer == buyers[i]) );
+			for(const box of [wheat, more, farm]) box.setPriority(1);
+		}
 		// off, and the money gone
 		farm.setOn(false);
 		pass(6);
@@ -347,6 +389,8 @@ function world({seed}) {
 		const bought = run('outlookOf')(spare).parts;
 		expect('what it costs: ' + JSON.stringify(bought), Math.abs(bought.wheat - 50 * home.usualPrices.wheat) < 0.01 && bought.labor > 0);
 		expect('breaks even at that', Math.abs(run('breakEven')(spare, 'wheat') * 50 - bought.wheat - bought.labor) < 0.01 && run('breakEven')(more, 'wheat') === null);
+		const worth = run('mostToPay')(more, 'wheat');
+		expect('worth what it sells for, less the work: ' + JSON.stringify(worth), worth.length == 1 && Math.abs(worth[0].cost - (spare.orders.sell.price - bought.labor / 50) ) < 0.01);
 		expect('the same all year, so one line', run('breakEvens')(spare, 'wheat').length == 1 && run('breakEvens')(more, 'wheat').length == 0);
 		pass(40);
 		expect('sent on: ' + spare.amount(), spare.amount() > 0);
@@ -361,26 +405,28 @@ function world({seed}) {
 	// ---- at a time of year instead of a price ----
 	{
 		const now = ()=> run('ticks'), YEAR = run('YEAR_LENGTH'), LASTS = run('ORDER_LASTS'), [, , timed, other] = holding.warehouses;
-		player.inventory.money = 3000;
-		holding.putIn(3000);
+		player.inventory.money = 8000; // the tools warehouse goes on too, for the farm, and in some worlds tools are dear
+		holding.putIn(8000);
 		const buyAt = now() + 30;
 		expect('no time that has gone by', !timed.setOrder('wheat', 'buy', undefined, now() ) );
 		expect('a time', timed.setOrder('wheat', 'buy', undefined, buyAt) );
 		pass(29);
 		expect('nothing before its time', timed.amount() == 0);
 		pass(LASTS + 6);
-		expect('bought at its time: ' + timed.amount(), timed.amount() == 50 && !timed.hasOrders() );
+		expect('bought at its time: ' + timed.amount(), timed.amount() == 50 && timed.orders.buy.times.join() == String(buyAt + YEAR) );
+		timed.clearOrder('buy');
 		const sellAt = now() + 60;
 		expect('full, so a time to sell', timed.side() == 'sell' && timed.setOrder('wheat', 'sell', undefined, sellAt) );
 		pass(sellAt - now() - 1);
 		expect('kept until its time', timed.amount() == 50);
 		pass(LASTS + 6);
-		expect('sold at its time: ' + timed.amount(), timed.amount() == 0 && !timed.hasOrders() && timed.good === null);
+		expect('sold at its time: ' + timed.amount(), timed.amount() == 0 && timed.orders.sell.times.join() == String(sellAt + YEAR) );
+		timed.clearOrder('sell');
+		expect('free then', timed.good === null);
 		// again every year
 		const first = now() + 5, again = now() + 40;
 		other.setOrder('wheat', 'sell', undefined, first); // empty then, so it waits a year
 		timed.setOrder('wheat', 'buy', undefined, again);
-		for(const warehouse of [timed, other]) warehouse.setRepeat(true);
 		pass(12);
 		expect('nothing to sell: next year', other.orders.sell.times[0] == first + YEAR);
 		pass(80);
@@ -393,6 +439,7 @@ function world({seed}) {
 		run('moveGoods')(player, {warehouse: 2}, {warehouse: 3});
 		timed.setOrder('wheat', 'buy', undefined, now() + 1);
 		pass(LASTS + 6);
+		expect('there was money left for it: ' + holding.money, holding.money > 1000);
 		expect('both full', timed.amount() == 50 && other.amount() == 50);
 		const spots = [now() + 100, now() + 20, now() + 60];
 		for(const at of spots) expect('one more time', timed.setOrder('wheat', 'sell', undefined, at) );
@@ -401,18 +448,46 @@ function world({seed}) {
 		timed.clearOrder('sell', sorted[1]);
 		expect('one taken away', times() == [sorted[0], sorted[2]].join(' ') );
 		pass(LASTS + 25);
-		expect('sold at the first of them, and only the other is left: ' + times() + ', ' + timed.amount(), timed.amount() == 0 && times() == String(sorted[2]) );
+		expect('sold at the first of them, and the other is next: ' + times() + ', ' + timed.amount(), timed.amount() == 0 && times() == sorted[2] + ' ' + (sorted[0] + YEAR) );
 		run('moveGoods')(player, {warehouse: 3}, {warehouse: 2});
 		pass(sorted[2] - now() + LASTS + 6);
-		expect('and at the other: ' + timed.amount(), timed.amount() == 0 && !timed.hasOrders() );
-		timed.setRepeat(true);
+		expect('and at the other: ' + timed.amount(), timed.amount() == 0 && times() == (sorted[0] + YEAR) + ' ' + (sorted[2] + YEAR) );
+		timed.clearOrder('sell');
+		timed.clearOrder('sell', sorted[2] + YEAR);
 		const later = [now() + 10, now() + 80];
 		for(const at of later) timed.setOrder('wheat', 'buy', undefined, at);
 		pass(later[1] - now() + LASTS + 6);
-		expect('with repeat, all of them come again: ' + timed.orders.buy.times.join(' '), timed.amount() == 50 && timed.orders.buy.times.join(' ') == later.map(at => at + YEAR).join(' ') );
+		expect('all of them come again: ' + timed.orders.buy.times.join(' '), timed.amount() == 50 && timed.orders.buy.times.join(' ') == later.map(at => at + YEAR).join(' ') );
+		timed.setOn(false);
+		pass(later[1] + YEAR - now() + 6);
+		expect('what comes while it is off is for the year after: ' + timed.orders.buy.times.join(' '), timed.orders.buy.times.join(' ') == later.map(at => at + 2 * YEAR).join(' ') && !timed.orders.buy.until);
+		timed.setOn(true);
 		timed.setOrder('wheat', 'sell', 500);
 		expect('a price takes their place', !timed.orders.sell.times && timed.orders.sell.price == 500);
 		for(const warehouse of [timed, other]) warehouse.callOff();
+	}
+
+	// ---- what the third letter gives and asks: two warehouses, one that buys wheat, a line, and one that sells it ----
+	{
+		const newcomer = run('new Player(villages[0])'), theirs = run('openWarehouses')(newcomer, 2), [buyer, seller] = theirs.warehouses;
+		const far = ()=> Object.values(run('tradeSetUp')(theirs, 'wheat') ).map(Number).join('');
+		expect('two of them, and a price for work: ' + theirs.hiring.price(), theirs.warehouses.length == 2 && theirs.firms.length == 0 && theirs.hiring.price() > 0.5 * home.usualPrices.labor && theirs.boxes().every(box => box.at) );
+		expect('nothing yet', far() == '000' && Object.values(run('tradeSetUp')(null, 'wheat') ).every(done => !done) );
+		buyer.setOrder('wheat', 'buy', 0.01); // so nothing is ever traded
+		expect('buys', far() == '100');
+		theirs.addLine(buyer, seller, 'wheat');
+		expect('sends', far() == '110');
+		buyer.setOn(false);
+		expect('not while it is off', far() == '000');
+		buyer.setOn(true);
+		seller.setOrder('wheat', 'sell', 500);
+		expect('sells', far() == '111');
+		pass(1);
+		seller.clearOrder('sell');
+		expect('done is done, with nothing traded', far() == '111' && !theirs.log.some(entry => entry.side == 'buy') );
+		run('openHolding')(newcomer);
+		expect('the button for testing adds the rest', newcomer.holdings.length == 1 && theirs.warehouses.length == 4 && theirs.firms.length == 1);
+		home.holdings.splice(home.holdings.indexOf(theirs), 1); // and they leave again
 	}
 
 	// ---- goods moved by hand, anywhere they fit, between market days: none are lost or made, and what was paid for them goes along ----
@@ -447,6 +522,7 @@ function world({seed}) {
 			warehouse.setOrder(good, 'buy', home.usualPrices[good] * 1.2);
 			if(i % 100 == 0) player.easyOrder('wheat', player.holding('wheat', [0]).length ? 'sell' : 'buy', [0]);
 			pass(6);
+			if(warehouse.room() == 0) warehouse.clearOrder('buy'); // or it fills up again at once, and there's soon no room to move anything to
 		}
 		const full = places.filter(place => goodsAt(player, place) ), from = i % 5 && full.length ? pick(full) : pick(places), to = pick(places), had = theirs(), there = goodsAt(player, from);
 		if(whyNotMove(player, from, to) == 'set') { // empty, but with orders for something else: nothing goes in until those are called off
@@ -473,7 +549,7 @@ function world({seed}) {
 		if(!(player.feed >= 0 && player.feed <= player.feedSize() && player.feedCost > -0.01) ) say('the feed is ' + player.feed + ', and cost ' + player.feedCost);
 		rules();
 	}
-	expect('goods were moved', moves > 100);
+	expect('goods were moved: ' + moves, moves > 50); // enough to mean something. How many goes by what a world has to move, 98 to 400
 	expect('some of them out of the horse feed: ' + fed, fed > 5);
 	// on the road, or in a village with no warehouses of theirs, nothing but what they could always do
 	player.clearOrders();
@@ -513,7 +589,6 @@ function world({seed}) {
 	lumber.setOrder('lumber', 'buy', home.usualPrices.lumber * 2);
 	bread.setOrder('bread', 'sell', home.usualPrices.bread / 2);
 	ale.setOrder('ale', 'sell', home.usualPrices.ale / 2);
-	for(const warehouse of holding.warehouses) warehouse.setRepeat(true);
 	for(const firm of holding.firms) { // a run uses just what it takes, and makes only its own goods
 		const work = firm.doProduction;
 		firm.doProduction = function() {
@@ -569,7 +644,6 @@ function world({seed}) {
 		for(const good of all('inputs').filter(good => !all('products').includes(good) ) ) { // brought in
 			const warehouse = next();
 			warehouse.setOrder(good, 'buy', usual[good] * 2);
-			warehouse.setRepeat(true);
 			for(const firm of every) if(firm.inputs().includes(good) ) expect('a line with ' + good, holding.addLine(warehouse, firm, good) );
 		}
 		for(const from of every) for(const good of from.products() ) for(const to of every) if(to != from && to.inputs().includes(good) ) expect(from.name() + ' to ' + to.name(), holding.addLine(from, to, good) );
@@ -577,7 +651,6 @@ function world({seed}) {
 			const warehouse = next();
 			for(const from of every) if(from.products().includes(good) ) expect('a line with ' + good, holding.addLine(from, warehouse, good) );
 			expect('and a price', warehouse.setOrder(good, 'sell', usual[good] / 2) );
-			warehouse.setRepeat(true);
 		}
 		const [smith, forester] = ['smith', 'forester'].map(type => every[types.indexOf(type)]);
 		smith.load('tools', 4, 40); // the smith needs lumber, and the forester needs tools: one of them has to have some first
@@ -595,6 +668,44 @@ function world({seed}) {
 		expect('skins thrown out', ranch.throwsOut('skins') && !ranch.throwsOut('wool') );
 		pass(60);
 		expect('no more than it has room for: ' + ranch.inventory.skins, ranch.inventory.skins < ranch.shelf('skins') + 10);
+	}
+
+	// ---- the rent: it can be paid in the last year, and once it has run out everything waits, and nothing is lost ----
+	{
+		const YEAR = 300, tick = ()=> run('ticks'), rent = holding.rent(), told = ()=> player.finished.filter(entry => entry.holdings).length, money = ()=> holding.money + player.inventory.money;
+		const goods = ()=> JSON.stringify(holding.boxes().map(box => Object.keys(box.inventory).filter(good => good != 'money' && good != 'labor').map(good => box.inventory[good]) ).concat(holding.lines.map(line => line.moving.map( ({amount, cost, at})=> [amount, cost, at]) ) ) );
+		expect('a ranch takes more land than a baker', run('rentOf')('ranch') > run('rentOf')('farm') && run('rentOf')('farm') > run('rentOf')('baker') );
+		expect('the rent is for all that is there: ' + rent, rent == holding.boxes().reduce( (sum, box)=> sum + run('rentOf')(box.number ? 'warehouse' : box.type() ), 0) );
+		const heard = told();
+		holding.paidTo = tick() + YEAR + 6;
+		player.inventory.money = 2 * rent;
+		expect('not sooner than a year before', !holding.payRent() );
+		pass(9);
+		expect('they hear of it once', told() == heard + 1);
+		holding.takeOut(Infinity);
+		holding.putIn(1000);
+		player.inventory.money = rent - 1001;
+		expect('not with a little less', Math.abs(holding.rentShort() - 1) < 0.001 && !holding.payRent() );
+		player.inventory.money += 501;
+		const had = money(), {paidTo} = holding;
+		expect('the player pays first, and the holding the rest', holding.payRent() && Math.abs(had - rent - money() ) < 0.001 && player.inventory.money == 0 && Math.abs(holding.money - 500) < 0.001 && holding.rentPaid == rent);
+		expect('five more years', holding.paidTo == paidTo + 5 * YEAR && !holding.payRent() );
+		// and it runs out
+		player.inventory.money = 30000 + rent;
+		holding.putIn(Infinity);
+		holding.paidTo = tick() + 31;
+		pass(30);
+		const cost = holding.earned;
+		pass(3);
+		const there = goods(), then = holding.money, made = JSON.stringify(holding.firms.map(firm => firm.made) );
+		expect('they hear that it has', holding.ranOut() && told() >= heard + 2);
+		pass(60);
+		expect('nothing moves, works or trades', goods() == there && holding.money == then && JSON.stringify(holding.firms.map(firm => firm.made) ) == made && holding.earned <= cost + 1e-6);
+		expect('and it says why', holding.firms.every(firm => firm.waitsFor().why == 'rent') );
+		const from = tick();
+		expect('paid again, from then on', holding.payRent() && holding.paidTo == from + 5 * YEAR);
+		pass(60);
+		expect('and it all goes on', goods() != there && JSON.stringify(holding.firms.map(firm => firm.made) ) != made);
 	}
 	return {seed, trades, moves, earned: Math.round(holding.earned), wrong: wrong.concat(errors.slice(0, 5) )};
 }

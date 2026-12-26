@@ -1727,6 +1727,14 @@ hr {
 	gap: 6px 24px;
 	margin: 6px 0;
 }
+#holding-rent {
+	border-top: 1px solid rgba(138, 109, 59, 0.3);
+	margin-top: 8px;
+	padding-top: 8px;
+}
+#holding-rent button {
+	margin: 6px 4px 0 0;
+}
 .money-moves {
 	align-items: center;
 	display: flex;
@@ -1868,6 +1876,9 @@ hr {
 	line-height: 1.2;
 	opacity: 0.75;
 }
+.dearest {
+	margin: 4px 0;
+}
 .outlook-sum {
 	border-left: 1px solid rgba(0, 0, 0, 0.35);
 	padding-left: 10px;
@@ -1910,6 +1921,19 @@ hr {
 .board-box.off .cart-with {
 	filter: grayscale(1);
 	opacity: 0.45;
+}
+.priority-mark { /* before its name: before or after the others */
+	position: absolute;
+	top: 4px;
+	left: 6px;
+	color: #b8860b;
+}
+.box-priority {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: center;
+	gap: 0.15rem 0.5rem;
+	margin-top: 0.35rem;
 }
 .board-box.can-go { /* where the good that's being sent can go */
 	border-style: dashed;

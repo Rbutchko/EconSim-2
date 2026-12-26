@@ -59,8 +59,7 @@ You can plan the trip too: plan your trades, then choose "Go once your trades he
 
 # letter 3
 title: Blue Skies and Green Grass (WIP)
-hint: Miners work up an appetite, and not much grows around Red Rock. (WIP)
-unlocks: The miller and the baker will do business with you: you can now trade flour and bread. They are made from wheat, so what happens to them when wheat gets dearer? (WIP)
+hint: Miners work up an appetite, and not much grows around Red Rock. And wheat costs much more in some seasons than in others: two warehouses could make something of that while you're away. (WIP)
 
 Dear Mom and Dad,
 
@@ -70,11 +69,18 @@ It seems like there's a lot of opportunity in the food trade. Already the farmer
 
 On my way out of town I passed a field along one of the canals that nobody seems to work. Just stones and weeds, in the middle of all that good land. I wonder whose it is. (WIP)
 
+Jones found me a place in town, too: two old storehouses by the river. They're so small that nobody else wanted them. I can buy wheat into one while it's cheap, and sell it out of the other once it isn't, without standing there myself. The Howards own them, and Jones talked their steward into three years without rent. (WIP)
+
 I wonder how you feel about me going on like this, talking about these little intricacies of business life. Hopefully I will be reporting much more exciting and grand news soon.
 
 Love,
 
 {name}
+
+## unlocks
+The miller and the baker will do business with you: you can now trade flour and bread. They are made from wheat, so what happens to them when wheat gets dearer? (WIP)
+
+You have two small warehouses in Riverside, on the Holdings tab. Put some money in there, set one to buy wheat when it's cheap, send its wheat to the other, and set that one to sell when wheat is dear. They go on by themselves, wherever you are. It may take a season or two before anything sells, so you needn't wait for it. They're free for three years, and after that you can rent them for five years at a time. (WIP)
 
 ## night
 [Night letter 3: write it here, under a title: line if it gets a new title. Most players send this letter from Red Rock in the dark.]
@@ -117,7 +123,7 @@ Love,
 ## unlocks
 The steward lets you look at his records: they are on the Village tab now, while you are in Riverside. It shows what each business makes, who needs it, and what is holding them up. If the bakers can't afford flour, what will happen to the price of bread? (WIP)
 
-There is a new tab, Holdings. For now it holds only the fallow field by the canal, which isn't yours. Not yet. (WIP)
+On the Holdings tab is the fallow field by the canal. It isn't yours. Not yet. (WIP)
 
 # letter 6
 title: Something in the Air (WIP)

@@ -55,7 +55,7 @@ function setupMarketTable() {
 	// the strip at the top of the chart, for the chosen good (the author, 2026-12-21): its trade button, or with plans, Cancel plans
 	// and Sell now (or Buy now)
 	$('#good-strip .strip-trade').click( ()=> pressTrade(chosenGood) );
-	$('#good-strip .strip-repeat').click(pressRepeat); // for a warehouse (holdings-ui.js)
+	$('#good-strip .strip-on').click(pressSwitchOn); // for a warehouse (holdings-ui.js)
 	$('#good-strip .strip-turn').click(pressTurn);
 	$('#good-strip .strip-cancel').click( ()=> {
 		cancelPlans(chosenGood);
@@ -124,7 +124,7 @@ function drawGoodStrip(good) {
 	setHTML(strip.find('.strip-price'), report ? TREND_ARROWS[report.trend] + ' ' + coins(report.price) : '&ndash;');
 	setHTML(strip.find('.strip-tag'), report ? '<span class="level level-' + report.level + '">' + report.level + '</span>' : '');
 	let warehouse = here && warehouseHere();
-	drawRepeat(strip.find('.strip-repeat'), good == 'labor' ? null : warehouse);
+	drawSwitchOn(strip.find('.strip-on'), good == 'labor' ? null : warehouse);
 	if(good != 'labor') hiringFor = null;
 	good == 'labor' ? drawHiringFor(strip.find('.strip-turn'), here) : drawTurn(strip.find('.strip-turn'), warehouse);
 	let planned = here && !traderHere(good) && hasPlans(good), side = player.sideFor(good);
@@ -481,7 +481,7 @@ function drawPlans(good) {
 	if(here) {
 		// both sides: whose turn it is drawn solid, the other faint, waiting
 		let have = plansOf(good), active = warehouse ? null : activeSide(good); // a warehouse's two prices both count all the time
-		if(warehouse && good != 'labor') drawBreakEven(good, warehouse, plans, layout, area); // under its order
+		if(warehouse) drawBreakEven(good, warehouse, plans, layout, area); // under its order
 		for(let side of SIDES) {
 			let plan = have[side];
 			if(!plan || !(plan.at || plan.price) ) continue;

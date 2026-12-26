@@ -57,7 +57,7 @@ function drawYearBar() {
 		'<i class="fas fa-chevron-right"></i>' + (ahead ? ' <span class="badge plans-ahead" title="' + ahead + ' planned further ahead">' + ahead + '</span>' : '') );
 	$('#year-now').toggle(future);
 	$('#chart-hint').html(future ? 'Planning for <b>' + yearsWords(viewYear) + '</b>: drag in from the bottom of the chart for a time of year, or point and click with a mouse. ' +
-		'The lines are last year\'s prices, as a guide. Prices are planned on this year\'s chart.' : chosenGood == 'labor' ? HIRING_HINT : warehouseHere() ? warehouseHint(warehouseHere() ) : normalHint);
+		'The lines are last year\'s prices, as a guide. Prices are planned on this year\'s chart.' : chosenGood == 'labor' ? hiringHint() : warehouseHere() ? warehouseHint(warehouseHere() ) : normalHint);
 }
 
 // ---- all of a good's trades in order ----
