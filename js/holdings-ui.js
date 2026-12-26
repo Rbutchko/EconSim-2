@@ -28,6 +28,11 @@ function setupHoldings() {
 	});
 	setupBoard();
 	let boxes = $('#warehouses'), panel = $('#box-panel');
+	// The panel can grow over a finger that taps a box, and then the browser's click for that tap lands on whichever button is there.
+	// So a click counts only if it was pressed in the panel too (or came from the keyboard)
+	let pressedIn = false;
+	document.addEventListener('pointerdown', (evt)=> { pressedIn = panel[0].contains(evt.target); }, true);
+	panel[0].addEventListener('click', (evt)=> { if(evt.detail && !pressedIn) evt.stopImmediatePropagation(); }, true);
 	let press = (what, does)=> panel.on('click', what, (evt)=> {
 		does(chosenBox, $(evt.currentTarget) );
 		drawAll();
