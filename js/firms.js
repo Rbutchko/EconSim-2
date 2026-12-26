@@ -103,7 +103,7 @@ class Pop extends Firm {
 	}
 	productivity() {
 		let bonus = (this.lacking.includes('treat') ? 0 : TREAT_BONUS) + (this.has('books', 1) ? BOOK_BONUS : 0);
-		return this.lacking.reduce( (total, resource)=> total - (WORK_LOST_WITHOUT[resource] || 0), 1 + bonus);
+		return this.lacking.reduce( (total, resource)=> total - lostWithout(this.village, resource), 1 + bonus);
 	}
 	payUpkeep() {
 		super.payUpkeep();
@@ -152,7 +152,7 @@ const GARDEN = 0.5;
 function growsOnStrip(pop) {
 	let mill = RECIPES.mill, baker = RECIPES.baker;
 	let wheatPerBread = mill.produceCost.wheat / mill.producedGoods.flour * baker.produceCost.flour / baker.producedGoods.bread; // 4 wheat make 3 bread
-	return GARDEN * pop.upkeepCost.food * TRADE_INTERVAL / UPKEEP_PERIOD * wheatPerBread * SEASONS[currentSeason].wheat * luckOf(pop.village, 'wheat');
+	return GARDEN * pop.upkeepCost.food * TRADE_INTERVAL / UPKEEP_PERIOD * wheatPerBread * seasonal(pop, 'wheat') * luckOf(pop.village, 'wheat');
 }
 const BOOK_SAVINGS = 20;  // a household buys a book once it has the money for this many
 const BOOK_LASTS = 14;    // upkeep periods (about a year) before it needs a new one

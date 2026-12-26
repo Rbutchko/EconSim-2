@@ -40,6 +40,7 @@ class Village {
 		this.visitors = [];     // players who are here right now, see player.js
 		this.holdings = [];     // players' warehouses here, which trade also while the player is away, see holdings.js
 		this.disaster = null;   // going on or coming, see disasters.js
+		this.events = [];       // the weather and other events going on here, see events.js
 		this.lastDisaster = 0;  // the tick the last one ended, 0 for none yet
 		this.counts = {};       // firm type -> how many there are, kept up to date by newFirm() and step()
 		this.firmList = [];     // its firms, oldest first, kept up to date the same way

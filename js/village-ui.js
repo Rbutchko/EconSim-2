@@ -269,4 +269,15 @@ function setupUnlockButton() {
 		drawAll();
 	});
 	$('#unlock-firms').click(unlockHolding);
+	// an event, right now: where the player is, if it comes to one village only
+	$('#test-event').html('<select class="custom-select custom-select-sm w-auto" aria-label="For testing: start an event"><option value="">For testing: start an event</option>' +
+		Object.keys(YEAR_EVENTS).map(kind => '<option value="' + kind + '">' + capitalize(kind) + '</option>').join('') + '</select>');
+	$('#test-event select').change( (evt)=> {
+		let kind = $(evt.target).val(), {place, villages: only} = YEAR_EVENTS[kind] || {};
+		if(!kind) return;
+		startEvent(kind, !place ? null : only ? villages.find(village => only.includes(village.name) ) : player.village || viewed);
+		$(evt.target).val('');
+		$('#market-tab').tab('show');
+		drawAll();
+	});
 }

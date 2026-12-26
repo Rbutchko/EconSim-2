@@ -122,7 +122,7 @@ class Firm {
 		for(let resource in this.producedGoods) {
 			let amountProduced = this.producedGoods[resource] + random(0, this.variance);
 			amountProduced *= (0.95 + 0.1*this.efficiency) * this.productivity() * this.village.outputOf(this.type() );
-			amountProduced *= SEASONS[currentSeason][resource]; // season affect
+			amountProduced *= seasonal(this, resource); // season affect, and the weather and other events, see events.js
 			amountProduced += harvestExtra(this, resource);
 			amountProduced *= luckOf(this.village, resource); // a disaster, see disasters.js
 			this.get(resource, Math.round(amountProduced) );
@@ -382,6 +382,7 @@ function step() {
 		changeSeason();
 	}
 	updateDisasters();
+	updateEvents();
 }
 
 function liveFirms() {

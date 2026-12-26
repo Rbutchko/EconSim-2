@@ -86,6 +86,10 @@ class Noble extends Firm {
 			for(let resource in step.goods)
 				needs[resource] = (needs[resource] || 0) + step.goods[resource] * this.luxury[i];
 		});
+		if(this == this.village.nobles[0]) // a wedding in the first house, see events.js
+			for(let {kind} of this.village.events)
+				for(let good in YEAR_EVENTS[kind].guests)
+					needs[good] = (needs[good] || 0) + YEAR_EVENTS[kind].guests[good];
 		return needs;
 	}
 	// spare money is what it doesn't need to keep for its men's pay. A share of it goes to the luxuries, step by step

@@ -1,0 +1,94 @@
+[The weather, and other things that change what a village makes for a season. How to write in these files: story/README.md]
+[When they come and what they do are in js/events.js, under the same name. {village} becomes the village's name.]
+[title: its name on the Market tab, above the graph. now: what it says after that, while it goes on.]
+[coming: what Jones says a season before, if there are signs. After that it's above the graph too, with the words under expect.]
+[elsewhere: what Jones says while it goes on in another village than his. Only for what comes to one village.]
+
+# warm winter
+title: A warm winter
+now: The ground never froze, and wheat is growing where there should be snow. (WIP)
+expect: a warm winter (WIP)
+coming: "The geese are still here. They should have gone weeks ago. My father used to say that when the geese stay, so does the green." (WIP)
+
+# snow
+title: Heavy snow
+now: Whoever has no warm clothes gets little work done in this. (WIP)
+expect: heavy snow this winter (WIP)
+coming: "Put your hand in that." He holds out a sheep by the scruff. "I've never felt wool this thick in the fall. She knows something. If you've any clothes to sell, keep them until it snows." (WIP)
+
+# good lambing
+title: A good lambing year
+now: Twins in every pen, and hardly one lost. There will be wool, meat and skins to spare. (WIP)
+expect: a good lambing year (WIP)
+coming: "Every ewe I've looked at is as round as a barrel. If the spring is kind, we'll have lambs sleeping in the kitchen again." (WIP)
+
+# high river
+title: A high river
+now: The millwheels hardly stop, but the water is getting into the mines. (WIP)
+expect: a high river in spring (WIP)
+coming: "There's more snow on those hills than I've seen in years, and it all has to come down past here. The millers are pleased. I wouldn't want to be a miner." (WIP)
+
+# dry summer
+title: A dry summer
+now: The wheat stands thin and short, and there is hardly water enough to wash the ore. (WIP)
+expect: a dry summer (WIP)
+coming: "The well's lower than it should be, and it's only spring. I've been a farmer long enough to worry quietly. But I'd put some grain by, if I were you." (WIP)
+
+# wet summer
+title: A wet summer
+now: Rain by night and sun by day. The wheat has never stood taller. (WIP)
+expect: a wet summer (WIP)
+coming: "Smell that? Rain, and more behind it. Not the cold kind. If it keeps on like this, we'll run out of barns before we run out of wheat." (WIP)
+
+# wet fall
+title: A wet fall
+now: The last of the wheat is rotting in the field, and nobody can get a log out of the forest through the mud. (WIP)
+expect: a wet fall (WIP)
+coming: "My knee's been aching since midsummer, and that knee has never been wrong. We'll be up to the axles by fall. Get your lumber in while the roads are dry." (WIP)
+
+# warm fall
+title: A warm fall
+now: Summer doesn't want to leave. They're still harvesting. (WIP)
+expect: a summer that goes on into fall (WIP)
+coming: "The swallows are laying again. A second time, this late! They must think there's plenty of summer left. I hope they're right." (WIP)
+
+# sick herds
+title: Sick herds
+now: The sheep are coughing in every pasture, and the ranchers are losing many of them. (WIP)
+expect: sickness in the herds (WIP)
+coming: "A drover came by with half the flock he set out with. The rest were coughing, he said. I've moved mine to the top field, away from the road. I hope the others do the same." (WIP)
+
+# windstorm
+title: After the windstorm
+now: Half the forest is lying on the ground, and the foresters only have to pick it up. (WIP)
+expect: a windstorm (WIP)
+coming: "Red sky every morning this week, and the crows are flying low. There's a big wind coming, I'd say. I'm tying down the roof." (WIP)
+
+# deer
+title: Deer in every field
+now: The hunters come home early, with more than they can carry. (WIP)
+expect: a good year for deer (WIP)
+coming: "The oaks are so full of acorns that the branches hang. You know who likes acorns? Deer. The hunters will have a fall to remember." (WIP)
+
+# rich vein
+title: A rich vein
+now: The miners in {village} have struck a seam as wide as a door. (WIP)
+expect: a rich vein in {village} (WIP)
+coming: "A miner in {village} wrote to his sister here. He says the rock has changed color, down where they're digging, and the old men have gone very quiet and very cheerful." (WIP)
+elsewhere: "They've struck a rich vein in {village}. Ore's so cheap there that they're paving with it, I'm told." (WIP)
+
+# mill accident
+title: An accident at the mills
+now: The dam above the mills gave way. Nobody was hurt, but the wheels in {village} turn slowly until it's built up again. (WIP)
+elsewhere: "The mill dam at {village} has gone. Nobody hurt, but they'll be short of flour until it's mended." (WIP)
+
+# bakery fire
+title: A fire at the bakeries
+now: An oven fire spread along the bakers' street in {village}. Everyone got out, but half the ovens are cold. (WIP)
+elsewhere: "The bakers' street burned in {village}. Everyone got out, thank goodness. But they've plenty of flour now, and nobody to bake it." (WIP)
+
+# wedding
+title: A wedding at the Howards'
+now: The guests are here for weeks, and the house is buying all the ale and meat it can get, and fine clothes to be seen in. (WIP)
+expect: a wedding at the Howards' (WIP)
+coming: "You didn't hear it from me, but there's to be a wedding at the Howards'. Next season, the cook says. She's been counting barrels, and she doesn't have nearly enough." (WIP)

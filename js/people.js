@@ -11,7 +11,7 @@
 // pitch: true if their text is about buying from them, so it's left out when they're completely out
 // firstVisit (## first visit there): what comes after the text the first time the player visits, and never again
 // season (## season there): what they say about the time of year. Leave it out for nothing
-// rumors: true for someone who hears of disasters, and asks the player to help (disasters.js)
+// rumors: true for someone who hears of disasters, and asks the player to help (disasters.js), and sees the weather coming (events.js)
 // sells: 'food', 'tools' or 'armor', for the player to have on them (SUPPLIES in player.js). The player picks where it goes, if there's a choice
 // sellsFeed: sells wheat for the horses, once the player has the Character tab. ## feed in story/people.txt: what they say about it, at the end of a visit
 // sellsCart: has an old cart to sell, one more load for the caravan (see cartOffer below). After it's sold, a visit is the text under
@@ -263,7 +263,7 @@ function visitOf(player, person, village) {
 	let opening = [none && person.pitch ? '' : person.text, isFirstVisit(player, person) && person.firstVisit];
 	let stock = none || (made && person.stock && person.stock[made.level]), season = person.season && person.season[getSeasonName(currentSeason)];
 	let particular = [person.news && tradeNews(player), person.ranches && ranchNews(village, person.ranches), askFrom(player, person) && textFor(DISASTERS[askFrom(player, person).kind].asks.offer, askFrom(player, person) ), spotOffer(player, person) > 0 && person.spots.offer]
-		.concat(person.rumors ? hearRumors(player, village) : []).filter(part => part);
+		.concat(person.rumors ? hearRumors(player, village).concat(hearOfEvents(player, village) ) : []).filter(part => part);
 	if(particular.length || !person.idle)
 		return {text: opening.concat(particular, stock, season, hasFeedFor(player, person) && person.feed).filter(part => part).join('\n\n'), goods: person.goods, firms: person.firms};
 	let saying = idleSaying(player, person, [stock, season].filter(line => line).map(text => ({text}) ) );
