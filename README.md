@@ -335,3 +335,7 @@ The mint turns labor and metal into a fixed amount of money, which is what ancho
 as much as it makes. So what a run makes counts for more than how many mints there are (`notes/money-supply.md`).
 
 In the browser, `js/ui.js` drives the same core: it calls `step()` every second and then `display()`.
+
+The page can also count in twelves, with the author's digits for ten and eleven: `js/twelves.js`, switched on and off with a button at the
+bottom of the page. The code goes on writing its numbers in tens, and they're turned on the page. So nothing here has to know about it,
+and a new page gets it by itself. `npm run twelves` checks the counting, and `tools/twelves-font.py` draws the digits.

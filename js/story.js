@@ -291,7 +291,7 @@ function loadStory() {
 		return response.text();
 	}) ) ).then(sources => {
 		storyWarnings = [];
-		STORY_FILES.forEach( (file, i)=> applyStory(file, sources[i]) );
+		STORY_FILES.forEach( (file, i)=> applyStory(file, asWritten(sources[i]) ) ); // asWritten: its numbers stay in tens when the game counts in twelves (twelves.js)
 		for(let warning of storyWarnings) console.warn(warning);
 	});
 }

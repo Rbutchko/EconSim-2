@@ -7,6 +7,7 @@
     "test": "node tools/sim.js --runs 5 --ticks 3000 --check",
     "check": "node tools/check.js",
     "story": "node tools/story.js",
-    "holdings": "node tools/holdings.js"
+    "holdings": "node tools/holdings.js",
+    "twelves": "node tools/twelves.js"
   }
 }

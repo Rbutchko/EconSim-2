@@ -45,6 +45,7 @@ Life as a wheat merchant isn't bad, you know?
 - Then an empty line, and the text itself. An empty line starts a new paragraph.
 - `> words` is a choice the player can pick, in the same order as in the code.
 - A whole line in `[square brackets]` is a note. The game skips it, so use it for anything you want to remember or ask for.
+- A number you write stays as you write it, also when the game counts in twelves. Words like "a dozen" work either way.
 - `{name}` becomes the player's name, `{village}` the village's. `(WIP)` marks words Claude wrote for you to rewrite or approve.
 
 ## Writing something new, and branches

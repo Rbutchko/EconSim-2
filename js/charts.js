@@ -145,8 +145,8 @@ function drawGoodChart(good, seenUntil) {
 
 // lines across the chart at round prices, named in coins: about four of them, from 0 to above the highest price
 function priceTicks(highest) {
-	let step = 1 / COPPER_IN; // a copper
-	for(let i = 0; highest / step > 4; i++) step *= [2, 2.5, 2][i % 3]; // 1, 2, 5, 10, 20, 50 ... copper
+	let step = 1 / COPPER_IN, times = twelves ? [2, 1.5, 2, 2] : [2, 2.5, 2]; // a copper, and then 1, 2, 5, 10, 20, 50 ... copper. In twelves (twelves.js) 1, 2, 3, 6, and a dozen of each
+	for(let i = 0; highest / step > 4; i++) step *= times[i % times.length];
 	let lines = [];
 	for(let price = 0; price < highest + step; price += step) lines.push({v: round(price, 2), f: price ? coinsText(price) : '0'});
 	return lines;

@@ -45,6 +45,7 @@ function startPlaying() {
 	setupChartPlans();
 	setupYearBar();
 	setupTradeTable();
+	setupTwelves();
 	$('a[data-toggle="tab"]').on('shown.bs.tab', drawAll); // charts can't size themselves on a hidden tab
 	drawAll();
 
