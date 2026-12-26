@@ -49,7 +49,7 @@ on top. 650 comes out at about a quarter for both.
 By village in years 5 to 8 (Riverside / Crestwood / Red Rock): wheat 40 / 86 / 108 → 46 / 107 / 136, bread 67 / 125 / 154 → 80 / 151 / 193,
 wool 0 / 35 / 170 → 0 / 32 / 211.
 
-- **Below a silver (100 copper):** lumber, ore and arrows everywhere, and wheat, flour and bread in Riverside. In the other two villages
+- **Below a silver as it was then (100 copper; it's 144 since):** lumber, ore and arrows everywhere, and wheat, flour and bread in Riverside. In the other two villages
   wheat passes a silver from about year 5.
 - **Wool isn't helped.** Riverside has far more than it can use, so it's still nearly free there, as it was. That's left alone on
   purpose (the author).

@@ -14,7 +14,7 @@ function warehousesHere() {
 	return holding ? holding.warehouses : [];
 }
 
-const PUT_AMOUNTS = [100, 500, 2000]; // 10 silver, 50 silver and 2 gold
+const PUT_AMOUNTS = [10 * SILVER, 40 * SILVER, GOLD];
 
 function setupHoldings() {
 	if(!player.open) openHolding(player); // without the story (?skipstory), everything's there from the start

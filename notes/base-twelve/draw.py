@@ -1,14 +1,14 @@
 #!/usr/bin/env python3
-# Draws the author's digits for ten and eleven (2026-12-26) as a tiny font, and writes it into css/twelves.css.
+# Draws the author's digits for ten and eleven (2026-12-26) as a tiny font and a picture, next to this file.
 # Only needed again if the shapes change:
 #
 #   python3 -m pip install fonttools shapely brotli
-#   python3 tools/twelves-font.py
+#   python3 notes/base-twelve/draw.py
 #
 # Ten is a 9 turned the other way, with a round top, a stem leaning the other way too, and a flat line across its foot. Eleven is ten
 # turned upside down: a d leaning opposite a 6, with a flat line over it that touches the stem.
 # They stand at the places Unicode has for the ten and eleven of counting in twelves, so without this font a page shows those instead.
-import base64, io, os, re
+import os
 from fontTools.fontBuilder import FontBuilder
 from fontTools.pens.ttGlyphPen import TTGlyphPen
 from shapely.geometry import LineString, Point
@@ -39,7 +39,7 @@ def glyph(shape, thick):
         pen.closePath()
     return pen.glyph()
 
-def font(weight, thick):
+def font(weight, thick, file):
     build = FontBuilder(EM, isTTF=True)
     names = ['.notdef', 'ten', 'eleven']
     build.setupGlyphOrder(names)
@@ -54,14 +54,14 @@ def font(weight, thick):
     build.font['head'].created = build.font['head'].modified = 3880000000 # so the same shapes always give the same file
     build.font.recalcTimestamp = False
     build.font.flavor = 'woff2'
-    file = io.BytesIO()
     build.save(file)
-    return base64.b64encode(file.getvalue()).decode()
 
-path = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'css', 'twelves.css')
-css = open(path).read()
-faces = ''.join('@font-face { font-family: \'EconSim Twelves\'; font-weight: %s; unicode-range: U+218A-218B; src: url(data:font/woff2;base64,%s) format(\'woff2\'); }\n'
-    % (weight, font(weight, thick)) for weight, thick in WEIGHTS.items())
-css = re.sub(r'(/\* the font.*?\*/\n).*?(?=/\* end of the font)', lambda found: found.group(1) + faces, css, flags=re.S)
-open(path, 'w', newline='\n').write(css)
-print('css/twelves.css:', len(css), 'bytes')
+# the two digits side by side, as an SVG path each
+def drawing(shape, left, thick=WEIGHTS['normal']):
+    drawn = outline(shape, thick)
+    return '<path fill-rule="evenodd" d="%s"/>' % ''.join('M' + 'L'.join('%g %g' % (round(x + left, 2), round(y, 2)) for x, y in ring.coords[:-1]) + 'Z' for ring in [drawn.exterior, *drawn.interiors])
+
+here = os.path.dirname(os.path.abspath(__file__))
+for weight, thick in WEIGHTS.items(): font(weight, thick, os.path.join(here, 'digits-%s.woff2' % weight))
+with open(os.path.join(here, 'digits.svg'), 'w', newline='\n') as file:
+    file.write('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 92 62" width="368" height="248"><rect width="92" height="62" fill="#fff"/>' + drawing(TEN, 12) + drawing(ELEVEN, 52) + '</svg>\n')
