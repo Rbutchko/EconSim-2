@@ -42,7 +42,7 @@ function world({seed}) {
 	run('(wrap)=> { let real = doTrade; doTrade = (...args)=> wrap(real, args); }')( (real, args)=> {
 		const [seller, buyer, good, amount, price] = args, own = (firm)=> firm.owner || firm;
 		if(own(seller) == own(buyer) ) say('they traded ' + good + ' with themselves');
-		if(buyer.owner && price > (good == 'labor' ? holding.hiring.price() : buyer.orders.buy.price) ) say(buyer.name() + ' paid more than it may');
+		if(buyer.owner && price > (good == 'labor' ? buyer.hiring.price() : buyer.orders.buy.price) ) say(buyer.name() + ' paid more than it may');
 		if(seller.owner && price < seller.orders.sell.price) say(seller.name() + ' sold for less than it may');
 		if(seller.owner || buyer.owner) trades++;
 		return real(...args);
@@ -215,6 +215,13 @@ function world({seed}) {
 			expect('breaks even in summer and in winter: ' + JSON.stringify(lines), lines.length == 2 && near(lines[0].cost * 50, seen[2].cost) && lines[0].seasons.join() == '3' && near(lines[1].cost * 50, seen[0].cost) && lines[1].seasons.join() == '1');
 			expect('looking changes nothing', !farm.harvesting && farm.produceCost.labor == 10);
 		}
+		// one with its own price for work: the others still pay the holding's
+		farm.hiring.setPrice(0.01);
+		expect('its own price', farm.hiring.price() == 0.01 && tools.hiring.price() == holding.hiring.price() && holding.hiring.price() > 1);
+		pass(12);
+		expect('nobody works on the farm for that', farm.waitsFor().why == 'hands' && !farm.made.wheat);
+		farm.hiring.stop();
+		expect('back to what the others pay', farm.hiring.price() == holding.hiring.price() );
 		const paidFrom = holding.money;
 		pass(60);
 		expect('it made wheat: ' + farm.made.wheat, farm.made.wheat > 50);

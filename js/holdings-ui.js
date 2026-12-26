@@ -53,7 +53,8 @@ function setupHoldings() {
 		pickWarehouse(chosenBox.number - 1);
 		showChart();
 	});
-	panel.on('click', '.firm-hire', ()=> {
+	panel.on('click', '.firm-hire', (evt)=> {
+		hiringFor = $(evt.currentTarget).data('own') ? chosenBox : null;
 		chosenGood = 'labor';
 		showChart();
 	});
@@ -299,26 +300,35 @@ const holdsWords = (warehouse)=> warehouse.amount() > 0 ? warehouse.amount() + '
 
 // ---- on the Market tab ----
 // hiring for their firms and warehouses here: one price for all of them, on a chart like any good's (the author, 2026-12-24)
+let hiringFor = null; // or for this box only, while the player sets its own price
 function hiringHere() {
 	let holding = viewed == player.village && player.village ? holdingIn(player, viewed) : null;
-	return holding ? holding.hiring : null;
+	return !holding ? null : hiringFor && chosenGood == 'labor' ? hiringFor.hiring : holding.hiring;
 }
 // what the prices on a good's chart are for, when it's not their carts: the warehouse picked, or their firms' hiring
 const traderHere = (good=chosenGood)=> good == 'labor' ? hiringHere() : warehouseHere();
 const HIRING_HINT = 'Set the most your firms and warehouses pay for work: drag in from the side of the chart. With a mouse, you can also point and click. Click the price to remove it. (WIP)';
 function pressHiring() {
 	let hiring = hiringHere();
-	if(hiring.price() ) hiring.stop();
+	if(hiring.own() ) hiring.stop();
 	else hiring.setPrice(todaysPrice('labor') );
 	drawAll();
 }
 function drawHireButton(button) {
-	let hiring = hiringHere(), price = hiring && hiring.price();
-	setHTML(button, price ? 'Stop hiring at ' + coins(price) : 'Hire <span class="btn-price">at ' + coins(todaysPrice('labor') ) + '</span>').prop('disabled', !hiring)
+	let hiring = hiringHere(), price = hiring && hiring.own();
+	setHTML(button, price ? (hiring.box ? 'Pay what the others do' : 'Stop hiring at ' + coins(price) ) : 'Hire <span class="btn-price">at ' + coins(todaysPrice('labor') ) + '</span>').prop('disabled', !hiring)
 		.toggleClass('btn-warning', !!price).toggleClass('btn-dark', !price).removeClass('btn-outline-dark btn-success sold');
 }
-const hiringInWords = (hiring)=> (hiring.price() ? 'Your firms and warehouses hire who they need, at this price or less.' : 'Nobody is hired until you set a price. Firms need workers to make things, and warehouses to carry in what they buy.') +
-	' It\'s the same for all of them. The holding has ' + coins(hiring.holding.money, 2, true) + ' to pay with. (WIP)';
+// the price for them all, or for one box only
+function drawHiringFor(button, here) {
+	let box = here && hiringFor;
+	button.toggle(!!box);
+	if(box) setHTML(button, '<i class="fas fa-user"></i> For ' + box.name() + ' only').attr('title', 'Set the price for all of them instead');
+}
+const ownPrices = (holding)=> holding.boxes().filter(box => box.hiring.own() ).map(box => box.name() + ' at ' + coins(box.hiring.own() ) ).join(', ');
+const hiringInWords = (hiring)=> (hiring.box ? (hiring.own() ? hiring.box.name() + ' hires at this price or less, whatever the others pay.' : hiring.box.name() + ' pays what the others do' + (hiring.price() ? ', up to ' + coins(hiring.price() ) : '') + '. A price set here is for it only.')
+	: (hiring.price() ? 'Your firms and warehouses hire who they need, at this price or less.' : 'Nobody is hired until you set a price. Firms need workers to make things, and warehouses to carry in what they buy.') +
+		(ownPrices(hiring.holding) ? ' With a price of their own: ' + ownPrices(hiring.holding) + '.' : ' One can have its own price too, from its box on the Holdings tab.') ) + ' The holding has ' + coins(hiring.holding.money, 2, true) + ' to pay with. (WIP)';
 
 // a warehouse buys or sells, at one price or at some times of the year
 const warehouseHint = (warehouse)=> 'Set a price or a time for this warehouse to ' + warehouse.side() + ': drag in from the side of the chart for a price, or from the bottom for a time. With a mouse, you can also point and click. Click one to remove it. It can have as many times as you like, but only one price.' +
@@ -396,6 +406,8 @@ function drawTurn(button, warehouse) {
 	if(warehouse) setHTML(button, '<i class="fas fa-exchange-alt"></i> It ' + warehouse.side() + 's').attr('title', 'Turn it around: ' + (warehouse.side() == 'buy' ? 'sell' : 'buy') + ' instead' + (warehouse.hasOrders() ? ', and stop its order' : '') );
 }
 function pressTurn() {
+	if(chosenGood == 'labor') hiringFor = null; // see drawHiringFor
+	if(chosenGood == 'labor') return drawAll();
 	let warehouse = warehouseHere();
 	if(warehouse) warehouse.turn();
 	drawAll();
@@ -405,7 +417,7 @@ const repeatWords = (warehouse)=> '<i class="fas fa-redo"></i> Repeat: ' + (ware
 const warehouseHolds = (warehouse, good)=> warehouse.good == good && warehouse.amount() > 0 ? warehouse.amount() + ' <small>(paid ' + coins(warehouse.cost / warehouse.amount() ) + ' each)</small>' : '';
 // under the chart: what's in it, what it's doing, and the money there is for it
 function warehouseInWords(warehouse) {
-	let {buy, sell} = warehouse.orders, order = buy || sell, again = warehouse.repeat, idle = buy && !warehouse.holding.hiring.price() ? ' <b>It needs workers to carry in what it buys: set what you\'ll pay, under Workers.</b>' : '', costs = !buy && outlookOf(warehouse); // while they set its price
+	let {buy, sell} = warehouse.orders, order = buy || sell, again = warehouse.repeat, idle = buy && !warehouse.hiring.price() ? ' <b>It needs workers to carry in what it buys: set what you\'ll pay, under Workers.</b>' : '', costs = !buy && outlookOf(warehouse); // while they set its price
 	let does = !order ? 'It has no order.' : 'It ' + warehouse.side() + 's' + (order.times ? ' in ' + order.times.map(timeOfYear).join(', ').replace(/, ([^,]*)$/, ' and $1') : ' until it\'s ' + (buy ? 'full' : 'empty') ) + (!again ? ', once' + (order.times && order.times.length > 1 ? ' each.' : '.') : order.times ? ', every year.' : ', again and again.');
 	return '<b>' + warehouse.name() + '</b> (' + holdsWords(warehouse) + '). ' + does + idle + (costs ? ' Made in ' + getSeasonName(currentSeason) + ', each should cost you about ' + coins(costs.cost / costs.amount, 2) + '.' : ' The holding has ' + coins(warehouse.holding.money, 2, true) + ' to buy with.') + ' (WIP)';
 }
@@ -469,16 +481,17 @@ function sendButtons(box, goods, off) {
 	return goods.map(good => '<button class="btn btn-sm btn-outline-dark box-send" data-good="' + good + '"' + off + '>' + getSprite(good, 'xs') + ' Send ' + good + ' to&hellip;</button>').join(' ');
 }
 // the holding's one price for work, from any box that hires, and from a chain's last warehouse, where its costs are summed up
-function hireButton(holding) {
-	let price = holding.hiring.price();
-	return '<button class="btn btn-sm firm-hire ' + (price ? 'btn-outline-dark' : 'btn-dark') + '"' + (holding.isHere() ? '' : ' disabled') + '>' + (price ? 'Pay workers up to ' + coins(price) : 'Set what you\'ll pay workers') + '</button>';
+// hires: does this box itself? Then it can have its own price
+function hireButton(box, hires=true) {
+	let {holding} = box, price = holding.hiring.price(), own = hires && box.hiring.own(), off = holding.isHere() ? '' : ' disabled', button = (words, dark, forIt)=> '<button class="btn btn-sm firm-hire ' + (dark ? 'btn-dark' : 'btn-outline-dark') + '"' + (forIt ? ' data-own="1"' : '') + off + '>' + words + '</button>';
+	return own ? button('It pays workers up to ' + coins(own), false, true) : button(price ? 'Pay workers up to ' + coins(price) : 'Set what you\'ll pay workers', !price) + (hires && price ? ' ' + button('Its own price for workers', false, true) : '');
 }
 function firmMore(firm) {
 	let off = firm.holding.isHere() ? '' : ' disabled', amounts = (list)=> list.map( ([good, amount])=> '<span class="box-amount">' + getSprite(good, 'xs') + ' ' + amountOfGood(whole(amount), good) + '</span>').join(' ');
 	let has = firm.inputs().concat('labor', firm.products() ).filter(good => firm.inventory[good] > 0).map(good => [good, firm.inventory[good]]);
 	return '<div class="panel-more">' + panelCells([['A run uses', amounts(Object.entries(firm.produceCost) )], ['and makes about, in ' + getSeasonName(currentSeason), amounts(firm.products().map(good => [good, expectedOutput(firm, good)]) )],
 			['It has', amounts(has) || 'nothing yet'], ['It worked on', partWords(firm.days.filter(day => day).length / firm.days.length, firm.days.length)] ]) + '</div>' +
-		'<div class="box-buttons">' + sendButtons(firm, firm.products(), off) + ' ' + hireButton(firm.holding) +
+		'<div class="box-buttons">' + sendButtons(firm, firm.products(), off) + ' ' + hireButton(firm) +
 		' <button class="btn btn-sm firm-on ' + (firm.on ? 'btn-outline-dark' : 'btn-dark') + '"' + off + '>Switch ' + (firm.on ? 'off' : 'on') + '</button></div>';
 }
 // and on the small box, what the chain costs in all, for one of its good, so it can be held against a price (the author, 2026-12-24).
@@ -556,5 +569,5 @@ function warehouseMore(warehouse) {
 	let sends = warehouse.good ? [warehouse.good] : [...new Set(warehouse.holding.firms.reduce( (all, firm)=> all.concat(firm.inputs() ), []) )];
 	return '<div class="panel-more"><div class="warehouse-orders">' + (lines.join('') || (changedNote ? '<span class="loss">' + changedNote + '</span>' : noOrderWords(warehouse) ) ) + '</div>' + warehouseGoodWords(warehouse, off) + uptimeWords(warehouse) + outlookWords(warehouse) + '</div>' +
 		'<div class="box-buttons"><button class="btn btn-sm warehouse-prices ' + (order ? 'btn-outline-dark' : 'btn-dark') + '"' + off + '>' + (!order ? 'Set a price' : order.times ? 'Add a time or change it' : 'Change its order') + '</button> ' +
-		'<button class="btn btn-sm warehouse-repeat ' + (warehouse.repeat ? 'btn-dark' : 'btn-outline-dark') + '" aria-pressed="' + warehouse.repeat + '"' + off + '>' + repeatWords(warehouse) + '</button> ' + sendButtons(warehouse, sends, off) + (buy || outlookOf(warehouse) ? ' ' + hireButton(warehouse.holding) : '') + '</div>';
+		'<button class="btn btn-sm warehouse-repeat ' + (warehouse.repeat ? 'btn-dark' : 'btn-outline-dark') + '" aria-pressed="' + warehouse.repeat + '"' + off + '>' + repeatWords(warehouse) + '</button> ' + sendButtons(warehouse, sends, off) + (buy || outlookOf(warehouse) ? ' ' + hireButton(warehouse, !!buy) : '') + '</div>';
 }

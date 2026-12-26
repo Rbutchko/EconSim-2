@@ -176,7 +176,7 @@ class Holding {
 	// ---- a market day ----
 	// the ones with something to do then
 	traders() {
-		return this.warehouses.filter(warehouse => warehouse.hasOrders() ).concat(this.firms.filter(firm => firm.on && this.hiring.price() ) );
+		return this.warehouses.filter(warehouse => warehouse.hasOrders() ).concat(this.firms.filter(firm => firm.on && firm.hiring.price() ) );
 	}
 	toMarket() {
 		for(let box of this.boxes() )
@@ -219,6 +219,7 @@ class Warehouse extends Firm {
 		                       // 2026-12-24). Once one has come also {until, price}: a little over or under the market's, see toMarket
 		this.repeat = false;   // go on with the order for good, instead of filling up once or selling out once?
 		this.sell = {};        // for the market: good -> price
+		this.hiring = new Hiring(holding, this);
 		this.work = 0;         // the weight that workers who've been paid can still carry. It keeps, unlike a firm's
 		this.workCost = 0;     // what was paid for that
 		this.bought = 0;       // on this market day
@@ -414,7 +415,7 @@ class Warehouse extends Firm {
 	}
 	// as many as it takes to fill it, once anyone sells for as little as it pays
 	hire(purchaseCosts) {
-		let {buy} = this.orders, most = this.holding.hiring.price(), offers = purchaseCosts[this.good] || [];
+		let {buy} = this.orders, most = this.hiring.price(), offers = purchaseCosts[this.good] || [];
 		if(!most || !offers.some(offer => offer[PRICE] <= buy.price && ownerOf(offer[SELLER]) != this.owner) ) return;
 		let want = Math.ceil( (this.room() * weightOf(this.good) - this.work) / HANDS_CARRY - 1e-6);
 		if(want <= 0) return;
@@ -432,7 +433,7 @@ class Warehouse extends Firm {
 	}
 	// is it waiting for workers? 'price' (none set), 'money' (the holding can't pay one), 'hands' (nobody works for that) or ''
 	waitsFor() {
-		let price = this.holding.hiring.price();
+		let price = this.hiring.price();
 		return !this.isOpen('buy') || this.room() == 0 || this.canCarry() > 0 ? '' : !price ? 'price' : this.holding.money < Math.min(price, this.village.priceOf('labor') ) ? 'money' : 'hands';
 	}
 	buy(purchaseCosts) {
@@ -496,15 +497,20 @@ class Warehouse extends Firm {
 }
 
 // The most all of a holding's firms and warehouses pay for work, one price for all of them (the author, 2026-12-24), set on the Market tab like a
-// warehouse's price to buy. Without one, nobody is hired
+// warehouse's price to buy. Without one, nobody is hired. Any box can have a price of its own instead, so a farm can wait for the cheapest
+// weeks while a warehouse always gets its workers (the author, 2026-12-25)
 class Hiring {
-	constructor(holding) {
+	constructor(holding, box=null) { // box: the one it's for, or null for the holding's price
 		this.holding = holding;
+		this.box = box;
 		this.good = 'labor';
 		this.orders = {}; // 'buy' -> {price}, so the Market's chart can treat it like a warehouse
 	}
-	price() {
+	own() {
 		return this.orders.buy ? this.orders.buy.price : 0;
+	}
+	price() {
+		return this.own() || (this.box ? this.holding.hiring.price() : 0);
 	}
 	setPrice(price) {
 		if(!this.holding.isHere() || !(price > 0) ) return false;
@@ -563,6 +569,7 @@ const ownFirmOf = (Trade)=> class extends Trade {
 		this.sell = {};
 		this.store = null;
 		this.on = true;
+		this.hiring = new Hiring(holding, this);
 		this.lastMade = -Infinity;
 		this.days = [];   // for each market day of the last year, the latest last: did it make anything since the one before? From the first time it did
 		this.ran = false; // since the last one
@@ -675,7 +682,7 @@ const ownFirmOf = (Trade)=> class extends Trade {
 	}
 	// it hires for whole runs only: work that isn't enough for one would be paid for nothing
 	buy(purchaseCosts) {
-		let most = this.holding.hiring.price(), money = this.holding.money;
+		let most = this.hiring.price(), money = this.holding.money;
 		if(this.harvest) { // more hands in summer, if they're worth it, as the village's farms do. That goes by the price of wheat
 			for(let good of this.products() ) this.sell[good] = this.village.priceOf(good);
 			chooseHarvest(this);
@@ -708,7 +715,7 @@ const ownFirmOf = (Trade)=> class extends Trade {
 		let missing = this.inputs().find(good => this.inventory[good] < this.produceCost[good]);
 		if(missing) return {why: this.holding.coming(this, missing) > 0 ? 'coming' : 'input', good: missing};
 		if(this.inventory.labor >= this.produceCost.labor) return null;
-		let price = this.holding.hiring.price();
+		let price = this.hiring.price();
 		return {why: !price ? 'price' : this.holding.money < price * this.produceCost.labor ? 'money' : 'hands'};
 	}
 };
@@ -722,7 +729,7 @@ function costParts(box, good, season=currentSeason, seen=[]) {
 	seen = seen.concat(box);
 	let {holding, village} = box, usual = (thing)=> village.usualPriceOf(thing), each = (parts, share)=> { for(let thing in parts) parts[thing] *= share; return parts; };
 	let add = (all, parts)=> { for(let thing in parts) all[thing] = (all[thing] || 0) + parts[thing]; return all; };
-	let wage = Math.min(holding.hiring.price() || Infinity, usual('labor') );
+	let wage = Math.min(box.hiring.price() || Infinity, usual('labor') );
 	let brought = (thing)=> holding.openLines().filter(line => line.to == box && line.good == thing && !seen.includes(line.from) ).map(line => costParts(line.from, thing, season, seen) );
 	let between = (ways)=> each(ways.reduce(add, {}), 1 / ways.length);
 	if(box instanceof Warehouse) {

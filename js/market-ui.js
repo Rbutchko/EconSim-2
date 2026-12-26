@@ -125,7 +125,8 @@ function drawGoodStrip(good) {
 	setHTML(strip.find('.strip-tag'), report ? '<span class="level level-' + report.level + '">' + report.level + '</span>' : '');
 	let warehouse = here && warehouseHere();
 	drawRepeat(strip.find('.strip-repeat'), good == 'labor' ? null : warehouse);
-	drawTurn(strip.find('.strip-turn'), good == 'labor' ? null : warehouse);
+	if(good != 'labor') hiringFor = null;
+	good == 'labor' ? drawHiringFor(strip.find('.strip-turn'), here) : drawTurn(strip.find('.strip-turn'), warehouse);
 	let planned = here && !traderHere(good) && hasPlans(good), side = player.sideFor(good);
 	strip.find('.strip-trade').toggle(!planned);
 	if(!planned) drawTradeButton(strip.find('.strip-trade'), good, here);
