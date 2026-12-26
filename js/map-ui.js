@@ -105,6 +105,7 @@ function setupCartPicker() {
 	});
 	$('#cart-menu').on('pointerdown', '.cart-pick', (evt)=> {
 		let i = $(evt.currentTarget).data('cart');
+		if(warehousesHere().length && (i === undefined || player.carts.length == 1) ) cartMenuOpen = false; // there's no more to pick, and it covers the chart
 		if(i === undefined) return pickWarehouse($(evt.currentTarget).data('warehouse') );
 		if(warehouseHere() ) { // back to the carts: just the one tapped
 			pickedWarehouse = null;

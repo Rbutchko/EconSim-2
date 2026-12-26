@@ -121,6 +121,12 @@ hr {
 	#market-table td, #market-table th {
 		padding: 4px 3px;
 	}
+	#market-table#market-table td.price { /* so the trade buttons fit on the screen */
+		min-width: 5.4em;
+	}
+	#market-table#market-table td:nth-child(5) {
+		min-width: 0;
+	}
 	#market-table .trade-btn {
 		font-size: 13px;
 		line-height: 1.25;
@@ -1784,8 +1790,8 @@ hr {
 	display: flex;
 	flex-direction: column;
 	justify-content: flex-end;
-	min-height: 102px;
-	padding: 8px 2px;
+	height: 102px; /* a place on the board, less its edges (CELL_HEIGHT in holdings-ui.js), so it never covers the next */
+	padding: 4px 2px 6px;
 	cursor: grab;
 	touch-action: none;
 	width: 100%;
@@ -1794,8 +1800,18 @@ hr {
 	outline: none;
 }
 .box-head > small {
-	margin-top: 4px;
+	letter-spacing: -0.02em;
+	line-height: 1.25;
+	margin-top: 3px;
 	white-space: nowrap;
+}
+.box-head .firm-picture .cart-body img {
+	height: 38px;
+	width: 38px;
+}
+.box-head .cart-with .cart-goods img {
+	height: 20px;
+	width: 20px;
 }
 .board-box .cart-icon {
 	height: 32px;
@@ -1813,6 +1829,21 @@ hr {
 	position: sticky;
 	top: 0;
 	z-index: 5;
+}
+#box-panel.joining { /* a line waits for the box it goes to: see joiningWords */
+	border-color: #b8860b;
+	display: block;
+	min-height: 0;
+}
+.joining-words {
+	align-items: center;
+	display: flex;
+	gap: 10px;
+	line-height: 1.3;
+}
+.joining-words .btn {
+	flex: none;
+	margin-left: auto;
 }
 .panel-head {
 	align-items: center;

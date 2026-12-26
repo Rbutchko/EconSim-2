@@ -36,13 +36,15 @@ function setupHoldings() {
 	press('.warehouse-stop', (warehouse, button)=> warehouse.clearOrder(button.data('side'), button.data('at') ) );
 	press('.firm-on', (firm)=> firm.setOn(!firm.on) );
 	press('.box-send', (box, button)=> startJoining(box, button.data('good') ) );
+	press('.joining-stop', ()=> { joining = null; });
+	panel.on('click', '.box-send', showBoard);
 	panel.on('click', '.warehouse-prices', ()=> {
 		pickWarehouse(chosenBox.number - 1);
-		$('#market-tab').tab('show');
+		showChart();
 	});
 	panel.on('click', '.firm-hire', ()=> {
 		chosenGood = 'labor';
-		$('#market-tab').tab('show');
+		showChart();
 	});
 	boxes.on('click', '.line-good, .line-touch', (evt)=> {
 		let line = player.holdings[0].lines[$(evt.currentTarget).data('line')];
@@ -61,6 +63,10 @@ function setupHoldings() {
 		joining = chosenLine = null;
 		drawHoldings();
 	});
+}
+// the Market, from the top of its chart: the page may be scrolled down to the board
+function showChart() {
+	$('#market-tab').one('shown.bs.tab', ()=> $('#good-title')[0].scrollIntoView() ).tab('show');
 }
 const boxOf = (evt)=> player.holdings[0].boxes()[$(evt.currentTarget).closest('.board-box').data('box')];
 
@@ -158,8 +164,16 @@ function join(box) {
 	}
 	joining = null;
 }
-const boardWords = ()=> joining ? (boardNote ? '<b>' + boardNote + '</b>' : '') + 'Tap where the ' + joining.good + ' should go, or tap ' + joining.from.name() + ' again to stop. (WIP)'
-	: 'Tap a box to see it above the map, and drag it to move it. Tap a line to see what it carries. (WIP)';
+const BOARD_WORDS = 'Tap a box to see it above the map, and drag it to move it. Tap a line to see what it carries. (WIP)';
+// Meanwhile the panel is only these words, so the boxes it covers on a scrolled page can be seen and tapped. What it gives up in height
+// it keeps as a margin, so the board stays where it is
+const joiningWords = ()=> '<div class="joining-words">' + getSprite(joining.good, 'xs') + '<span>' + (boardNote ? '<b>' + boardNote + '</b>' : '') + 'Tap where ' + joining.from.name() + ' should send its ' + joining.good + '. (WIP)</span><button class="btn btn-sm btn-outline-dark joining-stop">Never mind</button></div>';
+// as far down as it takes for the whole board to show under the panel, or back up to its top
+function showBoard() {
+	let panel = $('#box-panel')[0].getBoundingClientRect(), board = $('#board')[0].getBoundingClientRect();
+	if(board.top < panel.height) scrollBy(0, board.top - panel.height - 8);
+	else if(board.bottom > innerHeight) scrollBy(0, Math.min(board.bottom - innerHeight + 8, board.top - panel.height - 8) );
+}
 
 // From the edge of one box to the edge of the other, behind the boxes, with the good it carries and which way it goes in the middle.
 // Several between the same two boxes run side by side. dragged: a box that's being moved now, and where its middle is
@@ -214,7 +228,7 @@ function drawBoard() {
 	$('#warehouses').data('cell', cell).css({height: CELL_HEIGHT * holding.board.rows, backgroundSize: cell + 'px ' + CELL_HEIGHT + 'px'});
 	$('#board-place').css({display: 'none', width: cell - 8, height: CELL_HEIGHT - 8});
 	if(joining && !holding.isHere() ) joining = null;
-	setHTML($('#board-note'), boardWords() );
+	setHTML($('#board-note'), BOARD_WORDS);
 	setHTML($('#board-boxes'), holding.boxes().map( (box, i)=> boardBox(box, i, cell) ).join('') );
 	drawLines();
 }
@@ -375,7 +389,7 @@ function drawHoldings() {
 	drawBoard();
 	drawPanel();
 	setHTML($('#holding-log'), (holding.log.slice(0, 8).map(entry => '<div>' + capitalize(dateOf(entry.tick) ) + ': ' + entry.who + {buy: ' bought ', sell: ' sold ', hire: ' hired '}[entry.side] +
-		entry.amount + ' ' + entry.good + ' at ' + coins(entry.money / entry.amount) + '</div>').join('') || 'None yet.') + (holding.earned ? '<div>In all, their sales have made ' + gainOrLoss(holding.earned) + '.</div>' : '') );
+		amountOfGood(entry.amount, entry.good) + ' at ' + coins(entry.money / entry.amount) + '</div>').join('') || 'None yet.') + (holding.earned ? '<div>In all, their sales have made ' + gainOrLoss(holding.earned) + '.</div>' : '') );
 }
 function boardBox(box, i, cell) {
 	let {col, row} = box.at, place = 'left: ' + col * cell + 'px; top: ' + row * CELL_HEIGHT + 'px; width: ' + (cell - 8) + 'px', firm = !(box instanceof Warehouse);
@@ -386,12 +400,19 @@ function boardBox(box, i, cell) {
 const boxState = (box)=> box instanceof Warehouse ? capitalize(holdsWords(box) ) : firmStateWords(box);
 // The box selected, always in the same place above the board. On a phone it stays in view while the board scrolls (styles.css)
 function drawPanel() {
-	let box = chosenBox, firm = !(box instanceof Warehouse);
-	setHTML($('#box-panel'), '<div class="panel-head">' + (firm ? firmPicture(box) : oneWarehouse(box, '', 'panel', false) ) + '<span><b>' + box.name() + '</b><br>' + boxState(box) +
+	let box = chosenBox, firm = !(box instanceof Warehouse), panel = $('#box-panel'), height = panel.outerHeight();
+	if(joining) {
+		let was = panel.hasClass('joining') ? height + parseFloat(panel.css('margin-bottom') ) : height + 8;
+		setHTML(panel.addClass('joining'), joiningWords() );
+		return panel.css('margin-bottom', Math.max(8, was - panel.outerHeight() ) );
+	}
+	panel.removeClass('joining').css('margin-bottom', '');
+	setHTML(panel, '<div class="panel-head">' + (firm ? firmPicture(box) : oneWarehouse(box, '', 'panel', false) ) + '<span><b>' + box.name() + '</b><br>' + boxState(box) +
 		(!firm && box.amount() > 0 ? '<br><small>Paid ' + coins(box.cost / box.amount() ) + ' each</small>' : '') + '</span></div>' + (firm ? firmMore(box) : warehouseMore(box) ) );
 }
 // some figures side by side, each under its name: [words, figure, classes]
 const panelCells = (cells)=> '<div class="panel-cells">' + cells.map( ([words, figure, classes=''])=> '<span class="' + classes + '"><small>' + words + '</small>' + figure + '</span>').join('') + '</div>';
+const amountOfGood = (amount, good)=> amount + ' ' + (amount == 1 && ['tools', 'books'].includes(good) ? good.slice(0, -1) : good); // 1 tool
 // a firm: its trade's picture with a bar for how full its shelf is, and above it what it makes, faded while there's none on the shelf
 function firmPicture(firm) {
 	let full = Math.max(...firm.products().map(good => firm.inventory[good] / firm.shelf(good) ) );
@@ -413,7 +434,7 @@ function hireButton(holding) {
 	return '<button class="btn btn-sm firm-hire ' + (price ? 'btn-outline-dark' : 'btn-dark') + '"' + (holding.isHere() ? '' : ' disabled') + '>' + (price ? 'Pay workers up to ' + coins(price) : 'Set what you\'ll pay workers') + '</button>';
 }
 function firmMore(firm) {
-	let off = firm.holding.isHere() ? '' : ' disabled', amounts = (list)=> list.map( ([good, amount])=> '<span class="box-amount">' + getSprite(good, 'xs') + ' ' + whole(amount) + ' ' + (whole(amount) == 1 ? good.replace(/s$/, '') : good) + '</span>').join(' ');
+	let off = firm.holding.isHere() ? '' : ' disabled', amounts = (list)=> list.map( ([good, amount])=> '<span class="box-amount">' + getSprite(good, 'xs') + ' ' + amountOfGood(whole(amount), good) + '</span>').join(' ');
 	let has = firm.inputs().concat('labor', firm.products() ).filter(good => firm.inventory[good] > 0).map(good => [good, firm.inventory[good]]);
 	return '<div class="panel-more">' + panelCells([['A run uses', amounts(Object.entries(firm.produceCost) )], ['and makes about, in ' + getSeasonName(currentSeason), amounts(firm.products().map(good => [good, expectedOutput(firm, good)]) )],
 			['It has', amounts(has) || 'nothing yet'] ]) + '</div>' +
