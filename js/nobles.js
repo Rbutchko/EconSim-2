@@ -53,7 +53,7 @@ const PAY_IN_RESERVE = 10;     // take on another only with this many upkeep per
 
 class Noble extends Firm {
 	constructor() {
-		super({'money': 60000}); // to live on until the rents come in
+		super({'money': 75000}); // to live on until the rents come in
 		this.sell = {};
 		this.upkeepCost = {};
 		this.produceCost = {};

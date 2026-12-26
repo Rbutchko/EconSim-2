@@ -68,8 +68,8 @@ const PATCHES = {
 	// half, as in mines, and mines and foresters start with as many lots of tools as before (the start is when villages are most fragile)
 	minesStart: [["this.produceCost = {'labor': 30, 'tools': 5};", "this.produceCost = {'labor': 15, 'tools': 19};"],
 		["this.produceCost = {'labor': 10, 'tools': 2};", "this.produceCost = {'labor': 5, 'tools': 7};"],
-		["super({'money':4000, 'labor':180, 'tools':80});", "super({'money':4000, 'labor':180, 'tools':300});"],
-		["super({'money': 3000, 'labor': 80, 'tools': 40});", "super({'money': 3000, 'labor': 80, 'tools': 140});"]],
+		["super({'money':5000, 'labor':180, 'tools':80});", "super({'money':5000, 'labor':180, 'tools':300});"],
+		["super({'money': 3750, 'labor': 80, 'tools': 40});", "super({'money': 3750, 'labor': 80, 'tools': 140});"]],
 	// only mines, half the labor into tools; foresters as they are
 	minesOnly: [["this.produceCost = {'labor': 30, 'tools': 5};", "this.produceCost = {'labor': 15, 'tools': 19};"]],
 	// only mines, half the labor into lumber (pit props) at Riverside's usual prices (lumber about 5: 15 labor is 39 lumber)

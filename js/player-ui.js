@@ -156,7 +156,7 @@ function describeTrades(trades, none, numbered=true) {
 
 // ---- trading ----
 function setupTradeTable() {
-	let tmpHTML = '<tr><th></th><th>Good</th><th>Price</th><th>In cart</th><th>Weight</th><th>Buy/Sell</th><th>Amount</th><th></th><th>Most to pay / least to take</th></tr>';
+	let tmpHTML = '<tr><th></th><th>Good</th><th>Price</th><th>In cart</th><th>Weight</th><th>Buy/Sell</th><th>Amount</th><th></th><th>Most to pay / least to take, in coppers</th></tr>';
 	for(let good of player.goods() ) {
 		tmpHTML += '<tr id="trade-' + good + '">' +
 			'<td>' + getSprite(good) + '</td>' +
@@ -182,7 +182,7 @@ function setupTradeTable() {
 		row.find('.price').on('input', (evt)=> $(evt.target).data('typed', evt.target.value != '') );
 		row.find('input').on('input change', ()=> placeOrder(good) );
 		row.find('.max-btn').click( ()=> {
-			let price = Number(row.find('.price').val() );
+			let price = Number(row.find('.price').val() ) / COPPER_IN;
 			let canBuy = price > 0 ? Math.min(player.roomFor(good), Math.floor(player.inventory.money / price) ) : 0;
 			row.find('.amount').val(isSelling(good) ? player.inventory[good] : canBuy);
 			placeOrder(good);
@@ -197,7 +197,7 @@ const isSelling = (good)=> $('#' + good + '-switch').is(':checked');
 function placeOrder(good) {
 	let row = $('#trade-' + good);
 	row.find('label').html(isSelling(good) ? 'Sell' : 'Buy');
-	player.setOrder(good, isSelling(good) ? 'sell' : 'buy', Number(row.find('.amount').val() ), Number(row.find('.price').val() ) );
+	player.setOrder(good, isSelling(good) ? 'sell' : 'buy', Number(row.find('.amount').val() ), Number(row.find('.price').val() ) / COPPER_IN); // the price is typed in coppers
 	drawTradeTable();
 }
 
@@ -236,7 +236,7 @@ function drawTradeTable() {
 			row.find('.side-switch').prop('checked', order.side == 'sell');
 			row.find('label').html(order.side == 'sell' ? 'Sell' : 'Buy');
 			amount.val(order.amount);
-			priceInput.val(round(order.price, 2) );
+			priceInput.val(round(order.price * COPPER_IN, 1) );
 		}
 		else if(!order && !amount.is(':focus') && Number(amount.val() ) > 0 && Number(priceInput.val() ) > 0) {
 			amount.val(0);
@@ -244,7 +244,7 @@ function drawTradeTable() {
 		}
 		// suggest the market price until there's an order or the player types a price
 		if(!priceInput.is(':focus') && !priceInput.data('typed') && !order && price)
-			priceInput.val(round(price, 2) );
+			priceInput.val(round(price * COPPER_IN, 1) );
 	}
 
 	$('#trade-log').html(player.log.slice(0, 8).map(entry =>

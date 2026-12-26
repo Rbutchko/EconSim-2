@@ -176,7 +176,7 @@ You're a trader with a cart (`js/player.js`; the page is in `player-ui.js`). The
 summer of year 2) before you arrive: the first year is unsettled while the start shakes out, and the rest gives usual prices to compare with.
 
 **The story** is told in letters you send home, each with some of the money you've earned. The game opens with a short text about
-merchants, which isn't a letter (`OPENING` in `js/letters.js`). You start with 3 gold (money is shown as gold, silver and copper: 10 copper a silver, 100 silver a gold; see `coins` in `js/display.js`), and only wheat in Riverside to trade, 90 ticks
+merchants, which isn't a letter (`OPENING` in `js/letters.js`). You start with 7 to 14 silver (money is shown as gold, silver and copper: 144 copper a silver, 144 silver a gold; see `COIN_KINDS` in `js/trade.js` and `coins` in `js/display.js`. Measurements from before 2026-12-26, in `notes/`, `todo2.txt` and the comments, and the test tools still count in the old coins: a gold there is about 7 silver now, a silver there 10 copper), and only wheat in Riverside to trade, 90 ticks
 before winter makes it dearer. You sign the first letter with your name before it goes out. Each letter opens up more: the first planned trades,
 which you try out in Riverside, the second the roads to the other villages, the third flour and bread, the fourth ore, metal and tools, the fifth the steward's records of Riverside, and the sixth starts
 the story of the broken wheel. A
@@ -184,7 +184,7 @@ letter can end with quests, like visiting a village or selling goods in one, to 
 you. After the first, a letter costs a number of good trips: what a full cart earned on the best route between villages at a typical time in the
 last year, with the goods you have open (`goodTrip` in `js/letters.js`). It's worked out when the letter before it goes out, so it doesn't move
 while you work towards it, and it keeps up with what money is worth and how much trading pays. `node tools/trader.js` runs simulated traders to see the pace. What the letters need and what they open are in `js/letters.js`. All the words of the story (letters, scenes, the road, people, descriptions
-and disasters) are plain text in the `story` folder, made to be edited without touching the code: see `story/README.md`. To play with everything open from the start (and 1000 money), add `?skipstory`
+and disasters) are plain text in the `story` folder, made to be edited without touching the code: see `story/README.md`. To play with everything open from the start (and 1250 money), add `?skipstory`
 to the page's address.
 
 - **Where you are.** You see and trade only in the village your cart is in. The line at the top says where that is.
@@ -219,7 +219,7 @@ to the page's address.
   night, pictures with a night version (`nightArt` in `PLACES`) show it everywhere: the scene, the page behind, the banner and the Map tab.
 - **The Village tab** (`js/village-report.js` works it out, `village-ui.js` draws it) shows the trades as a web of who supplies whom, with
   the few things that stand out above it. Click a trade for its details. It's written up every 15 ticks (`RECORDS_EVERY`), so there's time to read it. The story opens it for Riverside only, and only while you're there. When testing it also shows where all goods and money are.
-- **Testing.** The buttons at the bottom of the page unlock everything and let the story go on, give you 100 gold, and unlock your own firms with four warehouses. `?skipstory` starts without the story.
+- **Testing.** The buttons at the bottom of the page unlock everything and let the story go on, give you 5 gold, and unlock your own firms with four warehouses. `?skipstory` starts without the story.
 - **Messages** (`js/messages-ui.js`). Letters you've sent, and scenes (`js/scenes.js`, with their words in `story/scenes.txt`) about what you see the first time you
   arrive somewhere. They wait at the top of the page until you open them, with an arrow to the next one. A scene
   marked `now: true`, like reaching a new village, opens right away. They're all kept on the Letters tab.
@@ -292,14 +292,14 @@ and the `chart-band` styles, in commit 2459d6f.
 ## Who feeds whom
 
 Land is the limit: a village can have at most 40 farms, 8 mines and 8 ranches, with more of each where the land suits it
-(Riverside, the best land, 48 farms, 16 mines, 14 ranches and 24 mints; Crestwood 37 farms and 14 ranches; Red Rock 14 mines).
+(Riverside, the best land, 48 farms, 16 mines, 14 ranches and 20 mints; Crestwood 37 farms and 14 ranches; Red Rock 14 mines).
 Each village also has a specialty: Riverside the best farmland, so it exports grain; Crestwood's tailors, cobblers and
 bookmakers, and Red Rock's armorers, make half again as much (`SPECIALTY` in `js/villages.js`), and Red Rock's smiths twice as much, so those goods
 are cheaper there. Tailors, cobblers, bookmakers and armorers each have a master: a household that
 gets what the workshop earns beyond what it needs, and whose family opens a new workshop only once it is truly wealthy
 (savings, the cost of a new shop and a full set of arms; `js/masters.js`). Their guilds set a living: they sell for at least
 25% more than their inputs cost (`GUILD_MARGIN` in `js/pricing.js`), where other firms take 5%. A master may leave the
-shop to serve as a man at arms if that pays better; the shop then passes to the richest free household. Mints are limited to 12 by royal licence
+shop to serve as a man at arms if that pays better; the shop then passes to the richest free household. Mints are limited to 10 by royal licence
 (`FIRM_CAPS` in `js/villages.js`). Their excess profits go to the nobles as rent. Farms are small and many,
 mills are big and few, and bakers sit in between. Wood is fuel for refineries and an input for smiths and bakers.
 
@@ -331,6 +331,7 @@ Keep labor out of `upkeepCost`. Upkeep is due even when a firm is idle, and one 
 there bankrupt firms that are only waiting for a glut to clear. If that takes out a trade others need, like the
 smiths, the whole economy goes with it.
 
-The mint turns labor and metal into a fixed amount of money, which is what anchors the price level.
+The mint turns labor and metal into a fixed amount of money, which is what anchors the price level: mints work until a run costs about
+as much as it makes. So what a run makes counts for more than how many mints there are (`notes/money-supply.md`).
 
 In the browser, `js/ui.js` drives the same core: it calls `step()` every second and then `display()`.

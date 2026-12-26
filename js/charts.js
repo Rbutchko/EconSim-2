@@ -146,7 +146,7 @@ function drawGoodChart(good, seenUntil) {
 // lines across the chart at round prices, named in coins: about four of them, from 0 to above the highest price
 function priceTicks(highest) {
 	let step = 1 / COPPER_IN; // a copper
-	for(let i = 0; highest / step > 4; i++) step *= [2, 2.5, 2][i % 3]; // 1, 2, 5, 10, 20, 50 ... copper
+	for(let i = 0; highest / step > 4; i++) step *= [2, 2, 3][i % 3]; // 1, 2, 4, 12, 24, 48 copper, and then 1, 2, 4 ... silver
 	let lines = [];
 	for(let price = 0; price < highest + step; price += step) lines.push({v: round(price, 2), f: price ? coinsText(price) : '0'});
 	return lines;
