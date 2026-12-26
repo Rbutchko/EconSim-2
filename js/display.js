@@ -115,10 +115,7 @@ const round = (num, places=3) => Number( (num).toFixed(places) );
 
 // ---- money and dates as the player sees them ----
 // The simulation counts money in plain numbers with fractions, so prices can move by a few percent whatever money is worth.
-// The player sees coins: a copper is a tenth of that, a silver a hundred copper, and a gold a hundred silver
-// (the author, 2026-12-26, to make copper matter more. Before, a silver was ten copper and a gold a hundred silver)
-const COPPER_IN = 10; // coppers in one of the simulation's money: a silver is 10 of it, a gold 1000
-const COIN_KINDS = [['gold', 10000], ['silver', 100], ['copper', 1]];
+// The player sees coins, see COIN_KINDS in trade.js
 
 // an amount of money in coins, biggest first, leaving out any there are none of: [[count, 'gold'], ...]
 // most: how many kinds of coin to show at most, the rest rounded off (prices show all three, sums are rounder).

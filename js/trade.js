@@ -3,6 +3,14 @@ sellers sorted by resource sold, from cheapest to most expensive
 order of buyers is randomized then each one buys as much as it wants
 */
 
+// ---- coins ----
+// The simulation counts money in plain numbers with fractions. The player sees coins (display.js): 144 copper to a silver and 144 silver
+// to a gold, twelve dozens each, which split evenly into halves, thirds, quarters, sixths and twelfths (the author, 2026-12-26). The numbers
+// themselves are ordinary ones. Set sums the player pays are round in these: 12 silver is a twelfth of a gold, and 72 copper half a silver
+const COPPER_IN = 10; // coppers in one of the simulation's money
+const COIN_KINDS = [['gold', 144 * 144], ['silver', 144], ['copper', 1]]; // and what each is worth in copper
+const SILVER = 144 / COPPER_IN, GOLD = 144 * 144 / COPPER_IN; // in the simulation's money
+
 // enums
 const PRICE = 0;
 const AVAILABLE = 1;
