@@ -184,7 +184,7 @@ letter can end with quests, like visiting a village or selling goods in one, to 
 you. After the first, a letter costs a number of good trips: what a full cart earned on the best route between villages at a typical time in the
 last year, with the goods you have open (`goodTrip` in `js/letters.js`). It's worked out when the letter before it goes out, so it doesn't move
 while you work towards it, and it keeps up with what money is worth and how much trading pays. `node tools/trader.js` runs simulated traders to see the pace. What the letters need and what they open are in `js/letters.js`. All the words of the story (letters, scenes, the road, people, descriptions
-and disasters) are plain text in the `story` folder, made to be edited without touching the code: see `story/README.md`. To play with everything open from the start (and 1000 money), add `?skipstory`
+and disasters) are plain text in the `story` folder, made to be edited without touching the code: see `story/README.md`. To play with everything open from the start (and 1250 money), add `?skipstory`
 to the page's address.
 
 - **Where you are.** You see and trade only in the village your cart is in. The line at the top says where that is.
@@ -292,14 +292,14 @@ and the `chart-band` styles, in commit 2459d6f.
 ## Who feeds whom
 
 Land is the limit: a village can have at most 40 farms, 8 mines and 8 ranches, with more of each where the land suits it
-(Riverside, the best land, 48 farms, 16 mines, 14 ranches and 24 mints; Crestwood 37 farms and 14 ranches; Red Rock 14 mines).
+(Riverside, the best land, 48 farms, 16 mines, 14 ranches and 20 mints; Crestwood 37 farms and 14 ranches; Red Rock 14 mines).
 Each village also has a specialty: Riverside the best farmland, so it exports grain; Crestwood's tailors, cobblers and
 bookmakers, and Red Rock's armorers, make half again as much (`SPECIALTY` in `js/villages.js`), and Red Rock's smiths twice as much, so those goods
 are cheaper there. Tailors, cobblers, bookmakers and armorers each have a master: a household that
 gets what the workshop earns beyond what it needs, and whose family opens a new workshop only once it is truly wealthy
 (savings, the cost of a new shop and a full set of arms; `js/masters.js`). Their guilds set a living: they sell for at least
 25% more than their inputs cost (`GUILD_MARGIN` in `js/pricing.js`), where other firms take 5%. A master may leave the
-shop to serve as a man at arms if that pays better; the shop then passes to the richest free household. Mints are limited to 12 by royal licence
+shop to serve as a man at arms if that pays better; the shop then passes to the richest free household. Mints are limited to 10 by royal licence
 (`FIRM_CAPS` in `js/villages.js`). Their excess profits go to the nobles as rent. Farms are small and many,
 mills are big and few, and bakers sit in between. Wood is fuel for refineries and an input for smiths and bakers.
 
@@ -331,6 +331,7 @@ Keep labor out of `upkeepCost`. Upkeep is due even when a firm is idle, and one 
 there bankrupt firms that are only waiting for a glut to clear. If that takes out a trade others need, like the
 smiths, the whole economy goes with it.
 
-The mint turns labor and metal into a fixed amount of money, which is what anchors the price level.
+The mint turns labor and metal into a fixed amount of money, which is what anchors the price level: mints work until a run costs about
+as much as it makes. So what a run makes counts for more than how many mints there are (`notes/money-supply.md`).
 
 In the browser, `js/ui.js` drives the same core: it calls `step()` every second and then `display()`.

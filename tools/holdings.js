@@ -29,7 +29,7 @@ function world({seed}) {
 	const say = (what)=> { if(wrong.length < 10) wrong.push('tick ' + run('ticks') + ': ' + what); };
 	run('verbose = false; seedRandom(' + seed + '); start(undefined, THREE_VILLAGES); while(ticks < PLAYER_ARRIVES) step(); player = new Player(villages[0]); openHolding(player)');
 	const player = run('player'), holding = player.holdings[0], step = run('step'), home = holding.village;
-	if(holding.paidTo - run('ticks') != 900 || holding.rent() != 5000) wrong.push('not three free years, or another rent: ' + holding.rent() );
+	if(holding.paidTo - run('ticks') != 900 || holding.rent() != 6200) wrong.push('not three free years, or another rent: ' + holding.rent() );
 	holding.paidTo = Infinity; // without rent, until its own test at the end
 
 	// everyone in the village, before and after its market. The holding's money is counted once, not for each warehouse
