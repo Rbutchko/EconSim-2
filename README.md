@@ -176,7 +176,7 @@ You're a trader with a cart (`js/player.js`; the page is in `player-ui.js`). The
 summer of year 2) before you arrive: the first year is unsettled while the start shakes out, and the rest gives usual prices to compare with.
 
 **The story** is told in letters you send home, each with some of the money you've earned. The game opens with a short text about
-merchants, which isn't a letter (`OPENING` in `js/letters.js`). You start with 3 gold (money is shown as gold, silver and copper: 10 copper a silver, 100 silver a gold; see `coins` in `js/display.js`), and only wheat in Riverside to trade, 90 ticks
+merchants, which isn't a letter (`OPENING` in `js/letters.js`). You start with 10 to 20 silver (money is shown as gold, silver and copper: 100 copper a silver, 100 silver a gold; see `coins` in `js/display.js`. Measurements from before 2026-12-26, in `notes/`, `todo2.txt` and the comments, and the test tools still count in the old coins: a gold there is 10 silver now, a silver there 10 copper), and only wheat in Riverside to trade, 90 ticks
 before winter makes it dearer. You sign the first letter with your name before it goes out. Each letter opens up more: the first planned trades,
 which you try out in Riverside, the second the roads to the other villages, the third flour and bread, the fourth ore, metal and tools, the fifth the steward's records of Riverside, and the sixth starts
 the story of the broken wheel. A
@@ -219,7 +219,7 @@ to the page's address.
   night, pictures with a night version (`nightArt` in `PLACES`) show it everywhere: the scene, the page behind, the banner and the Map tab.
 - **The Village tab** (`js/village-report.js` works it out, `village-ui.js` draws it) shows the trades as a web of who supplies whom, with
   the few things that stand out above it. Click a trade for its details. It's written up every 15 ticks (`RECORDS_EVERY`), so there's time to read it. The story opens it for Riverside only, and only while you're there. When testing it also shows where all goods and money are.
-- **Testing.** The buttons at the bottom of the page unlock everything and let the story go on, give you 100 gold, and unlock your own firms with four warehouses. `?skipstory` starts without the story.
+- **Testing.** The buttons at the bottom of the page unlock everything and let the story go on, give you 10 gold, and unlock your own firms with four warehouses. `?skipstory` starts without the story.
 - **Messages** (`js/messages-ui.js`). Letters you've sent, and scenes (`js/scenes.js`, with their words in `story/scenes.txt`) about what you see the first time you
   arrive somewhere. They wait at the top of the page until you open them, with an arrow to the next one. A scene
   marked `now: true`, like reaching a new village, opens right away. They're all kept on the Letters tab.
