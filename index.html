@@ -163,7 +163,7 @@
 					<div>
 						<h5 id="good-title"></h5>
 						<!-- the chosen good's trade, as on its row in the list below, so it can be done here at the chart (market-ui.js) -->
-						<div id="good-strip"><span class="strip-price"></span><span class="strip-tag"></span><button class="btn btn-sm btn-dark trade-btn strip-trade"></button><button class="btn btn-sm btn-outline-dark strip-turn" style="display: none"></button><button class="btn btn-sm strip-repeat" style="display: none"></button><button class="btn btn-sm btn-warning strip-cancel">Cancel plans</button><button class="btn btn-sm strip-now"></button></div>
+						<div id="good-strip"><span class="strip-price"></span><span class="strip-tag"></span><button class="btn btn-sm btn-dark trade-btn strip-trade"></button><button class="btn btn-sm btn-outline-dark strip-turn" style="display: none"></button><button class="btn btn-sm btn-dark strip-on" style="display: none"><i class="fas fa-power-off"></i> Switch it on</button><button class="btn btn-sm btn-warning strip-cancel">Cancel plans</button><button class="btn btn-sm strip-now"></button></div>
 						<p id="good-why"></p>
 					</div>
 				</div>
@@ -280,7 +280,7 @@
 			</div>
 		</div>
 		<div class="tab-pane fade" id="holdings" role="tabpanel" aria-labelledby="holdings-tab">
-			<!-- the player's warehouses and their money (holdings-ui.js), hidden until they have any. Later their firms too -->
+			<!-- the player's warehouses and their money (holdings-ui.js), hidden until they have any (the third letter). Later their firms too -->
 			<div id="holding" style="display: none">
 				<h5>Your holding (WIP)</h5>
 				<div class="holding-card">
@@ -304,7 +304,7 @@
 					<div id="holding-log"></div>
 				</div>
 			</div>
-			<!-- opened by the fifth letter: the field the Howards might lease -->
+			<!-- there from the start: the field the Howards might lease, as the fifth letter tells -->
 			<h5>The fallow field by the canal (WIP)</h5>
 			<p>This empty field features a few stones and some curious chipmunks.</p>
 		</div>

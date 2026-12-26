@@ -72,10 +72,11 @@ function doTrades(village) {
 	// loop through buyers in random order
 	let buyerIdxs = [...Array(firms.length).keys()]; // list of nums 0 to n-1
 	shuffle(buyerIdxs);
-	for(let i = 0; i < buyerIdxs.length; i++) {
-		let buyer = firms[buyerIdxs[i] ];
+	let buyers = buyerIdxs.map(i => firms[i]);
+	for(let holding of village.holdings)
+		holding.inTurn(buyers);
+	for(let buyer of buyers)
 		buyer.buy(purchaseCosts);
-	}
 
 	for(let resource in village.roundTrades) {
 		let traded = village.roundTrades[resource];

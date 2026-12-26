@@ -19,6 +19,7 @@
 //   records: the villages whose trades the player may look into, on the Village tab, while they're there
 //   people: names of who the player can visit, see people.js
 //   places: places on the map that aren't villages, see PLACES in villages.js
+//   warehouses: how many they have in Riverside from then on, see openWarehouses in holdings.js
 //   abilities: things the player can do, like 'plans' (planning trades on a good's chart)
 //   inWords: how the game tells the player about it, from 'unlocks' in story/letters.txt. '' for nothing
 // onRoad: something happens on the next trip to a village, see road.js. {to: the village, after: ticks on the road, moment: its name,
@@ -33,6 +34,8 @@
 //     because the next letter is about what happened there
 //   {sell: 100, good: 'ore', from: 'Red Rock', to: 'Crestwood'}   counted from when this letter is sent. from can be left out. Without to, anywhere but where it's from
 //   {bring: 400, good: 'metal', to: 'Riverside'}   the same, but it may come from anywhere except the village itself
+//   {warehouse: 'buy', good: 'wheat'}   one of their warehouses is set to buy it. 'line': and has a line to another, 'sell': and that one is set to sell it.
+//     Nothing has to be traded yet: that can take most of a year (the author, 2026-12-25)
 //   leave out good for any goods: {sell: 200, from: 'Crestwood', to: 'Crestwood'} is trading within Crestwood
 //   name: for a quest that something else waits for, like what Jones tells in people.js
 //   {talk: 'Jones', tells: 'strange'}   visit them, to hear what they have to tell (tells in people.js). It only shows up
@@ -49,7 +52,7 @@ const STORY_START = {
 	money: 300,          // only for the test players in tools/, which start with money alone
 	villages: ['Riverside'],
 	goods: ['wheat'],
-	tabs: ['market', 'letters', 'village'], // the village tab for Jones: the records come later, from the steward
+	tabs: ['market', 'letters', 'village', 'holdings'], // the village tab for Jones: the records come later, from the steward. Holdings with only the empty field, until the third letter (the author, 2026-12-25)
 	records: [],
 	people: ['Jones'],
 	places: [],
@@ -85,9 +88,11 @@ const LETTERS = [
 		id: '3',
 		trips: 1,
 		keepTrips: 3,
-		quests: [{sell: 100, good: 'bread', to: 'Red Rock'}],
+		quests: [{warehouse: 'buy', good: 'wheat'}, {warehouse: 'line', good: 'wheat'}, {warehouse: 'sell', good: 'wheat'}, {sell: 100, good: 'bread', to: 'Red Rock'}],
 		opens: {
 			goods: ['flour', 'bread'],
+			warehouses: 2, // one to buy and one to sell: just enough for a trade that goes on by itself (the author, 2026-12-25)
+			tabs: ['holdings'], // open already: this puts a star on it
 		},
 	},
 	{
@@ -106,7 +111,6 @@ const LETTERS = [
 		quests: [{bring: 200, good: 'metal', to: 'Riverside', name: 'metal'}], // the steward asks for a loan once it's done (hall.js)
 		opens: {
 			records: ['Riverside'],
-			tabs: ['holdings'],
 		},
 	},
 	{
@@ -161,6 +165,11 @@ function checkQuest(player, quest, since, before=[]) {
 		let after = before.every(other => other.done) ? Math.max(since, ...before.map(other => other.doneAt || since) ) : Infinity, name = quest.stopBy;
 		let there = after < Infinity && ( (player.village && player.village.name == name) || player.arrivals[name] >= after || player.left[name] >= after);
 		return {text: (before.length ? 'Then stop by ' : 'Stop by ') + name + ' (WIP)', done: !!there};
+	}
+	if(quest.warehouse) {
+		let {good} = quest;
+		return {text: {buy: 'Set a warehouse to buy ' + good, line: 'Send its ' + good + ' to your other warehouse', sell: 'Set that one to sell ' + good}[quest.warehouse] + ' (WIP)',
+			done: player.holdings.some(holding => tradeSetUp(holding, good)[quest.warehouse])};
 	}
 	if(quest.planned) {
 		let done = player.plansDone.some(plan => plan.tick >= since && plan.side == quest.planned && (!quest.good || plan.good == quest.good) && (!quest.in || plan.village == quest.in) );
@@ -305,6 +314,7 @@ function sendLetter(player) {
 
 // what a letter or a moment on the road opens
 function openUp(player, opens={}) {
+	if(opens.warehouses) openWarehouses(player, opens.warehouses); // holdings.js
 	for(let kind of ['villages', 'goods', 'tabs', 'records', 'people', 'places', 'abilities']) {
 		if(opens[kind] == EVERYTHING || player.open[kind] == EVERYTHING)
 			player.open[kind] = EVERYTHING;

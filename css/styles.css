@@ -1911,6 +1911,19 @@ hr {
 	filter: grayscale(1);
 	opacity: 0.45;
 }
+.priority-mark { /* before its name: before or after the others */
+	position: absolute;
+	top: 4px;
+	left: 6px;
+	color: #b8860b;
+}
+.box-priority {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: center;
+	gap: 0.15rem 0.5rem;
+	margin-top: 0.35rem;
+}
 .board-box.can-go { /* where the good that's being sent can go */
 	border-style: dashed;
 	box-shadow: 0 0 0 2px rgba(34, 112, 42, 0.55);
