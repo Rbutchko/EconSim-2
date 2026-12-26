@@ -529,7 +529,9 @@ IDEAS
     > idea, saved for later: a fair price button that fills in prices that earn a little. the author found it a little handholdy, so only if chains stay too hard to set up
     > idea (the author): a warehouse may need books as well to be active, an easy way to make books the bottleneck on warehouses. see the controlled books idea
     > built: a mill, a baker and a brewer (the author, 2026-12-25: "not all the professions, a few more"), with testing buttons to add them. the mill is a tenth of a village one and the baker half (OWN_SIZE in js/holdings.js), the author's idea of smaller manufacturing, so small warehouses can keep up
-    > next: the other trades with the priority toggle, the way in through the story, and long games for the balance
+    > built: the other nine trades (the author, 2026-12-25), without the low, medium and high priority, since each can have its own price for workers. mines, refineries, mints and armorers aren't among them. a ranch or hunter goes on while there's room for any of its goods, and throws out the rest
+    > measured, gold a year, alone and buying what they use, 4 games of 3 years with prices set once a year: ranch 40 (from -18 to 81), hunter 34 (-4 to 66), tailor 28, cobbler 24, baker 13, bookmaker 11, tanner and farm 8, mill 5, forester 4, fletcher 2, smith -1, brewer -3. a ranch, tanner, tailor and cobbler together 180, a farm, mill, baker and those four 235. one cart by hand makes about 80, so the ranches need their rent (below)
+    > next: the way in through the story, and long games for the balance
     > rent for the player's ranches and hunters (the author: adjust balance as needed, later): the village's own pay the Howards rent, because there's only room for so many and their goods stay dear. the player's don't, so they may outshine the other firms
 - ALE, AND A CITY THAT MAKES THE BOOKS (the author, 2026-12-24). not started, only tested
     > ale, brewed from wheat: a second luxury besides meat, for households, artisans and nobles, who take whichever is the better deal

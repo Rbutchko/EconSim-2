@@ -505,7 +505,7 @@ function world({seed}) {
 	player.inventory.money = 10000;
 	holding.putIn(10000);
 	holding.hiring.setPrice(home.usualPrices.labor * 1.5);
-	const [tools, lumber, bread, ale] = holding.warehouses, [farm, mill, baker, brewer] = [holding.firms[0], ...run('OWN_TRADES').slice(1).map(type => holding.addFirm(type) )];
+	const [tools, lumber, bread, ale] = holding.warehouses, [farm, mill, baker, brewer] = [holding.firms[0], ...run('OWN_TRADES').slice(1, 4).map(type => holding.addFirm(type) )];
 	const before = [farm, mill, baker, brewer].map(firm => Object.assign({}, firm.made) );
 	expect('all the lines drawn', [[tools, farm, 'tools'], [farm, mill, 'wheat'], [farm, brewer, 'wheat'], [mill, baker, 'flour'], [lumber, baker, 'lumber'], [baker, bread, 'bread'], [brewer, ale, 'ale']].every( ([from, to, good])=> holding.addLine(from, to, good) ) );
 	expect('no wheat to a baker', holding.whyNotLine(farm, baker, 'wheat') == 'takes');
@@ -556,6 +556,46 @@ function world({seed}) {
 		}
 	}
 	expect('what it says it costs', [bread, ale].every(warehouse => run('outlookOf')(warehouse).cost > 0) && holding.earned != sales);
+
+	// ---- and one of every trade a player can have, with a warehouse for each good that no firm here makes or takes ----
+	{
+		const types = run('OWN_TRADES');
+		expect('the holding is empty again', holding.lines.slice().every(line => { line.moving = []; holding.removeLine(line); return true; }) && !holding.lines.length);
+		for(const warehouse of holding.warehouses) { if(warehouse.amount() ) warehouse.unload(warehouse.good, warehouse.amount() ); warehouse.callOff(); }
+		const every = types.map(type => holding.firms.find(firm => firm.type() == type) || holding.addFirm(type) ), made = every.map(firm => Object.assign({}, firm.made) ), all = (what)=> [...new Set([].concat(...every.map(firm => firm[what]() ) ) )];
+		const free = holding.warehouses.slice(), next = ()=> free.shift() || holding.addWarehouse(), usual = home.usualPrices;
+		player.inventory.money = 30000;
+		holding.putIn(30000);
+		for(const good of all('inputs').filter(good => !all('products').includes(good) ) ) { // brought in
+			const warehouse = next();
+			warehouse.setOrder(good, 'buy', usual[good] * 2);
+			warehouse.setRepeat(true);
+			for(const firm of every) if(firm.inputs().includes(good) ) expect('a line with ' + good, holding.addLine(warehouse, firm, good) );
+		}
+		for(const from of every) for(const good of from.products() ) for(const to of every) if(to != from && to.inputs().includes(good) ) expect(from.name() + ' to ' + to.name(), holding.addLine(from, to, good) );
+		for(const good of all('products').filter(good => !all('inputs').includes(good) || good == 'tools') ) { // sold
+			const warehouse = next();
+			for(const from of every) if(from.products().includes(good) ) expect('a line with ' + good, holding.addLine(from, warehouse, good) );
+			expect('and a price', warehouse.setOrder(good, 'sell', usual[good] / 2) );
+			warehouse.setRepeat(true);
+		}
+		const [smith, forester] = ['smith', 'forester'].map(type => every[types.indexOf(type)]);
+		smith.load('tools', 4, 40); // the smith needs lumber, and the forester needs tools: one of them has to have some first
+		pass(300);
+		every.forEach( (firm, i)=> expect('the ' + firm.name() + ' worked: ' + JSON.stringify(firm.waitsFor() ), firm.products().some(good => firm.made[good] > (made[i][good] || 0) ) ) );
+		expect('nothing piles up', every.every(firm => firm.products().every(good => firm.inventory[good] < 3 * firm.shelf(good) + 10) ) );
+		const places = holding.boxes().map(box => box.at.col + ' ' + box.at.row);
+		expect('each box still has its own place', new Set(places).size == holding.boxes().length);
+		holding.fitBoard(4);
+		expect('also on a phone', new Set(holding.boxes().map(box => box.at.col + ' ' + box.at.row) ).size == holding.boxes().length);
+		expect('what they cost', holding.warehouses.filter(warehouse => warehouse.side() == 'sell').every(warehouse => run('outlookOf')(warehouse).cost > 0) );
+		// a ranch whose skins and meat nobody takes: it goes on with the wool, and that carries the cost
+		const ranch = every[types.indexOf('ranch')];
+		for(const line of holding.lines.filter(line => line.from == ranch && line.good != 'wool') ) holding.removeLine(line);
+		expect('skins thrown out', ranch.throwsOut('skins') && !ranch.throwsOut('wool') );
+		pass(60);
+		expect('no more than it has room for: ' + ranch.inventory.skins, ranch.inventory.skins < ranch.shelf('skins') + 10);
+	}
 	return {seed, trades, moves, earned: Math.round(holding.earned), wrong: wrong.concat(errors.slice(0, 5) )};
 }
 

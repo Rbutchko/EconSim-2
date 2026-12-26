@@ -1,5 +1,5 @@
 // A player's holding: the firms and warehouses they own in a village, the lines that carry goods between those, and the money kept
-// there for them (the author's design, 2026-12-24). A farm, a mill, a baker and a brewer so far (OWN_TRADES). Still to come: the other trades, priorities, and the way in
+// there for them (the author's design, 2026-12-24). Any trade that isn't a mine, a refinery, a mint or an armorer (OWN_TRADES). Still to come: the way in
 // through the story.
 // No DOM in here, so it also runs in Node (tools/holdings.js); the page is in holdings-ui.js.
 //
@@ -18,7 +18,8 @@ const HANDS_CARRY = WAREHOUSE_SIZE / WAREHOUSE_HANDS; // weight, for one of them
 const WAREHOUSES_AT_START = 4;
 const BOARD_ROWS = 5;          // the board on the Holdings tab, in boxes down. How many across goes by the screen, see fitBoard
 const BOARD_PLACES = 24;       // at least, so a narrow one gets more rows
-const boardOf = (cols)=> ({cols, rows: Math.max(BOARD_ROWS, Math.ceil(BOARD_PLACES / cols) )});
+const BOARD_ROOM = 8;          // and this many more places than there are boxes, so they can still be moved around
+const boardOf = (cols, boxes=0)=> ({cols, rows: Math.max(BOARD_ROWS, Math.ceil(Math.max(BOARD_PLACES, boxes + BOARD_ROOM) / cols) )});
 const ORDER_LASTS = SEASON_LENGTH / 3; // ticks: how long an order for a time goes on at most, once it has come. As long as "early spring"
 const LINE_TICKS = 5;          // how long goods are on the way along a line, however long it is (the author, 2026-12-24)
 const HOLDING_LOG = 60;        // how many of its latest trades a holding remembers
@@ -51,10 +52,18 @@ class Holding {
 		let across = Math.floor(this.board.cols / 2), {length} = this.firms;
 		if(col === undefined) [col, row] = [1 + 2 * (length % across), 2 + 2 * ( (length % across + Math.floor(length / across) ) % 2)]; // one up and one down, so a line past the next one shows
 		let firm = newOwnFirm(this, type);
+		this.board = boardOf(this.board.cols, this.boxes().length + 1);
 		if(this.owner.open) openUp(this.owner, {goods: firm.inputs().concat(firm.products() )}); // without the story it's all open
 		this.firms.push(firm);
 		this.moveBox(firm, col, row);
 		return firm;
+	}
+	addWarehouse() {
+		let {length} = this.warehouses, warehouse = new Warehouse(this, length + 1);
+		this.board = boardOf(this.board.cols, this.boxes().length + 1);
+		this.warehouses.push(warehouse);
+		this.moveBox(warehouse, length % this.board.cols, 0);
+		return warehouse;
 	}
 	// The free place nearest to this one, which can be between two, so no box ever covers another. mover: the box it's for, whose own
 	// place is free too. Between two as near, the one in the same row
@@ -77,7 +86,7 @@ class Holding {
 	// go to the nearest free place, and back home once there's room
 	fitBoard(cols) {
 		if(cols == this.board.cols) return;
-		this.board = boardOf(cols);
+		this.board = boardOf(cols, this.boxes().length);
 		let boxes = this.boxes(), fits = (box)=> box.home.col < cols && box.home.row < this.board.rows;
 		for(let box of boxes) box.at = null;
 		for(let box of boxes.filter(fits).concat(boxes.filter(box => !fits(box) ) ) )
@@ -577,10 +586,10 @@ const DAYS_KEPT = YEAR_LENGTH / TRADE_INTERVAL; // market days: how far back a f
 
 // How big a player's firm is next to the village's, where it's smaller: fewer goods and hands for a run, and less made by it (the author's
 // idea, 2026-12-24, for small warehouses). A village's mill grinds 400 wheat in a run, and a warehouse holds 50. This one keeps up with one farm
-const OWN_SIZE = {mill: 0.1, baker: 0.5};
+const OWN_SIZE = {mill: 0.1, baker: 0.5, smith: 0.4}; // a village's smith would use 90 weight of metal between two markets
 
-const OWN_TRADES = ['farm', 'mill', 'baker', 'brewer']; // the ones a player can have (the author, 2026-12-25: "not all the professions, a few more"). With one of
-                                                        // each, four warehouses are just enough: for tools, lumber, bread and ale
+// the ones a player can have (the author, 2026-12-25), roughly in the order goods go through them
+const OWN_TRADES = ['farm', 'mill', 'baker', 'brewer', 'ranch', 'tanner', 'tailor', 'cobbler', 'bookmaker', 'forester', 'smith', 'fletcher', 'hunter'];
 
 const OWN_CLASSES = {}; // trade -> its class for a player
 function newOwnFirm(holding, type) {
@@ -660,6 +669,7 @@ const ownFirmOf = (Trade)=> class extends Trade {
 	shelf(good) { // in an ordinary season, so a field's shelf isn't smaller in winter
 		return RUNS_KEPT * (this.producedGoods[good] + this.variance / 2);
 	}
+	// With several products it goes on as long as there's room for any of them
 	isFull() {
 		return this.products().every(good => this.inventory[good] >= this.shelf(good) );
 	}
@@ -689,6 +699,7 @@ const ownFirmOf = (Trade)=> class extends Trade {
 		for(let good in used)
 			cost += this.useUp(good, used[good], had[good]);
 		for(let good of this.products() ) {
+			if(had[good] >= this.shelf(good) ) this.inventory[good] = had[good]; // no room for more of this one: it's thrown out, and what does find room carries the cost
 			prices[good] = (this.inventory[good] - had[good]) * this.village.priceOf(good);
 			worth += prices[good];
 			this.made[good] = (this.made[good] || 0) + this.inventory[good] - had[good];
@@ -740,6 +751,11 @@ const ownFirmOf = (Trade)=> class extends Trade {
 		let hired = this.inventory.labor - had;
 		this.costs.labor = (this.costs.labor || 0) + money - this.holding.money;
 		if(hired > 0) this.holding.note(this, 'hire', 'labor', hired, money - this.holding.money);
+	}
+	// is there no line for this one, so it's thrown out once the shelf is full? Only if another one does have one
+	throwsOut(good) {
+		let taken = this.holding.openLines().filter(line => line.from == this).map(line => line.good);
+		return taken.length > 0 && !taken.includes(good);
 	}
 	countDay() {
 		if(this.ran || this.days.length) this.days.push(this.ran); // from the first day it worked
@@ -796,7 +812,7 @@ function costSteps(box, good, season=currentSeason, seen=[]) {
 		}
 	}
 	else {
-		let {uses, makes} = box.runIn(season, wage), worth = Object.keys(makes).reduce( (sum, thing)=> sum + makes[thing] * usual(thing), 0), share = usual(good) / worth; // as in work(): each good it makes carries its share
+		let {uses, makes} = box.runIn(season, wage), worth = Object.keys(makes).filter(thing => thing == good || !box.throwsOut(thing) ).reduce( (sum, thing)=> sum + makes[thing] * usual(thing), 0), share = usual(good) / worth; // as in work(): each good it makes and keeps carries its share
 		for(let thing in uses) {
 			let ways = thing == 'labor' ? [] : brought(thing);
 			if(ways.length) bring(ways, share * uses[thing] / ways.length);
@@ -862,7 +878,7 @@ function uptimeOf(warehouse) {
 }
 // Why nothing gets to a box, followed back along the lines to what holds it all up: {box, why, good, calm}. Calm ones are only waiting for a
 // better price or the right time, as any firm does, and the others need the player. why is a firm's (waitsFor), or for a warehouse:
-// 'order' (it has none), 'time' (its order's hasn't come), 'low' (its price is over the market's, or under it when it buys) or 'buyers' (nobody buys or sells now).
+// 'order' (it has none), 'time' (its order's hasn't come), 'low' (its price is over the market's, or under it when it buys) or 'buyers' (nobody buys or sells now). Also 'noline' (nothing brings a firm what it needs) and 'loop' (what it needs is made from what it makes).
 // null if it's only a matter of goods on their way
 function stopOf(box, seen=[]) {
 	let {holding, village} = box, lines = holding.openLines().filter(line => line.to == box);
@@ -883,7 +899,9 @@ function stopOf(box, seen=[]) {
 	let {why, good} = waits;
 	if(why == 'input' || why == 'coming') {
 		let bring = lines.filter(line => line.good == good);
-		return bring.length ? bring.map(line => stopOf(line.from, seen) ).find(stop => stop) || null : {box, why: 'noline', good, calm: false};
+		if(!bring.length) return {box, why: 'noline', good, calm: false};
+		if(why == 'input' && bring.every(line => seen.includes(line.from) ) ) return {box, why: 'loop', good, calm: false}; // they wait for each other
+		return bring.map(line => stopOf(line.from, seen) ).find(stop => stop) || null;
 	}
 	if(why == 'full') { // it's where that should go that's full, or there's nowhere
 		let to = holding.openLines().filter(line => line.from == box && line.good == good).map(line => line.to).find(to => !(to.roomFor(good) > 0) );

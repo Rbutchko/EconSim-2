@@ -280,11 +280,12 @@ function unlockHolding() {
 
 // and those for more firms, one each time. Without them there's only the farm until the story has a way to get the others
 function addTestFirm(type) {
-	chosenBox = player.holdings[0].addFirm(type);
+	let [holding] = player.holdings;
+	chosenBox = type == 'warehouse' ? holding.addWarehouse() : holding.addFirm(type);
 	$('#holdings-tab').tab('show');
 	drawAll();
 }
-const drawAddFirms = ()=> setHTML($('#add-firms'), player.holdings.length ? 'For testing, add a ' + OWN_TRADES.map(type => '<button class="btn btn-sm btn-outline-dark" data-type="' + type + '">' + type + '</button>').join(' ') : '');
+const drawAddFirms = ()=> setHTML($('#add-firms'), player.holdings.length ? 'For testing, add a ' + ['warehouse'].concat(OWN_TRADES).map(type => '<button class="btn btn-sm btn-outline-dark mb-1" data-type="' + type + '">' + type + '</button>').join(' ') : '');
 
 // ---- drawings ----
 // a warehouse in the same few lines as the carts (cartIcon in display.js): a house with a roof, and what's in it as a load inside
@@ -498,8 +499,9 @@ function hireButton(box, hires=true) {
 function firmMore(firm) {
 	let off = firm.holding.isHere() ? '' : ' disabled', amounts = (list)=> list.map( ([good, amount])=> '<span class="box-amount">' + getSprite(good, 'xs') + ' ' + amountOfGood(whole(amount), good) + '</span>').join(' ');
 	let has = firm.inputs().concat('labor', firm.products() ).filter(good => firm.inventory[good] > 0).map(good => [good, firm.inventory[good]]);
+	let thrown = firm.products().filter(good => firm.throwsOut(good) );
 	return '<div class="panel-more">' + panelCells([['A run uses', amounts(Object.entries(firm.produceCost) )], ['and makes about, in ' + getSeasonName(currentSeason), amounts(firm.products().map(good => [good, expectedOutput(firm, good)]) )],
-			['It has', amounts(has) || 'nothing yet'], ['It worked on', partWords(firm.days.filter(day => day).length / firm.days.length, firm.days.length)] ]) + '</div>' +
+			['It has', amounts(has) || 'nothing yet'], ['It worked on', partWords(firm.days.filter(day => day).length / firm.days.length, firm.days.length)] ]) + (thrown.length ? '<small>Nothing takes its ' + thrown.join(' or its ') + ', so it throws out what it has no room for. (WIP)</small>' : '') + '</div>' +
 		'<div class="box-buttons">' + sendButtons(firm, firm.products(), off) + ' ' + hireButton(firm) +
 		' <button class="btn btn-sm firm-on ' + (firm.on ? 'btn-outline-dark' : 'btn-dark') + '"' + off + '>Switch ' + (firm.on ? 'off' : 'on') + '</button></div>';
 }
@@ -577,7 +579,7 @@ function stopWords({box, why, good, calm}) {
 		time: name + (sells ? ' is full, and sells in ' : ' buys ' + good + ' in ') + (order && order.times ? timeOfYear(order.times[0]) : ''),
 		low: sells ? name + ' is full. It asks ' + coins(order.price) + ', and ' + good + ' is at ' + coins(now) : name + ' pays ' + (order ? coins(order.price) : '') + ' for ' + good + ', and it\'s at ' + coins(now),
 		buyers: sells ? name + ' is full, and waits for buyers' : 'nobody sells ' + good + ' to ' + name + ' now',
-		off: name + ' is switched off', noline: name + ' needs a line that brings it ' + good, full: name + '\'s ' + good + ' has no line to go along',
+		off: name + ' is switched off', noline: name + ' needs a line that brings it ' + good, loop: name + ' needs ' + good + ', and that\'s made with what it makes itself. Bring in the first ' + good + ' from a warehouse', full: name + '\'s ' + good + ' has no line to go along',
 		price: name + ' needs workers: set what you\'ll pay', money: 'the holding can\'t pay for workers', hands: 'nobody works for what you pay now',
 	}[why] || '') + '.' + (calm && why != 'off' ? ' That\'s normal: your firms rest until it pays to work.' : why == 'low' ? ' It hasn\'t been ' + (sells ? 'that dear' : 'that cheap') + ' here in the last year.' : '');
 }
