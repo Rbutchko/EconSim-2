@@ -206,7 +206,7 @@ function openOffer(player, ask) {
 	if(!hasDeadline(ask) && (hall.heard[ask.id] || hall.random == ask.id) ) return ANY_TIME; // random: its button has been on the page
 	if(ask.after) return questOffer(player, ask);
 	if(ask.returns) return isBack(player, ask) ? ANY_TIME : null; // a later visit of the glassblower's
-	if(ask.needs && !ask.needs(player) ) return null;
+	if(ask.needs && !ask.needs(player) || askAway(player, ask) ) return null;
 	if(ask.starts === undefined) return ask.ofMoney && player.inventory.money < 1 ? null : ANY_TIME; // nothing to ask a share of
 	let start = nextStart(ask);
 	if(ticks < start - windowLength(ask) ) return null;
@@ -658,7 +658,8 @@ function seasonWhy(good, start, end, startPrice, endPrice) {
 }
 
 // ---- results ----
-const resultsWaiting = (player)=> hallOf(player).deals.filter(deal => deal.phase == 'over' || deal.phase == 'due');
+const askAway = (player, ask)=> PEOPLE.some(person => person.name == ask.name && isAway(player, person) ); // Jones, while the player runs his farm: it waits until he's back
+const resultsWaiting = (player)=> hallOf(player).deals.filter(deal => (deal.phase == 'over' || deal.phase == 'due') && !askAway(player, askById(deal.id) ) );
 const dealsGoing = (player)=> hallOf(player).deals.filter(deal => deal.phase != 'over');
 
 // pays the player what the finished deals brought, and returns them: [{deal, ask}]. Each goes into the player's trades too,
@@ -671,7 +672,7 @@ function collectResults(player) {
 		if(ask.paysWhen(player) ) Object.assign(deal, {phase: 'over', payout: deal.stake, repaid: true, amount: 1});
 		else stalled.push({deal, ask});
 	}
-	let done = hall.deals.filter(deal => deal.phase == 'over');
+	let done = resultsWaiting(player).filter(deal => deal.phase == 'over');
 	for(let deal of done) {
 		player.inventory.money = roundMoney(player.inventory.money + deal.payout);
 		let ask = askById(deal.id);

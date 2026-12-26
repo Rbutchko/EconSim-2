@@ -48,6 +48,11 @@ for(const name in MOMENTS) {
 for(const person of PEOPLE) {
 	need('people.txt: # ' + person.name, person.text);
 	for(const name in person.tells || {}) need('people.txt: # ' + person.name + ', ## tells ' + name, person.tells[name].text);
+	if(person.lends) {
+		for(const field of ['offer', 'take']) need('people.txt: # ' + person.name + ', ## lends, its ' + field + ': line', person.lends[field]);
+		need('people.txt: # ' + person.name + ', ## leaving', person.leaving);
+		need('people.txt: # ' + person.name + ', ## away', person.away && person.away.text);
+	}
 	for(const saying of (person.idle || {}).sayings || []) need('people.txt: # ' + person.name + ', ## saying ' + saying.id, saying.text);
 	(person.choices || []).forEach( (choice, i)=> need('people.txt: # ' + person.name + ', choice ' + (i + 1), choice.say) );
 	for(const name in person.scenes || {}) {

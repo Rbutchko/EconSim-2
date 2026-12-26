@@ -122,6 +122,15 @@ function drawChoices(message) {
 				drawAll();
 			}, player.inventory.money >= offer.price);
 	}
+	let loan = message.person && lendOffer(player, message.person);
+	if(loan && player.holdings.some(holding => holding.village == player.village && holding.ranOut() ) ) // the year would go by with nothing done
+		$('<div class="small text-muted w-100">').html('The rent on your land has run out, so nothing works until you pay it, and that goes for this too. (WIP)').appendTo(buttons);
+	if(loan)
+		add(message.person.lends.take.replace('{price}', coins(loan.price) ), ()=> {
+			takeLoan(player, message.person);
+			openMessage(asVisit(message.person, {text: message.person.leaving, story: true}) );
+			drawAll();
+		}, player.inventory.money >= loan.price);
 	let talk = message.person && !message.story; // a story told today stands alone: their offers and requests wait for the next visit
 	if(talk && hasFeedFor(player, message.person) ) {
 		let offer = feedOffer(player), horses = player.carts.length > 1 ? 'horses' : 'horse';

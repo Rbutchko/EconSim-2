@@ -21,7 +21,12 @@
 // tells: what they have to tell the player once, in the story, at the start of a visit. {name: {ifSeen: [moments, see
 //   road.js: after one of these], or ifDone: the name of a letter's quest, opens: like a letter's (leave it out for nothing)}}.
 //   The words are under '## tells' and its name in story/people.txt. With an 'intro' there, the visit starts with that instead of the text
-//   A letter's quest can ask the player to come and hear it: {talk, tells}
+//   A letter's quest can ask the player to come and hear it: {talk, tells}. ifSent: the id of a letter, once that has gone out. ifBack: true
+//   for once they're home again (lends)
+// lends: {type, price, tells}: they let the player run their firm for a year, for a price, while they're away (lendOffer below). type: its trade,
+//   price: what they ask, tells: it's offered from when they've told of this. In story/people.txt, '## lends' has offer: what they
+//   say on later visits until the player takes it, and take: the button, with {price}. '## leaving': what they say once it's taken. '## away':
+//   what a visit starts with while they're gone, with about: the words under their name, with {until}. Someone there passes on the rest
 // news: true for someone who tells the player when a trade has died out in a village they know, see TRADE_GONE
 // goods, firms: the descriptions to read on with. Leave out what there isn't
 // idle: for a visit when they have nothing particular to tell (nothing above, and no rumors): an opening ('## idle' in story/people.txt),
@@ -51,8 +56,11 @@ const PEOPLE = [
 		sellsFeed: true,
 		tells: {
 			strange: {ifSeen: AFTER_WHEEL},
-			hideout: {ifDone: 'crestwood', opens: {places: ['The hideout'], people: ['The armorer'] } }
+			hideout: {ifDone: 'crestwood', opens: {places: ['The hideout'], people: ['The armorer'] } },
+			farm: {ifSent: '8'},
+			back: {ifBack: true}
 		},
+		lends: {type: 'farm', price: 500, tells: 'farm'}, // the author, 2026-12-26: for a small price. It earns about 15 gold in that year, and the rent for a farm is 8 gold a year (RENTS in holdings.js)
 		spots: {
 			good: 'wheat', amount: 25, // a start, not a living: the story starts the player with 75 wheat and a few coins
 		},
@@ -141,7 +149,7 @@ const PEOPLE = [
 // ---- the carter's old cart ----
 const CART_TRIPS = 6; // what it costs, in good trips (goodTrip in letters.js), like the letters: so it keeps up with how much trading pays
 // the few words under their name: others once their cart is sold
-const aboutOf = (player, person)=> person.sellsCart && person.soldAbout && (player.cartsBought || []).includes(person.name) ? person.soldAbout : person.about;
+const aboutOf = (player, person)=> isAway(player, person) && person.away ? person.away.about.replace('{until}', dateOf(loanOf(player, person).until) ) : person.sellsCart && person.soldAbout && (player.cartsBought || []).includes(person.name) ? person.soldAbout : person.about;
 // {price, sold}: worked out the first time the player hears it, so it doesn't change while they save up
 function cartOffer(player, person) {
 	player.cartsBought = player.cartsBought || [];
@@ -166,6 +174,27 @@ function buyCart(player, person) {
 	return true;
 }
 
+// ---- a firm to run while they're away (the author, 2026-12-26) ----
+const loanOf = (player, person)=> (player.loans || {})[person.name];
+const isAway = (player, person)=> !!loanOf(player, person) && ticks < loanOf(player, person).until;
+// {price}, or null when there's nothing to offer: before they've told of it, and once it's taken
+function lendOffer(player, person) {
+	if(!person.lends || !player.told || !player.told.includes(person.lends.tells) || loanOf(player, person) ) return null;
+	return {price: person.lends.price};
+}
+// the money goes to the village's firms of their trade, or with none to all of them
+function takeLoan(player, person) {
+	let offer = lendOffer(player, person), {village} = player;
+	if(!offer || player.inventory.money < offer.price) return null;
+	let paid = village.firms().filter(firm => firm.type() == person.lends.type);
+	if(!paid.length) paid = village.firms();
+	player.inventory.money = roundMoney(player.inventory.money - offer.price);
+	for(let firm of paid) firm.inventory.money += offer.price / paid.length;
+	let firm = openWarehouses(player, 0, village).lendFirm(person.lends.type, person.name);
+	player.loans = Object.assign(player.loans || {}, {[person.name]: {until: firm.lent.until} });
+	return firm;
+}
+
 // What news-tellers say when a village has none of a trade left: {trade}, {village} and {good} are filled in
 let TRADE_GONE = ''; // the words are in story/people.txt, under trade gone
 
@@ -187,9 +216,10 @@ const peopleIn = (player, village)=> PEOPLE.filter(person => person.village == v
 	&& (!person.after || player.visitScenes.includes(person.after) ) && !player.visitScenes.includes(person.until) );
 
 // something to tell, that the player has seen the moment for and not heard yet
-const mayTell = (player, tells)=> !player.momentsSeen || (tells.ifSeen ? tells.ifSeen.some(moment => player.momentsSeen.includes(moment) ) : questDone(player, tells.ifDone) );
+const mayTell = (player, tells)=> !player.momentsSeen || (tells.ifSeen ? tells.ifSeen.some(moment => player.momentsSeen.includes(moment) ) : tells.ifSent ? LETTERS.findIndex(letter => letter.id == tells.ifSent) < player.lettersSent.length : !tells.ifBack && questDone(player, tells.ifDone) );
 function toTell(player, person) {
-	return Object.keys(person.tells || {}).filter(name => player.told && !player.told.includes(name) && mayTell(player, person.tells[name]) );
+	if(isAway(player, person) ) return []; // it waits until they're home
+	return Object.keys(person.tells || {}).filter(name => player.told && !player.told.includes(name) && (person.tells[name].ifBack ? !!loanOf(player, person) : mayTell(player, person.tells[name]) ) );
 }
 
 // is there nothing left here of what a trade makes, for the player to buy?
@@ -260,11 +290,12 @@ function visitOf(player, person, village) {
 		return {story: true, goods: person.goods, firms: person.firms, text: [person.tells[tells[0]].intro || person.text].concat(tells.map(name => person.tells[name].text.trim() +
 			(person.tells[name].opens && person.tells[name].opens.inWords ? '\n\n' + person.tells[name].opens.inWords : '') ) ).join('\n\n')};
 	let none = isSoldOut(village, person.trade) && person.stock && person.stock['completely out'];
-	let opening = [none && person.pitch ? '' : person.text, isFirstVisit(player, person) && person.firstVisit];
+	let away = isAway(player, person) && person.away;
+	let opening = [none && person.pitch ? '' : away ? away.text : person.text, isFirstVisit(player, person) && person.firstVisit];
 	let stock = none || (made && person.stock && person.stock[made.level]), season = person.season && person.season[getSeasonName(currentSeason)];
-	let particular = [person.news && tradeNews(player), person.ranches && ranchNews(village, person.ranches), askFrom(player, person) && textFor(DISASTERS[askFrom(player, person).kind].asks.offer, askFrom(player, person) ), spotOffer(player, person) > 0 && person.spots.offer]
+	let particular = [lendOffer(player, person) && person.lends.offer, person.news && tradeNews(player), person.ranches && ranchNews(village, person.ranches), askFrom(player, person) && textFor(DISASTERS[askFrom(player, person).kind].asks.offer, askFrom(player, person) ), spotOffer(player, person) > 0 && person.spots.offer]
 		.concat(person.rumors ? hearRumors(player, village).concat(hearOfEvents(player, village) ) : []).filter(part => part);
-	if(particular.length || !person.idle)
+	if(particular.length || !person.idle || away)
 		return {text: opening.concat(particular, stock, season, hasFeedFor(player, person) && person.feed).filter(part => part).join('\n\n'), goods: person.goods, firms: person.firms};
 	let saying = idleSaying(player, person, [stock, season].filter(line => line).map(text => ({text}) ) );
 	return {text: [person.idle.opening].concat(saying ? saying.text : []).join('\n\n'), goods: (saying && saying.goods) || person.goods, firms: (saying && saying.firms) || person.firms, topics: saying && saying.topics};

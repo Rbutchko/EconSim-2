@@ -712,7 +712,51 @@ function world({seed}) {
 		pass(60);
 		expect('and it all goes on', goods() != there && JSON.stringify(holding.firms.map(firm => firm.made) ) != made);
 	}
+	wrong.push(...lentFarm(seed) );
 	return {seed, trades, moves, earned: Math.round(holding.earned), wrong: wrong.concat(errors.slice(0, 5) )};
+}
+
+// Jones's farm, which the player runs for a year (the eighth letter): it costs no rent, goes back when he's home, and nothing is lost by that
+function lentFarm(seed) {
+	const {run, errors} = load(), wrong = [], expect = (what, fine)=> { if(!fine) wrong.push('the lent farm: ' + what); };
+	run('verbose = false; seedRandom(' + seed + '); start(undefined, THREE_VILLAGES); while(ticks < PLAYER_ARRIVES) step(); player = new Player(villages[0]); player.told = []; player.lettersSent = LETTERS.map( ()=> ticks)');
+	const player = run('player'), jones = run('PEOPLE').find(person => person.lends), step = run('step'), home = player.village;
+	const letter = run('LETTERS').find(letter => letter.id == '8'), quests = ()=> letter.quests.map(quest => run('checkQuest')(player, quest, 0).done);
+	player.inventory.money = 30000;
+	expect('nothing on offer yet', !run('lendOffer')(player, jones) && !run('takeLoan')(player, jones) );
+	player.told.push(jones.lends.tells);
+	run('openWarehouses')(player, 4);
+	const [holding] = player.holdings, rent = holding.rent(), {price} = run('lendOffer')(player, jones);
+	const total = (good)=> home.firms().concat(player, holding.warehouses, holding.firms).reduce( (sum, one)=> sum + (good == 'money' && one.owner ? 0 : one.inventory[good] || 0), 0) +
+		(good == 'money' ? holding.money : holding.lines.reduce( (sum, line)=> sum + (line.good != good ? 0 : line.moving.reduce( (all, load)=> all + load.amount, 0) ), 0) );
+	const before = total('money'), farm = run('takeLoan')(player, jones);
+	expect('the price is paid: ' + price, price > 0 && Math.abs(player.inventory.money + price - 30000) < 0.01 && Math.abs(before - total('money') ) < 0.01);
+	expect('only once, and he is away', !run('lendOffer')(player, jones) && run('isAway')(player, jones) && !run('toTell')(player, jones).length);
+	expect('no rent for it', holding.rent() == rent && farm.name() == 'Jones\'s farm');
+	expect('the first two goals', quests().join() == 'true,true,false,false');
+	const [tools, wheat] = holding.warehouses, usual = home.usualPrices;
+	holding.putIn(20000);
+	holding.hiring.setPrice(usual.labor * 1.5);
+	tools.setOrder('tools', 'buy', usual.tools * 2);
+	holding.addLine(tools, farm, 'tools');
+	holding.addLine(farm, wheat, 'wheat');
+	wheat.setOrder('wheat', 'sell', usual.wheat);
+	step();
+	expect('and the others', quests().join() == 'true,true,true,true');
+	while(run('ticks') < farm.lent.until - 1) step();
+	expect('it worked: ' + farm.made.wheat, farm.made.wheat > 100);
+	expect('they heard of it a season before', player.finished.filter(entry => entry.holdings).length == 1);
+	// one with something left in it, on the way and in store
+	if(farm.inventory.wheat < 5) farm.load('wheat', 40, 10);
+	holding.carry();
+	const goods = ['tools', 'wheat', 'money'], had = goods.map(total);
+	holding.giveBack(farm);
+	expect('nothing is lost when it goes back: ' + goods.map( (good, i)=> total(good) - had[i]), goods.every( (good, i)=> Math.abs(total(good) - had[i]) < 0.02) );
+	expect('it is gone, with its lines', !holding.firms.length && !holding.lines.length && holding.boxes().every(box => box.inventory.money == holding.money) );
+	step();
+	expect('he is back', !run('isAway')(player, jones) && run('toTell')(player, jones).includes('back') && !run('lendOffer')(player, jones) );
+	for(let i = 0; i < 30; i++) step();
+	return wrong.concat(errors.slice(0, 5) );
 }
 
 async function main() {
