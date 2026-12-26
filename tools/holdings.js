@@ -438,6 +438,7 @@ function world({seed}) {
 		for(const warehouse of [timed, other]) warehouse.callOff();
 		// several times a year for one warehouse, which still only buys or only sells. Both are full first
 		run('moveGoods')(player, {warehouse: 2}, {warehouse: 3});
+		holding.hiring.setPrice(home.marketPrices.labor * 2.5); // work is dear in some springs
 		timed.setOrder('wheat', 'buy', undefined, now() + 1);
 		pass(LASTS + 6);
 		expect('there was money left for it: ' + holding.money, holding.money > 1000);
