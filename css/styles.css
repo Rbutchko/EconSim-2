@@ -1727,6 +1727,14 @@ hr {
 	gap: 6px 24px;
 	margin: 6px 0;
 }
+#holding-rent {
+	border-top: 1px solid rgba(138, 109, 59, 0.3);
+	margin-top: 8px;
+	padding-top: 8px;
+}
+#holding-rent button {
+	margin: 6px 4px 0 0;
+}
 .money-moves {
 	align-items: center;
 	display: flex;

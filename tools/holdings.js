@@ -29,6 +29,8 @@ function world({seed}) {
 	const say = (what)=> { if(wrong.length < 10) wrong.push('tick ' + run('ticks') + ': ' + what); };
 	run('verbose = false; seedRandom(' + seed + '); start(undefined, THREE_VILLAGES); while(ticks < PLAYER_ARRIVES) step(); player = new Player(villages[0]); openHolding(player)');
 	const player = run('player'), holding = player.holdings[0], step = run('step'), home = holding.village;
+	if(holding.paidTo - run('ticks') != 900 || holding.rent() != 5000) wrong.push('not three free years, or another rent: ' + holding.rent() );
+	holding.paidTo = Infinity; // without rent, until its own test at the end
 
 	// everyone in the village, before and after its market. The holding's money is counted once, not for each warehouse
 	const count = ()=> {
@@ -666,6 +668,44 @@ function world({seed}) {
 		expect('skins thrown out', ranch.throwsOut('skins') && !ranch.throwsOut('wool') );
 		pass(60);
 		expect('no more than it has room for: ' + ranch.inventory.skins, ranch.inventory.skins < ranch.shelf('skins') + 10);
+	}
+
+	// ---- the rent: it can be paid in the last year, and once it has run out everything waits, and nothing is lost ----
+	{
+		const YEAR = 300, tick = ()=> run('ticks'), rent = holding.rent(), told = ()=> player.finished.filter(entry => entry.holdings).length, money = ()=> holding.money + player.inventory.money;
+		const goods = ()=> JSON.stringify(holding.boxes().map(box => Object.keys(box.inventory).filter(good => good != 'money' && good != 'labor').map(good => box.inventory[good]) ).concat(holding.lines.map(line => line.moving.map( ({amount, cost, at})=> [amount, cost, at]) ) ) );
+		expect('a ranch takes more land than a baker', run('rentOf')('ranch') > run('rentOf')('farm') && run('rentOf')('farm') > run('rentOf')('baker') );
+		expect('the rent is for all that is there: ' + rent, rent == holding.boxes().reduce( (sum, box)=> sum + run('rentOf')(box.number ? 'warehouse' : box.type() ), 0) );
+		const heard = told();
+		holding.paidTo = tick() + YEAR + 6;
+		player.inventory.money = 2 * rent;
+		expect('not sooner than a year before', !holding.payRent() );
+		pass(9);
+		expect('they hear of it once', told() == heard + 1);
+		holding.takeOut(Infinity);
+		holding.putIn(1000);
+		player.inventory.money = rent - 1001;
+		expect('not with a little less', Math.abs(holding.rentShort() - 1) < 0.001 && !holding.payRent() );
+		player.inventory.money += 501;
+		const had = money(), {paidTo} = holding;
+		expect('the player pays first, and the holding the rest', holding.payRent() && Math.abs(had - rent - money() ) < 0.001 && player.inventory.money == 0 && Math.abs(holding.money - 500) < 0.001 && holding.rentPaid == rent);
+		expect('five more years', holding.paidTo == paidTo + 5 * YEAR && !holding.payRent() );
+		// and it runs out
+		player.inventory.money = 30000 + rent;
+		holding.putIn(Infinity);
+		holding.paidTo = tick() + 31;
+		pass(30);
+		const cost = holding.earned;
+		pass(3);
+		const there = goods(), then = holding.money, made = JSON.stringify(holding.firms.map(firm => firm.made) );
+		expect('they hear that it has', holding.ranOut() && told() >= heard + 2);
+		pass(60);
+		expect('nothing moves, works or trades', goods() == there && holding.money == then && JSON.stringify(holding.firms.map(firm => firm.made) ) == made && holding.earned <= cost + 1e-6);
+		expect('and it says why', holding.firms.every(firm => firm.waitsFor().why == 'rent') );
+		const from = tick();
+		expect('paid again, from then on', holding.payRent() && holding.paidTo == from + 5 * YEAR);
+		pass(60);
+		expect('and it all goes on', goods() != there && JSON.stringify(holding.firms.map(firm => firm.made) ) != made);
 	}
 	return {seed, trades, moves, earned: Math.round(holding.earned), wrong: wrong.concat(errors.slice(0, 5) )};
 }

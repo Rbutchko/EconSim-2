@@ -12,13 +12,14 @@ function tellFinished() {
 			.appendTo('#trade-toasts').click( ()=> {
 				note.remove();
 				if(trade.letters) return $('#letters-tab').tab('show');
+				if(trade.holdings) return $('#holdings-tab').tab('show');
 				if(!trade.trip) return;
 				if(isOpen(player, 'tabs', 'character') ) return showTrip(trade.trip);
 				$('#letters-tab').tab('show'); // the whole report is there until the Character tab opens
 				setTimeout( ()=> document.getElementById('last-trip').scrollIntoView({behavior: 'smooth'}), 200);
 			});
-		if(trade.trip || trade.letters) note.attr('title', trade.letters ? 'Click to open the Letters tab' : 'Click for the whole report').append('<small class="toast-more"> &rsaquo;</small>');
-		setTimeout( ()=> note.fadeOut(600, ()=> note.remove() ), trade.letters ? 15000 : trade.plan || trade.trip ? 10000 : 6000); // what the plans did, and a trip's result, stay longer
+		if(trade.trip || trade.letters || trade.holdings) note.attr('title', trade.letters ? 'Click to open the Letters tab' : trade.holdings ? 'Click to open the Holdings tab' : 'Click for the whole report').append('<small class="toast-more"> &rsaquo;</small>');
+		setTimeout( ()=> note.fadeOut(600, ()=> note.remove() ), trade.letters || trade.holdings ? 15000 : trade.plan || trade.trip ? 10000 : 6000); // what the plans did, and a trip's result, stay longer
 		if(trade.plan) flashPlan(trade.plan);
 	}
 }

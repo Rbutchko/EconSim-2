@@ -26,6 +26,18 @@ const HOLDING_LOG = 60;        // how many of its latest trades a holding rememb
 const PRIORITIES = ['low', 'medium', 'high']; // a box's priority is its place in here
 const PRIORITY_AT_START = 1;
 
+// ---- the rent (the author, 2026-12-25) ----
+// The land is the Howards'. The first years are free, and then the player pays for some years at a time, up front, so a holding can lose money:
+// without rent it never does, since its boxes only work when their prices allow it. Once the rent runs out everything stands still until
+// it's paid again. Nothing is taken away
+const FREE_YEARS = 3;
+const RENT_YEARS = 5;
+const RENT_OPENS = YEAR_LENGTH; // ticks before it runs out that the next years can be paid, and no sooner: it goes by what's on the land then
+// money, for all of those years: by how much land each takes. About half of what a farm or a ranch earns, and little for a workshop
+const RENTS = {warehouse: 250, farm: 4000, ranch: 10000, hunter: 8000};
+const RENT_WORKSHOP = 500;
+const rentOf = (type)=> RENTS[type] || RENT_WORKSHOP;
+
 class Holding {
 	constructor(owner, village, warehouses=WAREHOUSES_AT_START) {
 		this.owner = owner;
@@ -37,6 +49,8 @@ class Holding {
 		this.lines = [];       // {from, to (boxes), good, carried (so far), moving, ending}. moving: what's on the way, the first to arrive
 		                       // first: {amount, cost, from (where it was bought), at (the tick it arrives)}. ending: removed, once those are there
 		this.hiring = new Hiring(this);
+		this.paidTo = ticks + FREE_YEARS * YEAR_LENGTH; // the tick the land is theirs to use until
+		this.rentPaid = 0;     // in all. 0: these are still the free years
 		this.setUps = {};      // good -> the tick a warehouse that buys it first had a line to one that sells it, see tradeSetUp
 		this.warehouses = [];
 		for(let i = 1; i <= warehouses; i++)
@@ -111,6 +125,39 @@ class Holding {
 		this.money = roundMoney(this.money + amount);
 		return amount;
 	}
+	// ---- the rent ----
+	// for the next years, with what's there now
+	rent() {
+		return this.boxes().reduce( (sum, box)=> sum + rentOf(box instanceof Warehouse ? 'warehouse' : box.type() ), 0);
+	}
+	ranOut() {
+		return ticks >= this.paidTo;
+	}
+	rentOpen() {
+		return ticks >= this.paidTo - RENT_OPENS;
+	}
+	// what's missing to pay it, with the holding's money and what the player has on them
+	rentShort() {
+		return Math.max(0, roundMoney(this.rent() - this.money - this.owner.inventory.money) );
+	}
+	// The player's own money goes first, since the holding needs some of its own to go on with. Returns whether it's paid now
+	payRent() {
+		let rent = this.rent();
+		if(!this.isHere() || !this.rentOpen() || this.rentShort() > 0) return false;
+		this.putIn(rent);
+		this.money = roundMoney(this.money - rent);
+		this.rentPaid += rent;
+		this.paidTo = Math.max(this.paidTo, ticks) + RENT_YEARS * YEAR_LENGTH;
+		return true;
+	}
+	// the player hears of it a year before, and when it's over
+	tellRent() {
+		let over = ticks == this.paidTo;
+		if(!over && ticks != this.paidTo - RENT_OPENS) return;
+		this.owner.finished.push({holdings: true, note: '<i class="fas fa-home"></i> ' + (over ? 'The time on your land in ' + this.village.name + ' has run out. Your holding stands still until you pay the rent. (WIP)'
+			: 'A year is left on your land in ' + this.village.name + '. You can pay the rent for the next ' + RENT_YEARS + ' years now. (WIP)')});
+		if(this.owner.newTabs && !this.owner.newTabs.includes('holdings') ) this.owner.newTabs.push('holdings');
+	}
 	// ---- the lines ----
 	// why a good can't be carried from one box to another, or nothing: 'same' (box), 'sends' (it has none to send), 'takes' (the other has no use for it), 'holds' or 'coming' (a warehouse with another good, see Warehouse.whyNot), 'already'
 	whyNotLine(from, to, good) {
@@ -184,8 +231,10 @@ class Holding {
 		}
 	}
 	tick() {
+		this.tellRent();
 		for(let {good} of this.lines)
 			if(!(good in this.setUps) && tradeSetUp(this, good).sell) this.setUps[good] = ticks;
+		if(this.ranOut() ) return; // what's on the way waits too
 		this.carry();
 		for(let firm of this.firms)
 			firm.work();
@@ -194,7 +243,7 @@ class Holding {
 	// ---- a market day ----
 	// the ones with something to do then
 	traders() {
-		return this.warehouses.filter(warehouse => warehouse.on && warehouse.hasOrders() ).concat(this.firms.filter(firm => firm.on && firm.hiring.price() ) );
+		return this.ranOut() ? [] : this.warehouses.filter(warehouse => warehouse.on && warehouse.hasOrders() ).concat(this.firms.filter(firm => firm.on && firm.hiring.price() ) );
 	}
 	// The village's buyers come to the market in a random order. The holding's own boxes keep the places they drew between them, but the
 	// ones with a higher priority go first, so they get the cheapest workers, and the holding's money while it lasts. buyers: all of them, changed in place
@@ -408,10 +457,13 @@ class Warehouse extends Firm {
 	}
 
 	// ---- a market day (trade.js) ----
+	runs() {
+		return this.on && !this.holding.ranOut();
+	}
 	// does it have an order for this side that counts now? One for a time only does once that has come
 	isOpen(side) {
 		let order = this.orders[side];
-		return this.on && !!order && (!order.times || !!order.until);
+		return this.runs() && !!order && (!order.times || !!order.until);
 	}
 	// nothing left to do? With a line, goods may still come or go
 	isDone(side) {
@@ -422,7 +474,7 @@ class Warehouse extends Firm {
 		for(let side in this.orders) {
 			let order = this.orders[side];
 			if(!order.times) continue;
-			if(!this.on && ticks >= order.times[0]) this.nextYear(order); // it was off when this one came
+			if(!this.runs() && ticks >= order.times[0]) this.nextYear(order); // it was off when this one came
 			if(!order.until && ticks >= order.times[0]) {
 				if(this.isDone(side) ) this.nextYear(order); // full, or empty: nothing to do this time
 				else order.until = ticks + ORDER_LASTS;
@@ -770,8 +822,9 @@ const ownFirmOf = (Trade)=> class extends Trade {
 		this.ran = false;
 		if(this.days.length > DAYS_KEPT) this.days.shift();
 	}
-	// what it's waiting for: {why, good}, or null while it works. why: 'off', 'full', 'input', 'coming' (that's on its way), 'price' (none set), 'money' or 'hands'
+	// what it's waiting for: {why, good}, or null while it works. why: 'rent' (it ran out), 'off', 'full', 'input', 'coming' (that's on its way), 'price' (none set), 'money' or 'hands'
 	waitsFor() {
+		if(this.holding.ranOut() ) return {why: 'rent'};
 		if(!this.on) return {why: 'off'};
 		if(ticks - this.lastMade <= TRADE_INTERVAL) return null;
 		if(this.isFull() ) return {why: 'full', good: this.products()[0]};
@@ -891,6 +944,7 @@ function uptimeOf(warehouse) {
 function stopOf(box, seen=[]) {
 	let {holding, village} = box, lines = holding.openLines().filter(line => line.to == box);
 	if(seen.includes(box) ) return null;
+	if(holding.ranOut() ) return {box, why: 'rent', good: null, calm: false};
 	seen = seen.concat(box);
 	if(box instanceof Warehouse) {
 		let {good} = box, side = box.side(), order = box.orders[side], sells = side == 'sell', is = (why, calm=false)=> ({box, why, good, calm});

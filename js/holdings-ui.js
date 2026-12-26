@@ -26,8 +26,12 @@ function setupHoldings() {
 		$(evt.currentTarget).parent().data('way') == 'in' ? holding.putIn(amount) : holding.takeOut(amount);
 		drawAll();
 	});
+	$('#holding-rent').on('click', 'button', ()=> {
+		player.holdings[0].payRent();
+		drawAll();
+	});
 	setupBoard();
-	$('#add-firms').on('click', 'button', (evt)=> addTestFirm($(evt.currentTarget).data('type') ) );
+	$('#add-firms').on('click', 'button', (evt)=> $(evt.currentTarget).data('type') == 'rent' ? endRentSoon() : addTestFirm($(evt.currentTarget).data('type') ) );
 	let boxes = $('#warehouses'), panel = $('#box-panel');
 	// The panel can grow over a finger that taps a box, and then the browser's click for that tap lands on whichever button is there.
 	// So a click counts only if it was pressed in the panel too (or came from the keyboard)
@@ -292,7 +296,12 @@ function addTestFirm(type) {
 	$('#holdings-tab').tab('show');
 	drawAll();
 }
-const drawAddFirms = ()=> setHTML($('#add-firms'), player.holdings.length ? 'For testing, add a ' + ['warehouse'].concat(OWN_TRADES).map(type => '<button class="btn btn-sm btn-outline-dark mb-1" data-type="' + type + '">' + type + '</button>').join(' ') : '');
+// so nobody has to wait years for it: it runs out in half a month
+function endRentSoon() {
+	player.holdings[0].paidTo = ticks + 10;
+	drawAll();
+}
+const drawAddFirms = ()=> setHTML($('#add-firms'), player.holdings.length ? 'For testing, add a ' + ['warehouse'].concat(OWN_TRADES).map(type => '<button class="btn btn-sm btn-outline-dark mb-1" data-type="' + type + '">' + type + '</button>').join(' ') + ' or <button class="btn btn-sm btn-outline-dark mb-1" data-type="rent">let the rent run out</button>' : '');
 
 // ---- drawings ----
 // a warehouse in the same few lines as the carts (cartIcon in display.js): a house with a roof, and what's in it as a load inside
@@ -455,20 +464,35 @@ function drawHoldings() {
 	});
 	setHTML($('#holding-note'), here ? 'Your warehouses buy with this money, and what they sell goes back into it. They go on while you travel. (WIP)'
 		: 'You have to be in ' + holding.village.name + ' to put money in, take it out, or change an order. (WIP)');
+	drawRent(holding, here);
 	if(!holding.boxes().includes(chosenBox) ) chosenBox = holding.warehouses[0]; // there's always one, so the board stays where it is
 	drawBoard();
 	drawPanel();
 	drawYears(holding);
 	setHTML($('#holding-log'), (holding.log.slice(0, 8).map(entry => '<div>' + capitalize(dateOf(entry.tick) ) + ': ' + entry.who + {buy: ' bought ', sell: ' sold ', hire: ' hired '}[entry.side] +
-		amountOfGood(entry.amount, entry.good) + ' at ' + coins(entry.money / entry.amount) + '</div>').join('') || 'None yet.') + (holding.earned ? '<div>In all, their sales have made ' + gainOrLoss(holding.earned) + '.</div>' : '') );
+		amountOfGood(entry.amount, entry.good) + ' at ' + coins(entry.money / entry.amount) + '</div>').join('') || 'None yet.') + (holding.earned ? '<div>In all, their sales have made ' + gainOrLoss(holding.earned) + (holding.rentPaid ? ', and ' + coins(holding.rentPaid) + ' went to rent' : '') + '.</div>' : '') );
+}
+// The rent for the land (the author, 2026-12-25): until when it's paid, what the next years cost, and the button for those once it's time
+function drawRent(holding, here) {
+	let rent = holding.rent(), out = holding.ranOut(), short = holding.rentShort(), until = dateOf(holding.paidTo), years = RENT_YEARS + ' years', parts = {};
+	for(let box of holding.boxes() ) {
+		let type = box instanceof Warehouse ? 'warehouse' : box.type();
+		parts[type] = (parts[type] || 0) + 1;
+	}
+	let words = out ? '<span class="loss">The time on this land ran out in ' + until + '.</span> Everything stands still until you pay, and nothing gets lost.'
+		: (holding.rentPaid ? 'The rent is paid until ' : 'This land is free for you until ') + until + '.';
+	setHTML($('#holding-rent'), '<div>' + words + ' ' + (out ? years : 'The next ' + years) + ' cost <b>' + coins(rent) + '</b>.</div><small>' +
+		capitalizeFirst(Object.keys(parts).map(type => (parts[type] > 1 ? parts[type] + ' ' + plural(type) : type) + ' ' + coins(parts[type] * rentOf(type) ) ).join(', ') ) + '.' + (holding.rentOpen() ? '' : ' You can pay in the last year.') + ' (WIP)</small>' +
+		(!holding.rentOpen() ? '' : '<div><button class="btn btn-sm ' + (out ? 'btn-dark' : 'btn-outline-dark') + '"' + (here && !short ? '' : ' disabled') + '>Pay ' + coins(rent) + ' for ' + years + '</button> <small>' +
+			(!here ? 'You have to be there to pay.' : short ? 'You need ' + coins(short) + ' more.' : player.inventory.money >= rent ? 'It comes out of your own money, not the holding\'s.' : 'You don\'t have enough on you, so ' + coins(roundMoney(rent - player.inventory.money) ) + ' comes out of the holding\'s money.') + '</small></div>') );
 }
 function boardBox(box, i, cell) {
 	let {col, row} = box.at, place = 'left: ' + col * cell + 'px; top: ' + row * CELL_HEIGHT + 'px; width: ' + (cell - 8) + 'px', firm = !(box instanceof Warehouse);
-	let classes = (!box.on ? ' off' : '') + (joining && !box.holding.whyNotLine(joining.from, box, joining.good) ? ' can-go' : '') + ( (joining ? joining.from : chosenBox) == box ? ' chosen' : '');
+	let classes = (!box.on || box.holding.ranOut() ? ' off' : '') + (joining && !box.holding.whyNotLine(joining.from, box, joining.good) ? ' can-go' : '') + ( (joining ? joining.from : chosenBox) == box ? ' chosen' : '');
 	return '<div class="board-box holding-card' + classes + '" data-box="' + i + '" style="' + place + '"><button class="box-head" aria-pressed="' + (chosenBox == box) + '" title="' + box.name() + ': ' + boxState(box).toLowerCase() + '">' +
 		(firm ? firmPicture(box) : oneWarehouse(box, '', 'box', false) + stopMark(box) ) + priorityMark(box) + '<small>' + box.name() + '</small>' + (firm ? '' : chainCost(box) ) + '</button></div>';
 }
-const boxState = (box)=> box instanceof Warehouse ? capitalize(holdsWords(box) ) + (box.on ? '' : '. Switched off') : firmStateWords(box);
+const boxState = (box)=> box instanceof Warehouse ? capitalize(holdsWords(box) ) + (box.holding.ranOut() ? '. The rent has run out' : box.on ? '' : '. Switched off') : firmStateWords(box);
 // who gets goods first when several boxes want the same (the author, 2026-12-25). Only once there's more than the story's first two warehouses, which have nothing to share
 const hasPriorities = (holding)=> holding.boxes().length > 2;
 const priorityMark = (box)=> box.priority == PRIORITY_AT_START ? '' : '<i class="fas fa-angle-' + (box.priority > PRIORITY_AT_START ? 'up' : 'down') + ' priority-mark" title="' + capitalize(PRIORITIES[box.priority]) + ' priority"></i>';
@@ -501,7 +525,7 @@ function firmPicture(firm) {
 }
 function firmStateWords(firm) {
 	let waits = firm.waitsFor(), goes = waits && firm.holding.openLines().find(line => line.from == firm && line.good == waits.good);
-	return !waits ? 'Working' : {off: 'Switched off', full: 'Full: its ' + waits.good + (goes ? ' waits for room at ' + goes.to.name() : ' has no line to go along'), input: 'Waiting for ' + waits.good, coming: 'Waiting for ' + waits.good + ', on the way', price: 'Waiting for workers: set what you\'ll pay',
+	return !waits ? 'Working' : {rent: 'The rent has run out', off: 'Switched off', full: 'Full: its ' + waits.good + (goes ? ' waits for room at ' + goes.to.name() : ' has no line to go along'), input: 'Waiting for ' + waits.good, coming: 'Waiting for ' + waits.good + ', on the way', price: 'Waiting for workers: set what you\'ll pay',
 		money: 'The holding can\'t pay for workers', hands: 'Nobody works for what you pay'}[waits.why];
 }
 // Its goods to send along a line, a button each. A free warehouse can be for anything the firms use
@@ -611,7 +635,7 @@ function stopWords({box, why, good, calm}) {
 		time: name + (sells ? ' is full, and sells in ' : ' buys ' + good + ' in ') + (order && order.times ? timeOfYear(order.times[0]) : ''),
 		low: sells ? name + ' is full. It asks ' + coins(order.price) + ', and ' + good + ' is at ' + coins(now) : name + ' pays ' + (order ? coins(order.price) : '') + ' for ' + good + ', and it\'s at ' + coins(now),
 		buyers: sells ? name + ' is full, and waits for buyers' : 'nobody sells ' + good + ' to ' + name + ' now',
-		off: name + ' is switched off', noline: name + ' needs a line that brings it ' + good, loop: name + ' needs ' + good + ', and that\'s made with what it makes itself. Bring in the first ' + good + ' from a warehouse', full: name + '\'s ' + good + ' has no line to go along',
+		rent: 'The rent for the land has run out', off: name + ' is switched off', noline: name + ' needs a line that brings it ' + good, loop: name + ' needs ' + good + ', and that\'s made with what it makes itself. Bring in the first ' + good + ' from a warehouse', full: name + '\'s ' + good + ' has no line to go along',
 		price: name + ' needs workers: set what you\'ll pay', money: 'the holding can\'t pay for workers', hands: 'nobody works for what you pay now',
 	}[why] || '') + '.' + (calm && why != 'off' ? ' That\'s normal: your firms rest until it pays to work.' : why == 'low' ? ' It hasn\'t been ' + (sells ? 'that dear' : 'that cheap') + ' here in the last year.' : '');
 }
