@@ -34,8 +34,8 @@ const FREE_YEARS = 3;
 const RENT_YEARS = 5;
 const RENT_OPENS = YEAR_LENGTH; // ticks before it runs out that the next years can be paid, and no sooner: it goes by what's on the land then
 // money, for all of those years: by how much land each takes. About half of what a farm or a ranch earns, and little for a workshop
-const RENTS = {warehouse: 250, farm: 4000, ranch: 10000, hunter: 8000};
-const RENT_WORKSHOP = 500;
+const RENTS = {warehouse: 300, farm: 5000, ranch: 12500, hunter: 10000};
+const RENT_WORKSHOP = 600;
 const rentOf = (type)=> RENTS[type] || RENT_WORKSHOP;
 
 class Holding {
