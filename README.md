@@ -191,7 +191,8 @@ to the page's address.
 - **The Map tab** (`js/map-ui.js`), opened by the second letter, is where you travel. The roads are 20 or 30 ticks long (`roads` in
   `js/villages.js`), and you can watch the cart on the way. What a village is like stays unknown until you've been there, and after that the map shows how you left it. When you arrive, it switches to the market.
 - **News.** The graph compares villages. For the ones you're not in, it shows prices up to when you left, and nothing for places you've
-  never been. (When testing, you see today's prices everywhere, and can click any village to look at it.)
+  never been. (When testing, you see today's prices everywhere, and can click any village to look at it.) Where nobody has bought a good for
+  25 ticks (`SOLD_LATELY` in `js/market.js`), its line stops and the graph says "none sold lately". Everywhere else the price is grey then: it's only the last one paid.
 - **The Market tab** (`js/market.js` works it out, `market-ui.js` draws it) says whether each price is cheap or dear compared
   with the last year's average, and why it costs what it does. Finding out where it sells better is up to the player. The button on each row buys a
   cartful or sells all you have, at about the market price.
@@ -291,8 +292,9 @@ and the `chart-band` styles, in commit 2459d6f.
 
 ## Who feeds whom
 
-Land is the limit: a village can have at most 40 farms, 8 mines and 8 ranches, with more of each where the land suits it
-(Riverside, the best land, 48 farms, 16 mines, 14 ranches and 20 mints; Crestwood 37 farms and 14 ranches; Red Rock 14 mines).
+Land is the limit: a village can have at most 40 farms, 8 mines and 16 ranches, with more of each where the land suits it
+(Riverside, the best land, 48 farms, 16 mines, 28 ranches and 20 mints; Crestwood 37 farms and 28 ranches; Red Rock 14 mines).
+The ranches' limits were half of that until December 2026, and skins ran short in Riverside all the time (`notes/more-ranches.md`).
 Each village also has a specialty: Riverside the best farmland, so it exports grain; Crestwood's tailors, cobblers and
 bookmakers, and Red Rock's armorers, make half again as much (`SPECIALTY` in `js/villages.js`), and Red Rock's smiths twice as much, so those goods
 are cheaper there. Tailors, cobblers, bookmakers and armorers each have a master: a household that

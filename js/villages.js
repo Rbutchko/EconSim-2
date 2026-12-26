@@ -6,8 +6,10 @@
 // (few enough that a licence is worth having: with free entry mints multiply until none has any profit to pay as rent),
 // hunters by how much game there is (few enough that most meat still comes from ranches), and mines and ranches by land too.
 // Every capped trade pays rent to the nobles, see nobles.js. Mints were 12, and 24 in Riverside, until 2026-12-26 (the author: slightly
-// fewer that each make more, see notes/money-supply.md)
-const FIRM_CAPS = {'farm': 40, 'mint': 10, 'hunter': 5, 'mine': 8, 'ranch': 8};
+// fewer that each make more, see notes/money-supply.md).
+// Ranches were 8, and 14 in Riverside and Crestwood, until 2026-12-26. Riverside had filled its 14 by year 3, so nothing answered when
+// skins and wool ran short there (the author's idea). See notes/more-ranches.md
+const FIRM_CAPS = {'farm': 40, 'mint': 10, 'hunter': 5, 'mine': 8, 'ranch': 16};
 const NOBLE_HOUSES = 1; // noble houses in a village, unless its setup says otherwise. Riverside has three, competing for the same
                         // fine goods. The smaller villages can't support two: two households to keep left too little for men at arms
 
@@ -26,10 +28,11 @@ class Village {
 		this.gifts = gifts;
 
 		this.marketPrices = {}; // resource -> average price paid in the last round it was traded
+		this.lastSold = {};     // resource -> the tick of that round, so a price nobody has paid for a while can be told from today's (market.js)
 		this.usualPrices = {};  // resource -> what it has usually sold for over about the last year, see logPrices
 		this.roundTrades = {};  // this round: resource -> {amount, cost}
 		this.ledger = {};       // this round: what was offered and what ran short, see market.js
-		this.priceLog = [];     // [{tick, prices}], oldest first, see market.js
+		this.priceLog = [];     // [{tick, prices, sold}], oldest first, see market.js
 		this.rentsCollected = {}; // firm type -> rent collected so far, see nobles.js
 		this.paidToKing = 0;    // the part of it that left the village
 		this.nobles = [];       // the noble houses, set by start()
@@ -147,7 +150,7 @@ const PLACES = [
 		market: {
 			knownFor: 'wheat',
 			output: {'farm': 1.4, 'forester': 0.8, 'mine': 0.7},
-			caps: {'farm': 48, 'mine': 16, 'ranch': 14, 'mint': 20},
+			caps: {'farm': 48, 'mine': 16, 'ranch': 28, 'mint': 20},
 			nobles: 3
 		}
 	},
@@ -158,7 +161,7 @@ const PLACES = [
 		market: {
 			knownFor: 'lumber and wool, and its clothes, shoes and books (WIP)',
 			output: {'farm': 0.85, 'ranch': 1.4, 'forester': 1.5, 'mine': 0.8, 'tailor': SPECIALTY, 'cobbler': SPECIALTY, 'bookmaker': SPECIALTY},
-			caps: {'farm': 37, 'ranch': 14, 'hunter': 3},
+			caps: {'farm': 37, 'ranch': 28, 'hunter': 3},
 			gifts: {'ranch': {'wheat': 600}}
 		}
 	},

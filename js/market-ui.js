@@ -121,8 +121,8 @@ const hasPlans = (good)=> !!(player.plans[good] || player.laterPlans[good] || (o
 
 function drawGoodStrip(good) {
 	let strip = $('#good-strip'), here = viewed == player.village, report = priceReport(viewed, good, seenUntil(viewed) );
-	setHTML(strip.find('.strip-price'), report ? TREND_ARROWS[report.trend] + ' ' + coins(report.price) : '&ndash;');
-	setHTML(strip.find('.strip-tag'), report ? '<span class="level level-' + report.level + '">' + report.level + '</span>' : '');
+	setHTML(strip.find('.strip-price'), report ? priceNow(report) : '&ndash;');
+	setHTML(strip.find('.strip-tag'), report ? levelTag(report, good) : '');
 	let warehouse = here && warehouseHere();
 	drawSwitchOn(strip.find('.strip-on'), good == 'labor' ? null : warehouse);
 	if(good != 'labor') hiringFor = null;
@@ -134,6 +134,14 @@ function drawGoodStrip(good) {
 	setHTML(strip.find('.strip-now').toggle(planned), side == 'sell' ? 'Sell now' : 'Buy now')
 		.toggleClass('btn-success', side == 'sell').toggleClass('btn-dark', side == 'buy');
 }
+
+// a price nobody has paid lately is an old one: grey, with what it is beside it in place of cheap or dear (the author's words, 2026-12-26)
+const unsoldWords = (good)=> good == 'labor' ? 'none hired lately' : 'none sold lately';
+const lastPaid = (report)=> report.soldAt > ticks - YEAR_LENGTH ? timeOfYear(report.soldAt) : dateOf(report.soldAt);
+const priceNow = (report)=> report.stale ? '<span class="old-price" title="The last price anyone paid' + (report.soldAt === undefined ? '' : ', in ' + lastPaid(report) ) + '">' + coins(report.price) + '</span>'
+	: TREND_ARROWS[report.trend] + ' ' + coins(report.price);
+const levelTag = (report, good)=> report.stale ? '<span class="level level-unsold">' + unsoldWords(good) + '</span>'
+	: '<span class="level level-' + report.level + '" title="Usually about ' + coinsText(report.usual) + '">' + report.level + '</span>';
 
 const TREND_ARROWS = {'rising': '<i class="fas fa-arrow-up"></i>', 'falling': '<i class="fas fa-arrow-down"></i>', 'steady': ''};
 
@@ -168,10 +176,9 @@ function drawMarketTable() {
 			setHTML(row.find('.price'), '&ndash;');
 			continue;
 		}
-		setHTML(row.find('.price'), TREND_ARROWS[report.trend] + ' ' + coins(report.price) );
-		setHTML(row.find('.tag'), '<span class="level level-' + report.level + '" title="Usually about ' + coinsText(report.usual) + '">' + report.level + '</span>');
-		let log = viewed.priceLog.filter(entry => entry.tick <= seenUntil(viewed) && entry.tick > ticks - YEAR_LENGTH && good in entry.prices);
-		setHTML(row.find('.spark'), sparkline(log.map(entry => entry.prices[good]) ) );
+		setHTML(row.find('.price'), priceNow(report) );
+		setHTML(row.find('.tag'), levelTag(report, good) );
+		setHTML(row.find('.spark'), sparkline(salesOf(viewed, good, ticks - YEAR_LENGTH, seenUntil(viewed) ), ticks - YEAR_LENGTH, ticks) );
 	}
 	drawGoodDetail();
 }
@@ -469,6 +476,7 @@ function drawPlans(good) {
 		seasonNow.css('left', Math.min(parseFloat(seasonNow.css('left') ), plans.width() - seasonNow.outerWidth() / 2) );
 	// now, with the cart as it is: how full, and with what. On another village's chart, also where it is. Its label sits above the
 	// chart, so it doesn't cover the latest prices
+	drawUnsold(plans, layout, area, good);
 	if(viewYear > 0) { // a year or two from now: no now, and only the plans for that year (later-years.js)
 		if(here) drawLaterPlans(good, plans, layout, area, chartHeight);
 		return drawGuide();
@@ -646,7 +654,9 @@ function drawGoodDetail() {
 	drawEvents();
 	let report = priceReport(viewed, chosenGood, seenUntil(viewed) );
 	let title = capitalize(chosenGood) + ' in ' + viewed.name;
-	if(report)
+	if(report && report.stale)
+		title += ': ' + unsoldWords(chosenGood) + ' <small class="d-block">' + (report.soldAt === undefined ? 'none at all yet' : 'the last for ' + coins(report.price) + ', in ' + lastPaid(report) ) + '</small>';
+	else if(report)
 		title += ': ' + (report.level == 'normal' ? 'about its usual price' : report.level) + (report.trend == 'steady' ? '' : ' and ' + report.trend) +
 			' <small class="d-block">' + coins(report.price) + ', usually about ' + coins(report.usual) + '</small>';
 	$('#good-title').html(getSprite(chosenGood) + ' ' + title);

@@ -641,11 +641,11 @@ const partWords = (part, days)=> days ? Math.round(part * 100) + '% of ' + (days
 // why it stands still, and that it's as it should be if it's only waiting for a better price or the right time: working little is how they earn the
 // most, so nothing here should sound like a firm ought to work more (the author, 2026-12-25)
 function stopWords({box, why, good, calm}) {
-	let name = box.name(), order = box instanceof Warehouse && box.orders[box.side()], sells = box instanceof Warehouse && box.side() == 'sell', now = good && box.village.priceOf(good);
+	let name = box.name(), order = box instanceof Warehouse && box.orders[box.side()], sells = box instanceof Warehouse && box.side() == 'sell', now = good && box.village.priceOf(good), old = good && priceReport(box.village, good), at = old && old.stale ? 'last sold for ' + coins(now) : 'is at ' + coins(now);
 	return ({
 		order: name + (sells ? ' is full and has no price to sell at' : ' has no order to buy ' + good),
 		time: name + (sells ? ' is full, and sells in ' : ' buys ' + good + ' in ') + (order && order.times ? timeOfYear(order.times[0]) : ''),
-		low: sells ? name + ' is full. It asks ' + coins(order.price) + ', and ' + good + ' is at ' + coins(now) : name + ' pays ' + (order ? coins(order.price) : '') + ' for ' + good + ', and it\'s at ' + coins(now),
+		low: sells ? name + ' is full. It asks ' + coins(order.price) + ', and ' + good + ' ' + at : name + ' pays ' + (order ? coins(order.price) : '') + ' for ' + good + ', and it ' + at,
 		buyers: sells ? name + ' is full, and waits for buyers' : 'nobody sells ' + good + ' to ' + name + ' now',
 		rent: 'The rent for the land has run out', off: name + ' is switched off', noline: name + ' needs a line that brings it ' + good, loop: name + ' needs ' + good + ', and that\'s made with what it makes itself. Bring in the first ' + good + ' from a warehouse', full: name + '\'s ' + good + ' has no line to go along',
 		price: name + ' needs workers: set what you\'ll pay', money: 'the holding can\'t pay for workers', hands: 'nobody works for what you pay now',
