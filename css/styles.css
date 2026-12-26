@@ -1902,7 +1902,7 @@ hr {
 	line-height: 1.2;
 	opacity: 0.75;
 }
-.dearest {
+.dearest, .spare {
 	margin: 4px 0;
 }
 .outlook-sum {
@@ -2045,12 +2045,16 @@ hr {
 	margin: 0 0 12px;
 	padding: 8px 10px;
 }
-.stop-mark { /* production stopped, on a chain's last warehouse */
+.stop-mark { /* production stopped, on a chain's last warehouse or a full firm */
 	color: #6c757d;
 	font-size: 0.8rem;
 	position: absolute;
 	right: 6px;
 	top: 6px;
+}
+.stop-mark.loss { /* the player can do something about it */
+	color: #a3281f;
+	font-size: 1rem;
 }
 .uptime {
 	margin: 4px 0;
