@@ -1902,7 +1902,7 @@ hr {
 	line-height: 1.2;
 	opacity: 0.75;
 }
-.dearest {
+.dearest, .spare {
 	margin: 4px 0;
 }
 .outlook-sum {

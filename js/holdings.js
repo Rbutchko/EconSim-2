@@ -1013,6 +1013,12 @@ function apart(costs) {
 	if(ends[1] - ends[0] <= 0.02 * ends[1]) return [{cost: (costs.find( ({season})=> season == currentSeason) || costs[0]).cost}];
 	return ends.map(cost => ({cost, seasons: costs.filter(other => Math.abs(other.cost - cost) <= 0.01 * cost).map( ({season})=> season)}) );
 }
+// Does everything a firm makes of a good go to other firms here? Then it stands still whenever those are full, though a warehouse could sell what they
+// have no room for (the author, 2026-12-25: a farm by itself did as well as one with a mill and a baker). Returns those firms, or null
+function onlyTakers(firm, good) {
+	let takers = [...new Set(firm.holding.openLines().filter(line => line.from == firm && line.good == good).map(line => line.to) )];
+	return takers.length && takers.every(box => !(box instanceof Warehouse) ) ? takers : null;
+}
 // What makes up the most of a chain's cost: {box, good (or labor), share}, or null. That's the price that matters most
 function dearestPart(warehouse) {
 	let outlook = outlookOf(warehouse), best = null;

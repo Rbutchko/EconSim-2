@@ -584,6 +584,10 @@ function world({seed}) {
 	const [tools, lumber, bread, ale] = holding.warehouses, [farm, mill, baker, brewer] = [holding.firms[0], ...run('OWN_TRADES').slice(1, 4).map(type => holding.addFirm(type) )];
 	const before = [farm, mill, baker, brewer].map(firm => Object.assign({}, firm.made) );
 	expect('all the lines drawn', [[tools, farm, 'tools'], [farm, mill, 'wheat'], [farm, brewer, 'wheat'], [mill, baker, 'flour'], [lumber, baker, 'lumber'], [baker, bread, 'bread'], [brewer, ale, 'ale']].every( ([from, to, good])=> holding.addLine(from, to, good) ) );
+	{
+		const only = run('onlyTakers');
+		expect('all the wheat goes to firms, and the bread to a warehouse', only(farm, 'wheat').length == 2 && only(mill, 'flour')[0] == baker && !only(baker, 'bread') && !only(farm, 'flour') );
+	}
 	expect('no wheat to a baker', holding.whyNotLine(farm, baker, 'wheat') == 'takes');
 	tools.setOrder('tools', 'buy', home.usualPrices.tools * 2);
 	lumber.setOrder('lumber', 'buy', home.usualPrices.lumber * 2);

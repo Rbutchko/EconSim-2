@@ -538,12 +538,19 @@ function hireButton(box, hires=true) {
 	let {holding} = box, price = holding.hiring.price(), own = hires && box.hiring.own(), off = holding.isHere() ? '' : ' disabled', button = (words, dark, forIt)=> '<button class="btn btn-sm firm-hire ' + (dark ? 'btn-dark' : 'btn-outline-dark') + '"' + (forIt ? ' data-own="1"' : '') + off + '>' + words + '</button>';
 	return own ? button('It pays workers up to ' + coins(own), false, true) : button(price ? 'Pay workers up to ' + coins(price) : 'Set what you\'ll pay workers', !price) + (hires && price ? ' ' + button('Its own price for workers', false, true) : '');
 }
+// A chain that also sells what it has over earns more: 29 gold a year for a farm, mill and baker in test games, and 21 without
+function spareWords(firm) {
+	return firm.products().filter(good => onlyTakers(firm, good) ).map(good => {
+		let takers = onlyTakers(firm, good), names = takers.map(box => box.name() ).join(' and ');
+		return '<div class="spare"><small>All its ' + good + ' goes to ' + names + ', so it stops when ' + (takers.length > 1 ? 'those have' : names + ' has') + ' enough. A warehouse could sell the rest: send it some ' + good + ' too, and give ' + names + ' a high priority. (WIP)</small></div>';
+	}).join('');
+}
 function firmMore(firm) {
 	let off = firm.holding.isHere() ? '' : ' disabled', amounts = (list)=> list.map( ([good, amount])=> '<span class="box-amount">' + getSprite(good, 'xs') + ' ' + amountOfGood(whole(amount), good) + '</span>').join(' ');
 	let has = firm.inputs().concat('labor', firm.products() ).filter(good => firm.inventory[good] > 0).map(good => [good, firm.inventory[good]]);
 	let thrown = firm.products().filter(good => firm.throwsOut(good) );
 	return '<div class="panel-more">' + panelCells([['A run uses', amounts(Object.entries(firm.produceCost) )], ['and makes about, in ' + getSeasonName(currentSeason), amounts(firm.products().map(good => [good, expectedOutput(firm, good)]) )],
-			['It has', amounts(has) || 'nothing yet'], ['It worked on', partWords(firm.days.filter(day => day).length / firm.days.length, firm.days.length)] ]) + (thrown.length ? '<small>Nothing takes its ' + thrown.join(' or its ') + ', so it throws out what it has no room for. (WIP)</small>' : '') + priorityButtons(firm, off) + '</div>' +
+			['It has', amounts(has) || 'nothing yet'], ['It worked on', partWords(firm.days.filter(day => day).length / firm.days.length, firm.days.length)] ]) + (thrown.length ? '<small>Nothing takes its ' + thrown.join(' or its ') + ', so it throws out what it has no room for. (WIP)</small>' : '') + spareWords(firm) + priorityButtons(firm, off) + '</div>' +
 		'<div class="box-buttons">' + sendButtons(firm, firm.products(), off) + ' ' + hireButton(firm) +
 		' ' + onButton(firm, off) + '</div>';
 }
