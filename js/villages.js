@@ -5,8 +5,9 @@
 // most firms of a type a village can have: farms are limited by land, mints by royal licence
 // (few enough that a licence is worth having: with free entry mints multiply until none has any profit to pay as rent),
 // hunters by how much game there is (few enough that most meat still comes from ranches), and mines and ranches by land too.
-// Every capped trade pays rent to the nobles, see nobles.js
-const FIRM_CAPS = {'farm': 40, 'mint': 12, 'hunter': 5, 'mine': 8, 'ranch': 8};
+// Every capped trade pays rent to the nobles, see nobles.js. Mints were 12, and 24 in Riverside, until 2026-12-26 (the author: slightly
+// fewer that each make more, see notes/money-supply.md)
+const FIRM_CAPS = {'farm': 40, 'mint': 10, 'hunter': 5, 'mine': 8, 'ranch': 8};
 const NOBLE_HOUSES = 1; // noble houses in a village, unless its setup says otherwise. Riverside has three, competing for the same
                         // fine goods. The smaller villages can't support two: two households to keep left too little for men at arms
 
@@ -132,7 +133,7 @@ const VILLAGE_SETUP = [
 // flour, bread, ore, metal and tools earns about 160 gold by year 16, and with 1.25 and 1.5 it was 115. Raising every advantage
 // paid about as well, but Red Rock died in a tenth of the worlds
 const SPECIALTY = 1.5;
-// Riverside has room for 24 mints, being the biggest: with 12, like the others, money was scarce there, and it was cheaper
+// Riverside has room for twice as many mints, being the biggest: with as many as the others, money was scarce there, and it was cheaper
 // in coins for everything, so carrying ore, tools or shoes there hardly paid. Money is still worth different amounts in each
 // village, but the ordinary trades work. Crestwood has 37 farms, so its ranches get grain and its noble can afford meat
 // Crestwood's first ranches start with three carts of grain each: wheat triples in price in the first winter there, and without
@@ -146,7 +147,7 @@ const PLACES = [
 		market: {
 			knownFor: 'wheat',
 			output: {'farm': 1.4, 'forester': 0.8, 'mine': 0.7},
-			caps: {'farm': 48, 'mine': 16, 'ranch': 14, 'mint': 24},
+			caps: {'farm': 48, 'mine': 16, 'ranch': 14, 'mint': 20},
 			nobles: 3
 		}
 	},

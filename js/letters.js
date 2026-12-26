@@ -49,7 +49,7 @@ const EVERYTHING = 'everything';
 const STORY_START = {
 	wheat: 75,           // in the cart: you've just come into the kingdom, and have to trade to get going (the author, 2026-12-22, to tune later)
 	coinsInWheat: 25,    // and a few coins, worth this much wheat at Riverside's usual price, so the first buys and food are possible
-	money: 300,          // only for the test players in tools/, which start with money alone
+	money: 375,          // only for the test players in tools/, which start with money alone
 	villages: ['Riverside'],
 	goods: ['wheat'],
 	tabs: ['market', 'letters', 'village', 'holdings'], // the village tab for Jones: the records come later, from the steward. Holdings with only the empty field, until the third letter (the author, 2026-12-25)
@@ -67,8 +67,8 @@ const LETTERS = [
 	{
 		id: '1',
 		sign: true,
-		price: 100,
-		keep: 400,
+		price: 120,
+		keep: 500,
 		quests: [{planned: 'buy', good: 'wheat', in: 'Riverside'}, {planned: 'sell', good: 'wheat', in: 'Riverside'}],
 		opens: {
 			abilities: ['plans'],
@@ -76,8 +76,8 @@ const LETTERS = [
 	},
 	{
 		id: '2',
-		price: 100,
-		keep: 400,
+		price: 120,
+		keep: 500,
 		quests: [{travel: 'Red Rock'}], // however they get there: planning the trip is offered, not required (the author)
 		opens: {
 			villages: ['Crestwood', 'Red Rock'],

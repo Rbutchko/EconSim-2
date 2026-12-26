@@ -9,7 +9,7 @@
 // grows some grain but never enough to live on (GARDEN).
 class Pop extends Firm {
 	constructor(sellPrice) {
-		super({'money': 2000, 'bread': 100, 'clothes': 10, 'shoes': 4});
+		super({'money': 2500, 'bread': 100, 'clothes': 10, 'shoes': 4});
 
 		this.sell = {'labor': sellPrice, 'wheat': 0}; // and the grain from its strip, at the going price (toMarket)
 
@@ -165,7 +165,7 @@ const TREAT_BONUS = 0.05; // extra work a household gets done with ale or meat (
 // Sheep, fed on wheat: wool (shorn mostly in spring), skins and meat from the same flock
 class Ranch extends Firm {
 	constructor(sellPrice) {
-		super({'money': 3000, 'labor': 30, 'wheat': 100, 'tools': 10});
+		super({'money': 3750, 'labor': 30, 'wheat': 100, 'tools': 10});
 
 		this.sell = {'wool': sellPrice, 'skins': sellPrice, 'meat': sellPrice};
 
@@ -187,7 +187,7 @@ class Ranch extends Firm {
 // Spins, weaves and sews: a lot of work for a little cloth
 class Tailor extends Firm {
 	constructor(sellPrice) {
-		super({'money': 3000, 'labor': 60, 'wool': 40, 'leather': 8, 'tools': 10});
+		super({'money': 3750, 'labor': 60, 'wool': 40, 'leather': 8, 'tools': 10});
 
 		this.sell = {'clothes': sellPrice};
 
@@ -206,7 +206,7 @@ class Tailor extends Firm {
 // Soaks skins with oak bark, hence the lumber
 class Tanner extends Firm {
 	constructor(sellPrice) {
-		super({'money': 2000, 'labor': 20, 'skins': 16, 'lumber': 10, 'tools': 10});
+		super({'money': 2500, 'labor': 20, 'skins': 16, 'lumber': 10, 'tools': 10});
 
 		this.sell = {'leather': sellPrice};
 
@@ -224,7 +224,7 @@ class Tanner extends Firm {
 
 class Cobbler extends Firm {
 	constructor(sellPrice) {
-		super({'money': 2000, 'labor': 40, 'leather': 12, 'tools': 10});
+		super({'money': 2500, 'labor': 40, 'leather': 12, 'tools': 10});
 
 		this.sell = {'shoes': sellPrice};
 
@@ -243,7 +243,7 @@ class Cobbler extends Firm {
 // Game: a lot of work, no feed. Limited by FIRM_CAPS, or it would push out the ranches
 class Hunter extends Firm {
 	constructor(sellPrice) {
-		super({'money': 2000, 'labor': 40, 'arrows': 30, 'tools': 10});
+		super({'money': 2500, 'labor': 40, 'arrows': 30, 'tools': 10});
 
 		this.sell = {'meat': sellPrice, 'skins': sellPrice};
 
@@ -262,7 +262,7 @@ class Hunter extends Firm {
 // Ale from grain (the author, 2026-12-24)
 class Brewer extends Firm {
 	constructor(sellPrice) {
-		super({'money': 2000, 'labor': 40, 'wheat': 80, 'tools': 10});
+		super({'money': 2500, 'labor': 40, 'wheat': 80, 'tools': 10});
 
 		this.sell = {'ale': sellPrice};
 
@@ -280,7 +280,7 @@ class Brewer extends Firm {
 
 class Fletcher extends Firm {
 	constructor(sellPrice) {
-		super({'money': 2000, 'labor': 20, 'lumber': 30, 'metal': 5});
+		super({'money': 2500, 'labor': 20, 'lumber': 30, 'metal': 5});
 
 		this.sell = {'arrows': sellPrice};
 
@@ -301,7 +301,7 @@ class Fletcher extends Firm {
 class Armorer extends Firm {
 	constructor(sellPrice) {
 		// plenty of tools: it has few customers, so it has to sit out long spells without any sales
-		super({'money': 3000, 'labor': 50, 'metal': 240, 'leather': 8, 'tools': 50});
+		super({'money': 3750, 'labor': 50, 'metal': 240, 'leather': 8, 'tools': 50});
 
 		this.sell = {'armor': sellPrice};
 
@@ -321,7 +321,7 @@ class Armorer extends Firm {
 class Bookmaker extends Firm {
 	constructor(sellPrice) {
 		// plenty of tools, for the same reason as the armorer
-		super({'money': 3000, 'labor': 60, 'skins': 12, 'tools': 50});
+		super({'money': 3750, 'labor': 60, 'skins': 12, 'tools': 50});
 
 		this.sell = {'books': sellPrice};
 
@@ -339,7 +339,7 @@ class Bookmaker extends Firm {
 
 class Mine extends Firm {
 	constructor(sellPrice) {
-		super({'money':4000, 'labor':180, 'tools':80}); // starting inventory
+		super({'money':5000, 'labor':180, 'tools':80}); // starting inventory
 
 		this.sell = {'ore': sellPrice}; // resource sold and its price
 
@@ -361,7 +361,7 @@ class Mine extends Firm {
 
 class Smith extends Firm {
 	constructor(sellPrice) {
-		super({'money': 3000, 'metal': 90, 'lumber': 60, 'labor': 40});
+		super({'money': 3750, 'metal': 90, 'lumber': 60, 'labor': 40});
 
 		this.sell = {'tools': sellPrice};
 
@@ -379,7 +379,7 @@ class Smith extends Firm {
 
 class Forester extends Firm {
 	constructor(sellPrice) {
-		super({'money': 3000, 'labor': 80, 'tools': 40});
+		super({'money': 3750, 'labor': 80, 'tools': 40});
 
 		this.sell = {'lumber': sellPrice};
 
@@ -397,7 +397,7 @@ class Forester extends Firm {
 
 class Farm extends Firm {
 	constructor(sellPrice) {
-		super({'money': 2000, 'labor': 40, 'tools': 10});
+		super({'money': 2500, 'labor': 40, 'tools': 10});
 
 		this.sell = {'wheat': sellPrice};
 
@@ -417,7 +417,7 @@ class Farm extends Firm {
 
 class Mill extends Firm {
 	constructor(sellPrice) {
-		super({'money': 3000, 'labor': 120, 'wheat': 1200, 'tools': 15});
+		super({'money': 3750, 'labor': 120, 'wheat': 1200, 'tools': 15});
 		
 		this.sell = {'flour': sellPrice};
 
@@ -435,7 +435,7 @@ class Mill extends Firm {
 
 class Baker extends Firm {
 	constructor(sellPrice) {
-		super({'money': 4000, 'labor': 60, 'flour': 600, 'tools': 10, 'lumber': 30});
+		super({'money': 5000, 'labor': 60, 'flour': 600, 'tools': 10, 'lumber': 30});
 
 		this.sell = {'bread': sellPrice};
 
@@ -453,7 +453,7 @@ class Baker extends Firm {
 
 class Refinery extends Firm {
 	constructor(sellPrice) {
-		super({'money': 3000, 'labor': 60, 'ore': 240, 'tools': 10, 'lumber': 40});
+		super({'money': 3750, 'labor': 60, 'ore': 240, 'tools': 10, 'lumber': 40});
 
 		this.sell = {'metal': sellPrice};
 
@@ -472,9 +472,12 @@ class Refinery extends Firm {
 // The mint class actually isn't special. It will just not sell anything
 // I imagine this working as each coin being individually molded metal like a piece of art, with
 // very fine artwork making it valuable. Therefore, it will require metal and a lot of labor
+// How much money a run makes sets the prices in the long run: mints work until the labor and metal for a run cost about that much.
+// To change what money is worth, change this and the money at the start (at the top of this file, nobles.js, and STARTING_PRICES in
+// main.js) by about as much, so firms' savings keep their worth. See notes/money-supply.md (the author, 2026-12-26)
 class Mint extends Firm {
 	constructor(sellPrice) {
-		super({'money': 4000, 'labor': 120, 'tools': 10, 'metal': 120, 'lumber': 10,});
+		super({'money': 5000, 'labor': 120, 'tools': 10, 'metal': 120, 'lumber': 10,});
 
 		this.sell = {'money': 1}; // sells 1 money for 1 money... might want to change later...
 
@@ -482,8 +485,8 @@ class Mint extends Firm {
 		this.upkeepInterval = random(0, UPKEEP_PERIOD-1);
 
 		this.produceCost = {'labor':20, 'metal': 20};
-		this.producedGoods = {'money': 500};
-		this.variance = 50;
+		this.producedGoods = {'money': 650};
+		this.variance = 65;
 
 		this.expandReady = {'labor': 260, 'tools': 35, 'metal': 220, 'lumber': 50};
 		this.expandCost = {'labor': 140, 'tools': 20, 'metal': 120, 'lumber': 30};

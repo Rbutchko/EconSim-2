@@ -234,7 +234,7 @@ let currentFirmNum = 0;
 // firms of each type a village starts with: roughly the mix it settles at, so it opens without a famine.
 // start(100) gives these numbers, other sizes scale them all
 const START_MIX = {
-	'farm': 35, 'mill': 10, 'baker': 22, 'forester': 9, 'mine': 7, 'refinery': 16, 'smith': 8, 'mint': 11,
+	'farm': 35, 'mill': 10, 'baker': 22, 'forester': 9, 'mine': 7, 'refinery': 16, 'smith': 8, 'mint': 9,
 	'ranch': 8, 'tailor': 7, 'tanner': 7, 'cobbler': 7, 'hunter': 4, 'fletcher': 3, 'brewer': 4, 'armorer': 5, 'bookmaker': 5,
 	'pop': 100
 };
@@ -265,10 +265,10 @@ const upkeepRise = (tick)=> 1 + (UPKEEP_RISE - 1) * Math.min(1, Math.max(0, (tic
 // and error in a famine. Only a starting point, prices go wherever the market takes them. If recipes change much,
 // run the simulation for a few thousand ticks and update these
 const STARTING_PRICES = {
-	'wheat': 10, 'flour': 14, 'bread': 14, 'meat': 17, 'labor': 13,
-	'lumber': 4, 'ore': 4, 'metal': 10, 'tools': 10,
-	'wool': 10, 'skins': 30, 'leather': 37, 'clothes': 32, 'shoes': 65,
-	'arrows': 3.5, 'armor': 560, 'books': 300, 'ale': 18
+	'wheat': 12.5, 'flour': 17.5, 'bread': 17.5, 'meat': 21.25, 'labor': 16.25,
+	'lumber': 5, 'ore': 5, 'metal': 12.5, 'tools': 12.5,
+	'wool': 12.5, 'skins': 37.5, 'leather': 46.25, 'clothes': 40, 'shoes': 81.25,
+	'arrows': 4.375, 'armor': 700, 'books': 375, 'ale': 22.5
 };
 
 // numFirms is per village
