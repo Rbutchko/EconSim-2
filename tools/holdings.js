@@ -444,7 +444,8 @@ function world({seed}) {
 	for(let i = 0; i < 1500; i++) {
 		if(i % 50 == 0) { // some trading in between, so there's something to move
 			const warehouse = pick(holding.warehouses), good = warehouse.good || pick(['wheat', 'bread', 'tools', 'leather', 'metal']);
-			warehouse.setOrder(good, 'buy', home.usualPrices[good] * 1.2);
+			const full = holding.warehouses.every(other => other.amount() > 0 && other.room() == 0); // then nothing could move any more, so one sells
+			warehouse.setOrder(good, full ? 'sell' : 'buy', home.usualPrices[good] * (full ? 0.2 : 1.2) );
 			if(i % 100 == 0) player.easyOrder('wheat', player.holding('wheat', [0]).length ? 'sell' : 'buy', [0]);
 			pass(6);
 		}
