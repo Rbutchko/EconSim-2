@@ -1,5 +1,46 @@
 todo2
 
+NEXT (the author, 2026-12-25). none of it is started. it gathers his notes on each piece, so what's still open is marked as open
+
+four picks from the notes, to do in one session (the author agreed to all four, 2026-12-25)
+    > letter 7: the quest is to buy the cart in crestwood, instead of selling 500 there (see letter 7, below)
+    > letter 6: it can only be sent from riverside (see letter 6, below)
+    > seasons that set in at different times in different towns: a test first, to see if it makes trade between places pay more than waiting (see KEEPING THE HOLDING INTERESTING in ideas)
+    > show what you need for yourself, like bread and horse feed, on the village tab, so there's no switching back and forth with the character tab (see SMALL NOTES in ideas)
+
+a map with places you pass through
+    > the core: locations you have to pass through on your way to other places, and being able to queue going through several to a distant one. today a trip goes straight from one place to the next
+    > changing your destination mid trip, to say go back if you realize you forgot wheat. today nothing can be changed once the cart has left
+    > a new city: a big one, northwest of crestwood, with a legation outside it. the legation is its own location near the city, sharing its market but separate on the map, and there you can ask questions or do various things in the story. name: maybe Signal Hill, which may be better than Beacon Station
+      it could be the town that makes finished goods cheaply ('a town', under MULTIPLAYER), and it's where the books would be made, below
+    > an abandoned city, with a mysterious oak tree, to the east of red rock in the blighted area. it's the old capital, and the oak is the one the lost king sat under in the widow's story (the author, 2026-12-25)
+    > both cities need their introduction in the story, and events of their own
+    > a river to the south, impassable, with a bridge that's closed for now
+    > events tied to passing through a specific place for the first time. one between red rock and crestwood, where you think you see someone (it still needs to be peaceful; who it is isn't known yet). one between riverside and red rock on the first trip, so leaving one and arriving in the other aren't two readings back to back. better something like the game itself than more reading, but not a minigame
+    > the bad guys could always be there in their place: before their letter it's just someplace to travel through, and when you get to that letter you get the quest to see them, and the place gets its card
+    > hidden things to find on the map, with their own stories
+    > open: roads from place to place, or a grid
+    > open: should setting out take you to the map screen if you're not already there? or maybe only to a special scene, when there's an event
+    > still true: places are written by hand and kept light, never procedural (PLACES in js/villages.js)
+
+hiring labor for the trips you take. it might be too expensive, to be tested
+    > you hire people when you set out, and they expect to be paid and fed as they go: you provide the food (as much as you eat yourself) and the wage, for a period of time or for the round trip (at a premium?). out of work miners could be hired too
+    > open: do the people you hire really leave their village and travel with you?
+    > as trips cost more, should they also pay more? going from place to place should earn more than waiting for the seasons does
+    > (claude's note) paying up front, when you set off, fits the rule under YOUR OWN THINGS AND RUNNING COSTS: charge for actions, never for time
+
+books made only in a city, and a test of what they do to automation
+    > no village makes books any more, riverside included, so every book has to be brought from the city. that makes them a true luxury
+    > then test them as what automatic trades need: repeating orders, or a warehouse that's on, use some up. does that keep a holding from running itself too well?
+    > goes with 'paper, scribes and the lost king's supporters' below (the legations make the books), and in ideas with the controlled books and the city that makes them
+
+villages that die, as part of the world. this replaces 'we want to avoid death of towns' (2026-12-23): it's not something to stop at all cost
+    > the player gets a warning, and the opportunity to help. a destroyed place has to wait a while, and then there's a way back. while it's gone you can't do anything there
+    > open: it shouldn't happen just as the player is starting out. how do new players avoid it?
+    > what we know (notes/dying-towns.md): with the fixes of 2026-12-24, about 1 test game in 100 loses a town by year 30, and no lost town ever came back by itself. so the way back has to be built, and how often it happens can be tuned by loosening those fixes
+    > goes with restarting a trade that's gone, at the merchant hall (THE MERCHANT HALL, MORE VISITORS in ideas)
+
+
 implement player working. update player display every tick (call from display.js, remove old displayPlayer func)
 
 player firms must be able to trade from other firms (but eventually according to values in trading tab) (i
@@ -24,6 +65,7 @@ investigate why skins are nearly free (the author, 2026-12-22, after the demo te
 
 paper, scribes and the lost king's supporters (the author, 2026-12-22, his answer to the nearly free skins above). not started
     > add paper makers, who can use either scrap clothing (a byproduct of clothing wearing out) or skins to make paper. make paper used in some places, and then replace bookmakers with some kind of scribe
+      old vellum too (the author's notes, 2026-12-25)
     > the author would like monasteries, but in this world monasteries are communities of the lost king's supporters, and depicted as political rather than religious. he would like them to produce the books. (this changes the monastery idea below)
     > what to call their places: legations, for now (the author). one problem: it isn't obvious from the name that they produce books, but he supposes that will be okay. the others he thought of: bases, outposts, meeting houses, centers, camps
     > when the legations are added, books would probably become an optional but advantageous item (the author)
@@ -109,11 +151,14 @@ getting by should be easy and relaxing, with an open sky above that for anyone w
         > to think about: a plan can only be set in the village the cart is in, so the sale at the other end can't be planned before leaving. planning a sale in the village you're heading to would make the whole trip one plan
     letter 3, blue skies and green grass: first get to red rock. opens flour and bread. first sight of the fallow field by the canal (WIP paragraph)
     letter 4, a different breed: first sell 100 bread in red rock. opens ore, metal, tools. ends with a quest: buy 100 ore in red rock, sell it in any other village (crestwood usually pays best)
+        > (the author's notes, 2026-12-25) the hint shouldn't point to crestwood, as it does now. the miners can say something true from the market instead, like where the peak price of ore was highest last year. only a player who explores will see it, and learn to listen to things like that
     letter 5, watching the ants (claude's title): first sell 100 ore from red rock elsewhere. opens the village tab for riverside. ends with a quest: bring 200 metal to riverside from anywhere else, two carts (was 400, four carts: too much early on). riverside is usually the cheapest place for metal, so it tends to lose money. timing matters: the records give a hint
         > also (WIP): the steward says the fallow field belongs to the howards and they might lease it to someone they trust. opens the holdings tab, which only shows the field for now. this is where the player's firms will go
     letter 6, something in the air (claude's text): first bring the metal. something is wrong in red rock. starts the broken wheel, and after it the people to visit
+        > (the author's notes, 2026-12-25, he wrote it down twice) you should have to be in riverside to get this letter's quest. today it can be sent from anywhere, though it tells of the talk at riverside's market
     letter 7, providence: quest to buy and sell 500 goods in crestwood, then hear jones' hideout story
         > TODO (the author, 2026-12-20): selling 500 in crestwood takes a long while, so crestwood needs more rpg content to fill that time: people to visit there, scenes, choices, in the way letter 2 is to get the miller's test
+        > (the author's notes, 2026-12-25) instead of a certain number of trades, the quest could be to buy a cart there, which unlocks having two. that way it isn't an arbitrary amount of trades, but something to move you forward. (Jones's hideout story waits for this quest: ifDone: 'crestwood' in js/people.js)
     ideas for after that: crestwood (lumber, wool) with a reply from mom and dad, a bigger cart or warehouse, then the miller and your first firm
     saving waits: the game will be always online
     still to open in later letters: lumber, meat, wool, skins, leather, clothes, shoes, arrows, armor, books. until then they're only in ?skipstory
@@ -502,11 +547,107 @@ first test: one shared world with a few friends, on a simple server without acco
 - THE END OF THE TUTORIAL (the author, 2026-12-19): the letters end with the reveal that the player's parents are dead, and the money sent home has been given away. it comes when the player has a freehold up and has beaten the robbers (perhaps with their own men at arms, and their own decisions). that's the single-player campaign, ready to share. multiplayer comes after
 - QUESTS, two kinds (the author): story quests, from the letters, and emergent quests that come from the world: a noble wants something badly, or needs its stores cleared (see liquidation), Jones' dead-trade news, the foreman's ore. keep them apart in the Letters tab
 - THE CAPITAL (the author, later): goods we haven't added yet (ropewalks, shipwrights, apiaries, confectioners, and so on) are luxuries made only in the capital, where the king spends some of what he collects in taxes. nobles buy them happily whenever they can. maybe unlocked by a quest further on: informing the authorities
+    > (claude's note, 2026-12-25) the old capital is the abandoned city now, so these goods need another place: perhaps the new city. open
 - TEXTS FOR LATER (the author's, to use when the story gets there):
     > connections: "A stranger in the middle ages was a dangerous thing. Without anything like an ID, a stranger could be anyone, from anywhere. Nor could you safely carry heavy, conspicuous coin over long distances. To do business, you needed references and introductions."
     > guilds: "Guilds were social groups that regulated and controlled a particular trade in a town. Too much competition, they believed, would hurt artisans' lives by raising supply and lowering prices. So each trade policed itself, making sure of its quality and keeping outside competition out."
+    > the stars, perhaps for letter 3 at night (letter 3 is waiting for a night version): "Before the invention of electricity a person with average eyes could see thousands of stars at night. In addition, without the help of electric lighting, at night people could do very little work. So for thousands of years in the evenings people would look up at the stars and tell stories. Some ancients thought that stars were pinpricks on a cloak that covered the world, allowing bits of the light from beyond to shine in."
+    > a noble, on why the lost king left: "He tried to change their ways. Stopped their evil and violent superstitions. Well, I won't go into detail, thanks to the Lost King that is over now. But the things those uneducated peasants and their mobs used to do. Truly evil stuff." and on the feuds he banned: "The poor stupid peasants refused to let the past be the past, preferring to revel in their petty hatred."
+    > a random event while traveling at night (the author, 2026-12-25; the words are a work in progress): "In the deep dark you miss your step and nearly come crashing down to the ground. A look behind you reveals the root creeping through the road."
 
 IDEAS
+the author's notes from three files, sorted on 2026-12-25: the entries from here to SMALL NOTES. just the core ideas, implementation tbd. what fit an older entry was added there
+
+- THE LOST KING, AND THE WORLD WITHOUT HIM (the author's notes, 2026-12-25)
+    > themes: lost and found, home, family, connection, the lost king coming back
+    > the feel: a happy game, where people still long for the lost king and really miss him. they're all confident he'll return soon and set things right. so many people think they've seen him, or met him
+    > we think the lost king is lost, but what's meant is that the people lost him. 'when he was pushed into exile' might be the way it's put
+    > it's always unclear how long he's been away. so many people seem to have met him, and there are pretenders
+    > it's revealed, or dawns on the player, that people believe he ruled the whole world, uniting everywhere. Jones should say 'when the lost king was visiting the region...'. perhaps this land is colloquially called the lost kingdom, or every country is waiting for him to return and unify it
+    > he's a foreigner, or like a foreigner, because he has no home
+    > really mundane things about him should lead: he's a historical figure. people kind of believe in magic, though there isn't any, and perhaps he was accused of being a magician. if he does something like magic in a story, it isn't called magic
+    > who's to blame. the peasants blame the nobility for forcing him out, to seize power and because he stopped the wars. he left to avoid civil war, and is hiding from them, since they want to kill him
+      the nobility blame the peasants: he left to avoid a revolt, because they hated him for trying to change their ways. he banned blood feuds, and made people forgive some ancient grudges
+      but even the nobles are waiting for him. the rebel in the stories below thinks they're usurpers, and maybe they are
+    > many practices, problems, customs and wars come from the king being gone. his retainers and others are trying to keep order. maybe people swear by him
+    > at every meal it's custom to leave a seat for him. don't tell the player that everyone does it: present it as just the custom of this person, and then the next one. (the inn in crestwood already says its empty chair is a tradition across the land)
+    > his people: envoys in their legations, the remnants of his soldiers and household. when he ruled there was no war. they say he's out there searching for us, working hard to come home, and that we need to be ready to welcome him
+    > what people believe should be very practical and earthly, not something we recognize as religion. open: where do dead people go?
+    > in a legation: a beautiful painting of him, maybe the first time you set foot in one. you can ask why it's all so beautiful, when he lived simply and is homeless now. they say he loves beautiful things and art, they want to give it all to him when he gets back, and the art reminds them of him
+
+- STORIES AND SCENES TO WRITE (the author's notes, 2026-12-25)
+    > the little girl: she talks about how much she hopes the lost king comes back soon, and how she'll tell him about her day. she might ask why he doesn't come back. it's not safe here for him, they say. but it's cold outside, and he has no home. it brings someone nearby to tears: probably an old woman, like the one he helped in another story. goes with a story about how much he cares for children
+    > the beggar: the merchant sees a beggar, who is implied to be the lost king undercover. perhaps a full main story quest. inviting him in, not knowing for sure
+    > rumors that people have seen the lost king spread constantly. Jones might pass one on
+    > how there came to be two coins: people came to the lost king with a conundrum. the poor wanted a cheaper coin, for small purchases, and the merchants a larger one, to store value. so he did both at the same time. "Confusing, I know," he said. maybe silly and endearing, but it should show his character: something about how real money isn't measured with objects like this. for Jones, in place of claude's line that 'some king decided that long ago'
+    > him tending to animals, or protecting those who can't defend themselves, to offset the raven picking on the sheep
+    > meeting an envoy on the road sometime
+    > the bell of atri, paired with a separate issue where someone isn't taking care of their own responsibilities. it's like the grandfather who spills his food, until his grandson starts making a trough for mom and dad to eat out of
+    > the fox and the vineyard (or greenhouse): he slides in and eats his fill, and now he can't leave. he has to get as thin as he was when he came. pair it with a story about greed blinding you, or about having to part with something you love in order to survive
+    > the crooked miller, from chaucer's reeve: riverside's farmers think he's shorting them. investigate, catch him in the act, take a cut to keep quiet, or build a rival mill. not sure about this one: how do you catch him out? (goes with the miller's test, under letter 2)
+    > a robin hood: while you're carrying alcohol you have a chance to meet him, and have dinner and an adventure with him. he's a rebel, who says he fights for the lost king. more to borrow from: canterbury tales, king arthur, other medieval stories
+    > smuggled books, or seditious ones, since the king's men have the monopoly
+    > an event where you donate to the legation or not: a good introduction to them, and it gets you reputation with the king's men
+    > red rock needs some events. probably a bet on a wrestling match at the mine lodge
+    > the letters home need some intensity: imply how bad things are there, and how he hopes even this small amount helps. nobles should be involved earlier, with something that really happens and not just vague senses, which he doesn't write about except to say "I am sure you know the trouble I have got into"
+    > quests that belong to one place, away from the main story, from picking up on local events and stories
+    > 'go for a walk' on the village tab: choosing it makes it disappear, and something new to visit appears
+
+- THE MERCHANT HALL, MORE VISITORS (the author's notes, 2026-12-25)
+    > someone who comes to thank you after you've given food to the poor, and maybe gives you some bread
+    > insurance: these guys keep offering to insure your trades, and come up with more and more lavish excuses for why the cargo got lost and they need to insure another trip. "Again?!" at some point you're just curious what the excuse will be this time. open: how does it resolve?
+    > restarting an industry: when one goes out of business, you get the opportunity to invest and bring it back. it almost never happens in riverside, so maybe in the other villages too
+    > a signal system to fund, to get news someplace faster than riders. it could pay off in knowing prices first, or you uncover a plot to cheat with it, as happened with the semaphore in france
+    > helping set up for the merchant guild's festival or dinner. maybe no decision, just story
+
+- LORDS, LOYALTY AND MAKING A PLACE (the author's notes, 2026-12-25)
+    > personalities for the lords of the three villages, and mount and blade style politics between them: fealty, marriages, wars. all of it trickles down to you, since lords at war change business
+    > as part of the questline you have to choose which village to support. simulated fights between nobles would cause all sorts of problems and opportunities. feuds between commoners too
+    > reputation with the king's men, tracked as a faction of its own. does enough reputation with a city unlock meeting the noble?
+    > armorers making swords as well as armor? (goes with the quest about weapons, under quests and gifts)
+    > your own village: in designated places, with enough resources, you could make one, but you need to be able to defend it. long before that: construction, noble houses, seeing the nobles' fortifications
+    > today a community needs nearly every type of firm. other ways to make things would allow little runt villages
+    > names for places: Westfield, Arcadia (trees), and Signal Hill or Beacon Station for the city
+
+- PACE AND FREEDOM (the author's notes, 2026-12-25)
+    > more sandbox. the unlocks mean nobody can really ignore the main quest, though it's kind of the tutorial. rethink the introductory story, with more wandering, exploring and getting into trouble, and isolated quests in other places. but half the game can't stay locked. perhaps what you unlock is yours for good, so it slowly opens up
+    > the first firm much earlier: maybe one from the start, or around letter 3, extremely limited, and growing with the letters
+    > warehouses quite early, at your own pace: you can go by the old warehouse and buy it when you can, or win it. if you haven't by a certain point, a quest sends you to talk to its owner
+    > ore earlier, and ore you sell before its quest should count
+    > making friends with Mr. Sheep and the rancher should open trading in skins and meat right then
+    > giving aid to a village should get you its records, if you didn't have them already
+    > after you get the second cart: two years to mess around with no quest, with a tip to explore. then the story resumes with the bandits
+    > on the way to buy ore in red rock, the miners' lodge offers you a deal: a decent one, but whether it's really good depends on the market. for 100 ore only
+    > another word than 'year': it's too long for how much happens in one. cycles seems to make more sense, though maybe year is just needed
+
+- KEEPING THE HOLDING INTERESTING (the author's notes, 2026-12-25)
+    > something should eventually go wrong with trades left on auto, in the story, that you have to address. introduce it early, once you've had about five scheduled trades. a sign on the holdings tab shows there's something to sort out
+    > better still, reasons in the game why always buying and selling at a set price can hurt you, and ways for other players to exploit a plan that's too predictable
+    > seasons that set in at different times in different places, so in one place you always want to buy in mid summer, and in another not. it helps make trade between places worth more than waiting
+    > maybe riverside has to import armor too, or make it with way too much metal (unrealistic but cool)
+    > each warehouse keeps its own record: how much it's up or down, last year and in all
+    > find out what strategy earns a firm the most, maybe with some simple machine learning (a perceptron, back propagation). then which simple rule makes good decisions, and which rules of the game lead to the outcome we want
+
+- NEWS, THE ROAD AND BAD YEARS (the author's notes, 2026-12-25)
+    > paying for news from other towns, at the tavern: it shows recent prices on the graph, as if you'd just come from there. you could hear of a blight there too, to help or take advantage of
+    > bad events when you run out of food or horse feed on the road. today you only go slower
+    > paying for room and board, and tolls: more to manage
+    > a disaster: an extra harsh winter, that lasts longer
+    > small weather events, that you can ask about at the inn or from Jones
+
+- SMALL NOTES: THE SCREEN AND THE SOUND (the author's notes, 2026-12-25)
+    > on a chart: drag a plan's line to move it, instead of only removing it. a click over writing on the chart should set a plan too. a planned buy in blue, or anything but black, which is too ordinary
+    > a trade's report, opened, shows the graph of prices between your buy and your sell, so you see whether you should have waited longer or sold earlier
+    > the graph going back two years, to see past trends and your past trades
+    > needing something on the character tab and having to go to the village tab for it is clunky. perhaps show what you need on the village tab. horse feed should move down by the carts, to show you don't have it on you
+    > the chime when you arrive from a planned trip, when something stops you on the way, and when one planned trade finishes on another tab and leaves nothing going. (today only after two or more orders)
+    > grey out Jones and the other visits when there's nothing new. just being told it's summer is worthless. trust the player to get the hints
+    > words with a description (bakers, wheat, merchants) as links wherever they appear, so you can read more
+    > the big moments fill the whole screen, like leaving riverside. on a narrow phone: bigger text, or the screen on its side. eventually a phone app
+    > more satisfying animations. moving drawings of your firms at work, and maybe of the village
+    > the text read aloud, for people who hate reading
+    > among the stats: about how many people your donations saved (goes with crises scored by households saved)
+
 - mills that choose what to work on: grain, or fulling wool cloth for the tailors (the author's idea, for later). history: spinning made thread, at home by hand; fulling mills beat woven cloth in water to clean and thicken it, one of the first uses of water power besides grain. could be simplified to "the mill fulls cloth"
     > the first firm that answers prices by changing what it makes: compare what a lot of each earns over its cost (a ratio, so sound whatever money is worth)
     > a famine lever from the market: when cloth pays, mills turn from grain, and flour and bread get dearer. fits crestwood (wool, tailors)
@@ -571,6 +712,7 @@ IDEAS
       horses that eat (the author): if the player always had wheat on them for the horses, it would give away the mysterious sheep, since having wheat on you is the point of that puzzle
       built (2026-12-24, the author): a place for horse feed, only wheat, up to 30 a cart. The road eats a bread every 10 ticks and a wheat every 5 for each cart, from when the foreman tells of the baker. Running out only slows you down. So the sheep isn't given away, feed doesn't count as wheat on you (feed in js/player.js). The top bar shows both. 'Horse feed' is his name for now
     > tease the second cart early (the author, 2026-12-22, an idea): an early letter, like letter 2, could mention looking around for another cart, long before the carter sells one. features keep coming slowly, so it isn't overwhelming and the player feels they're growing in strength
+      or at the merchant hall: the cartwright, visiting from crestwood (the author's notes, 2026-12-25)
     > later (the author, 2026-12-21): what a cart costs to keep: its horse's feed (built, 2026-12-24), the old cart wearing out (the shared wear function in firms.js; not yet)
     > later (the author, 2026-12-21): a journey's total profit across its goods (bought a and b in one place, sold both in another), as well as the per-good trip reports there are now. until then, per good as always
     > later (the author, 2026-12-21): road moments and more carts, case by case as there are more of them: do robbers take every cart or one, does a broken wheel stop the caravan. today the road treats the caravan as one cart (it takes from all of them)
@@ -585,6 +727,8 @@ IDEAS
     > paper (not in the game yet): maybe needed for recurring plans, and perhaps for written things like future-year orders and contracts. one-off plans on the chart stay free, so planning well is never discouraged. the author doesn't dislike paper for placing orders, but it mustn't put people off doing what plays best
 - tell the player when a plan is all done (the author, 2026-12-19): a notification from the browser (the player has to allow them first) when the last step of a plan finishes. today a plan can have three steps, a sale, then a buy, then the trip once everything is done, and there may be more later. no dark patterns: only when the player asks for it, and only for the whole plan, not every step
 - a hired carter (later, as a story reward): a second cart, or someone trusted to drive, follows a route by itself: buy here, go there, sell. not for the player's own cart, since the road is where the story happens and choosing where to go is the exploring
+    > or a representative (the author's notes, 2026-12-25): someone in another place who orchestrates trades for you there, for pay
+    > a cart that sets up a route between your firms or places could be a firm of its own (the author's notes, 2026-12-25). for now carrying is done by hand, which keeps early trade paying well but creates limits. somewhat expensive carts, that can be interrupted and have to be guarded by men at arms
 
 - SEASONS AND CYCLES (the author, 2026-12-19): goods that peak and fall twice a year (a winter wheat bump; cobblers with two good seasons and two poor ones). cycles longer than a year: megaseasons, like two years of a 'great summer' then a 'great winter', with mild but steady effects on production. seasons pass too fast to write emergent seasonal events for; a megaseason would give room for them. more peaks a year would also make longer plans worth more
     > megaseasons again (the author, 2026-12-22): a whole stretch of in-game years that is slightly winter coded, or spring coded, and so on, since an ordinary year might be too short, at least the way he plays, on fast (a year is 300 ticks: 5 minutes on normal, 75 seconds at the fastest speed)
@@ -621,15 +765,18 @@ IDEAS
     > contracts by sealed offer (the author: a great idea, for when there are enough players): the noble wants 200 armor by winter, players name a price, and the best prediction of costs wins. this would cover all the delivery and obtain quests. until there are other players, a default semi-random offer stands in for them
 - who is the mysterious stranger who rescues you on the way to red rock? (the author, 2026-12-22) in story/road.txt (# stranger) they're someone leading a mule, who fixes the wheel and says 'you're the second one this month'. they were never made the steward, and should stay a stranger now that the steward is suspect
 - ravens stand for merchants (the author, 2026-12-22): both collect shiny things one by one (the raven's nest in the merchant hall). maybe the game's icon is a raven with a coin
+    > (the author's notes, 2026-12-25) some people might call merchants carrion eaters. and not just ravens: birds are a big motif. flying free, home in a nest. our merchant wants that
 - story types to eventually turn into dilemmas (the author, 2026-12-23):
     > the social climber (borrowed feathers): pretends to belong to a higher class, then is rejected by them and often by their own kind too
     > the flattered fool (the cheese): vain and ambitious enough to fall for idle flattery
+      or chaucer's rooster, convinced to let down its guard and sing. told at the inn, it should link to some hint in the game (the author's notes, 2026-12-25)
     > the loyal raven who repays a debt to a friend (perhaps assisting Jones in some issue when he needs it)
     > St. Cuthbert's ravens (English): scolded for stealing thatch from his guesthouse, they come back, bow in apology, and bring him a lump of lard as a gift. it's a rare case of a raven repenting
 - the innkeeper who keeps a bottle to celebrate the lost king's return (the author, 2026-12-22): imply it's one of the no-good con bottles from the high class wine dispute at the merchant hall
     > built, in crestwood's inn (js/people.js, story/people.txt), with placeholder words. a player who got the wine merchant caught can tell him, or keep it to themselves
     > for when there's reputation (the author): telling him gives a boost. the game already remembers it: player.visitScenes has 'The inn: told', or 'The inn: kept'
 - give the capital a name (the author, 2026-12-22). it's just 'the capital' for now, in the widow's story at the inn (story/people.txt)
+    > it's the abandoned city now (the author, 2026-12-25), see the map under NEXT
 - the unicorn's story at the inn (the author, 2026-12-22), two things to revisit later:
     > bear or lion. it's a bear for now: lions also stand for rightful authority and are mostly a good symbol, while a bear is less exotic and has a worse name
     > a better way to show the creatures losing their respect and consideration for the unicorn than not rising when he walks by
@@ -653,6 +800,7 @@ IDEAS
     > player-run guilds (the author): a big communal circle run by one person. the main purpose for now is a longer list of people who are safe to talk to. you can still block one member, and leave whenever you like. as a guild grows it has to appoint more lieutenants, who can step in for an absent leader. later, once that works: maybe several kinds of guilds, or membership caps. the name could be mixed up with the masters' guilds already in the game (claude's note, not settled)
     > a public record for each player, to help decide who to reach out to. not settled: up and down votes (the author's thought) or facts, like contracts kept and loans repaid (suggested by claude)
     > the arena (the author): two or more players get a village or a region and a set amount of money or goods. the richest by a certain in-game date, or the first to some other goal, wins. separate from ordinary play
+    > maybe multiplayer comes with buying the expansion (the author's notes, 2026-12-25)
 
 for later, not planned yet
 
