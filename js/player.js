@@ -8,7 +8,7 @@ const CART_SIZE = 200;
 // goods not listed weigh 1. The more work has gone into a good, the more of its worth fits in a cart, so carrying finished goods pays
 // better than raw ones, like in history. Metal is the exception: it's dense, and the metal quest in letters.js counts on 100 a cart.
 // Fine goods go up slowly, because villages buy only a few of them (see todo2.txt)
-const WEIGHT = {'metal': 2, 'meat': 2, 'wool': 2, 'skins': 2, 'leather': 2, 'arrows': 0.5, 'tools': 1, 'clothes': 3, 'shoes': 4, 'books': 10, 'armor': 30};
+const WEIGHT = {'metal': 2, 'meat': 2, 'ale': 2, 'wool': 2, 'skins': 2, 'leather': 2, 'arrows': 0.5, 'tools': 1, 'clothes': 3, 'shoes': 4, 'books': 10, 'armor': 30};
 const weightOf = (good)=> WEIGHT[good] || 1;
 
 // What the player has on them, apart from the carts (the author's design, 2026-12-23): a bag, a backpack and a hand, each with one kind of thing up to
@@ -688,7 +688,7 @@ function canGo(player, from, to) {
 	return isOpen(player, 'villages', to.name) && (!from.spot || !!from.roads[to.name]);
 }
 
-const FIRMS = 'mine smith forester farm mill baker refinery mint ranch tailor tanner cobbler hunter fletcher armorer bookmaker'.split(' ');
+const FIRMS = 'mine smith forester farm mill baker refinery mint ranch tailor tanner cobbler hunter fletcher armorer bookmaker brewer'.split(' ');
 
 let player;
 

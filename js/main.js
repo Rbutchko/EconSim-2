@@ -25,7 +25,8 @@ class Firm {
 			'meat'  :  startInventory.meat   || 0,
 			'arrows':  startInventory.arrows || 0,
 			'armor' :  startInventory.armor  || 0,
-			'books' :  startInventory.books  || 0
+			'books' :  startInventory.books  || 0,
+			'ale'   :  startInventory.ale    || 0
 		};
 		this.firmNum = currentFirmNum++;
 		this.village = null;     // set by newFirm()
@@ -234,7 +235,7 @@ let currentFirmNum = 0;
 // start(100) gives these numbers, other sizes scale them all
 const START_MIX = {
 	'farm': 35, 'mill': 10, 'baker': 22, 'forester': 9, 'mine': 7, 'refinery': 16, 'smith': 8, 'mint': 11,
-	'ranch': 8, 'tailor': 7, 'tanner': 7, 'cobbler': 7, 'hunter': 4, 'fletcher': 3, 'armorer': 5, 'bookmaker': 5,
+	'ranch': 8, 'tailor': 7, 'tanner': 7, 'cobbler': 7, 'hunter': 4, 'fletcher': 3, 'brewer': 4, 'armorer': 5, 'bookmaker': 5,
 	'pop': 100
 };
 const startFirms = 100;
@@ -267,7 +268,7 @@ const STARTING_PRICES = {
 	'wheat': 10, 'flour': 14, 'bread': 14, 'meat': 17, 'labor': 13,
 	'lumber': 4, 'ore': 4, 'metal': 10, 'tools': 10,
 	'wool': 10, 'skins': 30, 'leather': 37, 'clothes': 32, 'shoes': 65,
-	'arrows': 3.5, 'armor': 560, 'books': 300
+	'arrows': 3.5, 'armor': 560, 'books': 300, 'ale': 18
 };
 
 // numFirms is per village

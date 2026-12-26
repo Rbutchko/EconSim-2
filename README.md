@@ -109,11 +109,12 @@ settles at (`STARTING_PRICES` and `START_MIX` in `js/main.js`). Otherwise the fi
 ## Substitute goods
 
 A recipe can ask for a *need* instead of a good. Pops eat `food`, which is bread or meat, whichever is cheaper that
-day. Needs are listed in `js/needs.js`, along with how much of the need each good covers:
+day, and nobles and pops buy a `treat`, ale or meat. Needs are listed in `js/needs.js`, along with how much of the need each good covers:
 
 ```js
 const NEEDS = {
-	'food': {'bread': 1, 'meat': 1}
+	'food': {'bread': 1, 'meat': 1},
+	'treat': {'ale': 1, 'meat': 1}
 };
 ```
 
@@ -127,7 +128,7 @@ sink: whatever the noble spends goes back to the people selling, and without the
 
 Each village has one noble house (`NOBLE_HOUSES`), Riverside three: the smaller villages can't support two and still keep
 men at arms. In Riverside each capped firm pays the rest of its rent to one of them, so some houses are richer than others,
-and they compete for the same fine goods. A noble spends on a household (food, meat, clothes, shoes, armor and books) and on men
+and they compete for the same fine goods. A noble spends on a household (food, ale or meat, clothes, shoes, armor and books) and on men
 at arms.
 
 **Living in style.** A noble with money to spare beyond the soldiers' pay also buys luxuries (`NOBLE_LUXURIES`), more the
@@ -153,7 +154,8 @@ come back. When that happens and its goods would sell for at least 25% more than
 a new firm and pays its start, from money beyond its men's pay; at most one a year for each trade (`FOUND_MARGIN`). It
 waits three seasons first (`FOUND_WAIT_SEASONS`), so a player who hears of it from Jones has a chance to bring the goods.
 
-The trades that make food, tools and lumber (`VITAL_TRADES`) aren't waited for, because every other trade needs them. If buyers want
+The trades that make food, tools and lumber (`VITAL_TRADES`) aren't waited for, because every other trade needs them. They're founded
+while there are some left too, when buyers go without more than half of what they want. If buyers want
 their goods and nobody has any, one is founded whatever they last sold for, and if the noble can't pay, the richest household does.
 See `notes/dying-towns.md`.
 
@@ -271,7 +273,7 @@ to the page's address.
 - **Marks.** A tab the player hasn't looked at yet says "new". Letters carry a wax seal, as can any scene with `important: true`.
 - **Records.** The Letters tab also lists your ten latest, ten best and ten worst trades, and totals such as what you've earned and sent home. They last
   as long as the game does: refreshing the page starts over.
-- **The cart** holds a weight of 200 (`CART_SIZE`). Most goods weigh 1, arrows half; metal, meat, wool, skins and leather 2,
+- **The cart** holds a weight of 200 (`CART_SIZE`). Most goods weigh 1, arrows half; metal, meat, ale, wool, skins and leather 2,
   clothes 3, shoes 4, a book 10, and a piece of armor 30 (`WEIGHT`). Money weighs nothing. The more work has gone into a good,
   the more of its worth fits in a cart, so finished goods pay better per trip. Metal is the exception: it's dense.
 
@@ -305,7 +307,9 @@ make shoes from the leather, and tailors make clothes from the wool and some lea
 comforts, not needs: pops buy them once they have some cash set aside for food. A pop without clothes does 20%
 less work, and one without shoes 10% less. So sheep compete with people for wheat.
 
-Ranches and hunters also sell meat. Besides being food, it's a comfort: a pop that has some does 5% more work. Hunters need no feed,
+Ranches and hunters also sell meat. Besides being food, it's a treat: a pop that has some, or some ale, does 5% more work. Brewers make the ale from wheat (the author,
+2026-12-24). Before there was ale, only meat would do, and pops paid anything for it: its price in Riverside went from about 12 silver to 300
+or more and back, twice a year. Hunters need no feed,
 but there is only enough game for 5 of them in a village. Fletchers make arrows from lumber and a little
 metal, for hunters and soldiers. Armorers turn metal and some leather into armor.
 

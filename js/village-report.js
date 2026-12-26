@@ -2,7 +2,7 @@
 // Only reads the simulation, never changes it. No DOM in here; village-ui.js shows it.
 
 // in the order goods move: food, wood and metal, clothing, arms and books, then the households that work for all of them
-const TRADES = ['farm', 'mill', 'baker', 'ranch', 'hunter', 'forester', 'mine', 'refinery', 'smith', 'tailor', 'tanner', 'cobbler',
+const TRADES = ['farm', 'mill', 'baker', 'brewer', 'ranch', 'hunter', 'forester', 'mine', 'refinery', 'smith', 'tailor', 'tanner', 'cobbler',
 	'fletcher', 'armorer', 'bookmaker', 'mint', 'pop'];
 
 // adds up what firms hold: good -> amount, money included
