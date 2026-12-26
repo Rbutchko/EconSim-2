@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 // Do the story files fit the game? Run this after changing story/*.txt or the story's code (letters.js, scenes.js, road.js,
-// people.js, descriptions.js, disasters.js):
+// people.js, descriptions.js, disasters.js, events.js):
 //
 //   npm run story
 //
@@ -24,9 +24,9 @@ const context = {console, Math, storySources};
 vm.createContext(context);
 const code = FILES.map(file => fs.readFileSync(path.join(ROOT, 'js', file + '.js'), 'utf8') ).join('\n') + `
 for(const file of STORY_FILES) applyStory(file, storySources[file]);
-this.result = {warnings: storyWarnings, OPENING, LETTERS, SCENES, MOMENTS, PEOPLE, DISASTERS, HALL, HALL_ASKS, hallParts, disputeSteps, HALL_LINES, HALL_LINE_KEYS, THINGS, THING_WORDS};`;
+this.result = {warnings: storyWarnings, OPENING, LETTERS, SCENES, MOMENTS, PEOPLE, DISASTERS, YEAR_EVENTS, HALL, HALL_ASKS, hallParts, disputeSteps, HALL_LINES, HALL_LINE_KEYS, THINGS, THING_WORDS};`;
 vm.runInContext(code, context, {filename: 'story'});
-const {warnings, OPENING, LETTERS, SCENES, MOMENTS, PEOPLE, DISASTERS, HALL, HALL_ASKS, hallParts, disputeSteps, HALL_LINES, HALL_LINE_KEYS, THINGS, THING_WORDS} = context.result;
+const {warnings, OPENING, LETTERS, SCENES, MOMENTS, PEOPLE, DISASTERS, YEAR_EVENTS, HALL, HALL_ASKS, hallParts, disputeSteps, HALL_LINES, HALL_LINE_KEYS, THINGS, THING_WORDS} = context.result;
 
 // what the game has that has no words yet
 const missing = [];
@@ -59,6 +59,9 @@ for(const person of PEOPLE) {
 }
 for(const name in DISASTERS)
 	if(DISASTERS[name].help) need('disasters.txt: # ' + name + ', ## help', DISASTERS[name].help);
+for(const name in YEAR_EVENTS)
+	for(const field of ['title', 'now'].concat(YEAR_EVENTS[name].signs ? ['expect', 'coming'] : [], YEAR_EVENTS[name].place && !(YEAR_EVENTS[name].villages || []).includes('Riverside') ? ['elsewhere'] : []) )
+		need('events.txt: # ' + name + ', its ' + field + ': line', YEAR_EVENTS[name][field]);
 const clashes = [];
 const ASK_FIELDS = new Set(['id', 'name', 'trade', 'kind', 'random', 'needs', 'questions', 'steps', 'does', 'buttons', 'gift', 'handOver', 'letterName', 'offer', 'hear', 'countdown', 'later', 'letter', 'returns', 'terms', 'recalls', 'words']);
 need('hall.txt: # hall', HALL.text);

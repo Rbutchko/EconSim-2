@@ -129,6 +129,10 @@ function whyPrice(village, good) {
 	let total = makers[type].length;
 	if(main && reasons[main] >= total*0.25)
 		why.push(reasons[main] + ' of the ' + total + ' ' + plural(type) + ' have stopped work: ' + main + '.');
+	if(village.events.length) { // the weather, or something else: then it's not like every year's season (events.js)
+		let made = seasonal(makers[type][0], good), season = getSeasonName(currentSeason);
+		return why.concat(made <= 0.8 ? 'Less of it is made this ' + season + '.' : made >= 1.2 ? 'More of it is made this ' + season + '.' : []);
+	}
 
 	let season = SEASONS[currentSeason][good];
 	if(season <= 0.8) why.push('Less of it is made in ' + getSeasonName(currentSeason) + '.');

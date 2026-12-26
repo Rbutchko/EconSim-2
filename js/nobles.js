@@ -27,6 +27,7 @@ const LUXURY_GROWTH = 6;    // most sets of each it adds in one period, so the t
 // share of its purse a noble is willing to spend in one trading round, so it buys steadily
 // instead of clearing out the market whenever the rents come in
 const NOBLE_SPENDING = 0.05;
+const GUEST_SPENDING = 0.25; // and with guests in the house
 
 // Men at arms are pops rich enough to own their own arms. They serve the noble instead of working, and buy their
 // food, comforts and new gear out of the pay. If the noble can't pay or their gear runs out, they go back to work.
@@ -80,8 +81,15 @@ class Noble extends Firm {
 		for(let resource in needs)
 			this.pay(resource, Math.min(needs[resource], this.stock(resource) ) );
 	}
+	// what guests use up, while there's a wedding in the first house, see events.js
+	guests() {
+		let event = this == this.village.nobles[0] && this.village.events.find(event => YEAR_EVENTS[event.kind].guests);
+		return event ? YEAR_EVENTS[event.kind].guests : null;
+	}
 	householdNeeds() {
-		let needs = Object.assign({}, NOBLE_HOUSEHOLD);
+		let needs = Object.assign({}, this.guests() );
+		for(let resource in NOBLE_HOUSEHOLD)
+			needs[resource] = (needs[resource] || 0) + NOBLE_HOUSEHOLD[resource];
 		NOBLE_LUXURIES.forEach( (step, i)=> {
 			for(let resource in step.goods)
 				needs[resource] = (needs[resource] || 0) + step.goods[resource] * this.luxury[i];
@@ -194,7 +202,7 @@ class Noble extends Firm {
 		this.soldiers = this.soldiers.filter(other => other!=soldier);
 	}
 	buy(purchaseCosts) {
-		this.moneyToSave = this.inventory.money * (1 - NOBLE_SPENDING);
+		this.moneyToSave = this.inventory.money * (1 - (this.guests() ? GUEST_SPENDING : NOBLE_SPENDING) );
 		let wanted = this.householdNeeds();
 		for(let resource in wanted)
 			wanted[resource] *= UPKEEP_PAYMENTS_HELD;

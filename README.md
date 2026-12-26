@@ -268,6 +268,9 @@ to the page's address.
   A season lasts 75 ticks (`js/events.js`), not quite two round trips between Riverside and Red Rock. It changes not only what grows, but also milling, baking and forging, so
   the gap between wheat and flour moves through the year. Jones says what to expect when a season comes near.
 - **Folding.** A group of goods in the Market tab folds away with a click on its name. What's in the cart still shows.
+- **Weather and other events.** About one a year, by chance: a dry summer, heavy snow, a fire at the bakeries (`YEAR_EVENTS` in `js/events.js`, words in `story/events.txt`).
+  What's going on is said above the graph. Weather comes everywhere, the rest to one village. Jones sees most of it coming a season ahead, and hears of the other villages'.
+  An accident comes without warning, and never touches the player's own firms. To try one now, pick it at the bottom of the page. What each does to prices: `notes/yearly-events.md`.
 - **Placeholder art.** Pictures in `img/places` with WIP in their name are placeholders, and say so on the page. To replace one, add the final
   picture without WIP in its name and change the `art` line in `js/scenes.js`.
 - **Where and when.** The top bar shows the village's name on its picture (`drawStatus` in `js/map-ui.js`), and the season. On wider screens the season

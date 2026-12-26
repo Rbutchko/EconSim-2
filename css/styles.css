@@ -150,6 +150,32 @@ hr {
 		min-height: 4.5em; /* three lines: room for the longest, so the chart below stays put (a stopgap: the why may move to the Village tab) */
 	}
 }
+/* the weather and other events, above the chart */
+.market-event {
+	background: rgba(246, 226, 170, 0.6);
+	border-radius: 6px;
+	font-size: 14px;
+	line-height: 1.35;
+	margin-bottom: 6px;
+	padding: 6px 10px;
+}
+.market-event.coming {
+	background: rgba(0, 0, 0, 0.06);
+}
+.event-good {
+	white-space: nowrap;
+}
+.event-good.more {
+	color: #2c6e3f;
+}
+.event-good.less {
+	color: #9c3b2a;
+}
+@media (max-width: 767px) {
+	.market-event {
+		margin: 0 15px 6px;
+	}
+}
 /* the chosen good's trade, at the top of its chart: price, where it stands, and the buttons */
 #good-strip {
 	align-items: center;

@@ -529,7 +529,7 @@ function world({seed}) {
 			const warehouse = holding.warehouses[to.warehouse];
 			expect('nothing goes over its orders', warehouse.amount() == 0 && warehouse.inUse() && !moveGoods(player, from, to) && warehouse.inUse() );
 			warehouse.changeTo(goodsAt(player, from).good);
-			expect('and then it does', !warehouse.inUse() && !whyNotMove(player, from, to) );
+			expect('and then it does', !warehouse.hasOrders() && !whyNotMove(player, from, to) ); // a line can still be there, until what's on it arrives
 		}
 		const why = whyNotMove(player, from, to);
 		const moved = moveGoods(player, from, to), has = theirs(), what = JSON.stringify(from) + ' to ' + JSON.stringify(to);

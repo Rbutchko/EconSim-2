@@ -1,9 +1,9 @@
-// The words of the story: letters, scenes, the road, people, descriptions and disasters. They live in the story folder, as
+// The words of the story: letters, scenes, the road, people, descriptions, disasters and events. They live in the story folder, as
 // plain text, so they can be written and changed without touching the code (story/README.md says how). The game reads them
 // as it starts, and this puts each piece where the code above expects it: the letters into LETTERS, and so on.
 // What a piece does (what it opens, what a choice needs) stays in the code, in the file named at the top of each story file.
 
-const STORY_FILES = ['letters', 'scenes', 'road', 'people', 'descriptions', 'disasters', 'hall'];
+const STORY_FILES = ['letters', 'scenes', 'road', 'people', 'descriptions', 'disasters', 'events', 'hall'];
 let storyWarnings = []; // pieces the game doesn't know yet, and other things to look at: shown in the console
 
 // ---- reading a story file ----
@@ -250,6 +250,11 @@ const STORY_PLACES = {
 			if(PARTS.includes(kind) ) target[kind] = longText(block.text);
 			else warnStory('hall', piece.name + ' has a part "' + part.name + '" that the hall doesn\'t have');
 		}
+	},
+	events: (piece)=> {
+		let event = YEAR_EVENTS[piece.name.toLowerCase()];
+		if(!event) return 'there is no event called "' + piece.name + '" in js/events.js yet';
+		putFields(event, readBlock(piece, ['title', 'now', 'expect', 'coming', 'elsewhere']).fields);
 	},
 	disasters: (piece)=> {
 		let disaster = DISASTERS[piece.name.toLowerCase()];

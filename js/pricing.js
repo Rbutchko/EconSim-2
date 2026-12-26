@@ -32,7 +32,7 @@ const roundMoney = (amount)=> Math.round(amount * 1e6) / 1e6;
 // average amount of a product one lot makes this season
 function expectedOutput(firm, resource, season=currentSeason) {
 	return (firm.producedGoods[resource] + firm.variance/2)
-		* (0.95 + 0.1*firm.efficiency) * firm.productivity() * firm.village.outputOf(firm.type() ) * SEASONS[season][resource]
+		* (0.95 + 0.1*firm.efficiency) * firm.productivity() * firm.village.outputOf(firm.type() ) * seasonal(firm, resource, season)
 		+ harvestExtra(firm, resource, season);
 }
 
@@ -55,8 +55,8 @@ function chooseHarvest(firm) {
 }
 // what the extra hands bring in, on average, this season
 function harvestExtra(firm, resource, season=currentSeason) {
-	if(!firm.harvesting || season != firm.harvest.season || !firm.harvest.goods[resource]) return 0;
-	return firm.harvest.goods[resource] * (0.95 + 0.1*firm.efficiency) * firm.productivity() * firm.village.outputOf(firm.type() );
+	if(!firm.harvesting || seasonIn(firm.village, resource, season) != firm.harvest.season || !firm.harvest.goods[resource]) return 0;
+	return firm.harvest.goods[resource] * (0.95 + 0.1*firm.efficiency) * firm.productivity() * firm.village.outputOf(firm.type() ) * eventsOn(firm, resource, season);
 }
 
 // what one lot should earn at the firm's current prices, all its products together

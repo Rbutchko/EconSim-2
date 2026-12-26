@@ -29,7 +29,7 @@ class Pop extends Firm {
 		this.storeCost = {}; // resource -> what its stock cost, on average
 
 		// worn out every upkeep period. Going without isn't deadly, but the household works less
-		this.comfortCost = {'clothes': 5, 'shoes': 2, 'treat': 4};
+		this.comfortCost = COMFORTS;
 		this.lacking = Object.keys(this.comfortCost); // what it went without this period
 
 		this.isSoldier = false; // a man at arms, see nobles.js: paid by the noble, so it does no other work
@@ -103,7 +103,7 @@ class Pop extends Firm {
 	}
 	productivity() {
 		let bonus = (this.lacking.includes('treat') ? 0 : TREAT_BONUS) + (this.has('books', 1) ? BOOK_BONUS : 0);
-		return this.lacking.reduce( (total, resource)=> total - (WORK_LOST_WITHOUT[resource] || 0), 1 + bonus);
+		return this.lacking.reduce( (total, resource)=> total - lostWithout(this.village, resource), 1 + bonus);
 	}
 	payUpkeep() {
 		super.payUpkeep();
@@ -124,6 +124,7 @@ class Pop extends Firm {
 			if(!wearOut(this, resource, this.comfortCost[resource], COMFORT_LASTS) )
 				this.lacking.push(resource);
 		}
+		this.comfortCost = comfortsIn(this.village); // for the next one
 	}
 }
 // Goods that wear out (the author, 2026-12-21): a firm keeps some goods and uses `amount` of them up every `lasts` of its
@@ -137,6 +138,8 @@ function wearOut(firm, good, amount, lasts) {
 	firm.pay(good, amount);
 	return true;
 }
+// what a household uses up every upkeep period, when it can
+const COMFORTS = {'clothes': 5, 'shoes': 2, 'treat': 4};
 // share of its work a household doesn't get done for lack of each comfort
 const WORK_LOST_WITHOUT = {'clothes': 0.2, 'shoes': 0.1};
 // Upkeeps of food a household keeps the money for. More makes villages safer in hard times, but smaller, because families wait
@@ -152,7 +155,7 @@ const GARDEN = 0.5;
 function growsOnStrip(pop) {
 	let mill = RECIPES.mill, baker = RECIPES.baker;
 	let wheatPerBread = mill.produceCost.wheat / mill.producedGoods.flour * baker.produceCost.flour / baker.producedGoods.bread; // 4 wheat make 3 bread
-	return GARDEN * pop.upkeepCost.food * TRADE_INTERVAL / UPKEEP_PERIOD * wheatPerBread * SEASONS[currentSeason].wheat * luckOf(pop.village, 'wheat');
+	return GARDEN * pop.upkeepCost.food * TRADE_INTERVAL / UPKEEP_PERIOD * wheatPerBread * seasonal(pop, 'wheat') * luckOf(pop.village, 'wheat');
 }
 const BOOK_SAVINGS = 20;  // a household buys a book once it has the money for this many
 const BOOK_LASTS = 14;    // upkeep periods (about a year) before it needs a new one

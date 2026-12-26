@@ -84,7 +84,7 @@ class Player extends Firm {
 		this.reputation = {};   // village name -> their reputation there, from 0 up, with no top. Nothing earns it yet (the author: ways to come later)
 		this.log = [];          // latest first: {tick, side, good, amount, price}
 		this.news = {};         // village name -> {tick, prices, households, soldiers}: what the player last saw there
-		this.heard = [];        // disasters they know of, see disasters.js
+		this.heard = [];        // disasters they know of, see disasters.js, and weather and other events Jones told them of, see events.js
 		this.seen = [];         // of those, the ones they've been to while they went on
 		this.reliefs = [];      // the ones they said they'd help with: {disaster, given, since}
 		this.reliefsOver = [];  // of those, the ones that are over that Jones hasn't talked about yet

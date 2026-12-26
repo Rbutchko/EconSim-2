@@ -630,7 +630,20 @@ function drawTradeButton(button, good, here) {
 		.removeClass('btn-outline-dark sold');
 }
 
+// above the graph: what the player knows is going on and what Jones expects, each with the goods it makes more or less of (events.js)
+function drawEvents() {
+	setHTML($('#market-events'), eventsKnown(player).map(event => {
+		let {title, now, expect, guests, comforts, accident, trades} = YEAR_EVENTS[event.kind], coming = eventPhase(event) == 'coming';
+		if(coming) return '<div class="market-event coming">Jones expects ' + eventText(expect, event) + '</div>';
+		let goods = changedGoods(event).filter( ([good])=> good != 'labor' && isOpen(player, 'goods', good) ).map( ([good, share])=> '<span class="event-good ' + (share > 1 ? 'more' : 'less') + '" title="' +
+			(share > 1 ? 'More ' : 'Less ') + good + (guests || comforts ? ' left to buy' : ' is made') + '">' + getSprite(good, 'xs') + '<i class="fas fa-arrow-' + (share > 1 ? 'up' : 'down') + '"></i></span>').join(' ');
+		let spared = accident && player.holdings.some(holding => holding.village == viewed && holding.firms.some(firm => firm.type() in trades) );
+		return '<div class="market-event"><b>' + (event.village && event.village != viewed ? 'In ' + event.village.name + ': ' : '') + title + '</b>, until ' + timeOfYear(event.ends - 1) + '. ' + eventText(now, event) + (spared ? ' Yours isn\'t touched. (WIP)' : '') + ' ' + goods + '</div>';
+	}).join('') );
+}
+
 function drawGoodDetail() {
+	drawEvents();
 	let report = priceReport(viewed, chosenGood, seenUntil(viewed) );
 	let title = capitalize(chosenGood) + ' in ' + viewed.name;
 	if(report)
