@@ -111,8 +111,8 @@ function world({seed}) {
 	expect('it buys or it sells', one.setOrder('wheat', 'sell', market('wheat') ) && !one.orders.buy && one.side() == 'sell');
 	one.turn();
 	expect('turned around', !one.hasOrders() && one.side() == 'buy' && one.setOrder('wheat', 'buy', market('wheat') * 1.5) );
-	expect('one good at a time', !one.setOrder('flour', 'buy', market('flour') ) );
 	pass(60);
+	expect('one good at a time', !one.setOrder('flour', 'buy', market('flour') ) && one.good == 'wheat');
 	expect('full of wheat, holds ' + one.amount(), one.amount() == 50 && !one.orders.buy);
 	expect('carried in by ' + hired(), hired() == PER_LOAD && one.work < 1e-6 && Math.abs(one.workCost) < 0.01 && one.inventory.labor == 0);
 	// it's the cheapest seller now, and their other warehouse and their cart want wheat: they still don't buy it from themselves
@@ -193,7 +193,7 @@ function world({seed}) {
 		expect('no tools out of a farm', holding.whyNotLine(farm, tools, 'tools') == 'sends');
 		expect('lines drawn', holding.addLine(tools, farm, 'tools') && holding.addLine(farm, wheat, 'wheat') );
 		expect('not twice', holding.whyNotLine(farm, wheat, 'wheat') == 'already');
-		expect('a line keeps an empty warehouse for its good', wheat.good == 'wheat' && !wheat.setOrder('flour', 'buy', 5) );
+		expect('a line keeps an empty warehouse for its good', wheat.good == 'wheat');
 		pass(12);
 		expect('nothing without tools', farm.waitsFor().why == 'input' && !farm.made.wheat);
 		tools.setOrder('tools', 'buy', home.usualPrices.tools * 2);
@@ -218,6 +218,21 @@ function world({seed}) {
 		expect('it made wheat: ' + farm.made.wheat, farm.made.wheat > 50);
 		expect('the wheat got to the warehouse: ' + wheat.amount(), wheat.amount() == 50);
 		expect('full, it stops', farm.waitsFor().why == 'full' && farm.isFull() );
+		// how much it worked, and what stops it
+		{
+			const uptime = ()=> run('uptimeOf')(wheat), now = uptime(), share = farm.days.filter(day => day).length / farm.days.length;
+			expect('worked on some days: ' + now.part, now.part > 0 && now.part < 1 && now.part == share && now.last == farm.lastMade);
+			expect('stopped for want of a price: ' + JSON.stringify([now.stop.why, now.stop.box.name()]), now.stop.box == wheat && now.stop.why == 'order' && !now.stop.calm);
+			wheat.setOrder('wheat', 'sell', home.marketPrices.wheat * 50);
+			const dear = uptime().stop, best = Math.max(...home.priceLog.filter(entry => entry.tick > run('ticks') - 300).map(entry => entry.prices.wheat || 0) );
+			expect('or because it asks too much', dear.box == wheat && dear.why == 'low' && !dear.calm);
+			if(best > home.marketPrices.wheat) {
+				wheat.setOrder('wheat', 'sell', best);
+				expect('which is fine if it does sell for that in some season', uptime().stop.why == 'low' && uptime().stop.calm);
+			}
+			wheat.clearOrder('sell');
+			expect('only for the end of a chain', !run('uptimeOf')(tools) );
+		}
 		const stopped = farm.made.wheat, moneyThen = holding.money;
 		pass(30);
 		expect('and hires nobody', farm.made.wheat == stopped && farm.inventory.labor == 0 && Math.abs(holding.money - moneyThen) < 20 * home.marketPrices.tools);
@@ -258,8 +273,43 @@ function world({seed}) {
 		expect('not there yet', wheat.amount() == 5 && holding.lines.length == 1);
 		pass(1);
 		expect('there: ' + wheat.amount(), wheat.amount() == 50 && Math.abs(wheat.cost - 500) < 0.01 && holding.lines.length == 0 && last.carried == 45 && farm.inventory.wheat == 5);
+		// an empty one can be for another good at any time: the lines with the old one go, and so does the price, and what's on its way turns back
+		{
+			empty();
+			holding.addLine(farm, wheat, 'wheat');
+			wheat.setOrder('wheat', 'sell', 500);
+			farm.load('wheat', 45, 450);
+			pass(1);
+			const there = sum('wheat'), paid = costOfAll();
+			expect('on its way', onLines('wheat', 'amount') == 45);
+			expect('changed on the Market', wheat.setOrder('bread', 'buy', 0.01) && wheat.good == 'bread' && wheat.orders.buy.price == 0.01 && !wheat.orders.sell);
+			expect('its line is gone, and nothing is lost', holding.lines.length == 0 && farm.inventory.wheat == 45 && sum('wheat') == there && Math.abs(costOfAll() - paid) < 0.01);
+			expect('changed by a line', holding.addLine(farm, wheat, 'wheat') && wheat.good == 'wheat' && !wheat.hasOrders() );
+			pass(1);
+			wheat.keepFor('flour');
+			expect('changed by hand, and it stays so', wheat.good == 'flour' && holding.lines.length == 0 && !wheat.inUse() );
+			pass(6);
+			expect('still', wheat.good == 'flour' && farm.inventory.wheat == 45);
+			// from another warehouse
+			more.load('tools', 10, 100, home);
+			expect('from one to another', holding.addLine(more, spare, 'tools') );
+			pass(1);
+			expect('back to a warehouse', spare.changeTo('bread') && more.amount() == 10 && Math.abs(more.cost - 100) < 0.01 && holding.lines.length == 0);
+			holding.addLine(more, spare, 'tools');
+			pass(1);
+			more.load('tools', more.size(), 10, home);
+			expect('unless that is full', spare.whyNot('bread') == 'coming' && !spare.changeTo('bread') && spare.good == 'tools');
+			more.unload('tools', more.amount() );
+			pass(LINE_TICKS);
+			expect('not while it holds any', spare.amount() > 0 && spare.whyNot('bread') == 'holds' && !spare.setOrder('bread', 'buy', 1) && holding.whyNotLine(farm, spare, 'wheat') == 'holds');
+			empty();
+			holding.addLine(farm, wheat, 'wheat');
+			farm.load('wheat', 50, 500);
+			pass(LINE_TICKS + 1);
+			farm.load('wheat', 5, 50);
+		}
 		// and one that's drawn again in time goes on
-		wheat.unload('wheat', 50);
+		wheat.unload('wheat', wheat.amount() );
 		holding.addLine(farm, wheat, 'wheat');
 		pass(1);
 		holding.removeLine(holding.lines[0]);
@@ -377,6 +427,7 @@ function world({seed}) {
 	holding.warehouses[other.warehouse].setOrder('leather', 'buy', 0.01);
 	expect('old orders stop it', whyNotMove(player, hand, other) == 'set' && !moveGoods(player, hand, other) && holding.warehouses[other.warehouse].hasOrders() );
 	holding.warehouses[other.warehouse].callOff();
+	expect('unless they say so', whyNotMove(player, hand, other, true) == '');
 	expect('until they are called off', !whyNotMove(player, hand, other) );
 	for(let i = 0; i < 1500; i++) {
 		if(i % 50 == 0) { // some trading in between, so there's something to move
@@ -386,12 +437,11 @@ function world({seed}) {
 			pass(6);
 		}
 		const full = places.filter(place => goodsAt(player, place) ), from = i % 5 && full.length ? pick(full) : pick(places), to = pick(places), had = theirs(), there = goodsAt(player, from);
-		if(whyNotMove(player, from, to) == 'lines') expect('kept by its lines', holding.warehouses[to.warehouse].joined() && !moveGoods(player, from, to) );
 		if(whyNotMove(player, from, to) == 'set') { // empty, but with orders for something else: nothing goes in until those are called off
 			const warehouse = holding.warehouses[to.warehouse];
-			expect('nothing goes over its orders', warehouse.amount() == 0 && warehouse.hasOrders() && !moveGoods(player, from, to) && warehouse.hasOrders() );
-			warehouse.callOff();
-			expect('and then it does', !warehouse.hasOrders() && !warehouse.repeat && !whyNotMove(player, from, to) );
+			expect('nothing goes over its orders', warehouse.amount() == 0 && warehouse.inUse() && !moveGoods(player, from, to) && warehouse.inUse() );
+			warehouse.changeTo(goodsAt(player, from).good);
+			expect('and then it does', !warehouse.inUse() && !whyNotMove(player, from, to) );
 		}
 		const why = whyNotMove(player, from, to);
 		const moved = moveGoods(player, from, to), has = theirs(), what = JSON.stringify(from) + ' to ' + JSON.stringify(to);

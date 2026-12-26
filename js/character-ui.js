@@ -56,9 +56,8 @@ function setupCharacter() {
 	pack.on('click', '.own-spot', (evt)=> { if(evt.originalEvent && evt.originalEvent.detail === 0) tapSpot(spotOf($(evt.currentTarget) ) ); }); // from the keyboard
 	$('#own-note').on('click', '#own-call-off', ()=> {
 		let {from, to} = ownAsk;
-		if(whyNotMove(player, from, to) == 'set') warehouseAt(player, to).callOff();
 		chosenSpot = null;
-		putOwn(from, to);
+		putOwn(from, to, true);
 		drawCharacter();
 	});
 	$('#warehouse-fold').click( ()=> {
@@ -113,15 +112,15 @@ function tapSpot(spot) {
 }
 
 // where something of theirs goes, and what came of it, in words
-function putOwn(from, spot) {
+function putOwn(from, spot, sure=false) {
 	let thing = goodsAt(player, from);
 	ownNote = '';
 	ownAsk = null;
 	if(!thing || samePlace(from, spot) ) return;
-	let {good, amount} = thing, why = whyNotMove(player, from, spot);
+	let {good, amount} = thing, why = whyNotMove(player, from, spot, sure);
 	if(why == 'set') ownAsk = {from, to: spot};
 	if(why) return ownNote = cantMove(from, spot, good, why);
-	let moved = moveGoods(player, from, spot);
+	let moved = moveGoods(player, from, spot, sure);
 	if(from.slot !== undefined && spot.slot !== undefined) return; // plain to see
 	if( (from.slot !== undefined || from.feed) && spot.cart !== undefined) {
 		player.picked = [spot.cart]; // so the Market's button sells it
@@ -137,15 +136,14 @@ function cantMove(from, spot, good, why) {
 	if(why == 'trading') return 'That cart is in the middle of a trade. Call it off on the Market tab first. (WIP)';
 	if(why == 'set') { // the author wondered if it should do nothing, or call off the orders (2026-12-24). It asks, so a slip doesn't undo them
 		let warehouse = warehouseAt(player, spot);
-		return warehouse.name() + ' is set to ' + Object.keys(warehouse.orders).sort().join(' and ') + ' ' + warehouse.good + '. (WIP) <button id="own-call-off" class="btn btn-sm btn-outline-dark">Call that off and put the ' + good + ' in</button>';
+		return warehouse.name() + ' is for ' + warehouse.good + '. Its ' + (!warehouse.joined() ? 'order' : warehouse.hasOrders() ? 'order and its lines with ' + warehouse.good : 'lines with ' + warehouse.good) + ' would go. (WIP) <button id="own-call-off" class="btn btn-sm btn-outline-dark">Use it for ' + good + '</button>';
 	}
-	if(why == 'lines') return warehouseAt(player, spot).name() + ' is for ' + warehouseAt(player, spot).good + ', by the lines on your holding\'s board. (WIP)';
 	if(why == 'closed') return 'No market here would buy ' + good + ' from you yet. (WIP)';
 	if(spot.slot !== undefined) return good == 'armor' ? 'Armor is too heavy to carry. You can only wear it. (WIP)' : SLOTS[spot.slot].only ? 'You can only wear armor there. (WIP)' : 'There\'s no room for it there. (WIP)';
 	if(spot.feed) return good == 'wheat' ? 'Your horses have all the wheat you can keep for them. (WIP)' : 'That\'s only for the horses\' wheat, which Jones sells. (WIP)';
 	if(spot.warehouse !== undefined) {
 		let warehouse = warehouseAt(player, spot);
-		return warehouse.name() + (warehouse.good == good ? ' is full' : warehouse.good ? ' holds ' + warehouse.good + ', and holds one good at a time' : ' has no room for that') + '. (WIP)';
+		return warehouse.name() + (warehouse.good == good ? ' is full' : warehouse.whyNot(good) == 'coming' ? ' has ' + warehouse.good + ' on its way' : warehouse.good ? ' holds ' + warehouse.good + ', and holds one good at a time' : ' has no room for that') + '. (WIP)';
 	}
 	return player.carts[spot.cart].good == good ? 'That cart is full. (WIP)' : 'That cart isn\'t empty, and a cart carries one good at a time. (WIP)';
 }

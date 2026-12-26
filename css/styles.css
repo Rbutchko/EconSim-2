@@ -1987,6 +1987,19 @@ hr {
 .line-good.chosen {
 	border-color: #b8860b;
 }
+.stop-mark { /* production stopped, on a chain's last warehouse */
+	color: #6c757d;
+	font-size: 0.8rem;
+	position: absolute;
+	right: 6px;
+	top: 6px;
+}
+.uptime {
+	margin: 4px 0;
+}
+.goods-to-choose {
+	margin-top: 4px;
+}
 .chain-cost {
 	display: block;
 	line-height: 1.1;

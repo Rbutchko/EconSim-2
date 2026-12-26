@@ -38,6 +38,11 @@ function setupHoldings() {
 		does(chosenBox, $(evt.currentTarget) );
 		drawAll();
 	});
+	press('.warehouse-for', (warehouse, button)=> {
+		choosingGood = false;
+		useFor(warehouse, button.data('good') );
+	});
+	press('.warehouse-choose', ()=> { choosingGood = !choosingGood; });
 	press('.warehouse-repeat', (warehouse)=> warehouse.setRepeat(!warehouse.repeat) );
 	press('.warehouse-stop', (warehouse, button)=> warehouse.clearOrder(button.data('side'), button.data('at') ) );
 	press('.firm-on', (firm)=> firm.setOn(!firm.on) );
@@ -83,10 +88,26 @@ const boxOf = (evt)=> player.holdings[0].boxes()[$(evt.currentTarget).closest('.
 // A box shows as little as it can: what's in it, and how full it is. A click selects it, and the panel above the board shows the rest and
 // what can be done with it (the author, 2026-12-24). Boxes extended themselves before, but the biggest ran off the board
 let chosenBox = null;       // the box in the panel
+let choosingGood = false;   // are the goods it could be for shown there?
+let changedNote = '';       // what changing its good took away, until another box is picked
 const CELL_HEIGHT = 112;    // pixels, with the gap between two boxes
 const CELL_WIDTH = 100;     // about: the board has as many as fit, and at least four, and they fill it from side to side
 const EDGE = 40;            // a drag this near the top or bottom of the window scrolls the page, for a board that's taller than a phone
 let boardDrag = null;       // {box, element, x, y (where it was pressed), pointer, moved, at, offset, place (where it would land)}
+
+function chooseBox(box) {
+	chosenBox = box;
+	choosingGood = false;
+	changedNote = '';
+}
+// an empty warehouse is for another good from now on (Warehouse.changeTo), and the panel says what went with the old one. how: draws a line, say
+function useFor(warehouse, good, how=()=> warehouse.keepFor(good) ) {
+	let was = warehouse.good, ordered = warehouse.hasOrders(), lines = was && was != good ? warehouse.linesNotFor(good).filter(line => !line.ending).length : 0;
+	how();
+	if(!was || was == good || warehouse.good != good || !(lines || ordered) ) return;
+	chooseBox(warehouse);
+	changedNote = 'It\'s for ' + good + ' now.' + (lines ? ' ' + (lines > 1 ? 'Its lines' : 'Its line') + ' with ' + was + (lines > 1 ? ' are' : ' is') + ' gone.' : '') + (ordered ? ' Its price was for ' + was + ', so set a new one.' : '') + ' (WIP)';
+}
 
 function setupBoard() {
 	let board = $('#board'), wrapper = board[0];
@@ -124,7 +145,7 @@ function setupBoard() {
 		boardDrag = null;
 		if(drag.moved) player.holdings[0].moveBox(drag.box, drag.place.col, drag.place.row);
 		else if(joining) join(drag.box);
-		else chosenBox = drag.box;
+		else chooseBox(drag.box);
 		drawHoldings();
 	});
 	board.on('pointercancel', (evt)=> {
@@ -135,7 +156,7 @@ function setupBoard() {
 	board.on('click', '.box-head', (evt)=> {
 		if(!evt.originalEvent || evt.originalEvent.detail !== 0) return; // only from the keyboard: a press has done it already
 		if(joining) join(boxOf(evt) );
-		else chosenBox = boxOf(evt);
+		else chooseBox(boxOf(evt) );
 		drawHoldings();
 	});
 	$(window).on('resize', ()=> { if(player.holdings.length) drawHoldings(); });
@@ -163,9 +184,9 @@ function startJoining(from, good) {
 function join(box) {
 	let {from, good} = joining, holding = player.holdings[0], why = holding.whyNotLine(from, box, good);
 	boardNote = '';
-	if(!why) holding.addLine(from, box, good);
+	if(!why) box instanceof Warehouse ? useFor(box, good, ()=> holding.addLine(from, box, good) ) : holding.addLine(from, box, good);
 	else if(why != 'same') { // on itself: never mind
-		boardNote = box.name() + (why == 'takes' ? ' has no use for ' + good : why == 'already' ? ' already gets ' + good + ' from there' : (why == 'holds' ? ' holds ' : ' is set for ') + box.good + ', and holds one good at a time') + '. (WIP) ';
+		boardNote = box.name() + (why == 'takes' ? ' has no use for ' + good : why == 'already' ? ' already gets ' + good + ' from there' : (why == 'holds' ? ' still holds ' + box.good + ': sell that or move it first' : ' has ' + box.good + ' on its way') ) + '. (WIP) ';
 		return; // still waiting
 	}
 	joining = null;
@@ -332,7 +353,7 @@ function drawBreakEven(good, warehouse, plans, layout, area) {
 // why it can't have an order for that good, or nothing
 function cantOrder(warehouse, good) {
 	let why = warehouse.whyNot(good);
-	return why == 'holds' ? warehouse.name() + ' holds ' + warehouse.good : why == 'set' ? warehouse.name() + ' is set for ' + warehouse.good : '';
+	return why == 'holds' ? warehouse.name() + ' holds ' + warehouse.good : why == 'coming' ? warehouse.name() + ' has ' + warehouse.good + ' on its way' : '';
 }
 // a good's button, for the warehouse picked: stop its orders, or an order at today's price
 function pressWarehouse(warehouse, good) {
@@ -346,12 +367,13 @@ function drawWarehouseButton(button, warehouse, good, price) {
 	let mine = warehouse.good == good, side = warehouse.side(), order = mine && warehouse.orders[side], holds = mine ? warehouse.amount() : 0, sells = side == 'sell', taken = warehouse.whyNot(good);
 	let text, can = true;
 	if(order) text = 'Stop ' + side + 'ing ' + (order.times ? (order.times.length > 1 ? 'at ' + order.times.length + ' times' : 'in ' + timeOfYear(order.times[0]) ) : 'at ' + coins(order.price) );
-	else if(taken) [text, can] = [(taken == 'holds' ? 'Holds ' : 'Set for ') + warehouse.good, false];
+	else if(taken) [text, can] = [(taken == 'holds' ? 'Holds ' + warehouse.good : capitalize(warehouse.good) + ' on its way'), false];
 	else if(!price) [text, can] = ['None for sale yet', false];
 	else if(sells) text = 'Sell ' + (holds || 'what comes in') + ' <span class="btn-price">at ' + coins(todaysPrice(good) ) + '</span>' + (holds ? gainWords(holds * todaysPrice(good) - warehouse.cost) : '');
 	else if(warehouse.room(good) == 0) [text, can] = [warehouse.amount() == warehouse.size() ? 'Full' : 'Full, with what\'s on its way', false];
 	else if(warehouse.holding.money < todaysPrice(good) ) [text, can] = ['No money in the holding', false];
 	else text = 'Buy ' + warehouse.room(good) + ' <span class="btn-price">at ' + coins(todaysPrice(good) ) + '</span>';
+	if(can && warehouse.good && !mine) text += ' instead'; // of what it's for now
 	setHTML(button, text).prop('disabled', !can)
 		.toggleClass('btn-dark', can && !order && !sells).toggleClass('btn-success', can && !order && sells).toggleClass('btn-warning', !!order)
 		.toggleClass('btn-outline-dark', !can).removeClass('sold');
@@ -411,7 +433,7 @@ function boardBox(box, i, cell) {
 	let {col, row} = box.at, place = 'left: ' + col * cell + 'px; top: ' + row * CELL_HEIGHT + 'px; width: ' + (cell - 8) + 'px', firm = !(box instanceof Warehouse);
 	let classes = (firm && !box.on ? ' off' : '') + (joining && !box.holding.whyNotLine(joining.from, box, joining.good) ? ' can-go' : '') + ( (joining ? joining.from : chosenBox) == box ? ' chosen' : '');
 	return '<div class="board-box holding-card' + classes + '" data-box="' + i + '" style="' + place + '"><button class="box-head" aria-pressed="' + (chosenBox == box) + '" title="' + box.name() + ': ' + boxState(box).toLowerCase() + '">' +
-		(firm ? firmPicture(box) : oneWarehouse(box, '', 'box', false) ) + '<small>' + box.name() + '</small>' + (firm ? '' : chainCost(box) ) + '</button></div>';
+		(firm ? firmPicture(box) : oneWarehouse(box, '', 'box', false) + stopMark(box) ) + '<small>' + box.name() + '</small>' + (firm ? '' : chainCost(box) ) + '</button></div>';
 }
 const boxState = (box)=> box instanceof Warehouse ? capitalize(holdsWords(box) ) : firmStateWords(box);
 // The box selected, always in the same place above the board. On a phone it stays in view while the board scrolls (styles.css)
@@ -436,8 +458,8 @@ function firmPicture(firm) {
 		'<span class="cart-goods">' + firm.products().map(good => '<span' + (firm.inventory[good] > 0 ? '' : ' class="faded"') + '>' + getSprite(good, 'xs') + '</span>').join('') + '</span></span>';
 }
 function firmStateWords(firm) {
-	let waits = firm.waitsFor();
-	return !waits ? 'Working' : {off: 'Switched off', full: 'Full: its ' + waits.good + ' has nowhere to go', input: 'Waiting for ' + waits.good, coming: 'Waiting for ' + waits.good + ', on the way', price: 'Waiting for workers: set what you\'ll pay',
+	let waits = firm.waitsFor(), goes = waits && firm.holding.openLines().find(line => line.from == firm && line.good == waits.good);
+	return !waits ? 'Working' : {off: 'Switched off', full: 'Full: its ' + waits.good + (goes ? ' waits for room at ' + goes.to.name() : ' has no line to go along'), input: 'Waiting for ' + waits.good, coming: 'Waiting for ' + waits.good + ', on the way', price: 'Waiting for workers: set what you\'ll pay',
 		money: 'The holding can\'t pay for workers', hands: 'Nobody works for what you pay'}[waits.why];
 }
 // Its goods to send along a line, a button each. A free warehouse can be for anything the firms use
@@ -453,7 +475,7 @@ function firmMore(firm) {
 	let off = firm.holding.isHere() ? '' : ' disabled', amounts = (list)=> list.map( ([good, amount])=> '<span class="box-amount">' + getSprite(good, 'xs') + ' ' + amountOfGood(whole(amount), good) + '</span>').join(' ');
 	let has = firm.inputs().concat('labor', firm.products() ).filter(good => firm.inventory[good] > 0).map(good => [good, firm.inventory[good]]);
 	return '<div class="panel-more">' + panelCells([['A run uses', amounts(Object.entries(firm.produceCost) )], ['and makes about, in ' + getSeasonName(currentSeason), amounts(firm.products().map(good => [good, expectedOutput(firm, good)]) )],
-			['It has', amounts(has) || 'nothing yet'] ]) + '</div>' +
+			['It has', amounts(has) || 'nothing yet'], ['It worked on', partWords(firm.days.filter(day => day).length / firm.days.length, firm.days.length)] ]) + '</div>' +
 		'<div class="box-buttons">' + sendButtons(firm, firm.products(), off) + ' ' + hireButton(firm.holding) +
 		' <button class="btn btn-sm firm-on ' + (firm.on ? 'btn-outline-dark' : 'btn-dark') + '"' + off + '>Switch ' + (firm.on ? 'off' : 'on') + '</button></div>';
 }
@@ -475,6 +497,51 @@ function outlookWords(warehouse) {
 			['Sells for' + (sell && !sell.times ? '' : ', usually'), coins(sells, 2)], [gain < 0 ? 'Loses' : 'Makes', gainOrLoss(gain), 'outlook-sum'] ]) ) +
 		(varies ? '<small>' + capitalize(others.map( ([season, other])=> getSeasonName(season) + ' ' + gainOrLoss(other) ).join(', ') ) + '</small>' : '') + '</div>';
 }
+// ---- how much a chain works (the author, 2026-12-25) ----
+const partWords = (part, days)=> days ? Math.round(part * 100) + '% of ' + (days < DAYS_KEPT ? 'days so far' : 'the last year') : 'no day yet';
+// why it stands still, and that it's as it should be if it's only waiting for a better price or the right time
+function stopWords({box, why, good, calm}) {
+	let name = box.name(), order = box instanceof Warehouse && box.orders[box.side()], sells = box instanceof Warehouse && box.side() == 'sell', now = good && box.village.priceOf(good);
+	return ({
+		order: name + (sells ? ' is full and has no price to sell at' : ' has no order to buy ' + good),
+		time: name + (sells ? ' is full, and sells in ' : ' buys ' + good + ' in ') + (order && order.times ? timeOfYear(order.times[0]) : ''),
+		low: sells ? name + ' is full. It asks ' + coins(order.price) + ', and ' + good + ' is at ' + coins(now) : name + ' pays ' + (order ? coins(order.price) : '') + ' for ' + good + ', and it\'s at ' + coins(now),
+		buyers: sells ? name + ' is full, and waits for buyers' : 'nobody sells ' + good + ' to ' + name + ' now',
+		off: name + ' is switched off', noline: name + ' needs a line that brings it ' + good, full: name + '\'s ' + good + ' has no line to go along',
+		price: name + ' needs workers: set what you\'ll pay', money: 'the holding can\'t pay for workers', hands: 'nobody works for what you pay now',
+	}[why] || '') + '.' + (calm && why != 'off' ? ' That\'s normal: your firms rest until it pays to work.' : why == 'low' ? ' It hasn\'t been ' + (sells ? 'that dear' : 'that cheap') + ' here in the last year.' : '');
+}
+function uptimeWords(warehouse) {
+	let uptime = uptimeOf(warehouse);
+	if(!uptime) return '';
+	let {part, last, stop} = uptime, days = Math.max(...firmsBehind(warehouse).map(firm => firm.days.length) );
+	return '<div class="uptime"><b>' + (!(last > 0) ? 'Production hasn\'t started' : stop ? '<i class="fas fa-pause"></i> Production stopped' : '<i class="fas fa-play"></i> Production is going') + '</b>' + (days ? ' <small>Its firms worked on ' + partWords(part, days) + '.</small>' : '') +
+		(stop ? '<div' + (stop.calm ? '' : ' class="loss"') + '><small>' + capitalizeFirst(stopWords(stop) ) + ' (WIP)</small></div>' : '') + '</div>';
+}
+// on the small box: grey while it's only resting, red when it needs the player
+function stopMark(warehouse) {
+	let uptime = uptimeOf(warehouse), stop = uptime && uptime.stop;
+	return stop ? '<i class="fas fa-pause stop-mark' + (stop.calm ? '' : ' loss') + '" title="Production stopped"></i>' : '';
+}
+// ---- what a warehouse is for ----
+// Shown right in the panel, and an empty one can be changed there. The goods the firms here use or make come first
+function goodsToChoose(warehouse) {
+	let {owner, holding, village} = warehouse, all = Object.keys(village.marketPrices).filter(good => !CANT_CARRY.includes(good) && isOpen(owner, 'goods', good) && !warehouse.whyNot(good) );
+	let ours = holding.firms.reduce( (goods, firm)=> goods.concat(firm.inputs(), firm.products() ), []);
+	return all.filter(good => ours.includes(good) ).concat(all.filter(good => !ours.includes(good) ) );
+}
+function warehouseGoodWords(warehouse, off) {
+	let {good} = warehouse;
+	if(warehouse.amount() > 0) return '<div><small>Once it\'s empty, you can use it for another good. (WIP)</small></div>';
+	return '<div class="warehouse-good">' + (good ? 'It\'s for ' + getSprite(good, 'xs') + ' <b>' + good + '</b>' : 'It\'s free for any good') + ' <button class="btn btn-sm btn-outline-dark warehouse-choose" aria-expanded="' + choosingGood + '"' + off + '>' +
+		(choosingGood ? 'Never mind' : good ? 'Change' : 'Choose') + '</button></div>' + (!choosingGood ? '' : '<div class="box-buttons goods-to-choose">' + goodsToChoose(warehouse).filter(other => other != good).map(other =>
+			'<button class="btn btn-sm btn-outline-dark warehouse-for" data-good="' + other + '"' + off + '>' + getSprite(other, 'xs') + ' ' + other + '</button>').join('') + '</div>');
+}
+// one that only passes goods on from a line to a line needs none
+function noOrderWords(warehouse) {
+	let lines = warehouse.holding.openLines(), comes = lines.some(line => line.to == warehouse), goes = lines.some(line => line.from == warehouse);
+	return comes && goes ? 'No order. It passes its ' + warehouse.good + ' on.' : comes || goes ? '<span class="loss">It needs a price to ' + warehouse.side() + ' ' + warehouse.good + ' at. (WIP)</span>' : 'No order';
+}
 // its orders, and what can be done with it
 function warehouseMore(warehouse) {
 	let {buy, sell} = warehouse.orders, off = warehouse.holding.isHere() ? '' : ' disabled';
@@ -485,7 +552,7 @@ function warehouseMore(warehouse) {
 	if(waits) lines.push('<div><span class="loss">' + {price: 'It needs workers to carry in what it buys.', money: 'The holding can\'t pay for workers.', hands: 'Nobody carries for what you pay.'}[waits] + ' (WIP)</span>' +
 		'</div>');
 	let sends = warehouse.good ? [warehouse.good] : [...new Set(warehouse.holding.firms.reduce( (all, firm)=> all.concat(firm.inputs() ), []) )];
-	return '<div class="panel-more"><div class="warehouse-orders">' + (lines.join('') || 'No order') + '</div>' + outlookWords(warehouse) + '</div>' +
-		'<div class="box-buttons"><button class="btn btn-sm warehouse-prices ' + (order ? 'btn-outline-dark' : 'btn-dark') + '"' + off + '>' + (!order ? 'Set an order' : order.times ? 'Add a time or change it' : 'Change its order') + '</button> ' +
+	return '<div class="panel-more"><div class="warehouse-orders">' + (lines.join('') || (changedNote ? '<span class="loss">' + changedNote + '</span>' : noOrderWords(warehouse) ) ) + '</div>' + warehouseGoodWords(warehouse, off) + uptimeWords(warehouse) + outlookWords(warehouse) + '</div>' +
+		'<div class="box-buttons"><button class="btn btn-sm warehouse-prices ' + (order ? 'btn-outline-dark' : 'btn-dark') + '"' + off + '>' + (!order ? 'Set a price' : order.times ? 'Add a time or change it' : 'Change its order') + '</button> ' +
 		'<button class="btn btn-sm warehouse-repeat ' + (warehouse.repeat ? 'btn-dark' : 'btn-outline-dark') + '" aria-pressed="' + warehouse.repeat + '"' + off + '>' + repeatWords(warehouse) + '</button> ' + sendButtons(warehouse, sends, off) + (buy || outlookOf(warehouse) ? ' ' + hireButton(warehouse.holding) : '') + '</div>';
 }
