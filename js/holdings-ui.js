@@ -322,7 +322,7 @@ const hiringInWords = (hiring)=> (hiring.price() ? 'Your firms and warehouses hi
 
 // a warehouse buys or sells, at one price or at some times of the year
 const warehouseHint = (warehouse)=> 'Set a price or a time for this warehouse to ' + warehouse.side() + ': drag in from the side of the chart for a price, or from the bottom for a time. With a mouse, you can also point and click. Click one to remove it. It can have as many times as you like, but only one price.' +
-	(breakEven(warehouse, chosenGood) ? ' Over the break-even line, it\'s a profit.' : '') + ' (WIP)';
+	['', ' Over the break-even line, it\'s a profit.', ' Over both break-even lines, it\'s always a profit. Between them, only what was made in the cheap season is.'][breakEvens(warehouse, chosenGood).length] + ' (WIP)';
 
 // the warehouses here, in the cart picker
 function warehousePicks() {
@@ -343,12 +343,14 @@ function warehousePlans(warehouse, good) {
 		have[side] = warehouse.orders[side].times ? {at: warehouse.orders[side].times[0], times: warehouse.orders[side].times} : {price: warehouse.orders[side].price, order: true};
 	return have;
 }
-// a line across the chart at what one costs, so what's above it is profit (the author, 2026-12-24)
+// a line across the chart at what one costs, so what's above it is profit (the author, 2026-12-24). Two, if that goes by the season it's made in
 function drawBreakEven(good, warehouse, plans, layout, area) {
-	let cost = breakEven(warehouse, good);
-	if(!cost) return;
-	let y = layout.getYLocation(cost);
-	chartLine(plans, area, 'plan-price break-even' + (y < area.top + 24 ? '' : ' label-up'), {top: y, left: area.left, width: area.width}, 'Breaks even at ' + coins(cost, 2) + (y < area.top ? ', over the top' : '') );
+	let lines = breakEvens(warehouse, good).map(line => Object.assign(line, {y: layout.getYLocation(line.cost)}) );
+	lines.forEach( ({cost, seasons, y}, i)=> { // with two, the cheap one's label is under it and the dear one's over it, so they never meet
+		let up = lines.length == 1 || i == 1 ? y >= area.top + 24 : y > area.top + area.height - 24 && y - lines[1].y > 44;
+		chartLine(plans, area, 'plan-price break-even' + (up ? ' label-up' : ''), {top: y, left: area.left, width: area.width},
+			(seasons ? 'Made in ' + seasons.map(getSeasonName).join(' or ') + ', breaks' : 'Breaks') + ' even at ' + coins(cost, 2) + (y < area.top ? ', over the top' : '') );
+	});
 }
 // why it can't have an order for that good, or nothing
 function cantOrder(warehouse, good) {

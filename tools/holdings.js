@@ -211,6 +211,8 @@ function world({seed}) {
 			expect('a run in spring: ' + JSON.stringify(seen[1].parts), near(seen[1].parts.labor, 50 * 10 * wage / bushels) && near(seen[1].parts.tools, 50 * tool / bushels) );
 			expect('winter costs the most, by as much as less grows, and summer the least', near(seen[0].cost, grows(2) / grows(1) * seen[1].cost) && seen[2].cost < 0.7 * seen[1].cost);
 			expect('sell is what the end of a line is for', wheat.usualSide() == 'sell' && tools.usualSide() == 'buy' && wheat.amount() == 0);
+			const lines = run('breakEvens')(wheat, 'wheat');
+			expect('breaks even in summer and in winter: ' + JSON.stringify(lines), lines.length == 2 && near(lines[0].cost * 50, seen[2].cost) && lines[0].seasons.join() == '3' && near(lines[1].cost * 50, seen[0].cost) && lines[1].seasons.join() == '1');
 			expect('looking changes nothing', !farm.harvesting && farm.produceCost.labor == 10);
 		}
 		const paidFrom = holding.money;
@@ -336,6 +338,7 @@ function world({seed}) {
 		const bought = run('outlookOf')(spare).parts;
 		expect('what it costs: ' + JSON.stringify(bought), Math.abs(bought.wheat - 50 * home.usualPrices.wheat) < 0.01 && bought.labor > 0);
 		expect('breaks even at that', Math.abs(run('breakEven')(spare, 'wheat') * 50 - bought.wheat - bought.labor) < 0.01 && run('breakEven')(more, 'wheat') === null);
+		expect('the same all year, so one line', run('breakEvens')(spare, 'wheat').length == 1 && run('breakEvens')(more, 'wheat').length == 0);
 		pass(40);
 		expect('sent on: ' + spare.amount(), spare.amount() > 0);
 		empty();

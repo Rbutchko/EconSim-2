@@ -806,6 +806,18 @@ function breakEven(warehouse, good) {
 	return outlook ? outlook.cost / outlook.amount : warehouse.amount() > 0 ? warehouse.cost / warehouse.amount() : null;
 }
 
+// the same for the season it's cheapest to make in and the one it's dearest in (the author, 2026-12-25): [{cost, seasons}], the cheapest first.
+// Only one, without seasons, if they hardly differ or nothing in the chain grows
+function breakEvens(warehouse, good) {
+	let now = breakEven(warehouse, good);
+	if(!now) return [];
+	if(!outlookOf(warehouse) ) return [{cost: now}];
+	let costs = [WINTER, SPRING, SUMMER, FALL].map(season => { let {cost, amount} = outlookOf(warehouse, season); return {season, cost: cost / amount}; });
+	let ends = [Math.min, Math.max].map(end => end(...costs.map( ({cost})=> cost) ) );
+	if(ends[1] - ends[0] <= 0.02 * ends[1]) return [{cost: now}];
+	return ends.map(cost => ({cost, seasons: costs.filter(other => Math.abs(other.cost - cost) <= 0.01 * cost).map( ({season})=> season)}) );
+}
+
 const holdingIn = (player, village)=> player.holdings.find(holding => holding.village == village) || null;
 
 // ---- moving goods by hand (the author, 2026-12-24) ----
