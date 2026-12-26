@@ -388,8 +388,8 @@ function world({seed}) {
 	// ---- at a time of year instead of a price ----
 	{
 		const now = ()=> run('ticks'), YEAR = run('YEAR_LENGTH'), LASTS = run('ORDER_LASTS'), [, , timed, other] = holding.warehouses;
-		player.inventory.money = 3000;
-		holding.putIn(3000);
+		player.inventory.money = 8000; // the tools warehouse goes on too, for the farm, and in some worlds tools are dear
+		holding.putIn(8000);
 		const buyAt = now() + 30;
 		expect('no time that has gone by', !timed.setOrder('wheat', 'buy', undefined, now() ) );
 		expect('a time', timed.setOrder('wheat', 'buy', undefined, buyAt) );
@@ -422,6 +422,7 @@ function world({seed}) {
 		run('moveGoods')(player, {warehouse: 2}, {warehouse: 3});
 		timed.setOrder('wheat', 'buy', undefined, now() + 1);
 		pass(LASTS + 6);
+		expect('there was money left for it: ' + holding.money, holding.money > 1000);
 		expect('both full', timed.amount() == 50 && other.amount() == 50);
 		const spots = [now() + 100, now() + 20, now() + 60];
 		for(const at of spots) expect('one more time', timed.setOrder('wheat', 'sell', undefined, at) );
