@@ -128,10 +128,11 @@ const SEASONS = {
 //   trades: how much a trade makes, whatever it makes. With accident: true it's only the village's own firms, never a player's
 //   like: the season it's like, for everything that's made, or only for some goods: {good: season}
 //   lostWithout: the share of its work a household loses without a comfort, in place of WORK_LOST_WITHOUT in firms.js
+//   comforts: how much of one a household uses up each upkeep period, in place of COMFORTS there
 //   guests: what a noble house uses up besides its usual household, each upkeep period
 const YEAR_EVENTS = {
 	'warm winter':  {season: WINTER, frequency: 1, signs: true, like: {'wheat': SPRING}, goods: {'wheat': 0.9}},
-	'snow':         {season: WINTER, frequency: 1, signs: true, lostWithout: {'clothes': 0.5}},
+	'snow':         {season: WINTER, frequency: 1, signs: true, lostWithout: {'clothes': 0.5}, comforts: {'clothes': 10}},
 
 	'good lambing': {season: SPRING, frequency: 1, signs: true, trades: {'ranch': 1.5}},
 	'high river':   {season: SPRING, frequency: 1, signs: true, goods: {'flour': 1.3, 'ore': 0.6}},
@@ -139,16 +140,16 @@ const YEAR_EVENTS = {
 	'dry summer':   {season: SUMMER, frequency: 1, signs: true, goods: {'wheat': 0.6, 'ore': 0.7}},
 	'wet summer':   {season: SUMMER, frequency: 1, signs: true, goods: {'wheat': 1.4}},
 
-	'wet fall':     {season: FALL, frequency: 0.6, signs: true, goods: {'wheat': 0.6, 'lumber': 0.6}},
+	'wet fall':     {season: FALL, frequency: 0.6, signs: true, goods: {'wheat': 0.6, 'lumber': 0.75}},
 	'warm fall':    {season: FALL, frequency: 0.6, signs: true, like: SUMMER},
-	'sick herds':   {season: FALL, frequency: 0.6, signs: true, trades: {'ranch': 0.5}},
+	'sick herds':   {season: FALL, frequency: 0.6, signs: true, trades: {'ranch': 0.65}},
 	'windstorm':    {season: FALL, frequency: 0.6, signs: true, goods: {'lumber': 1.7}},
-	'deer':         {season: FALL, frequency: 0.6, signs: true, trades: {'hunter': 2.5}},
+	'deer':         {season: FALL, frequency: 0.6, signs: true, trades: {'hunter': 1.8}},
 
 	'rich vein':     {frequency: 0.25, place: true, signs: true, trades: {'mine': 1.7}},
 	'mill accident': {frequency: 0.25, place: true, accident: true, lasts: 45, trades: {'mill': 0.5}},
 	'bakery fire':   {frequency: 0.25, place: true, accident: true, lasts: 45, trades: {'baker': 0.5}},
-	'wedding':       {frequency: 0.25, place: true, villages: ['Riverside'], signs: true, lasts: 45, guests: {'ale': 60, 'meat': 60, 'clothes': 40, 'shoes': 16}}
+	'wedding':       {frequency: 0.25, place: true, villages: ['Riverside'], signs: true, lasts: 45, guests: {'ale': 400, 'meat': 400, 'clothes': 120, 'shoes': 40}}
 };
 const EVENT_CHANCE = 0.25;     // of one in each season, so one a year
 const EVENT_FIRST = 2 * YEAR_LENGTH + SEASON_LENGTH; // spring of year 3: a new player's first fall and winter are ordinary ones
@@ -218,13 +219,15 @@ function lostWithout(village, comfort) {
 	let event = village.events.find(event => comfort in (YEAR_EVENTS[event.kind].lostWithout || {}) );
 	return event ? YEAR_EVENTS[event.kind].lostWithout[comfort] : WORK_LOST_WITHOUT[comfort] || 0;
 }
-// the goods there's more or less of, for the page: [[good, share]]. Guests take what they use, so there's less
+// what a household there uses up each upkeep period
+const comfortsIn = (village)=> Object.assign({}, COMFORTS, ...village.events.map(event => YEAR_EVENTS[event.kind].comforts) );
+// the goods there's more or less of, for the page: [[good, share]]. Guests and cold households take more, so there's less left
 function changedGoods(event) {
-	let {goods={}, trades={}, guests={}, season=currentSeason} = YEAR_EVENTS[event.kind], changed = {};
+	let {goods={}, trades={}, guests={}, comforts={}, season=currentSeason} = YEAR_EVENTS[event.kind], changed = {};
 	for(let good in SEASONS[season]) changed[good] = (goods[good] || 1) * SEASONS[likeSeason(event, good) || season][good] / SEASONS[season][good];
 	for(let trade in trades)
 		for(let good in RECIPES[trade].producedGoods) changed[good] = trades[trade];
-	for(let good in guests) changed[good] = 0;
+	for(let good in Object.assign({}, guests, comforts) ) changed[good] = 0;
 	delete changed.money;
 	return Object.entries(changed).filter( ([good, share])=> Math.abs(share - 1) >= 0.15).sort( (a, b)=> Math.abs(b[1] - 1) - Math.abs(a[1] - 1) );
 }

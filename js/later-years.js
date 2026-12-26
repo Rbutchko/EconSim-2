@@ -49,7 +49,7 @@ function drawYearBar() {
 	let future = viewYear > 0;
 	$('#year-bar').toggle(show).toggleClass('future', future);
 	$('#chart-wrap').toggleClass('future', future);
-	$('#good-why').toggle(!future); // what's moving the price now: no help a year or two ahead, and the bar takes its room
+	$('#good-why, #market-events').toggle(!future); // what's moving the price now: no help a year or two ahead, and the bar takes its room
 	setHTML($('#year-label'), future ? '<i class="fas fa-forward"></i> ' + yearsWords(viewYear) : 'This year');
 	$('#year-back').prop('disabled', !future);
 	let ahead = (player.laterPlans[chosenGood] || []).filter(plan => plan.at > ticks + (viewYear + 1) * YEAR_LENGTH).length;
