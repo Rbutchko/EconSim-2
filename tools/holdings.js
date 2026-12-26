@@ -214,6 +214,19 @@ function world({seed}) {
 			expect('breaks even in summer and in winter: ' + JSON.stringify(lines), lines.length == 2 && near(lines[0].cost * 50, seen[2].cost) && lines[0].seasons.join() == '3' && near(lines[1].cost * 50, seen[0].cost) && lines[1].seasons.join() == '1');
 			const steps = run('costSteps')(wheat, 'wheat', 2), all = steps.reduce( (sum, {adds})=> sum + Object.values(adds).reduce( (some, cost)=> some + cost, 0), 0);
 			expect('step by step, it adds up to the same: ' + steps.map(step => step.box.name() ), near(all * 50, seen[1].cost) && steps.map(step => step.box).indexOf(tools) == 0 && steps[1].box == farm);
+			// the most it can pay for work: at that price, what's made in that season sells for just what it cost
+			wheat.setOrder('wheat', 'sell', grain);
+			const most = run('mostToPay')(farm.hiring, 'labor'), left = (season)=> outlook(wheat, season).gain / outlook(wheat, season).cost;
+			expect('work is worth the least in winter and the most in summer: ' + JSON.stringify(most), most.length == 2 && most[0].seasons.join() == '1' && most[1].seasons.join() == '3');
+			if(most[0].cost < pay) {
+				farm.hiring.setPrice(most[0].cost);
+				expect('and for that much nothing is left: ' + left(1), Math.abs(left(1) ) < 0.02 && left(3) > 0.02);
+				farm.hiring.stop();
+			}
+			wheat.clearOrder('sell');
+			expect('nothing for one that sells', run('mostToPay')(wheat, 'wheat').length == 0);
+			const dear = run('dearestPart')(wheat);
+			expect('the farm\'s work is the dearest: ' + dear.share, dear.box == farm && dear.good == 'labor' && dear.share > 0.5 && dear.share < 1);
 			expect('looking changes nothing', !farm.harvesting && farm.produceCost.labor == 10);
 		}
 		// one with its own price for work: the others still pay the holding's
@@ -374,6 +387,8 @@ function world({seed}) {
 		const bought = run('outlookOf')(spare).parts;
 		expect('what it costs: ' + JSON.stringify(bought), Math.abs(bought.wheat - 50 * home.usualPrices.wheat) < 0.01 && bought.labor > 0);
 		expect('breaks even at that', Math.abs(run('breakEven')(spare, 'wheat') * 50 - bought.wheat - bought.labor) < 0.01 && run('breakEven')(more, 'wheat') === null);
+		const worth = run('mostToPay')(more, 'wheat');
+		expect('worth what it sells for, less the work: ' + JSON.stringify(worth), worth.length == 1 && Math.abs(worth[0].cost - (spare.orders.sell.price - bought.labor / 50) ) < 0.01);
 		expect('the same all year, so one line', run('breakEvens')(spare, 'wheat').length == 1 && run('breakEvens')(more, 'wheat').length == 0);
 		pass(40);
 		expect('sent on: ' + spare.amount(), spare.amount() > 0);

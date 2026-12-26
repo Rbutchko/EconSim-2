@@ -934,9 +934,39 @@ function breakEvens(warehouse, good) {
 	if(!now) return [];
 	if(!outlookOf(warehouse) ) return [{cost: now}];
 	let costs = [WINTER, SPRING, SUMMER, FALL].map(season => { let {cost, amount} = outlookOf(warehouse, season); return {season, cost: cost / amount}; });
+	return apart(costs);
+}
+
+// The other way around, for what a chain buys (the author, 2026-12-25: as plain as the break-even line): the most it can pay for one before what comes
+// out at the end sells at a loss, by the price set there or else the usual one. Something that's a small part of the cost can get far dearer
+// than it is, and the dearest part hardly at all, so that's the price to be choosy about.
+// trader: a warehouse that buys the good, or for labor the holding's hiring or a box's own. [{cost, seasons}], as from breakEvens. [] if it's not known, or if the chain loses even with that for nothing
+function mostToPay(trader, good) {
+	let {holding} = trader, hires = trader instanceof Hiring, usual = trader instanceof Warehouse ? trader.village.usualPriceOf(good) : holding.village.usualPriceOf('labor');
+	if(!hires && (trader.good != good || trader.side() != 'buy') ) return [];
+	let mine = (box)=> !hires ? box == trader : trader.box ? box == trader.box : !box.hiring.own();
+	let paid = hires ? Math.min(trader.price() || Infinity, usual) : trader.orders.buy && !trader.orders.buy.times ? Math.min(trader.orders.buy.price, usual) : usual;
+	let ends = holding.warehouses.filter(warehouse => outlookOf(warehouse) && boxesBehind(warehouse).some(mine) );
+	let most = [WINTER, SPRING, SUMMER, FALL].map(season => ({season, cost: Math.min(...ends.map(end => {
+		let {cost, amount, price} = outlookOf(end, season), part = costSteps(end, end.good, season).reduce( (sum, {box, adds})=> sum + (mine(box) && adds[good] || 0), 0);
+		return part > 0 ? paid * (part + price - cost / amount) / part : Infinity; // what's left of the price once all the rest is paid
+	}) )}) ).filter( ({cost})=> isFinite(cost) && cost > 0);
+	return !most.length ? [] : apart(most);
+}
+// the lowest and the highest of what it is in each season, or only one without seasons if they hardly differ
+function apart(costs) {
 	let ends = [Math.min, Math.max].map(end => end(...costs.map( ({cost})=> cost) ) );
-	if(ends[1] - ends[0] <= 0.02 * ends[1]) return [{cost: now}];
+	if(ends[1] - ends[0] <= 0.02 * ends[1]) return [{cost: (costs.find( ({season})=> season == currentSeason) || costs[0]).cost}];
 	return ends.map(cost => ({cost, seasons: costs.filter(other => Math.abs(other.cost - cost) <= 0.01 * cost).map( ({season})=> season)}) );
+}
+// What makes up the most of a chain's cost: {box, good (or labor), share}, or null. That's the price that matters most
+function dearestPart(warehouse) {
+	let outlook = outlookOf(warehouse), best = null;
+	if(!outlook) return null;
+	for(let {box, adds} of costSteps(warehouse, warehouse.good) )
+		for(let good in adds)
+			if(!best || adds[good] > best.adds) best = {box, good, adds: adds[good]};
+	return best && {box: best.box, good: best.good, share: best.adds * outlook.amount / outlook.cost};
 }
 
 const holdingIn = (player, village)=> player.holdings.find(holding => holding.village == village) || null;

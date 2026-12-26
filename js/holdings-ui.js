@@ -63,6 +63,7 @@ function setupHoldings() {
 		pickWarehouse(chosenBox.number - 1);
 		showChart();
 	});
+	panel.on('click', '.see-price', seeDearest);
 	panel.on('click', '.firm-hire', (evt)=> {
 		hiringFor = $(evt.currentTarget).data('own') ? chosenBox : null;
 		chosenGood = 'labor';
@@ -322,7 +323,9 @@ function hiringHere() {
 }
 // what the prices on a good's chart are for, when it's not their carts: the warehouse picked, or their firms' hiring
 const traderHere = (good=chosenGood)=> good == 'labor' ? hiringHere() : warehouseHere();
-const HIRING_HINT = 'Set the most your firms and warehouses pay for work: drag in from the side of the chart. With a mouse, you can also point and click. Click the price to remove it. (WIP)';
+// what the line on the chart of something they buy is for (drawBreakEven)
+const worthHint = (trader, good)=> !mostToPay(trader, good).length ? '' : ' A dotted line is the most it\'s worth, with your other prices as they are: over it, what you make with it sells at a loss. If a line is far over the price, that price hardly matters.';
+const hiringHint = ()=> 'Set the most ' + (hiringFor ? hiringFor.name() + ' pays' : 'your firms and warehouses pay') + ' for work: drag in from the side of the chart. With a mouse, you can also point and click. Click the price to remove it.' + (hiringHere() ? worthHint(hiringHere(), 'labor') : '') + ' (WIP)';
 function pressHiring() {
 	let hiring = hiringHere();
 	if(hiring.own() ) hiring.stop();
@@ -347,7 +350,7 @@ const hiringInWords = (hiring)=> (hiring.box ? (hiring.own() ? hiring.box.name()
 
 // a warehouse buys or sells, at one price or at some times of the year
 const warehouseHint = (warehouse)=> 'Set a price or a time for this warehouse to ' + warehouse.side() + ': drag in from the side of the chart for a price, or from the bottom for a time. With a mouse, you can also point and click. Click one to remove it. It can have as many times as you like, but only one price.' +
-	['', ' Over the break-even line, it\'s a profit.', ' Over both break-even lines, it\'s always a profit. Between them, only what was made in the cheap season is.'][breakEvens(warehouse, chosenGood).length] + ' (WIP)';
+	['', ' Over the break-even line, it\'s a profit.', ' Over both break-even lines, it\'s always a profit. Between them, only what was made in the cheap season is.'][breakEvens(warehouse, chosenGood).length] + worthHint(warehouse, chosenGood) + ' (WIP)';
 
 // the warehouses here, in the cart picker
 function warehousePicks() {
@@ -368,13 +371,15 @@ function warehousePlans(warehouse, good) {
 		have[side] = warehouse.orders[side].times ? {at: warehouse.orders[side].times[0], times: warehouse.orders[side].times} : {price: warehouse.orders[side].price, order: true};
 	return have;
 }
-// a line across the chart at what one costs, so what's above it is profit (the author, 2026-12-24). Two, if that goes by the season it's made in
-function drawBreakEven(good, warehouse, plans, layout, area) {
-	let lines = breakEvens(warehouse, good).map(line => Object.assign(line, {y: layout.getYLocation(line.cost)}) );
+// A line across the chart at what one costs, so what's above it is profit (the author, 2026-12-24). Two, if that goes by the season it's made in.
+// On the chart of what a chain buys, or of its work, the line is the most that's worth instead (mostToPay). trader: the warehouse, or who hires
+function drawBreakEven(good, trader, plans, layout, area) {
+	let most = mostToPay(trader, good), selling = !most.length && trader instanceof Warehouse, lines = (selling ? breakEvens(trader, good) : most).map(line => Object.assign(line, {y: layout.getYLocation(line.cost)}) );
+	if(!selling && lines.length > 1 && lines[0].y < area.top) lines = [{cost: lines[0].cost, y: lines[0].y}]; // both off the chart: the price hardly matters
 	lines.forEach( ({cost, seasons, y}, i)=> { // with two, the cheap one's label is under it and the dear one's over it, so they never meet
 		let up = lines.length == 1 || i == 1 ? y >= area.top + 24 : y > area.top + area.height - 24 && y - lines[1].y > 44;
 		chartLine(plans, area, 'plan-price break-even' + (up ? ' label-up' : ''), {top: y, left: area.left, width: area.width},
-			(seasons ? 'Made in ' + seasons.map(getSeasonName).join(' or ') + ', breaks' : 'Breaks') + ' even at ' + coins(cost, 2) + (y < area.top ? ', over the top' : '') );
+			(!selling ? 'Worth up to ' : (seasons ? 'Made in ' + seasons.map(getSeasonName).join(' or ') + ', breaks' : 'Breaks') + ' even at ') + coins(cost, 2) + (!selling && seasons ? ' in ' + seasons.map(getSeasonName).join(' or ') : '') + (y < area.top ? ', over the top' : '') );
 	});
 }
 // why it can't have an order for that good, or nothing
@@ -534,8 +539,22 @@ function outlookWords(warehouse) {
 		panelCells(Object.keys(parts).sort( (a, b)=> parts[b] - parts[a]).map(good => [capitalize(good), coins(parts[good], 2)]).concat([
 			['Costs in all', '<b>' + coins(cost, 2) + '</b>', 'outlook-sum'], ['For each', '<b>' + coins(cost / amount, 2) + '</b>'],
 			['Sells for' + (sell && !sell.times ? '' : ', usually'), coins(sells, 2)], [gain < 0 ? 'Loses' : 'Makes', gainOrLoss(gain), 'outlook-sum'] ]) ) +
-		(varies ? '<div><small>' + capitalize(others.map( ([season, other])=> getSeasonName(season) + ' ' + gainOrLoss(other) ).join(', ') ) + '</small></div>' : '') + yearWords(warehouse) +
+		(varies ? '<div><small>' + capitalize(others.map( ([season, other])=> getSeasonName(season) + ' ' + gainOrLoss(other) ).join(', ') ) + '</small></div>' : '') + yearWords(warehouse) + dearestWords(warehouse) +
 		'<button class="btn btn-sm btn-outline-dark show-steps" aria-expanded="' + stepsShown + '"><i class="fas fa-chevron-' + (stepsShown ? 'down' : 'right') + '"></i> Step by step</button>' + (stepsShown ? stepsTable(warehouse) : '') + '</div>';
+}
+// Which price to be choosy about: the one that makes up the most of the cost (the author, 2026-12-25: a hint, and a way to see it). Its chart shows the most it's worth
+function dearestWords(warehouse) {
+	let part = dearestPart(warehouse);
+	if(!part) return '';
+	let {box, good, share} = part;
+	return '<div class="dearest"><small>' + (share >= 0.5 ? 'Most' : 'The biggest part') + ' of the cost is ' + box.name() + '\'s ' + (good == 'labor' ? 'workers' : good) + ' (' + Math.round(share * 100) + '%), so that\'s the price to be choosy about. (WIP)</small> ' +
+		'<button class="btn btn-sm btn-outline-dark see-price">See what it\'s worth</button></div>';
+}
+function seeDearest() {
+	let {box, good} = dearestPart(chosenBox);
+	if(good == 'labor') [hiringFor, chosenGood] = [box, good];
+	else pickWarehouse(box.number - 1);
+	showChart();
 }
 // over a whole year: what one costs to make, on average, and what it has sold for here (the author, 2026-12-25)
 function yearWords(warehouse) {

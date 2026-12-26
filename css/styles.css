@@ -1868,6 +1868,9 @@ hr {
 	line-height: 1.2;
 	opacity: 0.75;
 }
+.dearest {
+	margin: 4px 0;
+}
 .outlook-sum {
 	border-left: 1px solid rgba(0, 0, 0, 0.35);
 	padding-left: 10px;

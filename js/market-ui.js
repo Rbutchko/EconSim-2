@@ -481,7 +481,7 @@ function drawPlans(good) {
 	if(here) {
 		// both sides: whose turn it is drawn solid, the other faint, waiting
 		let have = plansOf(good), active = warehouse ? null : activeSide(good); // a warehouse's two prices both count all the time
-		if(warehouse && good != 'labor') drawBreakEven(good, warehouse, plans, layout, area); // under its order
+		if(warehouse) drawBreakEven(good, warehouse, plans, layout, area); // under its order
 		for(let side of SIDES) {
 			let plan = have[side];
 			if(!plan || !(plan.at || plan.price) ) continue;
