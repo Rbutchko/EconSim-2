@@ -213,6 +213,8 @@ function world({seed}) {
 			expect('sell is what the end of a line is for', wheat.usualSide() == 'sell' && tools.usualSide() == 'buy' && wheat.amount() == 0);
 			const lines = run('breakEvens')(wheat, 'wheat');
 			expect('breaks even in summer and in winter: ' + JSON.stringify(lines), lines.length == 2 && near(lines[0].cost * 50, seen[2].cost) && lines[0].seasons.join() == '3' && near(lines[1].cost * 50, seen[0].cost) && lines[1].seasons.join() == '1');
+			const steps = run('costSteps')(wheat, 'wheat', 2), all = steps.reduce( (sum, {adds})=> sum + Object.values(adds).reduce( (some, cost)=> some + cost, 0), 0);
+			expect('step by step, it adds up to the same: ' + steps.map(step => step.box.name() ), near(all * 50, seen[1].cost) && steps.map(step => step.box).indexOf(tools) == 0 && steps[1].box == farm);
 			expect('looking changes nothing', !farm.harvesting && farm.produceCost.labor == 10);
 		}
 		// one with its own price for work: the others still pay the holding's
@@ -525,8 +527,34 @@ function world({seed}) {
 		};
 	}
 	const sales = holding.earned;
+	let spareFarm;
 	pass(300);
 	[farm, mill, baker, brewer].forEach( (firm, i)=> { const [good] = firm.products(); expect('the ' + firm.name() + ' worked', firm.made[good] > (before[i][good] || 0) ); });
+	// the records of whole years, for the two ends of the chain
+	{
+		const made = run('yearMade'), sold = (warehouse)=> warehouse.years.concat(warehouse.year || []).reduce( (sum, year)=> sum + year.money - year.cost, 0);
+		for(let i = 0; i < 60 && !(bread.years.length && ale.years.length); i++) pass(3);
+		for(const warehouse of [bread, ale]) {
+			const [year] = warehouse.years;
+			expect('a full year of ' + warehouse.good, year && year.end - year.start >= 300 && year.days == 101 && year.worked > 0 && year.worked <= year.days && year.sold > 0 && year.money > 0 && year.lost >= 0 && Math.abs(made(year) - (year.money - year.cost - year.lost) ) < 0.01);
+		}
+		expect('none for one that buys', !tools.year && !lumber.year);
+		const {years: [first]} = bread;
+		expect('its plan: ' + JSON.stringify(first.plan), first.plan.sell == bread.orders.sell.price && first.plan.buys.tools == tools.orders.buy.price && first.plan.buys.lumber == lumber.orders.buy.price && first.trades.slice().sort().join() == 'baker,farm,mill' && first.changes == 0);
+		pass(12);
+		const {year} = bread;
+		if(year) {
+			bread.setOrder('bread', 'sell', home.usualPrices.bread / 3);
+			pass(6);
+			expect('another price is the same year', bread.year == year && year.changes == 1);
+			holding.addLine(tools, spareFarm = holding.addFirm('farm'), 'tools');
+			pass(6);
+			expect('and so is a firm that is not part of it', bread.year == year);
+			holding.addLine(spareFarm, mill, 'wheat');
+			pass(3);
+			expect('another chain is a new one', bread.year != year && bread.years[0] == first);
+		}
+	}
 	expect('what it says it costs', [bread, ale].every(warehouse => run('outlookOf')(warehouse).cost > 0) && holding.earned != sales);
 	return {seed, trades, moves, earned: Math.round(holding.earned), wrong: wrong.concat(errors.slice(0, 5) )};
 }

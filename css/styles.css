@@ -1820,15 +1820,12 @@ hr {
 .cart-goods.faded, .cart-goods .faded { /* what a warehouse is set for, with none of it in there yet */
 	opacity: 0.35;
 }
-/* the box selected, above the board: who it is, then its orders and figures, then what can be done. In view while the board scrolls */
+/* the box selected, above the board: who it is, then its orders and figures, then what can be done. It stays there while the page scrolls (the author, 2026-12-25) */
 #box-panel {
 	background: #fff;
 	margin-bottom: 8px;
 	min-height: 230px; /* so the board mostly stays put from one box to the next */
 	padding: 8px 12px;
-	position: sticky;
-	top: 0;
-	z-index: 5;
 }
 #box-panel.joining { /* a line waits for the box it goes to: see joiningWords */
 	border-color: #b8860b;
@@ -1910,11 +1907,6 @@ hr {
 		padding: 0.25rem 0.4rem;
 	}
 }
-@media (max-height: 560px) { /* a phone on its side: nothing would be left of the board */
-	#box-panel {
-		position: static;
-	}
-}
 .board-box.off .cart-with {
 	filter: grayscale(1);
 	opacity: 0.45;
@@ -1986,6 +1978,22 @@ hr {
 }
 .line-good.chosen {
 	border-color: #b8860b;
+}
+.steps-table {
+	margin: 6px 0 2px;
+}
+.steps-table td, .steps-table th {
+	font-size: 0.9rem;
+	padding: 2px 14px 2px 0;
+	vertical-align: top;
+}
+.worst-year {
+	color: #6c757d;
+	font-size: 0.85rem;
+}
+#holding-years .trip-card {
+	margin: 0 0 12px;
+	padding: 8px 10px;
 }
 .stop-mark { /* production stopped, on a chain's last warehouse */
 	color: #6c757d;

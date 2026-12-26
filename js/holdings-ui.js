@@ -42,6 +42,16 @@ function setupHoldings() {
 		choosingGood = false;
 		useFor(warehouse, button.data('good') );
 	});
+	press('.show-steps', ()=> { stepsShown = !stepsShown; });
+	$('#holding-years').on('click', '.year-row', (evt)=> {
+		let {warehouse, year} = $(evt.currentTarget).data(), record = shownYears(player.holdings[0]).find(shown => shown.warehouse.number == warehouse && shown.year.start == year).year;
+		if(!openYears.delete(record) ) openYears.add(record);
+		drawHoldings();
+	});
+	$('#holding-years').on('click', '.all-years', ()=> {
+		allYears = !allYears;
+		drawHoldings();
+	});
 	press('.warehouse-choose', ()=> { choosingGood = !choosingGood; });
 	press('.warehouse-repeat', (warehouse)=> warehouse.setRepeat(!warehouse.repeat) );
 	press('.warehouse-stop', (warehouse, button)=> warehouse.clearOrder(button.data('side'), button.data('at') ) );
@@ -193,14 +203,12 @@ function join(box) {
 	joining = null;
 }
 const BOARD_WORDS = 'Tap a box to see it above the map, and drag it to move it. Tap a line to see what it carries. (WIP)';
-// Meanwhile the panel is only these words, so the boxes it covers on a scrolled page can be seen and tapped. What it gives up in height
-// it keeps as a margin, so the board stays where it is
+// Meanwhile the panel is only these words, right over the board. What it gives up in height it keeps as a margin, so the board stays where it is
 const joiningWords = ()=> '<div class="joining-words">' + getSprite(joining.good, 'xs') + '<span>' + (boardNote ? '<b>' + boardNote + '</b>' : '') + 'Tap where ' + joining.from.name() + ' should send its ' + joining.good + '. (WIP)</span><button class="btn btn-sm btn-outline-dark joining-stop">Never mind</button></div>';
-// as far down as it takes for the whole board to show under the panel, or back up to its top
+// as far down as it takes for the whole board to show, with those words over it
 function showBoard() {
-	let panel = $('#box-panel')[0].getBoundingClientRect(), board = $('#board')[0].getBoundingClientRect();
-	if(board.top < panel.height) scrollBy(0, board.top - panel.height - 8);
-	else if(board.bottom > innerHeight) scrollBy(0, Math.min(board.bottom - innerHeight + 8, board.top - panel.height - 8) );
+	let words = $('#box-panel')[0].getBoundingClientRect(), board = $('#board')[0].getBoundingClientRect(), down = board.bottom + 8 - innerHeight;
+	if(words.top < 0 || down > 0) scrollBy(0, Math.min(Math.max(down, 0), words.top - 8) );
 }
 
 // From the edge of one box to the edge of the other, behind the boxes, with the good it carries and which way it goes in the middle.
@@ -440,6 +448,7 @@ function drawHoldings() {
 	if(!holding.boxes().includes(chosenBox) ) chosenBox = holding.warehouses[0]; // there's always one, so the board stays where it is
 	drawBoard();
 	drawPanel();
+	drawYears(holding);
 	setHTML($('#holding-log'), (holding.log.slice(0, 8).map(entry => '<div>' + capitalize(dateOf(entry.tick) ) + ': ' + entry.who + {buy: ' bought ', sell: ' sold ', hire: ' hired '}[entry.side] +
 		amountOfGood(entry.amount, entry.good) + ' at ' + coins(entry.money / entry.amount) + '</div>').join('') || 'None yet.') + (holding.earned ? '<div>In all, their sales have made ' + gainOrLoss(holding.earned) + '.</div>' : '') );
 }
@@ -450,15 +459,15 @@ function boardBox(box, i, cell) {
 		(firm ? firmPicture(box) : oneWarehouse(box, '', 'box', false) + stopMark(box) ) + '<small>' + box.name() + '</small>' + (firm ? '' : chainCost(box) ) + '</button></div>';
 }
 const boxState = (box)=> box instanceof Warehouse ? capitalize(holdsWords(box) ) : firmStateWords(box);
-// The box selected, always in the same place above the board. On a phone it stays in view while the board scrolls (styles.css)
+// The box selected, always in the same place above the board. It doesn't follow the page as that scrolls (the author, 2026-12-25)
 function drawPanel() {
 	let box = chosenBox, firm = !(box instanceof Warehouse), panel = $('#box-panel'), height = panel.outerHeight();
 	if(joining) {
-		let was = panel.hasClass('joining') ? height + parseFloat(panel.css('margin-bottom') ) : height + 8;
+		let was = panel.hasClass('joining') ? height + parseFloat(panel.css('margin-top') ) : height;
 		setHTML(panel.addClass('joining'), joiningWords() );
-		return panel.css('margin-bottom', Math.max(8, was - panel.outerHeight() ) );
+		return panel.css('margin-top', Math.max(0, was - panel.outerHeight() ) );
 	}
-	panel.removeClass('joining').css('margin-bottom', '');
+	panel.removeClass('joining').css('margin-top', '');
 	setHTML(panel, '<div class="panel-head">' + (firm ? firmPicture(box) : oneWarehouse(box, '', 'panel', false) ) + '<span><b>' + box.name() + '</b><br>' + boxState(box) +
 		(!firm && box.amount() > 0 ? '<br><small>Paid ' + coins(box.cost / box.amount() ) + ' each</small>' : '') + '</span></div>' + (firm ? firmMore(box) : warehouseMore(box) ) );
 }
@@ -510,11 +519,57 @@ function outlookWords(warehouse) {
 		panelCells(Object.keys(parts).sort( (a, b)=> parts[b] - parts[a]).map(good => [capitalize(good), coins(parts[good], 2)]).concat([
 			['Costs in all', '<b>' + coins(cost, 2) + '</b>', 'outlook-sum'], ['For each', '<b>' + coins(cost / amount, 2) + '</b>'],
 			['Sells for' + (sell && !sell.times ? '' : ', usually'), coins(sells, 2)], [gain < 0 ? 'Loses' : 'Makes', gainOrLoss(gain), 'outlook-sum'] ]) ) +
-		(varies ? '<small>' + capitalize(others.map( ([season, other])=> getSeasonName(season) + ' ' + gainOrLoss(other) ).join(', ') ) + '</small>' : '') + '</div>';
+		(varies ? '<div><small>' + capitalize(others.map( ([season, other])=> getSeasonName(season) + ' ' + gainOrLoss(other) ).join(', ') ) + '</small></div>' : '') + yearWords(warehouse) +
+		'<button class="btn btn-sm btn-outline-dark show-steps" aria-expanded="' + stepsShown + '"><i class="fas fa-chevron-' + (stepsShown ? 'down' : 'right') + '"></i> Step by step</button>' + (stepsShown ? stepsTable(warehouse) : '') + '</div>';
+}
+// over a whole year: what one costs to make, on average, and what it has sold for here (the author, 2026-12-25)
+function yearWords(warehouse) {
+	let costs = [WINTER, SPRING, SUMMER, FALL].map(season => { let {cost, amount} = outlookOf(warehouse, season); return cost / amount; }), prices = yearPrices(warehouse.village, warehouse.good);
+	return '<div><small>Over a year, each costs ' + coins(costs.reduce( (sum, cost)=> sum + cost, 0) / costs.length, 2) + ' on average' +
+		(prices ? ' and sells for ' + coins(prices.average, 2) + ', from ' + coins(prices.least, 2) + ' to ' + coins(prices.most, 2) : '') + '. (WIP)</small></div>';
+}
+let stepsShown = false;
+// what each box on the way adds to the cost of one, and what that makes so far (the author, 2026-12-25)
+function stepsTable(warehouse) {
+	let sum = 0, rows = costSteps(warehouse, warehouse.good).filter( ({adds})=> Object.keys(adds).length > 0).map( ({box, adds})=> {
+		let more = Object.values(adds).reduce( (all, cost)=> all + cost, 0);
+		sum += more;
+		return '<tr><td>' + box.name() + '</td><td>' + Object.keys(adds).filter(good => adds[good] >= 0.05).sort( (a, b)=> adds[b] - adds[a]).map(good => '<span class="box-amount">' + getSprite(good, 'xs') + ' ' + coins(adds[good], 2) + '</span>').join(' ') + '</td><td><b>' + coins(sum, 2) + '</b></td></tr>';
+	});
+	return '<table class="steps-table"><tr><th>For one ' + goodOne(warehouse.good) + '</th><th>Pays for</th><th>So far</th></tr>' + rows.join('') + '</table>';
+}
+const goodOne = (good)=> ['tools', 'books'].includes(good) ? good.slice(0, -1) : good;
+
+// ---- the records of a chain's years, the best first (the author, 2026-12-25: "keep track of your best and worst years, like with trades") ----
+const openYears = new Set(); // the records they've tapped open
+const YEARS_SHOWN = 3;       // the best ones, and as many of the worst, until they ask for all
+let allYears = false;
+// [{warehouse, year}]: those going on first, and then the full ones, the best first
+function shownYears(holding) {
+	let going = holding.warehouses.filter(warehouse => warehouse.year).map(warehouse => ({warehouse, year: warehouse.year}) );
+	return going.concat(holding.warehouses.reduce( (all, warehouse)=> all.concat(warehouse.years.map(year => ({warehouse, year}) ) ), []).sort( (a, b)=> yearMade(b.year) - yearMade(a.year) ) );
+}
+const planPrice = (price)=> !price ? 'no price' : Array.isArray(price) ? 'in ' + price.map(timeOfYear).join(' and ') : 'at ' + coins(price);
+function drawYears(holding) {
+	let all = shownYears(holding), going = all.filter( ({year})=> !year.end), full = all.filter( ({year})=> year.end), few = full.length > 2 * YEARS_SHOWN && !allYears;
+	let row = ({warehouse, year})=> {
+		let open = openYears.has(year), rank = full.findIndex(other => other.year == year), {sell, buys, pay, own, off} = year.plan;
+		let mark = !year.end || full.length < 2 ? '' : rank == 0 ? ' <span class="best-trip"><i class="fas fa-star"></i> Best</span>' : rank == full.length - 1 ? ' <span class="worst-year">Worst</span>' : '';
+		return '<button class="read-row trip-row year-row" data-warehouse="' + warehouse.number + '" data-year="' + year.start + '" aria-expanded="' + open + '"><i class="fas fa-chevron-' + (open ? 'down' : 'right') + '"></i>' + getSprite(year.good, 'xs') +
+			' <b>' + (year.end ? '' : 'This year so far ') + '</b>' + gainOrLoss(yearMade(year) ) + mark + '<small>' + warehouse.name() + ', from ' + dateOf(year.start) + ', worked on ' + Math.round(100 * year.worked / Math.max(1, year.days) ) + '% of days</small></button>' + (!open ? '' : '<div class="trip-card">' +
+			panelCells([['Sold', amountOfGood(year.sold, year.good)], ['For', coins(year.money, 2)], ['Costs', coins(year.cost, 2)] ].concat(year.lost >= 0.05 ? [['Wasted work', coins(year.lost, 2)]] : [], year.sold > 0 ? [['Each cost', coins(year.cost / year.sold, 2)], ['Each sold for', coins(year.money / year.sold, 2)]] : [], [['Made', gainOrLoss(yearMade(year) ), 'outlook-sum']]) ) +
+			'<small>' + capitalizeFirst(year.trades.join(', ') ) + '. ' + (sell ? 'It sold ' + year.good + ' ' + planPrice(sell) : 'It had no price for its ' + year.good) + Object.keys(buys).map(good => ', bought ' + good + ' ' + planPrice(buys[good]) ).join('') + (pay ? ', and paid workers up to ' + coins(pay) : '') + '.' +
+				(Object.keys(own).length ? ' With their own price for workers: ' + Object.keys(own).map(name => name + ' at ' + coins(own[name]) ).join(', ') + '.' : '') + (off.length ? ' Switched off: ' + off.join(', ') + '.' : '') +
+				(year.changes ? ' You changed the plan ' + (year.changes == 1 ? 'once' : year.changes + ' times') + (year.end ? ', and these were the last prices.' : '.') : '') + ' (WIP)</small></div>');
+	};
+	let shown = few ? full.slice(0, YEARS_SHOWN).concat(full.slice(-YEARS_SHOWN) ) : full;
+	setHTML($('#holding-years'), !all.length ? 'Once firms bring goods to a warehouse that sells them, each full year is kept here. (WIP)' : going.concat(shown).map(row).join('') + (!full.length ? '<small>A year is kept once it\'s full. Another chain starts a new one, and another price doesn\'t. (WIP)</small>' : '') +
+		(full.length > 2 * YEARS_SHOWN ? '<button class="btn btn-sm btn-outline-dark all-years">' + (allYears ? 'Only the best and the worst' : 'Show all ' + full.length + ' years') + '</button>' : '') );
 }
 // ---- how much a chain works (the author, 2026-12-25) ----
 const partWords = (part, days)=> days ? Math.round(part * 100) + '% of ' + (days < DAYS_KEPT ? 'days so far' : 'the last year') : 'no day yet';
-// why it stands still, and that it's as it should be if it's only waiting for a better price or the right time
+// why it stands still, and that it's as it should be if it's only waiting for a better price or the right time: working little is how they earn the
+// most, so nothing here should sound like a firm ought to work more (the author, 2026-12-25)
 function stopWords({box, why, good, calm}) {
 	let name = box.name(), order = box instanceof Warehouse && box.orders[box.side()], sells = box instanceof Warehouse && box.side() == 'sell', now = good && box.village.priceOf(good);
 	return ({
@@ -530,13 +585,13 @@ function uptimeWords(warehouse) {
 	let uptime = uptimeOf(warehouse);
 	if(!uptime) return '';
 	let {part, last, stop} = uptime, days = Math.max(...firmsBehind(warehouse).map(firm => firm.days.length) );
-	return '<div class="uptime"><b>' + (!(last > 0) ? 'Production hasn\'t started' : stop ? '<i class="fas fa-pause"></i> Production stopped' : '<i class="fas fa-play"></i> Production is going') + '</b>' + (days ? ' <small>Its firms worked on ' + partWords(part, days) + '.</small>' : '') +
+	return '<div class="uptime"><b>' + (!(last > 0) ? 'Production hasn\'t started' : stop ? '<i class="fas fa-pause"></i> Production ' + (stop.calm ? 'is resting' : 'stopped') : '<i class="fas fa-play"></i> Production is going') + '</b>' + (days ? ' <small>Its firms worked on ' + partWords(part, days) + '.</small>' : '') +
 		(stop ? '<div' + (stop.calm ? '' : ' class="loss"') + '><small>' + capitalizeFirst(stopWords(stop) ) + ' (WIP)</small></div>' : '') + '</div>';
 }
 // on the small box: grey while it's only resting, red when it needs the player
 function stopMark(warehouse) {
 	let uptime = uptimeOf(warehouse), stop = uptime && uptime.stop;
-	return stop ? '<i class="fas fa-pause stop-mark' + (stop.calm ? '' : ' loss') + '" title="Production stopped"></i>' : '';
+	return stop ? '<i class="fas fa-pause stop-mark' + (stop.calm ? '' : ' loss') + '" title="Production ' + (stop.calm ? 'is resting' : 'stopped') + '"></i>' : '';
 }
 // ---- what a warehouse is for ----
 // Shown right in the panel, and an empty one can be changed there. The goods the firms here use or make come first

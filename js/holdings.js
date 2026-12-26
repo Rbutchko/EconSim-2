@@ -187,6 +187,11 @@ class Holding {
 			warehouse.afterMarket();
 		for(let firm of this.firms)
 			firm.countDay();
+		let ends = this.warehouses.map(warehouse => ({warehouse, firms: outlookOf(warehouse) ? firmsBehind(warehouse) : []}) ).filter(end => end.firms.length > 0);
+		for(let warehouse of this.warehouses)
+			warehouse.countYear( (ends.find(end => end.warehouse == warehouse) || {firms: []}).firms, (firm)=> ends.filter(end => end.firms.includes(firm) ).length);
+		for(let firm of this.firms)
+			firm.lost = 0;
 	}
 	// a warehouse that buys a little on every market day is one line in the log, not many
 	note(box, side, good, amount, money) {
@@ -223,6 +228,8 @@ class Warehouse extends Firm {
 		this.work = 0;         // the weight that workers who've been paid can still carry. It keeps, unlike a firm's
 		this.workCost = 0;     // what was paid for that
 		this.bought = 0;       // on this market day
+		this.year = null;      // at the end of a chain: the year that's going on, see countYear
+		this.years = [];       // and the full ones before it, the latest first
 		// its money is the holding's
 		Object.defineProperty(this.inventory, 'money', {get: ()=> holding.money, set: (money)=> holding.money = money, enumerable: true});
 	}
@@ -468,6 +475,28 @@ class Warehouse extends Firm {
 		}
 		this.settle();
 	}
+	// ---- the records of a chain's years (the author, 2026-12-25) ----
+	// For the warehouse at its end: how a whole year went, so plans can be held next to each other. A year starts on the first market day after a
+	// firm of the chain worked, and again when the chain itself changes: other boxes, lines or goods. That year isn't kept, it wasn't
+	// a full one. With only another price it goes on, and counts the change. firms: the chain's, ends(firm): how many chains share it
+	countYear(firms, ends) {
+		let chain = firms.length ? chainKey(this) : null;
+		if(this.year && this.year.chain != chain) this.year = null;
+		if(!chain) return;
+		if(!this.year) {
+			if(!firms.some(firm => firm.days[firm.days.length - 1]) ) return;
+			this.year = {chain, good: this.good, trades: firms.map(firm => firm.type() ), start: ticks, sold: 0, money: 0, cost: 0, lost: 0, days: 0, worked: 0, changes: 0, plan: chainPlan(this)};
+		}
+		let {year} = this, plan = chainPlan(this);
+		if(JSON.stringify(plan) != JSON.stringify(year.plan) && this.holding.isHere() ) year.changes++;
+		year.plan = plan;
+		year.days++;
+		if(firms.some(firm => firm.days[firm.days.length - 1]) ) year.worked++;
+		year.lost += firms.reduce( (sum, firm)=> sum + firm.lost / ends(firm), 0);
+		if(ticks - year.start < YEAR_LENGTH) return;
+		this.years.unshift(Object.assign(year, {end: ticks}) );
+		this.year = null; // the next one starts once a firm works again
+	}
 	traded(side, amount, money) {
 		if(amount <= 0) return;
 		let order = this.orders[side];
@@ -481,6 +510,11 @@ class Warehouse extends Firm {
 			let had = this.amount() + amount, cost = this.cost * amount / had; // its share of what's been paid for all of it
 			this.cost -= cost;
 			this.holding.earned += money - cost;
+			if(this.year) {
+				this.year.sold += amount;
+				this.year.money += money;
+				this.year.cost += cost;
+			}
 		}
 		this.holding.note(this, side, this.good, amount, money);
 	}
@@ -573,6 +607,7 @@ const ownFirmOf = (Trade)=> class extends Trade {
 		this.lastMade = -Infinity;
 		this.days = [];   // for each market day of the last year, the latest last: did it make anything since the one before? From the first time it did
 		this.ran = false; // since the last one
+		this.lost = 0;    // paid since then for work that nothing came of
 		this.at = this.home = null; // its place on the board
 		this.costs = {};  // good -> what's been paid for what it has of it: goods, work, and for what it made, what went into that
 		this.made = {};   // good -> how much so far
@@ -660,7 +695,7 @@ const ownFirmOf = (Trade)=> class extends Trade {
 		}
 		for(let good of this.products() ) // each carries its share, by what it's worth
 			this.costs[good] = (this.costs[good] || 0) + (worth > 0 ? cost * prices[good] / worth : 0);
-		if(!(worth > 0) ) this.holding.earned -= cost; // nothing came of it
+		if(!(worth > 0) ) this.lose(cost); // nothing came of it
 		return true;
 	}
 	// ---- a market day (trade.js) ----
@@ -668,7 +703,11 @@ const ownFirmOf = (Trade)=> class extends Trade {
 	toMarket() {
 		let had = this.inventory.labor;
 		super.toMarket();
-		this.holding.earned -= this.useUp('labor', had - this.inventory.labor, had);
+		this.lose(this.useUp('labor', had - this.inventory.labor, had) );
+	}
+	lose(cost) {
+		this.holding.earned -= cost;
+		this.lost += cost;
 	}
 	// how many runs it could make before the next market, one a tick: with what it has, what gets here by then, and the room there is for
 	// what it makes
@@ -724,27 +763,47 @@ const ownFirmOf = (Trade)=> class extends Trade {
 // What a box's good should cost, for one of it, followed back along the lines: {good (or labor): money}. By the prices the player has set,
 // but no more than those things usually cost here, since a buyer takes the cheapest first. That's when it's made in this season:
 // a field gives several times as much in summer as in winter, for the same work, and the player's prices often have a farm work most in winter.
-// With several boxes it comes from, it's what's between them. seen: the boxes on the way here, so a loop ends
-function costParts(box, good, season=currentSeason, seen=[]) {
+// With several boxes it comes from, it's what's between them
+function costParts(box, good, season=currentSeason) {
+	let all = {};
+	for(let {adds} of costSteps(box, good, season) )
+		for(let thing in adds) all[thing] = (all[thing] || 0) + adds[thing];
+	return all;
+}
+// The same, box by box from the start of the chain to this one: [{box, adds: {good (or labor): money}}], each with what it pays for itself.
+// seen: the boxes on the way here, so a loop ends
+function costSteps(box, good, season=currentSeason, seen=[]) {
 	seen = seen.concat(box);
-	let {holding, village} = box, usual = (thing)=> village.usualPriceOf(thing), each = (parts, share)=> { for(let thing in parts) parts[thing] *= share; return parts; };
-	let add = (all, parts)=> { for(let thing in parts) all[thing] = (all[thing] || 0) + parts[thing]; return all; };
-	let wage = Math.min(box.hiring.price() || Infinity, usual('labor') );
-	let brought = (thing)=> holding.openLines().filter(line => line.to == box && line.good == thing && !seen.includes(line.from) ).map(line => costParts(line.from, thing, season, seen) );
-	let between = (ways)=> each(ways.reduce(add, {}), 1 / ways.length);
+	let {holding, village} = box, usual = (thing)=> village.usualPriceOf(thing), wage = Math.min(box.hiring.price() || Infinity, usual('labor') );
+	let brought = (thing)=> holding.openLines().filter(line => line.to == box && line.good == thing && !seen.includes(line.from) ).map(line => costSteps(line.from, thing, season, seen) );
+	let steps = [], own = {}; // what comes along the lines, and what this one adds to that
+	let bring = (ways, share)=> { for(let {box: from, adds} of [].concat(...ways) ) {
+		let step = steps.find(step => step.box == from);
+		if(!step) steps.push(step = {box: from, adds: {}});
+		for(let thing in adds) step.adds[thing] = (step.adds[thing] || 0) + adds[thing] * share;
+	} };
+	let pay = (thing, money)=> { own[thing] = (own[thing] || 0) + money; };
 	if(box instanceof Warehouse) {
 		let {buy} = box.orders, ways = brought(good);
-		if(!buy && !ways.length && box.good == good && box.amount() > 0) return {[good]: box.cost / box.amount()}; // brought by hand
-		if(buy || !ways.length) ways.push({[good]: buy && !buy.times ? Math.min(buy.price, usual(good) ) : usual(good), labor: wage * weightOf(good) / HANDS_CARRY});
-		return between(ways);
+		if(!buy && !ways.length && box.good == good && box.amount() > 0) pay(good, box.cost / box.amount() ); // brought by hand
+		else {
+			let buys = buy || !ways.length, share = 1 / (ways.length + (buys ? 1 : 0) );
+			bring(ways, share);
+			if(buys) {
+				pay(good, share * (buy && !buy.times ? Math.min(buy.price, usual(good) ) : usual(good) ) );
+				pay('labor', share * wage * weightOf(good) / HANDS_CARRY);
+			}
+		}
 	}
-	let all = {}, {uses, makes} = box.runIn(season, wage);
-	for(let thing in uses) {
-		let ways = thing == 'labor' ? [{labor: wage}] : brought(thing);
-		add(all, each(ways.length ? between(ways) : {[thing]: usual(thing)}, uses[thing]) );
+	else {
+		let {uses, makes} = box.runIn(season, wage), worth = Object.keys(makes).reduce( (sum, thing)=> sum + makes[thing] * usual(thing), 0), share = usual(good) / worth; // as in work(): each good it makes carries its share
+		for(let thing in uses) {
+			let ways = thing == 'labor' ? [] : brought(thing);
+			if(ways.length) bring(ways, share * uses[thing] / ways.length);
+			else pay(thing, share * uses[thing] * (thing == 'labor' ? wage : usual(thing) ) );
+		}
 	}
-	let worth = Object.keys(makes).reduce( (sum, thing)=> sum + makes[thing] * usual(thing), 0); // as in work(): each good it makes carries its share
-	return each(all, usual(good) / worth);
+	return steps.concat({box, adds: own});
 }
 // For a warehouse that lines bring its goods to: what a full one should cost, sell for and leave, or null.
 // {amount, parts: {good: money}, cost, price (for one), sells, gain}. Without a price to sell at, it's the usual one here
@@ -762,6 +821,34 @@ function firmsBehind(box, seen=[]) {
 	if(seen.includes(box) ) return [];
 	seen.push(box);
 	return box.holding.openLines().filter(line => line.to == box).reduce( (all, {from})=> all.concat(from instanceof Warehouse || seen.includes(from) ? [] : [from], firmsBehind(from, seen) ), []);
+}
+// every box behind this one, and itself
+function boxesBehind(box, seen=[]) {
+	if(seen.includes(box) ) return seen;
+	seen.push(box);
+	for(let line of box.holding.openLines().filter(line => line.to == box) ) boxesBehind(line.from, seen);
+	return seen;
+}
+// what makes a chain that one: its boxes and what goes where
+function chainKey(warehouse) {
+	let boxes = boxesBehind(warehouse), number = (box)=> warehouse.holding.boxes().indexOf(box);
+	return warehouse.good + ': ' + warehouse.holding.openLines().filter(line => boxes.includes(line.to) ).map(line => number(line.from) + ' ' + line.good + ' ' + number(line.to) ).sort().join(', ');
+}
+// and the prices it goes by: {sell (a price, or the times of year), buys: {good: the same}, pay (for work), own: {a box's name: its own price for that}, off: [names]}
+function chainPlan(warehouse) {
+	let boxes = boxesBehind(warehouse), price = (order)=> !order ? null : order.times ? order.times.map(at => at % YEAR_LENGTH).sort( (a, b)=> a - b) : order.price, buys = {}, own = {};
+	for(let box of boxes) {
+		if(box instanceof Warehouse && box.orders.buy) buys[box.good] = price(box.orders.buy);
+		if(box.hiring.own() ) own[box.name()] = box.hiring.own();
+	}
+	return {sell: price(warehouse.orders.sell), buys, pay: warehouse.holding.hiring.price(), own, off: boxes.filter(box => box.on === false).map(box => box.name() )};
+}
+// what a year made, over what the goods it sold cost and the work that was wasted
+const yearMade = (year)=> year.money - year.cost - year.lost;
+// what a good has sold for here in the last year: {average, least, most}, or null
+function yearPrices(village, good) {
+	let prices = village.priceLog.filter(entry => entry.tick > ticks - YEAR_LENGTH && good in entry.prices).map(entry => entry.prices[good]);
+	return prices.length ? {average: prices.reduce( (sum, price)=> sum + price, 0) / prices.length, least: Math.min(...prices), most: Math.max(...prices)} : null;
 }
 // For the last warehouse of a chain with firms in it: {part, year, last, stop}, or null. part: on how much of the last year's market days any of
 // those firms worked, or since the first of them started. year: is that a whole year? last: the tick one last did, stop: why none does now, see stopOf
