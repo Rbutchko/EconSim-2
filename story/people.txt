@@ -67,7 +67,7 @@ He picks a lump of ore out of your cart and turns it over. "Looks like any other
 He tries to lift one of your bars, and puts it straight back. "Heavier than it looks! Your axle will feel that. Nobody throws metal away, you know. Old hinges, broken blades, it all goes back in the fire and comes out as something else." (WIP)
 
 ## saying coins
-He is sorting coins on the table into little towers: copper, silver, and one lonely gold. "Ten coppers make a silver, same as anywhere. But a gold is a hundred silver here, not ten like over the border. Some king decided that long ago, and nobody's dared change it since." He knocks the gold tower over. "Confusing, isn't it? You'll see a lot of copper and silver, and not much of this." (WIP)
+He is sorting coins on the table into little towers: copper, silver, and one lonely gold. "A hundred coppers make a silver, and a hundred silver make a gold. Some king decided that long ago, and nobody's dared change it since." He knocks the gold tower over. "You'll see a lot of copper and silver, and not much of this." (WIP)
 
 ## saying winter
 "There was ice along the river this morning. The millwheels will turn slow now, and not much grows before spring. Behind every door in this village, somebody's counting sacks." (WIP)

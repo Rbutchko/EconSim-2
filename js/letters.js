@@ -248,7 +248,7 @@ const nextLetter = (player)=> player.open ? LETTERS[player.lettersSent.length] :
 // Counted in good trips: what a full cart earned on the best route between two villages, at a typical time in the last
 // year, with the goods the player has open. So a letter keeps up with what money is worth, and with how much trading pays:
 // less once other traders narrow the gaps between villages. It's worked out once, when the letter before it goes out, so it
-// doesn't change while the player works towards it. {price, keep}, rounded to round coins: whole gold from 10 gold, else 10 silver from 1 gold, else whole silver
+// doesn't change while the player works towards it. {price, keep}, rounded to round coins: tens of silver from 1 gold, else whole silver from 10 silver, else tens of copper
 function letterCost(player) {
 	let i = player.lettersSent.length, letter = LETTERS[i];
 	if(!letter) return null;
