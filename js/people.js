@@ -39,6 +39,7 @@
 // For a visit that's more than talk, like the inn and the mysterious sheep (the author, 2026-12-22):
 // scenes: where a visit can go from here. {name: {choices, like the ones below}}, with the words under '## ' and the name in story/people.txt.
 //   '## ' and the name and 'again' is what it says once the player has seen it. A scene without choices has only a button to leave
+//   opens: what the player can do from the first time they see it, like a letter's. 'unlocks' in story/people.txt tells them
 //   later: true for something that comes later at the inn, see innLater. stays: there again while this is true, after it's been seen
 // choices: what the player can do, in the same order as the '> ' lines there. to: the scene it leads to. needs: only with this in the
 //   cart or on them, like {wheat: 1}, which isn't used up. only: only when this is true
@@ -144,7 +145,7 @@ const PEOPLE = [
 			grain: {
 				choices: [{to: 'rancher'}]
 			},
-			rancher: {}
+			rancher: {opens: {goods: ['wool', 'skins', 'meat']} } // friends with Mr. Sheep, all three from the ranch at once (the author, 2026-12-27)
 		}
 	},
 	{
@@ -247,6 +248,12 @@ function sceneVisit(player, person, name) {
 	if(name && !player.visitScenes.includes(id) ) {
 		player.visitScenes.push(id);
 		if(scene.story || scene.later) player.innTurns.met[name] = ticks;
+		if(scene.opens && player.open) { // without the story it's all open
+			let extra = (scene.opens.goods || []).filter(good => !isOpen(player, 'goods', good) );
+			openUp(player, scene.opens);
+			player.extraGoods = (player.extraGoods || []).concat(extra); // a bonus: letters don't cost more for it, see goodTrip in letters.js
+			if(scene.opens.inWords) text = text.trim() + '\n\n' + scene.opens.inWords;
+		}
 	}
 	let replies = choicesOf(player, scene).filter(choice => !choice.only || choice.only(player) );
 	if(!replies.length) replies = (person.stories ? innOffers(player, person) : []).concat({say: scene.leave || person.leave || 'Leave'});

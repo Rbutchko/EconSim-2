@@ -202,7 +202,7 @@ the story of the broken wheel. A
 letter can end with quests, like visiting a village or selling goods in one, to be done before the next letter can go out. Each letter has one
 amount, all of which goes home, and you can send it as soon as you have that much, even if it leaves you with little. The first two cost a fixed
 amount, and from the third on a letter costs a number of good trips: what a full cart earned on the best route between villages at a typical time in the
-last year, with the goods you have open (`goodTrip` in `js/letters.js`). It's worked out when the letter before it goes out, so it doesn't move
+last year, with the goods you have open (`goodTrip` in `js/letters.js`), except those opened only by making friends with Mr. Sheep. It's worked out when the letter before it goes out, so it doesn't move
 while you work towards it, and it keeps up with what money is worth and how much trading pays. `node tools/trader.js` runs simulated traders to see the pace. What the letters need and what they open are in `js/letters.js`. All the words of the story (letters, scenes, the road, people, descriptions
 and disasters) are plain text in the `story` folder, made to be edited without touching the code: see `story/README.md`. To play with everything open from the start (and 1250 money), add `?skipstory`
 to the page's address.
@@ -262,7 +262,7 @@ to the page's address.
 - **Your own things.** Special things, like the glassblower's spectacles, have a row of their own once you have any (`THINGS` in `js/hall.js`): they weigh nothing and can't be sold.
   Things for yourself come from the people you visit on the Village tab, at the market price and out of the village's real stock: the baker, the smith and the armorer. You say what you want first, and then,
   if there's a choice, whether it goes in the bag, the backpack or the hand. Jones sells the wheat for the horses, as much as fits or as you can pay for. In Crestwood
-  the inn has bread, and the rancher has wheat once you've made friends with Mr. Sheep.
+  the inn has bread, and the rancher has wheat once you've made friends with Mr. Sheep. That also opens trading in wool, skins and meat.
   To sell something of yours, drag it onto an empty cart, or tap it and then the cart: it takes up that whole cart, and is sold on the Market tab.
   Where you have warehouses, the Character tab shows those too, and you can drag goods between yourself, your carts and them, as much as fits (`moveGoods` in `js/holdings.js`). What you paid for
   them goes along, so the trip reports stay right. A cart that's in the middle of a trade keeps its goods until that's done.

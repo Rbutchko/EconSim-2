@@ -311,7 +311,9 @@ The sheep waddles up to you to nuzzle the grain, pushing sticks and thorns out o
   [leads to rancher]
 
 ## rancher
-[from here on it's Mr. Sheep, below, that you visit]
+[from here on it's Mr. Sheep, below, that you visit. unlocks: what the game tells the player it opens, after the text]
+unlocks: The rancher put in a good word for you: you can now trade wool, skins and meat. (WIP)
+
 Back in town, towing your mostly willing companion behind you, a rancher calls out to the sheep. You pet it goodbye as the rancher starts talking.
 
 "I can see you've made a friend" he says. "Come by anytime you want to say hi. If you don't have grain on you, just stop by the barn there and I'll grab you some."
