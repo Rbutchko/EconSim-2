@@ -109,16 +109,33 @@ settles at (`STARTING_PRICES` and `START_MIX` in `js/main.js`). Otherwise the fi
 ## Substitute goods
 
 A recipe can ask for a *need* instead of a good. Pops eat `food`, which is bread or meat, whichever is cheaper that
-day, and nobles and pops buy a `treat`, ale or meat. Needs are listed in `js/needs.js`, along with how much of the need each good covers:
+day, pops buy a `treat`, a mix of meat, ale and wool to spin at home, and nobles buy `finery`, a mix of books, shoes, clothes and ale. Needs are listed in `js/needs.js`, along with how much of the need each good covers:
 
 ```js
 const NEEDS = {
 	'food': {'bread': 1, 'meat': 1},
-	'treat': {'ale': 1, 'meat': 1}
+	'treat': {'ale': 1, 'meat': 1, 'wool': 1},
+	'finery': {'ale': 0.5, 'clothes': 1, 'shoes': 2, 'books': 10}
 };
 ```
 
 To give another firm a choice, add a line there and use its name in the recipe. Nothing else has to change.
+
+By itself, a need goes to whichever good is cheaper, all of it. For one that people like a mix of, `MIXES` in the same file says in what ratio
+(the author, 2026-12-26). It's what they'd buy if all cost the same, and they buy less of whichever is dear: for treats it's six meat, two ale and one wool, and with ale at twice
+the price of meat, six meat to one ale. A pop only wants four treats, so it takes an ale every few upkeep periods. When there's none of one for sale, or it runs out, they take the others.
+
+```js
+const MIXES = {
+	'treat': {'ale': 2, 'meat': 6, 'wool': 1},
+	'finery': {'ale': 1, 'clothes': 2, 'shoes': 2, 'books': 4}
+};
+```
+
+A village can like one of them more than others do: `likes` in its entry in `js/villages.js` says how many times its usual share it gets there. Red Rock
+likes its ale (`{'ale': 3}`), and the nobles and men at arms there share the taste. Books are prized in Red Rock and Crestwood, where nobody makes them (`{'books': 6}`).
+
+Before that everyone took the cheaper one, nearly always meat, and in Red Rock nobody bought ale on 19 days of 20. See `notes/meat-and-ale.md`, and `notes/home-spun-wool.md` for the wool.
 
 ## The nobles and the men at arms
 
@@ -128,11 +145,12 @@ sink: whatever the noble spends goes back to the people selling, and without the
 
 Each village has one noble house (`NOBLE_HOUSES`), Riverside three: the smaller villages can't support two and still keep
 men at arms. In Riverside each capped firm pays the rest of its rent to one of them, so some houses are richer than others,
-and they compete for the same fine goods. A noble spends on a household (food, ale or meat, clothes, shoes, armor and books) and on men
-at arms.
+and they compete for the same fine goods. A noble spends on a household (food, armor and `finery`) and on men
+at arms. Finery is a mix, like the pops' treats: ten ale and ten sets of clothes to five pairs of shoes and two books, when each costs what it's
+worth, and less of whichever is dear (the author, 2026-12-26). See `notes/fine-goods.md`.
 
 **Living in style.** A noble with money to spare beyond the soldiers' pay also buys luxuries (`NOBLE_LUXURIES`), more the
-richer it is. They come in steps: first fine clothes and shoes, up to a point, then a library of books, and after that show,
+richer it is. They come in steps: first more finery, up to a point, and after that show,
 with armor. Only fine goods, so the money goes to the craftsmen, never to bread. This keeps the rents moving. When nobles lived the same however rich they were,
 the one in the best farming village ended up with three quarters of its money, and prices there collapsed.
 
@@ -153,10 +171,11 @@ depends on the noble's rents and on how many households can afford arms.
 come back. When that happens and its goods would sell for at least 25% more than its inputs cost there, the noble founds
 a new firm and pays its start, from money beyond its men's pay; at most one a year for each trade (`FOUND_MARGIN`). It
 waits three seasons first (`FOUND_WAIT_SEASONS`), so a player who hears of it from Jones has a chance to bring the goods.
+If buyers want the goods and nobody has any, the firm is founded whatever they last sold for, and if the noble can't pay, the richest
+household does.
 
 The trades that make food, tools and lumber (`VITAL_TRADES`) aren't waited for, because every other trade needs them. They're founded
-while there are some left too, when buyers go without more than half of what they want. If buyers want
-their goods and nobody has any, one is founded whatever they last sold for, and if the noble can't pay, the richest household does.
+while there are some left too, when buyers go without more than half of what they want.
 See `notes/dying-towns.md`.
 
 ## Villages
@@ -293,9 +312,10 @@ and the `chart-band` styles, in commit 2459d6f.
 
 Land is the limit: a village can have at most 40 farms, 8 mines and 8 ranches, with more of each where the land suits it
 (Riverside, the best land, 48 farms, 16 mines, 14 ranches and 20 mints; Crestwood 37 farms and 14 ranches; Red Rock 14 mines).
-Each village also has a specialty: Riverside the best farmland, so it exports grain; Crestwood's tailors, cobblers and
-bookmakers, and Red Rock's armorers, make half again as much (`SPECIALTY` in `js/villages.js`), and Red Rock's smiths twice as much, so those goods
-are cheaper there. Tailors, cobblers, bookmakers and armorers each have a master: a household that
+Each village also has a specialty: Riverside the best farmland, so it exports grain; Crestwood's tailors and cobblers,
+and Red Rock's armorers, make half again as much (`SPECIALTY` in `js/villages.js`), and Red Rock's smiths twice as much, so those goods
+are cheaper there. Only Riverside has bookmakers: a trade whose cap is 0 never opens in that village. A good that nobody there makes has no price,
+shown as a dash, until someone sells some: a player who brings the first books picks the price on the graph. Tailors, cobblers, bookmakers and armorers each have a master: a household that
 gets what the workshop earns beyond what it needs, and whose family opens a new workshop only once it is truly wealthy
 (savings, the cost of a new shop and a full set of arms; `js/masters.js`). Their guilds set a living: they sell for at least
 25% more than their inputs cost (`GUILD_MARGIN` in `js/pricing.js`), where other firms take 5%. A master may leave the
@@ -309,11 +329,11 @@ Every other firm hires labor, and only pays for it when it produces, so an idle 
 There is no cap on pops; the food supply limits them.
 
 Ranches turn wheat and labor into wool and skins. Tanners turn skins into leather with a little lumber, cobblers
-make shoes from the leather, and tailors make clothes from the wool and some leather. Clothes and shoes are
+make shoes from the leather, and tailors make clothes from the wool and some leather. Households also spin some wool themselves, as one of their treats. Clothes and shoes are
 comforts, not needs: pops buy them once they have some cash set aside for food. A pop without clothes does 20%
 less work, and one without shoes 10% less. So sheep compete with people for wheat.
 
-Ranches and hunters also sell meat. Besides being food, it's a treat: a pop that has some, or some ale, does 5% more work. Brewers make the ale from wheat (the author,
+Ranches and hunters also sell meat. Besides being food, it's a treat: a pop that has its meat, ale and wool, or enough of any of them, does 5% more work. Brewers make the ale from wheat (the author,
 2026-12-24). Before there was ale, only meat would do, and pops paid anything for it: its price in Riverside went from about 12 silver to 300
 or more and back, twice a year. Hunters need no feed,
 but there is only enough game for 5 of them in a village. Fletchers make arrows from lumber and a little

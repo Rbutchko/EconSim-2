@@ -13,17 +13,19 @@ const NOBLE_HOUSES = 1; // noble houses in a village, unless its setup says othe
 
 class Village {
 	// output: firm type -> how much those firms make here compared to normal, e.g. {'farm': 0.8, 'mine': 1.5}
-	// caps: replaces the normal limits, e.g. {'farm': 35}
+	// caps: replaces the normal limits, e.g. {'farm': 35}. 0 for a trade there never is, e.g. {'bookmaker': 0}
 	// nobles: how many noble houses, if not NOBLE_HOUSES
 	// gifts: goods its first firms start with on top of the usual, e.g. {'ranch': {'wheat': 600}}
+	// likes: what people there like more than others do, e.g. {'ale': 3}: three times its usual share of the mix (MIXES in needs.js)
 	// knownFor: what the player is told about it
-	constructor({name, output={}, caps={}, nobles=NOBLE_HOUSES, gifts={}, knownFor=''}) {
+	constructor({name, output={}, caps={}, nobles=NOBLE_HOUSES, gifts={}, likes={}, knownFor=''}) {
 		this.name = name;
 		this.houses = nobles;
 		this.knownFor = knownFor;
 		this.output = output;
 		this.caps = Object.assign({}, FIRM_CAPS, caps);
 		this.gifts = gifts;
+		this.likes = likes;
 
 		this.marketPrices = {}; // resource -> average price paid in the last round it was traded
 		this.usualPrices = {};  // resource -> what it has usually sold for over about the last year, see logPrices
@@ -76,6 +78,18 @@ class Village {
 	usualPriceOf(resource) {
 		return cheapestIn(this.usualPrices, resource);
 	}
+	// the same for a need people like a mix of (MIXES in needs.js), at the mix they'd take at today's prices
+	mixPriceOf(need) {
+		if(!(need in MIXES) ) return this.priceOf(need);
+		let shares = 0, pulls = 0;
+		for(let good in MIXES[need]) {
+			let price = this.priceOf(good) / NEEDS[need][good], share = MIXES[need][good] * (this.likes[good] || 1);
+			if(!(price > 0) ) continue;
+			shares += share;
+			pulls += share / price;
+		}
+		return pulls ? shares / pulls : 0;
+	}
 	// what a list of goods costs at today's prices
 	costOf(resources) {
 		let cost = 0;
@@ -109,9 +123,11 @@ const VILLAGE_SETUP = [
 // market: for a village
 //   knownFor: what the player is told about it
 //   output: firm type -> how much those firms make here compared to normal
-//   caps: the most firms of a type it can have, if not the normal limits (FIRM_CAPS)
+//   caps: the most firms of a type it can have, if not the normal limits (FIRM_CAPS). 0 for a trade there never is
 //   nobles: how many noble houses, if not NOBLE_HOUSES
 //   gifts: goods its first firms start with on top of the usual, by firm type
+//   likes: goods people there like more than others do, and how many times their usual share of the mix (MIXES in needs.js). Under 1 is less.
+//     Red Rock likes its ale (the author, 2026-12-26). Books are prized where nobody makes them, see notes/fine-goods.md
 //
 // moment, about: for a place without a market
 //   moment: what happens when the player gets there, see road.js. Once they've been and gone on, the place is gone from the map.
@@ -127,8 +143,9 @@ const VILLAGE_SETUP = [
 //   What the player sees the first time they arrive is a scene (scenes.js), and who lives there is in people.js
 
 // Only players carry goods between the villages. Each one is good at something, so goods cost different amounts in each, and
-// carrying them pays. Riverside has the best land and exports grain. Crestwood makes clothes, shoes and books cheaply, Red Rock
-// tools and armor. SPECIALTY: how much more a workshop makes in a village that's good at it
+// carrying them pays. Riverside has the best land and exports grain. Crestwood makes clothes and shoes cheaply, Red Rock
+// tools and armor, and only Riverside makes books (the author, 2026-12-26: no bookmakers in the other two).
+// SPECIALTY: how much more a workshop makes in a village that's good at it
 // Riverside's farms and Red Rock's smiths were raised so that trading pays more (the author, 2026-12-24): a trader with wheat,
 // flour, bread, ore, metal and tools earns about 160 gold by year 16, and with 1.25 and 1.5 it was 115. Raising every advantage
 // paid about as well, but Red Rock died in a tenth of the worlds
@@ -156,9 +173,10 @@ const PLACES = [
 		art: 'crestwood-WIP.svg', nightArt: 'crestwood-night-WIP.svg',
 		roads: {'Red Rock': 20},
 		market: {
-			knownFor: 'lumber and wool, and its clothes, shoes and books (WIP)',
-			output: {'farm': 0.85, 'ranch': 1.4, 'forester': 1.5, 'mine': 0.8, 'tailor': SPECIALTY, 'cobbler': SPECIALTY, 'bookmaker': SPECIALTY},
-			caps: {'farm': 37, 'ranch': 14, 'hunter': 3},
+			knownFor: 'lumber and wool, and its clothes and shoes (WIP)',
+			likes: {'books': 6},
+			output: {'farm': 0.85, 'ranch': 1.4, 'forester': 1.5, 'mine': 0.8, 'tailor': SPECIALTY, 'cobbler': SPECIALTY},
+			caps: {'farm': 37, 'ranch': 14, 'hunter': 3, 'bookmaker': 0},
 			gifts: {'ranch': {'wheat': 600}}
 		}
 	},
@@ -167,8 +185,9 @@ const PLACES = [
 		art: 'red-rock-WIP.svg', nightArt: 'red-rock-night-WIP.svg',
 		market: {
 			knownFor: 'ore, and its tools and armor (WIP)',
+			likes: {'ale': 3, 'books': 6},
 			output: {'farm': 0.8, 'forester': 0.9, 'mine': 1.5, 'smith': 2, 'armorer': SPECIALTY},
-			caps: {'farm': 27, 'mine': 14}
+			caps: {'farm': 27, 'mine': 14, 'bookmaker': 0}
 		}
 	},
 	{

@@ -131,7 +131,7 @@ function drawGoodStrip(good) {
 	strip.find('.strip-trade').toggle(!planned);
 	if(!planned) drawTradeButton(strip.find('.strip-trade'), good, here);
 	strip.find('.strip-cancel').toggle(planned);
-	setHTML(strip.find('.strip-now').toggle(planned), side == 'sell' ? 'Sell now' : 'Buy now')
+	setHTML(strip.find('.strip-now').toggle(planned && !!viewed.marketPrices[good]), side == 'sell' ? 'Sell now' : 'Buy now')
 		.toggleClass('btn-success', side == 'sell').toggleClass('btn-dark', side == 'buy');
 }
 
@@ -166,6 +166,7 @@ function drawMarketTable() {
 		drawTradeButton(row.find('.trade-btn'), good, here);
 		if(!report) {
 			setHTML(row.find('.price'), '&ndash;');
+			row.find('.tag, .spark').each( (i, cell)=> { setHTML($(cell), ''); }); // not the last village's
 			continue;
 		}
 		setHTML(row.find('.price'), TREND_ARROWS[report.trend] + ' ' + coins(report.price) );
@@ -353,6 +354,7 @@ function cantPlan(good, side, value) {
 		let chain = chainProblem(good, {side, k: 0, value});
 		if(chain) return chain;
 	}
+	if(value.at && !viewed.marketPrices[good]) return 'Pick a price instead: no ' + good + ' sold here yet (WIP)'; // at a time, it goes at the market price
 	if(side != 'buy') return '';
 	let staying = value.at ? goodsStaying(good, value.at) : player.goods().filter(other => other != good && player.inventory[other] > 0);
 	// this good itself: a buy waits for its turn, after a sale of it that's going on or planned (before this time, for a time)
@@ -623,7 +625,7 @@ function drawTradeButton(button, good, here) {
 			.removeClass('btn-dark btn-outline-dark btn-success sold').addClass('btn-warning');
 	let text = order ? 'Cancel ' + (order.side == 'sell' ? 'selling ' : 'buying ') + order.amount + (order.planned ? ' at ' + coins(order.price) + (order.side == 'sell' ? ' or more' : ' or less') : '') + likelyGain(good, order.planned ? order.price / EASY_SELL : price, order.side == 'sell' ? order.amount : 0)
 		: !here ? '&ndash;' : amount > 0 ? (side == 'sell' ? 'Sell ' : 'Buy ') + amount + ' <span class="btn-price"><span class="btn-about">for about </span>' + coins(amount * price * (side == 'sell' ? EASY_SELL : 1), 2) + '</span>' + likelyGain(good, price, side == 'sell' ? amount : 0)
-		: player.roomFor(good) == 0 ? noRoomWords(good) : 'Can\'t afford it';
+		: side == 'buy' && player.roomFor(good) == 0 ? noRoomWords(good) : !price ? (side == 'sell' && plansOpen() ? 'Pick a price on the graph (WIP)' : 'None sold here (WIP)') : 'Can\'t afford it';
 	setHTML(button, text)
 		.prop('disabled', !order && amount == 0)
 		.toggleClass('btn-dark', !order && side == 'buy').toggleClass('btn-success', !order && side == 'sell').toggleClass('btn-warning', !!order) // yellow while it's going on

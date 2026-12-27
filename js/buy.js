@@ -48,7 +48,36 @@ function buyFromSellers(firm, purchaseCosts, resource, amount, maxPrice=Infinity
 		noteShortage(firm.village, resource, amount);
 }
 
-// The same for a player's cart or warehouse, which doesn't buy from the same player's warehouses: nobody trades with themselves
+// Tops the firm up to `amount` of a need people like a mix of (MIXES in needs.js, and what this village likes more, in villages.js),
+// the cheapest good first, so whoever is short of money still gets the most out of it. What it couldn't get of one, it makes up with
+// the others.
+// A household wants only a few treats, so a small share comes to less than one of a good: then it takes one every few upkeep periods, each
+// household in its own turn
+function buyMix(firm, purchaseCosts, need, amount) {
+	let choices = [], pulls = 0;
+	for(let good in MIXES[need]) {
+		let offer = bestOffer(purchaseCosts, good), worth = NEEDS[need][good];
+		if(!offer) continue;
+		let price = offer.seller[PRICE] / worth, pull = MIXES[need][good] * (firm.village.likes[good] || 1) / price;
+		choices.push({good, worth, price, pull});
+		pulls += pull;
+	}
+	choices.sort( (a, b)=> a.price - b.price);
+	let period = Math.floor( (firm.ticks - (firm.upkeepInterval || 0) ) / UPKEEP_PERIOD);
+	let turn = (firm.firmNum + period) * GOLDEN_RATIO % 1, soFar = 0, mix = {};
+	for(let {good, worth, pull} of choices) {
+		let from = Math.floor(soFar + turn);
+		soFar += amount * pull / pulls;
+		let share = Math.floor(soFar + turn) - from; // together they come to the whole amount
+		mix[good] = share / amount;
+		buyFromSellers(firm, purchaseCosts, good, Math.ceil(share / worth) - firm.inventory[good]);
+	}
+	buyFromSellers(firm, purchaseCosts, need, amount - firm.stock(need) );
+	firm.mixes[need] = mix;
+}
+const GOLDEN_RATIO = 0.618034; // counting on by this, turns are spread evenly from 0 to 1
+
+// buyFromSellers for a player's cart or warehouse, which doesn't buy from the same player's warehouses: nobody trades with themselves
 const ownerOf = (firm)=> firm.owner || firm;
 function buyFromOthers(firm, purchaseCosts, resource, amount, maxPrice) {
 	let all = purchaseCosts[resource] || [], own = all.filter(offer => ownerOf(offer[SELLER]) == ownerOf(firm) );
@@ -78,7 +107,10 @@ function buyResources(firm, purchaseCosts, resources) {
 	for(let resource in resources) {
 		if(resource=='money')
 			continue;
-		buyFromSellers(firm, purchaseCosts, resource, resources[resource] - firm.stock(resource) );
+		if(resource in MIXES)
+			buyMix(firm, purchaseCosts, resource, resources[resource]);
+		else
+			buyFromSellers(firm, purchaseCosts, resource, resources[resource] - firm.stock(resource) );
 	}
 }
 

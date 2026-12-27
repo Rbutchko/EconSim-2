@@ -53,13 +53,12 @@ const EXPECTED = [
 	{what: 'tools: Riverside over Red Rock', range: [1.3, null]},
 	{what: 'armor: Riverside over Red Rock', range: [1.3, null]},
 	{what: 'shoes: Riverside over Crestwood', range: [1.3, null]},
-	{what: 'books: Riverside over Crestwood', range: [1.3, null]},
 	// nothing broken
 	{what: 'errors in the console', range: [0, 0]}
 ];
 
 const PRICE_GAPS = [['wheat', 'Red Rock', 'Riverside'], ['bread', 'Red Rock', 'Riverside'], ['ore', 'Riverside', 'Red Rock'], ['metal', 'Riverside', 'Red Rock'], ['tools', 'Riverside', 'Red Rock'],
-	['armor', 'Riverside', 'Red Rock'], ['shoes', 'Riverside', 'Crestwood'], ['books', 'Riverside', 'Crestwood']];
+	['armor', 'Riverside', 'Red Rock'], ['shoes', 'Riverside', 'Crestwood']];
 
 function parseArgs(argv) {
 	const opts = {worlds: 4, seed: 1};
