@@ -92,7 +92,7 @@ function openMessage(message) {
 	let choosing = drawChoices(message);
 	let next = message.person || isHappening(message) ? null : nextUnread();
 	$('#next-message').toggle(!!next && !signing).html(next ? 'Next: ' + titleOf(player, next) + ' <i class="fas fa-arrow-right"></i>' : '');
-	$('#close-message').html(signing ? 'Send it home with ' + coins(letterCost(player).price) : message == OPENING && !player.begun ? 'Arrive in ' + player.village.name : 'Continue');
+	$('#close-message').html(signing ? 'Send it home with ' + coins(letterCost(player) ) : message == OPENING && !player.begun ? 'Arrive in ' + player.village.name : 'Continue');
 	$('#close-message').toggle(!choosing);
 	$('#message-reader .modal-footer').toggle(!choosing);
 	$('#message-reader .modal-body').scrollTop(0);

@@ -10,8 +10,8 @@
 // A letter written at night (see "day and night" in scenes.js) says what's under its '## night' instead, if it has one: nightTitle, nightText.
 //
 // trips: what's sent home with it, counted in good trips (see goodTrip below), so it keeps up with how much trading pays
-// keepTrips: what the player must still have left to trade with, so that sending a letter can't ruin them, counted the same way
-//   (or price and keep, in coins: for the first two letters, before the player knows the roads)
+//   (or price, in coins: for the first two letters, before the player knows the roads)
+//   It's all the player needs to send it, even if that leaves them nearly broke (the author, 2026-12-26). The amounts climb gently, in small steps
 // sign: the player reads this one before it goes out, and signs it with their name
 //
 // opens: what the player can do after sending it. Leave out a line that doesn't change anything.
@@ -47,7 +47,7 @@ const EVERYTHING = 'everything';
 
 // what the player has before the first letter
 const STORY_START = {
-	wheat: 75,           // in the cart: you've just come into the kingdom, and have to trade to get going (the author, 2026-12-22, to tune later)
+	wheat: 100,          // in the cart: you've just come into the kingdom, and have to trade to get going (the author, 2026-12-22; 100 instead of 75 for "a slight early boost", 2026-12-26)
 	coinsInWheat: 25,    // and a few coins, worth this much wheat at Riverside's usual price, so the first buys and food are possible
 	money: 375,          // only for the test players in tools/, which start with money alone
 	villages: ['Riverside'],
@@ -67,8 +67,7 @@ const LETTERS = [
 	{
 		id: '1',
 		sign: true,
-		price: 8 * SILVER,
-		keep: 35 * SILVER,
+		price: 14 * SILVER, // a little more than the coins they start with, so there's something to sell first
 		quests: [{planned: 'buy', good: 'wheat', in: 'Riverside'}, {planned: 'sell', good: 'wheat', in: 'Riverside'}],
 		opens: {
 			abilities: ['plans'],
@@ -76,8 +75,7 @@ const LETTERS = [
 	},
 	{
 		id: '2',
-		price: 8 * SILVER,
-		keep: 35 * SILVER,
+		price: 16 * SILVER,
 		quests: [{travel: 'Red Rock'}], // however they get there: planning the trip is offered, not required (the author)
 		opens: {
 			villages: ['Crestwood', 'Red Rock'],
@@ -86,8 +84,7 @@ const LETTERS = [
 	},
 	{
 		id: '3',
-		trips: 1,
-		keepTrips: 3,
+		trips: 0.6,
 		quests: [{warehouse: 'buy', good: 'wheat'}, {warehouse: 'line', good: 'wheat'}, {warehouse: 'sell', good: 'wheat'}, {sell: 100, good: 'bread', to: 'Red Rock'}],
 		opens: {
 			goods: ['flour', 'bread'],
@@ -97,8 +94,7 @@ const LETTERS = [
 	},
 	{
 		id: '4',
-		trips: 2,
-		keepTrips: 3,
+		trips: 1.2,
 		quests: [{sell: 100, good: 'ore', from: 'Red Rock'}, {stopBy: 'Riverside'}], // the next letter tells of the steward there
 		opens: {
 			goods: ['ore', 'metal', 'tools'],
@@ -106,8 +102,7 @@ const LETTERS = [
 	},
 	{
 		id: '5',
-		trips: 3,
-		keepTrips: 3,
+		trips: 2,
 		quests: [{bring: 200, good: 'metal', to: 'Riverside', name: 'metal'}], // the steward asks for a loan once it's done (hall.js)
 		opens: {
 			records: ['Riverside'],
@@ -115,8 +110,7 @@ const LETTERS = [
 	},
 	{
 		id: '6',
-		trips: 4,
-		keepTrips: 3,
+		trips: 3,
 		quests: [{travel: 'Red Rock'}, {talk: 'Jones', tells: 'strange'}],
 		onRoad: {to: 'Red Rock', after: 5, moment: 'wheel', arrival: [{to: 'afterStranger', ifSeen: 'stranger'}, {to: 'impressed', ifSeen: 'ownTools'}, {to: 'advice'}]},
 		opens: {
@@ -127,8 +121,7 @@ const LETTERS = [
 	},
 	{
 		id: '7',
-		trips: 5,
-		keepTrips: 3,
+		trips: 4,
 		quests: [{sell: 500, from: 'Crestwood', to: 'Crestwood', name: 'crestwood'}, {talk: 'Jones', tells: 'hideout', wait: YEAR_LENGTH}],
 		opens: {
 			people: ['The carter'] // an old cart for sale, which Jones told of. Its hint for once it's bought is 'cart hint' in story/letters.txt
@@ -145,8 +138,7 @@ const LETTERS = [
 	},
 	{
 		id: '8', // Jones goes to see his family, and the player runs his farm (the author, 2026-12-26)
-		trips: 6,
-		keepTrips: 3,
+		trips: 5,
 		quests: [{talk: 'Jones', tells: 'farm'}, {lent: 'Jones'}, {firm: 'farm', side: 'buy'}, {firm: 'farm', side: 'sell'}],
 		opens: {
 			warehouses: 4, // room for a farm beside the trade they have
@@ -271,18 +263,15 @@ const nextLetter = (player)=> player.open ? LETTERS[player.lettersSent.length] :
 // Counted in good trips: what a full cart earned on the best route between two villages, at a typical time in the last
 // year, with the goods the player has open. So a letter keeps up with what money is worth, and with how much trading pays:
 // less once other traders narrow the gaps between villages. It's worked out once, when the letter before it goes out, so it
-// doesn't change while the player works towards it. {price, keep}, rounded to round coins: dozens of silver from 1 gold, else whole silver from 12 silver, else dozens of copper
+// doesn't change while the player works towards it. Rounded to round coins: dozens of silver from 1 gold, else whole silver from 12 silver, else dozens of copper
 function letterCost(player) {
 	let i = player.lettersSent.length, letter = LETTERS[i];
 	if(!letter) return null;
-	if(!player.letterCosts[i]) {
-		let trip = letter.trips ? goodTrip(player) : 0;
-		player.letterCosts[i] = letter.trips ? {price: roundCoins(letter.trips * trip), keep: roundCoins(letter.keepTrips * trip)} : {price: letter.price, keep: letter.keep};
-	}
+	if(!player.letterCosts[i])
+		player.letterCosts[i] = letter.trips ? roundCoins(letter.trips * goodTrip(player) ) : letter.price;
 	return player.letterCosts[i];
 }
 const roundCoins = (amount)=> { let step = amount >= GOLD ? 12 * SILVER : amount >= 12 * SILVER ? SILVER : SILVER / 12; return Math.max(step, Math.round(amount / step) * step); };
-const moneyNeeded = (player)=> letterCost(player).price + letterCost(player).keep;
 
 const TRIP_WINDOW = 15;     // ticks: the year is looked at in parts this long
 const LEAST_TRIP = 100;     // a good trip is never counted as less than this many of the cheapest open good's price, in case there are no gaps at all
@@ -316,13 +305,13 @@ function averagePrice(village, good, from, to) {
 }
 
 // the next letter waits for the quests of the last one
-const canSend = (player, letter)=> player.inventory.money >= moneyNeeded(player)
+const canSend = (player, letter)=> player.inventory.money >= letterCost(player)
 	&& questsOf(player, player.lettersSent.length-1).every(quest => quest.done);
 
 function sendLetter(player) {
 	let letter = nextLetter(player);
 	if(!letter || !canSend(player, letter) ) return null;
-	let price = letterCost(player).price;
+	let price = letterCost(player);
 	player.inventory.money -= price;
 	player.sentHome += price;
 	player.lettersSent.push(ticks);

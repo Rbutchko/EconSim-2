@@ -99,12 +99,13 @@ function drawLetters() {
 	$('#letter-money').toggle(!!letter);
 	$('#send-letter').toggle(!!letter);
 	if(letter) {
-		let money = player.inventory.money, needed = moneyNeeded(player), cost = letterCost(player);
+		let money = player.inventory.money, needed = letterCost(player);
 		$('#letter-offer-title').html('Your next letter home: ' + titleOf(player, letter));
 		$('#letter-progress').css('width', Math.min(100, money / needed * 100) + '%');
-		$('#letter-price').html(money >= needed ? 'You have enough money to send it.'
-			: coins(money, 2, true) + ' of ' + coins(needed) + ': ' + coins(cost.price) + ' to send home, and ' + coins(cost.keep) + ' to keep trading with.');
-		setHTML($('#send-letter'), 'Send with ' + coins(cost.price) ).prop('disabled', !canSend(player, letter) );
+		// all of it goes home. It may leave them with next to nothing, so that's said before they send it
+		$('#letter-price').html(money >= needed ? 'You have enough money to send it. You\'d have ' + coins(money - needed, 2, true) + ' left. (WIP)'
+			: coins(money, 2, true) + ' of ' + coins(needed) );
+		setHTML($('#send-letter'), 'Send with ' + coins(needed) ).prop('disabled', !canSend(player, letter) );
 	}
 	else // busy with the quests, or the story has no more letters yet
 		$('#letter-offer-title').html(questsDone ? 'You\'ve done all there is to do for now. The story will go on. (WIP)' : 'What to do next');

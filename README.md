@@ -199,8 +199,9 @@ merchants, which isn't a letter (`OPENING` in `js/letters.js`). You start with 7
 before winter makes it dearer. You sign the first letter with your name before it goes out. Each letter opens up more: the first planned trades,
 which you try out in Riverside, the second the roads to the other villages, the third flour and bread, the fourth ore, metal and tools, the fifth the steward's records of Riverside, and the sixth starts
 the story of the broken wheel. A
-letter can end with quests, like visiting a village or selling goods in one, to be done before the next letter can go out. You can only send one if you keep enough money to go on trading, so it can't ruin
-you. After the first, a letter costs a number of good trips: what a full cart earned on the best route between villages at a typical time in the
+letter can end with quests, like visiting a village or selling goods in one, to be done before the next letter can go out. Each letter has one
+amount, all of which goes home, and you can send it as soon as you have that much, even if it leaves you with little. The first two cost a fixed
+amount, and from the third on a letter costs a number of good trips: what a full cart earned on the best route between villages at a typical time in the
 last year, with the goods you have open (`goodTrip` in `js/letters.js`). It's worked out when the letter before it goes out, so it doesn't move
 while you work towards it, and it keeps up with what money is worth and how much trading pays. `node tools/trader.js` runs simulated traders to see the pace. What the letters need and what they open are in `js/letters.js`. All the words of the story (letters, scenes, the road, people, descriptions
 and disasters) are plain text in the `story` folder, made to be edited without touching the code: see `story/README.md`. To play with everything open from the start (and 1250 money), add `?skipstory`
