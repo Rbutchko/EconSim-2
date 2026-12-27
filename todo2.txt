@@ -835,7 +835,7 @@ the author's notes from three files, sorted on 2026-12-25: the entries from here
       espionage
       raiding: carts on a trade route can be caught on the way
       blind bid contracts: everyone names a price without seeing the others'
-      factions
+      factions: a player probably joins one at the end of the campaign, and until then maybe can't be attacked (the author). it cuts both ways: without a faction you can't raid anyone either (suggested by claude, the author said to add it). carts that move without the player there probably depend on being in a faction (the author). implementation tbd
       auctions
       deals between players: see loans and collateral, above
       a leaderboard
