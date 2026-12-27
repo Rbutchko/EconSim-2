@@ -387,7 +387,7 @@ hr {
 		--fit: 1.7204;
 	}
 }
-#map-land canvas, #map-land svg {
+#map-land canvas, #map-land > svg {
 	display: block;
 	height: 100%;
 	left: 0;
@@ -395,7 +395,7 @@ hr {
 	top: 0;
 	width: 100%;
 }
-#map-land svg { /* a click goes through to the map */
+#map-land > svg { /* a click goes through to the map */
 	pointer-events: none;
 }
 .hexagons, .way {
@@ -465,6 +465,9 @@ hr {
 	top: 100%;
 	transform: translateX(-50%);
 	white-space: nowrap;
+}
+.place:focus:not(:focus-visible) {
+	outline: none;
 }
 .place.chosen span {
 	background: #333;

@@ -58,7 +58,8 @@ function pointAlong(line, part) {
 const pointsOf = (line)=> line.map(point => point.x.toFixed(1) + ',' + point.y.toFixed(1) ).join(' ');
 
 // ---- what's uncovered ----
-const VIEW_ON_ROAD = 78, VIEW_AT_PLACE = 128; // how far around them the land shows, in the map's units
+const VIEW_ON_ROAD = 78, VIEW_AT_PLACE = 106; // how far around them the land shows, in the map's units
+const VIEW_ASIDE = {x: 12, y: 14};             // a place's fields are to the right and below it. Also, the stream across from Crestwood stays hidden this way
 const LAND_RETRY = 3000, LAND_TRIES = 20;     // as for the places' pictures, see loadArt in map-ui.js
 let land; // {canvas, covered, whole, uncovered}: the two pictures, once they're loaded, and what has been drawn so far
 
@@ -86,7 +87,7 @@ function landSeen() {
 	};
 	for(let {from, to} of player.roadsTaken) {
 		along(from, to, 1);
-		for(let place of [from, to]) seen.push({x: placeCalled(place).x, y: placeCalled(place).y, far: VIEW_AT_PLACE});
+		for(let place of [from, to]) seen.push({x: placeCalled(place).x + VIEW_ASIDE.x, y: placeCalled(place).y + VIEW_ASIDE.y, far: VIEW_AT_PLACE});
 	}
 	if(player.destination) along(player.from.name, player.destination.name, tripDone() );
 	return seen;
@@ -116,7 +117,7 @@ function drawLand() {
 function roundPiece(image, x, y, far) {
 	let piece = document.createElement('canvas'), brush = piece.getContext('2d'), middle = far * PIXELS;
 	piece.width = piece.height = middle * 2;
-	let fade = brush.createRadialGradient(middle, middle, middle * 0.55, middle, middle, middle);
+	let fade = brush.createRadialGradient(middle, middle, middle * 0.7, middle, middle, middle);
 	fade.addColorStop(0, '#000');
 	fade.addColorStop(1, 'transparent');
 	brush.fillStyle = fade;
@@ -158,8 +159,8 @@ function zoomTo(closer, at) {
 	drawZoom();
 }
 function drawZoom() {
-	let wide = mapLand().offsetWidth / MAP_WIDTH * HEX_WIDTH;
-	$('#map-land').css('--hexagons', Math.min(1, Math.max(0, (wide - HEXAGONS_FROM) / (HEXAGONS_AT - HEXAGONS_FROM) ) ) );
+	let sheet = mapLand(), wide = sheet.offsetWidth / MAP_WIDTH * HEX_WIDTH;
+	sheet.style.setProperty('--hexagons', Math.min(1, Math.max(0, (wide - HEXAGONS_FROM) / (HEXAGONS_AT - HEXAGONS_FROM) ) ) );
 	$('#zoom-in').prop('disabled', zoom >= CLOSEST);
 	$('#zoom-out').prop('disabled', zoom <= 1);
 }
