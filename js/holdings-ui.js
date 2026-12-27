@@ -334,7 +334,7 @@ function hiringHere() {
 const traderHere = (good=chosenGood)=> good == 'labor' ? hiringHere() : warehouseHere();
 // what the line on the chart of something they buy is for (drawBreakEven)
 const worthHint = (trader, good)=> !mostToPay(trader, good).length ? '' : ' A dotted line is the most it\'s worth, with your other prices as they are: over it, what you make with it sells at a loss. If a line is far over the price, that price hardly matters.';
-const hiringHint = ()=> 'Set the most ' + (hiringFor ? hiringFor.name() + ' pays' : 'your firms and warehouses pay') + ' for work: drag in from the side of the chart. With a mouse, you can also point and click. Click the price to remove it.' + (hiringHere() ? worthHint(hiringHere(), 'labor') : '') + ' (WIP)';
+const hiringHint = ()=> 'Set the most ' + (hiringFor ? hiringFor.name() + ' pays' : 'your firms and warehouses pay') + ' for work: drag in from the side of the chart. With a mouse, you can also point and click. Hold its line and drag it to move it, or tap its label to remove it.' + (hiringHere() ? worthHint(hiringHere(), 'labor') : '') + ' (WIP)';
 function pressHiring() {
 	let hiring = hiringHere();
 	if(hiring.own() ) hiring.stop();
@@ -358,7 +358,7 @@ const hiringInWords = (hiring)=> (hiring.box ? (hiring.own() ? hiring.box.name()
 		(ownPrices(hiring.holding) ? ' With a price of their own: ' + ownPrices(hiring.holding) + '.' : ' One can have its own price too, from its box on the Holdings tab.') ) + ' The holding has ' + coins(hiring.holding.money, 2, true) + ' to pay with. (WIP)';
 
 // a warehouse buys or sells, at one price or at some times of the year
-const warehouseHint = (warehouse)=> 'Set a price or a time for this warehouse to ' + warehouse.side() + ': drag in from the side of the chart for a price, or from the bottom for a time. With a mouse, you can also point and click. Click one to remove it. It can have as many times as you like, but only one price.' +
+const warehouseHint = (warehouse)=> 'Set a price or a time for this warehouse to ' + warehouse.side() + ': drag in from the side of the chart for a price, or from the bottom for a time. With a mouse, you can also point and click. Hold a line and drag it to move it, or tap its label to remove it. It can have as many times as you like, but only one price.' +
 	['', ' Over the break-even line, it\'s a profit.', ' Over both break-even lines, it\'s always a profit. Between them, only what was made in the cheap season is.'][breakEvens(warehouse, chosenGood).length] + worthHint(warehouse, chosenGood) + ' (WIP)';
 
 // the warehouses here, in the cart picker
@@ -646,11 +646,11 @@ const partWords = (part, days)=> days ? Math.round(part * 100) + '% of ' + (days
 // why it stands still, and that it's as it should be if it's only waiting for a better price or the right time: working little is how they earn the
 // most, so nothing here should sound like a firm ought to work more (the author, 2026-12-25)
 function stopWords({box, why, good, calm}) {
-	let name = box.name(), order = box instanceof Warehouse && box.orders[box.side()], sells = box instanceof Warehouse && box.side() == 'sell', now = good && box.village.priceOf(good);
+	let name = box.name(), order = box instanceof Warehouse && box.orders[box.side()], sells = box instanceof Warehouse && box.side() == 'sell', now = good && box.village.priceOf(good), old = good && priceReport(box.village, good), at = old && old.stale ? 'last sold for ' + coins(now) : 'is at ' + coins(now);
 	return ({
 		order: name + (sells ? ' is full and has no price to sell at' : ' has no order to buy ' + good),
 		time: name + (sells ? ' is full, and sells in ' : ' buys ' + good + ' in ') + (order && order.times ? timeOfYear(order.times[0]) : ''),
-		low: sells ? name + ' is full. It asks ' + coins(order.price) + ', and ' + good + ' is at ' + coins(now) : name + ' pays ' + (order ? coins(order.price) : '') + ' for ' + good + ', and it\'s at ' + coins(now),
+		low: sells ? name + ' is full. It asks ' + coins(order.price) + ', and ' + good + ' ' + at : name + ' pays ' + (order ? coins(order.price) : '') + ' for ' + good + ', and it ' + at,
 		buyers: sells ? name + ' is full, and waits for buyers' : 'nobody sells ' + good + ' to ' + name + ' now',
 		rent: 'The rent for the land has run out', off: name + ' is switched off', noline: name + ' needs a line that brings it ' + good, loop: name + ' needs ' + good + ', and that\'s made with what it makes itself. Bring in the first ' + good + ' from a warehouse', full: name + '\'s ' + good + ' has no line to go along',
 		price: name + ' needs workers: set what you\'ll pay', money: 'the holding can\'t pay for workers', hands: 'nobody works for what you pay now',

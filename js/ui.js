@@ -43,6 +43,7 @@ function startPlaying() {
 	setupCartPicker();
 	setupMarketTable();
 	setupChartPlans();
+	setupChartSize();
 	setupYearBar();
 	setupTradeTable();
 	$('a[data-toggle="tab"]').on('shown.bs.tab', drawAll); // charts can't size themselves on a hidden tab

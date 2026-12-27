@@ -89,6 +89,7 @@ function doTrades(village) {
 	for(let resource in village.roundTrades) {
 		let traded = village.roundTrades[resource];
 		village.marketPrices[resource] = traded.cost / traded.amount;
+		village.lastSold[resource] = ticks;
 	}
 	logPrices(village);
 }

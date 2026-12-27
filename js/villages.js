@@ -28,10 +28,11 @@ class Village {
 		this.likes = likes;
 
 		this.marketPrices = {}; // resource -> average price paid in the last round it was traded
+		this.lastSold = {};     // resource -> the tick of that round, so a price nobody has paid for a while can be told from today's (market.js)
 		this.usualPrices = {};  // resource -> what it has usually sold for over about the last year, see logPrices
 		this.roundTrades = {};  // this round: resource -> {amount, cost}
 		this.ledger = {};       // this round: what was offered and what ran short, see market.js
-		this.priceLog = [];     // [{tick, prices}], oldest first, see market.js
+		this.priceLog = [];     // [{tick, prices, sold}], oldest first, see market.js
 		this.rentsCollected = {}; // firm type -> rent collected so far, see nobles.js
 		this.paidToKing = 0;    // the part of it that left the village
 		this.nobles = [];       // the noble houses, set by start()

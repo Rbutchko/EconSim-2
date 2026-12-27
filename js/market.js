@@ -6,6 +6,8 @@ const CHEAP = 0.8;            // this much of the usual price or less is cheap
 const DEAR = 1.25;            // and this much or more is dear
 const TREND_TICKS = 15;       // a price is rising or falling if it moved over this long
 const TREND_SIZE = 0.1;       // by at least this much
+const SOLD_LATELY = 25;       // ticks: a good that hasn't been sold for longer than this has no price today, only the last one paid. A third of a
+                              // season, as long as "early spring", or 8 market days
 
 // for showing the goods in an order that makes sense
 const GOOD_GROUPS = {
@@ -33,7 +35,7 @@ function logPrices(village) {
 		let usual = village.usualPrices[good], price = village.marketPrices[good];
 		village.usualPrices[good] = usual === undefined ? price : usual + (price - usual) / days;
 	}
-	village.priceLog.push({tick: ticks, prices: Object.assign({}, village.marketPrices), households: village.count('pop')}); // households: how it's grown, see the Village tab
+	village.priceLog.push({tick: ticks, prices: Object.assign({}, village.marketPrices), sold: Object.assign({}, village.lastSold), households: village.count('pop')}); // sold: when each good last was, the prices are from then. households: how it's grown, see the Village tab
 	while(village.priceLog[0].tick < ticks - PRICE_LOG_TICKS)
 		village.priceLog.shift();
 }
@@ -48,12 +50,29 @@ function priceReport(village, good, lastTick=Infinity) {
 	let year = log.filter(entry => entry.tick > last.tick - YEAR_LENGTH);
 	let usual = year.reduce( (sum, entry)=> sum + entry.prices[good], 0) / year.length;
 	let before = log.filter(entry => entry.tick <= last.tick - TREND_TICKS).pop() || log[0];
-	let price = last.prices[good], change = price / before.prices[good] - 1;
+	let price = last.prices[good], change = price / before.prices[good] - 1, stale = notSoldLately(last, good);
 	return {
 		price, usual, change,
-		level: price <= usual*CHEAP ? 'cheap' : price >= usual*DEAR ? 'dear' : 'normal',
+		stale, soldAt: last.sold[good], // stale: nobody has bought any lately, so the price is an old one. soldAt: from when, or undefined if never
+		level: stale ? 'normal' : price <= usual*CHEAP ? 'cheap' : price >= usual*DEAR ? 'dear' : 'normal',
 		trend: change >= TREND_SIZE ? 'rising' : change <= -TREND_SIZE ? 'falling' : 'steady'
 	};
+}
+
+// by what's known at an entry of the price log
+const notSoldLately = (entry, good)=> !(entry.tick - entry.sold[good] <= SOLD_LATELY);
+
+// What a good sold for between two ticks: [[{tick, price}]], oldest first, only the market days when any was sold. Split wherever it
+// went unsold for longer than SOLD_LATELY, so nothing is drawn across that as if it had had a steady price
+function salesOf(village, good, from, to) {
+	let runs = [], last = -Infinity;
+	for(let {tick, prices, sold} of village.priceLog) {
+		if(tick <= from || tick > to || sold[good] !== tick) continue;
+		if(tick - last > SOLD_LATELY) runs.push([]);
+		runs[runs.length-1].push({tick, price: prices[good]});
+		last = tick;
+	}
+	return runs;
 }
 
 const plural = (type)=> type.endsWith('y') ? type.slice(0, -1) + 'ies' : type + (type.endsWith('ch') ? 'es' : 's');
@@ -96,6 +115,8 @@ function whyPrice(village, good) {
 
 	if(offered == 0)
 		why.push('None was for sale on the last market day.');
+	else if(sold == 0 && notSoldLately({tick: ticks, sold: village.lastSold}, good) )
+		why.push('There\'s some for sale, but nobody has bought any lately.');
 	else if(left < comfortable*0.6)
 		why.push('Sellers are running low, which pushes the price up.');
 	else if(atCost >= firms.length*0.5) {

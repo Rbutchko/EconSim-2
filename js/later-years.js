@@ -57,7 +57,7 @@ function drawYearBar() {
 		'<i class="fas fa-chevron-right"></i>' + (ahead ? ' <span class="badge plans-ahead" title="' + ahead + ' planned further ahead">' + ahead + '</span>' : '') );
 	$('#year-now').toggle(future);
 	$('#chart-hint').html(future ? 'Planning for <b>' + yearsWords(viewYear) + '</b>: drag in from the bottom of the chart for a time of year, or point and click with a mouse. ' +
-		'The lines are last year\'s prices, as a guide. Prices are planned on this year\'s chart.' : chosenGood == 'labor' ? hiringHint() : warehouseHere() ? warehouseHint(warehouseHere() ) : normalHint);
+		'Drag a plan\'s line to move it. The lines are last year\'s prices, as a guide. Prices are planned on this year\'s chart.' : chosenGood == 'labor' ? hiringHint() : warehouseHere() ? warehouseHint(warehouseHere() ) : normalHint);
 }
 
 // ---- all of a good's trades in order ----
@@ -127,14 +127,12 @@ function setLaterGuide(evt, plan) {
 	let good = chosenGood, k = viewYear, at = nextTimeAt(plan.tick) + k * YEAR_LENGTH;
 	clearGuide();
 	justSet = chartPoint(evt);
-	let near = nearLaterLine(good, plan);
+	let near = plan.dragging ? undefined : nearLaterLine(good, plan);
 	if(near) return removeLater(good, laterInYear(good, k)[near].at);
-	let side = sideForLater(good, at, k);
+	let side = plan.moving ? plan.moving.side : sideForLater(good, at, k);
 	if(chainProblem(good, {side, k, at}) ) return drawAll(); // the guide said why
 	planLater(good, side, at, k);
-	lineSet = {side, until: Date.now() + SHOW_SET};
-	setTimeout( ()=> drawPlans(chosenGood), SHOW_SET + 50);
-	drawAll();
+	showSet(side);
 }
 
 // over a later year's chart: the year written across it, the plans set in it, the other goods' plans then, and the bottom edge
@@ -148,7 +146,8 @@ function drawLaterPlans(good, plans, layout, area, chartHeight) {
 		let set = lineSet && lineSet.side == side && Date.now() < lineSet.until;
 		let label = (set ? '<i class="fas fa-check"></i> Set: ' : '') + loading(side) + laterLabel(side, plan.at, good);
 		chartLine(plans, area, 'plan-time plan-' + side + (set ? ' just-set' : ''), {left: laterX(layout, plan.at, k), top: area.top, height: area.height}, label)
-			.children('span').addClass('plan-tag').attr({'data-side': side, 'data-at': plan.at, title: 'Click to remove it'});
+			.toggleClass('moving', isMoving(side, plan.at) ).children('span').addClass('plan-tag').attr({'data-side': side, 'data-at': plan.at});
+		drawGrab(plans, plans.children('.plan-line').last(), area);
 	}
 	for(let other in player.laterPlans) {
 		if(other == good) continue;
@@ -159,17 +158,16 @@ function drawLaterPlans(good, plans, layout, area, chartHeight) {
 					loading(side) + getSprite(other, 'xs') + ' ' + (side == 'sell' ? 'Sell ' : 'Buy ') + other);
 	}
 	setHTML($('#chart-others'), '');
-	$('<div class="chart-edge edge-time" data-kind="time" title="Drag to plan a time"><b>&#8660;</b></div>')
-		.css({left: area.left, width: area.width, top: area.top + area.height, height: chartHeight - area.top - area.height}).appendTo(plans);
+	drawTimeEdge(plans, area, chartHeight);
 }
 
 // on the coming year's chart: later plans whose time has come within it, but that wait for the one before them on their side
 function drawWaitingLater(good, plans, layout, area) {
 	for(let plan of player.laterPlans[good] || [])
 		if(inYear(plan.at, 0) )
-			chartLine(plans, area, 'plan-time plan-' + plan.side + ' waiting', {left: planX(layout, plan.at), top: area.top, height: area.height},
+			chartLine(plans, area, 'plan-time plan-' + plan.side + ' waiting waiting-later', {left: planX(layout, plan.at), top: area.top, height: area.height},
 				loading(plan.side) + timeWords(plan.side, plan.at, good) + ' <small>(after the ' + (plan.side == 'buy' ? 'buy' : 'sale') + ' before it)</small>')
-				.children('span').addClass('plan-tag').attr({'data-side': plan.side, 'data-at': plan.at, title: 'Click to remove it'});
+				.children('span').addClass('plan-tag').attr({'data-side': plan.side, 'data-at': plan.at});
 }
 
 // the guide line on a later year's chart: times only
@@ -177,10 +175,10 @@ function drawLaterGuide() {
 	let into = $('#chart-guide').empty();
 	if(!guide || !goodChart || viewed != player.village) return;
 	let good = chosenGood, k = viewYear, layout = chartLayout(), area = layout.getChartAreaBoundingBox();
-	let near = nearLaterLine(good, guide), at = near ? laterInYear(good, k)[near].at : nextTimeAt(guide.tick) + k * YEAR_LENGTH;
-	let side = near || sideForLater(good, at, k);
+	let near = guide.dragging ? undefined : nearLaterLine(good, guide), at = near ? laterInYear(good, k)[near].at : nextTimeAt(guide.tick) + k * YEAR_LENGTH;
+	let side = near || (guide.moving ? guide.moving.side : sideForLater(good, at, k) );
 	let cant = near ? '' : chainProblem(good, {side, k, at});
 	let classes = 'plan-guide plan-time plan-' + (cant ? 'cant' : side) + (guide.dragging ? ' dragging' : '') + (guide.out ? ' out' : '') + (near ? ' removing' : '');
-	let label = guide.out ? 'Let go here to cancel' : near ? (guide.dragging ? 'Let go to remove this plan' : 'Click to remove this plan') : cant || laterLabel(side, at, good);
+	let label = guide.out ? (guide.moving ? 'Let go here to put it back' : 'Let go here to cancel') : near ? 'Click to remove, or drag to move' : cant || laterLabel(side, at, good);
 	chartLine(into, area, classes, {left: laterX(layout, at, k), top: area.top, height: area.height}, label);
 }

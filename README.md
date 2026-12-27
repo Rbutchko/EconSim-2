@@ -210,7 +210,8 @@ to the page's address.
 - **The Map tab** (`js/map-ui.js`), opened by the second letter, is where you travel. The roads are 20 or 30 ticks long (`roads` in
   `js/villages.js`), and you can watch the cart on the way. What a village is like stays unknown until you've been there, and after that the map shows how you left it. When you arrive, it switches to the market.
 - **News.** The graph compares villages. For the ones you're not in, it shows prices up to when you left, and nothing for places you've
-  never been. (When testing, you see today's prices everywhere, and can click any village to look at it.)
+  never been. (When testing, you see today's prices everywhere, and can click any village to look at it.) Where nobody has bought a good for
+  25 ticks (`SOLD_LATELY` in `js/market.js`), its line stops and the graph says "none sold lately". Everywhere else the price is grey then: it's only the last one paid.
 - **The Market tab** (`js/market.js` works it out, `market-ui.js` draws it) says whether each price is cheap or dear compared
   with the last year's average, and why it costs what it does. Finding out where it sells better is up to the player. The button on each row buys a
   cartful or sells all you have, at about the market price.
@@ -283,6 +284,9 @@ to the page's address.
 - **Saving.** Households keep money for 50 upkeeps of food (`RAINY_DAY_UPKEEPS` in `js/firms.js`) before they buy luxuries, arms or books, or
   start a new family. It protects them when work runs out, but not when food does.
 - **Years.** Next to the tick count at the top is the year. A year is 300 ticks, and the player arrives at the end of year 1.
+- **Reading the graph.** It's as tall as the screen has room for, with the good's price and buttons still above it, and on a phone it goes from edge to edge, with only as much room at its side as the prices need. The lines across are
+  at steps that divide a silver evenly, 24 copper apart where there's room, and whole silvers are bold with a darker line (`priceTicks` and `drawPriceLines` in `js/charts.js`). Labels on it are kept inside
+  (`keepInside` in `js/market-ui.js`): one that sticks out makes the whole page wider than a phone, and everything on it smaller.
 - **Seasons.** The box at the top shows the season, when the next one starts, and how far along the year is. The graph marks where each began.
   A season lasts 75 ticks (`js/events.js`), not quite two round trips between Riverside and Red Rock. It changes not only what grows, but also milling, baking and forging, so
   the gap between wheat and flour moves through the year. `SEASON_STRENGTH` says how strong they are:
@@ -303,7 +307,7 @@ to the page's address.
   the more of its worth fits in a cart, so finished goods pay better per trip. Metal is the exception: it's dense.
 
 **Planning trades on the chart** (`js/market-ui.js`), opened by the first letter (`abilities: ['plans']`), whose quests are a planned buy and a planned sale in Riverside; the Map comes with the second:
-drag in from the side of a good's price chart for a price, or from the bottom for a time of year, or point and click with a mouse. Each good can have a buy plan and a sell plan, which become orders when their
+drag in from the side of a good's price chart for a price, or from the bottom for a time of year, or point and click with a mouse. A plan's line can be dragged to move it (a finger rests on it first), and a click on it or a tap on its label takes it away. Each good can have a buy plan and a sell plan, which become orders when their
 price or time comes. A calendar view of the chart was tried and set aside: the year from winter to winter, with last year drawn
 fainter behind this one and the seasons as colored bands. If it's wanted again, it's in the git history: `chartView` in `js/charts.js`
 and the `chart-band` styles, in commit 2459d6f.
