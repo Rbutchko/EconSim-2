@@ -82,7 +82,10 @@ function mainInput(firm, inputs=Object.keys(firm.produceCost) ) {
 // but don't go below what the good costs them to make.
 function whyPrice(village, good) {
 	let firms = village.firms().filter(firm => firm.producedGoods[good]);
-	if(firms.length == 0) return ['Nobody here makes it any more.'];
+	if(firms.length == 0) {
+		let couldBe = Object.keys(RECIPES).some(type => good in RECIPES[type].producedGoods && village.caps[type] !== 0);
+		return [couldBe ? 'Nobody here makes it any more.' : 'Nobody here makes it. (WIP)', ...(good in village.marketPrices ? [] : ['None has been sold here yet. (WIP)'])];
+	}
 
 	let why = [];
 	let {offered, short} = ledgerOf(village, good);

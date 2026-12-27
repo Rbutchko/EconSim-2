@@ -95,7 +95,8 @@ class Pop extends Firm {
 		return this.inventory.money - this.rainyDay() >= ARMING_SAVINGS * this.village.costOf(SOLDIER_KIT);
 	}
 	wantsBook() {
-		return this.inventory.money - this.rainyDay() >= BOOK_SAVINGS * this.village.priceOf('books');
+		let price = this.village.priceOf('books'); // 0 where none has ever been sold: then it doesn't think of buying one
+		return price > 0 && this.inventory.money - this.rainyDay() >= BOOK_SAVINGS * price;
 	}
 	// money kept for hard times, before luxuries, arms, books and new families. In food, so it means the same whatever money is worth
 	rainyDay() {

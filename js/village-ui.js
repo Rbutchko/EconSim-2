@@ -139,7 +139,7 @@ const knowsTrade = (type)=> type == 'pop' || (type == 'mint' ? seesEverything() 
 let webHTML = ''; // what's on the page now, so it's only redrawn when something changed
 
 function drawWeb() {
-	let trades = TRADES.filter(knowsTrade);
+	let trades = TRADES.filter(type => knowsTrade(type) && records.trades[type].cap !== 0); // not one that never opens here
 	// from a trade to everyone who needs what it makes
 	let lines = [];
 	for(let from of trades) {

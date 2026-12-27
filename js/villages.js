@@ -13,7 +13,7 @@ const NOBLE_HOUSES = 1; // noble houses in a village, unless its setup says othe
 
 class Village {
 	// output: firm type -> how much those firms make here compared to normal, e.g. {'farm': 0.8, 'mine': 1.5}
-	// caps: replaces the normal limits, e.g. {'farm': 35}
+	// caps: replaces the normal limits, e.g. {'farm': 35}. 0 for a trade there never is, e.g. {'bookmaker': 0}
 	// nobles: how many noble houses, if not NOBLE_HOUSES
 	// gifts: goods its first firms start with on top of the usual, e.g. {'ranch': {'wheat': 600}}
 	// knownFor: what the player is told about it
@@ -109,7 +109,7 @@ const VILLAGE_SETUP = [
 // market: for a village
 //   knownFor: what the player is told about it
 //   output: firm type -> how much those firms make here compared to normal
-//   caps: the most firms of a type it can have, if not the normal limits (FIRM_CAPS)
+//   caps: the most firms of a type it can have, if not the normal limits (FIRM_CAPS). 0 for a trade there never is
 //   nobles: how many noble houses, if not NOBLE_HOUSES
 //   gifts: goods its first firms start with on top of the usual, by firm type
 //
@@ -127,8 +127,9 @@ const VILLAGE_SETUP = [
 //   What the player sees the first time they arrive is a scene (scenes.js), and who lives there is in people.js
 
 // Only players carry goods between the villages. Each one is good at something, so goods cost different amounts in each, and
-// carrying them pays. Riverside has the best land and exports grain. Crestwood makes clothes, shoes and books cheaply, Red Rock
-// tools and armor. SPECIALTY: how much more a workshop makes in a village that's good at it
+// carrying them pays. Riverside has the best land and exports grain. Crestwood makes clothes and shoes cheaply, Red Rock
+// tools and armor, and only Riverside makes books (the author, 2026-12-26: no bookmakers in the other two).
+// SPECIALTY: how much more a workshop makes in a village that's good at it
 // Riverside's farms and Red Rock's smiths were raised so that trading pays more (the author, 2026-12-24): a trader with wheat,
 // flour, bread, ore, metal and tools earns about 160 gold by year 16, and with 1.25 and 1.5 it was 115. Raising every advantage
 // paid about as well, but Red Rock died in a tenth of the worlds
@@ -156,9 +157,9 @@ const PLACES = [
 		art: 'crestwood-WIP.svg', nightArt: 'crestwood-night-WIP.svg',
 		roads: {'Red Rock': 20},
 		market: {
-			knownFor: 'lumber and wool, and its clothes, shoes and books (WIP)',
-			output: {'farm': 0.85, 'ranch': 1.4, 'forester': 1.5, 'mine': 0.8, 'tailor': SPECIALTY, 'cobbler': SPECIALTY, 'bookmaker': SPECIALTY},
-			caps: {'farm': 37, 'ranch': 14, 'hunter': 3},
+			knownFor: 'lumber and wool, and its clothes and shoes (WIP)',
+			output: {'farm': 0.85, 'ranch': 1.4, 'forester': 1.5, 'mine': 0.8, 'tailor': SPECIALTY, 'cobbler': SPECIALTY},
+			caps: {'farm': 37, 'ranch': 14, 'hunter': 3, 'bookmaker': 0},
 			gifts: {'ranch': {'wheat': 600}}
 		}
 	},
@@ -168,7 +169,7 @@ const PLACES = [
 		market: {
 			knownFor: 'ore, and its tools and armor (WIP)',
 			output: {'farm': 0.8, 'forester': 0.9, 'mine': 1.5, 'smith': 2, 'armorer': SPECIALTY},
-			caps: {'farm': 27, 'mine': 14}
+			caps: {'farm': 27, 'mine': 14, 'bookmaker': 0}
 		}
 	},
 	{

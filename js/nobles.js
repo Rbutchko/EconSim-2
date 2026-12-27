@@ -101,6 +101,7 @@ class Noble extends Firm {
 		let budget = LUXURY_SPENDING * (this.inventory.money - pay * PAY_IN_RESERVE * (this.soldiers.length + 1) );
 		this.luxury = NOBLE_LUXURIES.map( (step, i)=> {
 			let cost = this.village.costOf(step.goods);
+			if(!(cost > 0) ) return 0; // nobody has ever sold any here, so it can't plan on them
 			let sets = Math.max(0, Math.min(Math.floor(budget / cost) || 0, step.most || Infinity, this.luxury[i] + LUXURY_GROWTH) );
 			budget -= sets * cost;
 			return sets;

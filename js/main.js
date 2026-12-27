@@ -293,6 +293,10 @@ function start(numFirms=startFirms, villageSetup=VILLAGE_SETUP) {
 				}
 			}
 		}
+		// what nobody here makes has no price until someone sells it here, so nobody has to guess one
+		for(let good in village.marketPrices)
+			if(!village.firms().some(firm => good in firm.sell) )
+				delete village.marketPrices[good];
 		for(let firm of village.firms() )
 			if(hasMaster(firm) )
 				findMaster(firm);

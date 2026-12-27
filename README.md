@@ -293,9 +293,10 @@ and the `chart-band` styles, in commit 2459d6f.
 
 Land is the limit: a village can have at most 40 farms, 8 mines and 8 ranches, with more of each where the land suits it
 (Riverside, the best land, 48 farms, 16 mines, 14 ranches and 20 mints; Crestwood 37 farms and 14 ranches; Red Rock 14 mines).
-Each village also has a specialty: Riverside the best farmland, so it exports grain; Crestwood's tailors, cobblers and
-bookmakers, and Red Rock's armorers, make half again as much (`SPECIALTY` in `js/villages.js`), and Red Rock's smiths twice as much, so those goods
-are cheaper there. Tailors, cobblers, bookmakers and armorers each have a master: a household that
+Each village also has a specialty: Riverside the best farmland, so it exports grain; Crestwood's tailors and cobblers,
+and Red Rock's armorers, make half again as much (`SPECIALTY` in `js/villages.js`), and Red Rock's smiths twice as much, so those goods
+are cheaper there. Only Riverside has bookmakers: a trade whose cap is 0 never opens in that village. A good that nobody there makes has no price,
+shown as a dash, until someone sells some: a player who brings the first books picks the price on the graph. Tailors, cobblers, bookmakers and armorers each have a master: a household that
 gets what the workshop earns beyond what it needs, and whose family opens a new workshop only once it is truly wealthy
 (savings, the cost of a new shop and a full set of arms; `js/masters.js`). Their guilds set a living: they sell for at least
 25% more than their inputs cost (`GUILD_MARGIN` in `js/pricing.js`), where other firms take 5%. A master may leave the
