@@ -265,6 +265,9 @@ to the page's address.
 - **Saving.** Households keep money for 50 upkeeps of food (`RAINY_DAY_UPKEEPS` in `js/firms.js`) before they buy luxuries, arms or books, or
   start a new family. It protects them when work runs out, but not when food does.
 - **Years.** Next to the tick count at the top is the year. A year is 300 ticks, and the player arrives at the end of year 1.
+- **Reading the graph.** It's as tall as the screen has room for, with the good's price and buttons still above it, and on a phone it goes from edge to edge with the prices written on it. The lines across are
+  at steps that divide a silver evenly, 24 copper apart where there's room, and whole silvers are bold with a darker line (`priceTicks` and `drawPriceLines` in `js/charts.js`). Labels on it are kept inside
+  (`keepInside` in `js/market-ui.js`): one that sticks out makes the whole page wider than a phone, and everything on it smaller.
 - **Seasons.** The box at the top shows the season, when the next one starts, and how far along the year is. The graph marks where each began.
   A season lasts 75 ticks (`js/events.js`), not quite two round trips between Riverside and Red Rock. It changes not only what grows, but also milling, baking and forging, so
   the gap between wheat and flour moves through the year. `SEASON_STRENGTH` says how strong they are:

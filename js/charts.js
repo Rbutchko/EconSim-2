@@ -95,8 +95,14 @@ const VILLAGE_COLORS = ['#2a78d6', '#1baf7a', '#c2410c']; // the same for a vill
 
 // seenUntil: village -> the last tick the player has news from
 let goodChart = null;      // the price chart on the page now, to find where a click on it is
+let priceLines = [];       // for that chart: the lines across it, from priceTicks
 let unsoldMarks = {dots: [], ends: []}; // for that chart: {tick, price, color} of sales with no line to them, and {village, tick, price, color} where a line stopped
 const SEASON_CLASSES = ['winter', 'spring', 'summer', 'fall'];
+// On a phone the graph goes from edge to edge, and the prices at its side are written on it (the author, 2026-12-26:
+// "as big and easy to use as possible"). That strip is also where a finger pulls a price from, so letting go on it cancels
+const onPhone = ()=> window.innerWidth < 768;
+const sideStrip = ()=> onPhone() ? 48 : 0; // pixels
+const PRICE_LINE_ROOM = 40;                // pixels between two of the lines across, at least: a line for the eye, and room for a finger
 
 function drawGoodChart(good, seenUntil) {
 	if(!google.visualization || !google.visualization.DataTable) return; // still loading
@@ -132,14 +138,13 @@ function drawGoodChart(good, seenUntil) {
 		if(report && report.stale) unsoldMarks.ends.push(Object.assign({village, color, below: last && last.length > 1 && last[last.length-2].price > last[last.length-1].price}, last && last[last.length-1]) ); // below: the line came down to it
 		if(report && !rows.length) highest = Math.max(highest, report.price); // an empty chart still has prices at its side, to plan by
 	});
+	if(!highest) highest = SILVER; // nothing known of any price: a silver's worth of lines, to plan by
 	if(!rows.length) rows.push([ticks].concat(...known.map(()=> [null, null]) ) );
 	data.addRows(rows);
-	let onPhone = window.innerWidth < 768; // there, every bit of width goes to the graph
-	// a line and a name where each season begins. No year: the chart is always the last year. The season it is now has no name
-	// here: it's written over the chart with its icon instead (drawPlans in market-ui.js)
-	let axisTicks = [], seasonStart = Math.floor(ticks / SEASON_LENGTH) * SEASON_LENGTH;
-	for(let tick = Math.ceil(Math.max(0, ticks - YEAR_LENGTH) / SEASON_LENGTH) * SEASON_LENGTH; tick <= ticks; tick += SEASON_LENGTH)
-		axisTicks.push({v: tick, f: tick == seasonStart ? ' ' : capitalize(getSeasonName(tick / SEASON_LENGTH % 4 + 1) )});
+	// a line where each season begins. Its name is written below by drawSeasons, not by the chart, which leaves out a name that's partly off the edge
+	let axisTicks = seasonStarts().map(tick => ({v: tick, f: ' '}) );
+	let margins = onPhone() ? {left: 1, right: 5, top: 44, bottom: 32} : {left: 72, right: 20, top: 48, bottom: 40};
+	priceLines = priceTicks(highest, $('#good-chart').height() - margins.top - margins.bottom);
 	let colors = known.map(village => VILLAGE_COLORS[villages.indexOf(village)]);
 	goodChart = new google.visualization.LineChart(document.getElementById('good-chart') );
 	google.visualization.events.addListener(goodChart, 'ready', ()=> drawPlans(good) );
@@ -150,12 +155,12 @@ function drawGoodChart(good, seenUntil) {
 		colors,
 		series,
 		lineWidth: 2,
-		backgroundColor: later ? '#ece9fb' : 'transparent',
+		backgroundColor: 'transparent', // the lines across are under it (drawPriceLines). A later year's tint is the wrapper's, in styles.css
 		// the legend on the left, and on a phone a little smaller: the right end of the top is for "now" and the cart (drawPlans in market-ui.js)
-		legend: {position: 'top', alignment: 'start', textStyle: {fontSize: onPhone ? 10 : 13}},
-		chartArea: onPhone ? {left: 34, right: 10, top: 44, bottom: 28} : {left: 60, right: 20, top: 48, bottom: 40},
+		legend: {position: 'top', alignment: 'start', textStyle: {fontSize: onPhone() ? 10 : 13}},
+		chartArea: margins,
 		hAxis: {ticks: axisTicks, gridlines: {color: '#ccc'}, viewWindow: {min: ticks - YEAR_LENGTH, max: ticks}},
-		vAxis: {ticks: priceTicks(highest), gridlines: {color: '#ddd'}, minorGridlines: {count: 0}}
+		vAxis: {ticks: priceLines, textPosition: 'none', gridlines: {color: 'transparent'}, minorGridlines: {count: 0}} // drawn by drawPriceLines
 	});
 }
 
@@ -171,7 +176,7 @@ function drawUnsold(into, layout, area, good) {
 		if(!noLine) dot(end);
 		let label = $('<div class="unsold-label">').css('color', color).text(village.name + ': ' + (noLine ? unsoldWords(good).replace('lately', 'all year') : unsoldWords(good) ) ).appendTo(into);
 		let width = label.outerWidth(), height = label.outerHeight(), right = area.left + area.width, bottom = area.top + area.height;
-		let left = Math.max(area.left, Math.min(noLine ? right - width - 6 : layout.getXLocation(tick) + 6, right - width - 6) );
+		let left = Math.max(area.left + sideStrip(), Math.min(noLine ? right - width - 6 : layout.getXLocation(tick) + 6, right - width - 6) );
 		let top = Math.max(area.top, noLine ? bottom - height - 2 : below ? Math.min(layout.getYLocation(price) + 5, bottom - height) : layout.getYLocation(price) - height - 5);
 		let covers = (y)=> taken.some(other => left < other.left + other.width && other.left < left + width && y < other.top + height && other.top < y + height);
 		// the nearest free place, up or down
@@ -184,13 +189,49 @@ function drawUnsold(into, layout, area, good) {
 	}
 }
 
-// lines across the chart at round prices, named in coins: about four of them, from 0 to above the highest price
-function priceTicks(highest) {
-	let step = 1 / COPPER_IN; // a copper
-	for(let i = 0; highest / step > 4; i++) step *= [2, 2, 3][i % 3]; // 1, 2, 4, 12, 24, 48 copper, and then 1, 2, 4 ... silver
+// Lines across the chart at round prices, from 0 to above the highest price: as many as there's room for, so a taller chart has finer
+// ones. Every step divides a silver evenly (144 copper), so each whole silver has a line of its own: 1, 2, 4, 6, 12, 24, 48 or 72 copper,
+// then the same in silver up to a gold
+function priceTicks(highest, height) {
+	let step = 1 / COPPER_IN, most = Math.max(3, Math.floor(height / PRICE_LINE_ROOM) || 0); // step: a copper
+	for(let i = 0; highest / step > most; i++) step *= [2, 2, 1.5, 2, 2, 2, 1.5, 2][i % 8];
 	let lines = [];
-	for(let price = 0; price < highest + step; price += step) lines.push({v: round(price, 2), f: price ? coinsText(price) : '0'});
+	for(let i = 0; (i - 1) * step < highest - 0.001 || i < 2; i++) lines.push({v: round(i * step, 2), f: i ? coinsText(i * step) : '0'});
 	return lines;
+}
+
+// The lines go under the graph, and their prices over it. Whole silvers (or golds, once a price is over one) are the landmarks, bold and
+// with a darker line, and the ones between are parts of them: with 24 copper a line, that's every sixth (the author asked how to show 144s, 2026-12-26)
+function drawPriceLines(prices, layout, area) {
+	let lines = $('#chart-lines').empty(), coin = priceLines[priceLines.length-1].v >= GOLD ? GOLD : SILVER, inside = sideStrip() > 0;
+	let isWhole = ({v})=> v > 0 && Math.abs(v / coin - Math.round(v / coin) ) < 0.001, parts = priceLines.slice(1).some(line => !isWhole(line) );
+	for(let line of priceLines) {
+		let top = layout.getYLocation(line.v), whole = isWhole(line);
+		let price = $('<span class="line-price">').text(line.f).toggleClass('whole', whole).toggleClass('zero', !line.v).css({top}).appendTo(prices);
+		inside ? price.css('left', area.left + 3) : price.css('right', prices.width() - area.left + 8);
+		if(!line.v) continue; // the bottom of the chart has its own line
+		let left = area.left + (inside ? price.outerWidth() + 7 : 0);
+		$('<i class="price-line">').toggleClass('whole', whole && parts).css({top, left, width: area.left + area.width - left}).appendTo(lines);
+	}
+}
+
+// the ticks in the last year when a season began
+function seasonStarts() {
+	let starts = [];
+	for(let tick = Math.ceil(Math.max(0, ticks - YEAR_LENGTH) / SEASON_LENGTH) * SEASON_LENGTH; tick <= ticks; tick += SEASON_LENGTH) starts.push(tick);
+	return starts;
+}
+// Their names under the chart, the one it is now bold, with its icon. All kept inside the chart, so the page doesn't get wider than a phone,
+// and clear of each other: early in a season its name is at the right edge, and the one before it moves over
+function drawSeasons(into, layout, area) {
+	let edge = into.width(), now = Math.floor(ticks / SEASON_LENGTH) * SEASON_LENGTH;
+	for(let tick of seasonStarts().reverse() ) {
+		let name = getSeasonName(tick / SEASON_LENGTH % 4 + 1);
+		let label = $('<div class="season-name-at">').toggleClass('season-now', tick == now).css('top', area.top + area.height + 5).html(capitalize(name) + (tick == now ? getSprite(name, 'xs') : '') ).appendTo(into);
+		let width = label.outerWidth(), left = Math.max(0, Math.min(layout.getXLocation(tick) - width / 2, edge - width) );
+		label.css('left', left);
+		edge = left - 6;
+	}
 }
 
 // a small line of the prices a good sold for between two ticks, as SVG. runs: from salesOf, a line for each

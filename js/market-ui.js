@@ -213,7 +213,7 @@ function setupChartPlans() {
 	let wrap = $('#chart-wrap');
 	wrap.on('pointermove', (evt)=> {
 		if(evt.originalEvent.pointerType != 'mouse' || (guide && guide.dragging) || !canPlan() ) return;
-		if($(evt.target).closest('#cart-menu, .now-carts').length) return clearGuide(); // over the cart picker: no plan line under it
+		if($(evt.target).closest('#cart-menu, .now-carts, .edge-price').length) return clearGuide(); // over the cart picker, or the prices at the side: no plan line under it
 		let point = chartPoint(evt), last = mouseDrift.last;
 		mouseDrift.last = point;
 		if(!point.inside) return clearGuide();
@@ -257,17 +257,19 @@ function setupChartPlans() {
 		guide = {kind: $(evt.currentTarget).data('kind'), tick: point.tick, price: point.price, dragging: true, pointer: evt.originalEvent.pointerId};
 		drawGuide();
 	});
+	// off the chart, or for a price still on the strip at the side it's pulled from, so a finger that only touched it sets nothing
+	let offChart = (point)=> !point.inside || (guide.kind == 'price' && point.x < sideStrip() );
 	let dragged = (evt)=> guide && guide.dragging && guide.pointer === evt.originalEvent.pointerId;
 	wrap.on('pointermove', (evt)=> {
 		if(!dragged(evt) ) return;
 		let point = chartPoint(evt);
-		Object.assign(guide, {tick: point.tick, price: point.price, out: !point.inside});
+		Object.assign(guide, {tick: point.tick, price: point.price, out: offChart(point) });
 		drawGuide();
 	});
 	wrap.on('pointerup', (evt)=> {
 		if(!dragged(evt) ) return;
 		let point = chartPoint(evt); // where it was let go
-		Object.assign(guide, {tick: point.tick, price: point.price, out: !point.inside});
+		Object.assign(guide, {tick: point.tick, price: point.price, out: offChart(point) });
 		if(guide.out) clearGuide(); // let go off the chart: nothing
 		else setGuide(evt);
 	});
@@ -280,6 +282,16 @@ function setupChartPlans() {
 		let side = $(evt.currentTarget).data('side'), at = $(evt.currentTarget).data('at'), pressed = tagPressed;
 		tagPressed = null;
 		if(pressed == side + at) at && viewYear > 0 ? removeLater(chosenGood, at) : removePlan(chosenGood, side, at); // in a later year: that year's plan
+	});
+}
+
+// the chart is drawn anew every tick, but not while it's paused: a phone turned on its side then still needs one that fits
+function setupChartSize() {
+	let size = ()=> window.innerWidth + ' ' + $('#good-chart').height(), drawn = size();
+	$(window).on('resize', ()=> {
+		if(size() == drawn || (guide && guide.dragging) ) return;
+		drawn = size();
+		drawMarketTable();
 	});
 }
 
@@ -450,8 +462,24 @@ function planX(layout, tick) {
 // A line that would be off the chart (a price above what it shows) is kept at its edge, so every plan can be seen and clicked
 function chartLine(into, area, classes, css, label) {
 	css = Object.assign({}, css, {left: Math.min(Math.max(css.left, area.left), area.left + area.width), top: Math.min(Math.max(css.top, area.top), area.top + area.height)});
-	return $('<div class="plan-line ' + classes + '">').css(css).append(label ? $('<span>').html(label) : null).appendTo(into)
+	let line = $('<div class="plan-line ' + classes + '">').css(css).append(label ? $('<span>').html(label) : null).appendTo(into)
 		.toggleClass('label-left', css.left > area.left + area.width * 0.6);
+	if(label && !line.hasClass('plan-now') ) keepInside(line, into);
+	return line;
+}
+// A label stays inside the chart: moved over, and on two lines if it's too long. One that stuck out on a phone made the whole page
+// wider than the screen, so everything on it shrank and the graph no longer reached the edge (the author had to zoom in, 2026-12-26)
+function keepInside(line, into) {
+	let label = line.children('span'), room = into.width();
+	if(!(room > 0) ) return; // on a hidden tab
+	label.css('max-width', room - 8);
+	let from = line.position().left + label.position().left, to = Math.max(2, Math.min(from, room - label.outerWidth() - 5) ); // (a time's line is 2 pixels wide itself)
+	if(Math.abs(to - from) > 0.5) label.css({left: label.position().left + to - from, right: 'auto'});
+	if(!line.hasClass('plan-time') || line.hasClass('plan-other') ) return;
+	// two times' labels in the same place: this one goes above
+	let box = (other)=> other.getBoundingClientRect(), others = line.prevAll('.plan-time').not('.plan-other').children('span').get();
+	let covers = (other)=> box(other).left < box(label[0]).right && box(label[0]).left < box(other).right && box(other).top < box(label[0]).bottom && box(label[0]).top < box(other).bottom;
+	for(let i = 1; i < 4 && others.some(covers); i++) label.css('bottom', 2 + i * 23);
 }
 
 // a buy loads the cart and a sale unloads it: a small cart with an arrow going in or coming out, on each plan line
@@ -467,13 +495,8 @@ function drawPlans(good) {
 	$('#chart-others').toggle(here);
 	if(!goodChart) return;
 	let layout = goodChart.getChartLayoutInterface(), area = layout.getChartAreaBoundingBox(), chartHeight = $('#good-chart').height();
-	// the season it is now, under the chart where its name would be, with its icon. The other seasons are named by the chart itself
-	let season = getSeasonName(currentSeason), seasonStart = Math.floor(ticks / SEASON_LENGTH) * SEASON_LENGTH;
-	let seasonNow = $('<div class="season-now">').css({left: layout.getXLocation(Math.max(seasonStart, ticks - YEAR_LENGTH) ), top: area.top + area.height + 4})
-		.html(capitalize(season) + getSprite(season, 'xs') ).appendTo(plans);
-	// early in a season its start is at the chart's right edge: the name stays inside, so the page doesn't get wider than a phone
-	if(plans.width() > 0) // not while the tab is hidden
-		seasonNow.css('left', Math.min(parseFloat(seasonNow.css('left') ), plans.width() - seasonNow.outerWidth() / 2) );
+	drawPriceLines(plans, layout, area);
+	drawSeasons(plans, layout, area);
 	// now, with the cart as it is: how full, and with what. On another village's chart, also where it is. Its label sits above the
 	// chart, so it doesn't cover the latest prices
 	drawUnsold(plans, layout, area, good);
@@ -513,12 +536,22 @@ function drawPlans(good) {
 			drawFlashes(plans, layout, area, good);
 			if(!plansOpen() ) return drawGuide(); // no edges to drag from yet
 		}
-		if(good != 'labor') $('<div class="chart-edge edge-time" data-kind="time" title="Drag to plan a time"><b>&#8660;</b></div>')
-			.css({left: area.left, width: area.width, top: area.top + area.height, height: chartHeight - area.top - area.height}).appendTo(plans);
+		if(good != 'labor') drawTimeEdge(plans, area, chartHeight);
+		// under the plans' labels, so the ones that reach over it can still be tapped. Its handle is between the top two prices, clear of both
 		$('<div class="chart-edge edge-price" data-kind="price" title="Drag to plan a price"><b>&#8661;</b></div>')
-			.css({left: 0, width: area.left, top: area.top, height: area.height}).appendTo(plans);
+			.css({left: 0, width: sideStrip() || area.left, top: area.top, height: area.height}).prependTo(plans)
+			.children('b').css('top', (layout.getYLocation(priceLines[priceLines.length-1].v) + layout.getYLocation(priceLines[priceLines.length-2].v) ) / 2 - area.top);
 	}
 	drawGuide();
+}
+
+// the bottom edge, to drag a time from. Its handle is at the right end, or while the season's name is there, between two of the others
+function drawTimeEdge(plans, area, chartHeight) {
+	let edge = $('<div class="chart-edge edge-time" data-kind="time" title="Drag to plan a time"><b>&#8660;</b></div>')
+		.css({left: area.left, width: area.width, top: area.top + area.height, height: chartHeight - area.top - area.height}).appendTo(plans);
+	let handle = edge.children('b'), names = plans.children('.season-name-at').get().map(name => ({left: name.offsetLeft, right: name.offsetLeft + name.offsetWidth}) ); // the latest first
+	if(names.length > 2 && names[0].right > area.left + area.width - handle.outerWidth() - 2)
+		handle.css({left: (names[2].right + names[1].left - handle.outerWidth() ) / 2 - area.left, right: 'auto'});
 }
 
 // A plan that just started, finished, or moved to next year flashes on the chart for a few seconds, so it's plain something happened

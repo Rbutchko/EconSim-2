@@ -87,8 +87,10 @@ hr {
 	border-radius: 10px;
 	padding: 12px 16px;
 }
+/* As tall as the screen has room for, so prices are easier to tell apart, but with the good's price and its buttons still in view above
+   it (the author, 2026-12-26). svh: a phone's screen with the browser's own bars showing, so it doesn't change as they come and go */
 #good-chart {
-	height: 260px;
+	height: clamp(320px, 50vh, 520px);
 }
 /* room for the longest heading and why, so the chart below stays put as they change. A stopgap: the why may move to the Village tab */
 #good-why {
@@ -112,7 +114,8 @@ hr {
 		padding: 0 15px;
 	}
 	#good-chart {
-		height: 290px;
+		height: clamp(300px, 60vh, 560px);
+		height: clamp(300px, 62svh, 560px);
 	}
 	/* without the little graphs, so the buttons fit on the screen. What's in the cart is on the sell button */
 	#market-table .spark, #market-table .in-cart {
@@ -148,6 +151,18 @@ hr {
 	}
 	#good-why {
 		min-height: 4.5em; /* three lines: room for the longest, so the chart below stays put (a stopgap: the why may move to the Village tab) */
+	}
+}
+@media (max-height: 500px) { /* a phone on its side: all of the graph fits on the screen */
+	#good-chart {
+		height: max(230px, 85vh);
+		height: max(230px, 85svh);
+	}
+}
+@media (max-height: 500px) and (min-width: 576px) and (pointer: coarse) { /* and there too it goes from edge to edge */
+	#good-detail {
+		border-radius: 0;
+		margin: 0 calc(50% - 50vw);
 	}
 }
 /* the weather and other events, above the chart */
@@ -1070,7 +1085,7 @@ hr {
 	cursor: crosshair;
 	position: relative;
 }
-#chart-plans, #chart-guide {
+#chart-lines, #chart-plans, #chart-guide {
 	inset: 0;
 	pointer-events: none; /* clicks go to the chart */
 	position: absolute;
@@ -1081,6 +1096,32 @@ hr {
 }
 #chart-plans {
 	z-index: 2;
+}
+/* the lines across the chart, under the graph, and their prices at its side, over it (drawPriceLines in charts.js) */
+.price-line {
+	background: #ddd;
+	height: 1px;
+	position: absolute;
+}
+.price-line.whole {
+	background: #999;
+}
+.line-price {
+	color: #666;
+	font-size: 12px;
+	line-height: 16px;
+	margin-top: -8px;
+	position: absolute;
+	text-shadow: 0 0 2px #fff, 0 0 2px #fff, 0 0 3px #fff, 0 0 4px #fff, 0 0 4px #fff; /* on a phone the graph goes behind them */
+	white-space: nowrap;
+}
+.line-price.whole {
+	color: #222;
+	font-size: 14px;
+	font-weight: bold;
+}
+.line-price.zero {
+	margin-top: -17px;
 }
 @media (max-width: 767px) {
 	#chart-hint, #chart-others {
@@ -1098,14 +1139,14 @@ hr {
 	font-weight: bold;
 	padding: 0 4px;
 	position: absolute;
-	white-space: nowrap;
+	width: max-content; /* on one line, unless it's wider than the chart (keepInside in market-ui.js) */
 }
 .plan-price {
 	border-top: 2px dashed;
 }
 .plan-price > span {
+	bottom: 1px;
 	right: 0;
-	top: -20px;
 }
 .plan-price.break-even { /* what a warehouse's good costs. Its label is at the left, and the orders' at the right */
 	border-top: 2px dotted #7a4b8f;
@@ -1113,13 +1154,15 @@ hr {
 	pointer-events: none;
 }
 .plan-price.break-even > span {
+	bottom: auto;
 	left: 0;
 	pointer-events: none;
 	right: auto;
 	top: 0;
 }
 .plan-price.break-even.label-up > span {
-	top: -20px;
+	bottom: 1px;
+	top: auto;
 }
 .plan-time, .plan-now {
 	border-left: 2px dashed;
@@ -1184,8 +1227,7 @@ hr {
 }
 .edge-price b {
 	left: 50%;
-	top: 0;
-	transform: translateX(-50%);
+	transform: translate(-50%, -50%);
 }
 
 /* a plan waiting its turn */
@@ -1425,6 +1467,7 @@ hr {
 	margin-bottom: 2px;
 	padding: 0;
 	top: auto;
+	white-space: nowrap;
 }
 .plan-now .now-words {
 	align-items: flex-end;
@@ -1465,14 +1508,16 @@ hr {
 	position: absolute;
 	white-space: nowrap;
 }
-/* the season it is now, under the chart where its name would be, with its icon (drawPlans in market-ui.js) */
+/* the seasons, under the chart where each began. The one it is now is bold, with its icon (drawSeasons in charts.js) */
+.season-name-at {
+	color: #444;
+	font-size: 13px;
+	position: absolute;
+	white-space: nowrap;
+}
 .season-now {
 	color: #333;
-	font-size: 13px;
 	font-weight: bold;
-	position: absolute;
-	transform: translateX(-50%);
-	white-space: nowrap;
 }
 .season-now img {
 	height: 18px;
@@ -1552,6 +1597,7 @@ hr {
 	margin-left: auto;
 }
 #chart-wrap.future {
+	background: #ece9fb;
 	border-radius: 4px;
 	outline: 3px solid #4b3aa8; /* not a border: the chart keeps its size, so plans stay where they were */
 	outline-offset: 2px;

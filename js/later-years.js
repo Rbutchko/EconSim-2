@@ -159,8 +159,7 @@ function drawLaterPlans(good, plans, layout, area, chartHeight) {
 					loading(side) + getSprite(other, 'xs') + ' ' + (side == 'sell' ? 'Sell ' : 'Buy ') + other);
 	}
 	setHTML($('#chart-others'), '');
-	$('<div class="chart-edge edge-time" data-kind="time" title="Drag to plan a time"><b>&#8660;</b></div>')
-		.css({left: area.left, width: area.width, top: area.top + area.height, height: chartHeight - area.top - area.height}).appendTo(plans);
+	drawTimeEdge(plans, area, chartHeight);
 }
 
 // on the coming year's chart: later plans whose time has come within it, but that wait for the one before them on their side
