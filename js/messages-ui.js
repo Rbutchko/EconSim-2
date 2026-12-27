@@ -131,6 +131,14 @@ function drawChoices(message) {
 			openMessage(asVisit(message.person, {text: message.person.leaving, story: true}) );
 			drawAll();
 		}, player.inventory.money >= loan.price);
+	if(message.person && message.person.bank) {
+		let words = message.person.bank, offer = bankOffer(player), again = ()=> { openMessage(visitTo(message.person) ); drawAll(); };
+		if(offer)
+			add(words.borrow.replace('{loan}', coins(offer.loan) ), ()=> { borrow(player); again(); });
+		if(player.debt)
+			for(let {amount, all} of bankPayments(player) ) // all of it, whatever it has grown to by the time they press it
+				add(words[all ? 'all' : 'part'].replace('{amount}', coins(amount, 2) ), ()=> { payTheBank(player, all ? Infinity : amount); again(); }, player.inventory.money >= amount);
+	}
 	let talk = message.person && !message.story; // a story told today stands alone: their offers and requests wait for the next visit
 	if(talk && hasFeedFor(player, message.person) ) {
 		let offer = feedOffer(player), horses = player.carts.length > 1 ? 'horses' : 'horse';

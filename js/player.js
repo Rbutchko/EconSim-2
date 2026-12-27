@@ -88,6 +88,7 @@ class Player extends Firm {
 		this.seen = [];         // of those, the ones they've been to while they went on
 		this.reliefs = [];      // the ones they said they'd help with: {disaster, given, since}
 		this.reliefsOver = [];  // of those, the ones that are over that Jones hasn't talked about yet
+		this.debt = null;       // what they owe the bank: {to, loan, owed, since}, see bank.js
 		this.spotted = {};      // person's name -> the tick they last helped out with goods, see people.js
 		this.visitScenes = [];  // the scenes and stories seen on visits, like 'Mysterious sheep: runs', see people.js
 		this.innTurns = {met: {}, random: null}; // the inn's stories: name -> the tick they heard it, and the one waiting now, see innLater in people.js
@@ -449,6 +450,7 @@ class Player extends Firm {
 				this.destination.spot ? this.arriveAt(this.destination) : this.arrive(this.destination);
 		}
 		if(typeof tickHall == 'function') tickHall(this); // the merchant hall's deals (hall.js), which the headless tools don't load
+		if(typeof tickBank == 'function') tickBank(this); // the interest on a loan (bank.js), the same
 		this.settleCarts();
 		if(this.village) {
 			this.hearNews(this.village);

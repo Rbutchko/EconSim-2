@@ -24,7 +24,7 @@ Our world is, in large part, the result of their efforts.
 # letter 1
 title: Dear Mom and Dad
 hint: Plan to buy when wheat is cheap and sell when it's dear: at a price, or at a time of year. Which way did the price go last winter? (WIP)
-unlocks: You can now plan trades. On the Market tab, click and drag in from the side of a good's chart to plan a price, or from the bottom to plan a time of year. The trade goes through by itself when its price or time comes, so you don't have to watch the market. Click a plan's label to take it away. (WIP)
+unlocks: You can now plan trades. On the Market tab, click and drag in from the side of a good's chart to plan a price, or from the bottom to plan a time of year. The trade goes through by itself when its price or time comes, so you don't have to watch the market. Click a plan's label to take it away. (WIP) You can also visit the bank in Riverside now, on the Village tab, if you ever need to borrow some money. (WIP)
 
 Dear Mom and Dad,
 

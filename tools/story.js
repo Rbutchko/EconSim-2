@@ -53,6 +53,8 @@ for(const person of PEOPLE) {
 		need('people.txt: # ' + person.name + ', ## leaving', person.leaving);
 		need('people.txt: # ' + person.name + ', ## away', person.away && person.away.text);
 	}
+	if(person.bank)
+		for(const field of ['offer', 'owing', 'full', 'empty', 'borrow', 'part', 'all']) need('people.txt: # ' + person.name + ', ## bank, its ' + field + ': line', person.bank[field]);
 	for(const saying of (person.idle || {}).sayings || []) need('people.txt: # ' + person.name + ', ## saying ' + saying.id, saying.text);
 	(person.choices || []).forEach( (choice, i)=> need('people.txt: # ' + person.name + ', choice ' + (i + 1), choice.say) );
 	for(const name in person.scenes || {}) {

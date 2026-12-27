@@ -71,6 +71,7 @@ const LETTERS = [
 		quests: [{planned: 'buy', good: 'wheat', in: 'Riverside'}, {planned: 'sell', good: 'wheat', in: 'Riverside'}],
 		opens: {
 			abilities: ['plans'],
+			people: ['The bank'] // see bank.js
 		},
 	},
 	{

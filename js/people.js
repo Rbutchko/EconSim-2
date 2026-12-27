@@ -27,6 +27,8 @@
 //   price: what they ask, tells: it's offered from when they've told of this. In story/people.txt, '## lends' has offer: what they
 //   say on later visits until the player takes it, and take: the button, with {price}. '## leaving': what they say once it's taken. '## away':
 //   what a visit starts with while they're gone, with about: the words under their name, with {until}. Someone there passes on the rest
+// bank: {} for the bank, which lends the player money (bank.js). In story/people.txt, '## bank' has offer: what it says before they borrow, owing: while they
+//   owe some, full: once that has stopped growing, empty: when it can't lend now, and the buttons borrow, part and all
 // news: true for someone who tells the player when a trade has died out in a village they know, see TRADE_GONE
 // goods, firms: the descriptions to read on with. Leave out what there isn't
 // idle: for a visit when they have nothing particular to tell (nothing above, and no rumors): an opening ('## idle' in story/people.txt),
@@ -103,6 +105,12 @@ const PEOPLE = [
 	{
 		name: 'The carter', village: 'Crestwood', trade: 'forester',
 		sellsCart: true // opened by letter 7, which Jones's word about the cart is in
+	},
+
+	// opened by letter 1
+	{
+		name: 'The bank', village: 'Riverside', trade: 'bank',
+		bank: {}
 	},
 
 	// opened by arriving in Crestwood (scenes.js)
@@ -281,6 +289,7 @@ function ranchNews(village, lines) {
 function visitOf(player, person, village) {
 	if(hasScenes(person) ) return Object.assign(sceneVisit(player, person), {start: true}); // not one of its scenes, so what they sell is there too
 	if(person.sellsCart && cartOffer(player, person).sold && person.sold) return {text: person.sold}; // after the cart is sold
+	if(person.bank) return {text: person.text + '\n\n' + bankSays(player, person.bank)};
 	let made = tradeReport(village, person.trade).makes[0], tells = toTell(player, person);
 	for(let name of tells) {
 		player.told.push(name);
@@ -315,14 +324,15 @@ function idleSaying(player, person, lines) {
 
 // ---- a friend's help, for a player who's almost out of money ----
 const SPOT_EVERY = YEAR_LENGTH; // at most this often
-// they help a player whose money and goods together are worth no more than the amount they'd give, at the prices here
+// They help a player whose money and goods together are worth no more than the amount they'd give, at the prices here. The money in their
+// holdings counts too. Only a player who owes the bank (the author, 2026-12-26): anyone else can borrow there. Before the bank is open, anyone
 
 // how much they'd give now: 0, or as much as there's room for in the cart and in the village's stock, up to the amount
 function spotOffer(player, person) {
 	let spots = person.spots;
-	if(!spots || !player.spotted || ticks - (player.spotted[person.name] || -SPOT_EVERY) < SPOT_EVERY) return 0;
+	if(!spots || !player.spotted || (isOpen(player, 'people', 'The bank') && !player.debt) || ticks - (player.spotted[person.name] || -SPOT_EVERY) < SPOT_EVERY) return 0;
 	let price = Math.max(player.village.marketPrices[spots.good] || 0, MIN_PRICE);
-	if(player.worth(player.village) > spots.amount * price) return 0;
+	if(player.worth(player.village) + player.holdings.reduce( (sum, holding)=> sum + holding.money, 0) > spots.amount * price) return 0;
 	let stock = supplySellers(player.village, spots.good).reduce( (sum, firm)=> sum + firm.inventory[spots.good], 0);
 	return Math.max(0, Math.floor(Math.min(spots.amount, player.roomFor(spots.good, player.allCarts() ), stock) ) ); // into any cart with room
 }

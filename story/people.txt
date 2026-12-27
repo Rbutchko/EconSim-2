@@ -139,6 +139,21 @@ running low: "It's a strange feeling, when good times for me mean bad times for 
 almost none: "I'm sorry, I can't sell you more than a few right now."
 completely out: "Even if I had a little bread, I wouldn't sell it to you. You should be going and getting some, to bring here."
 
+# The bank
+about: Lends money, for a little interest (WIP)
+
+The bank is one quiet room with a counter, a chest with three locks, and a ledger. The woman behind it blots her page before she looks up. "Come in, come in. It's warmer in here than out there." (WIP)
+
+## bank
+[offer: what she says before you borrow. owing: while you owe some. full: once it has stopped growing. empty: when there's no money to lend. {loan}, {interest} (this season's), {most} (you never owe more) and {owed} are filled in. borrow, part and all: the buttons]
+offer: "I can lend you {loan}. It costs you {interest} this season. In other seasons it's a little more or less, depending on how trade goes. Pay it back when you can, all at once or bit by bit. However long it takes, you'll never owe more than {most}." (WIP)
+owing: She finds your name in the ledger. "You owe {owed} now, and it grows by {interest} this season. Pay back as much as you like. There's no hurry." (WIP)
+full: She finds your name in the ledger. "You owe {owed}, and that's as much as it will ever be. Pay it back when you can, and then I can lend to you again." (WIP)
+empty: "I've nothing to lend today, I'm sorry. The chest is nearly empty. Come back in a season." (WIP)
+borrow: Borrow {loan} (WIP)
+part: Pay back {amount} (WIP)
+all: Pay it all back: {amount} (WIP)
+
 # The smith
 about: Sells tools
 

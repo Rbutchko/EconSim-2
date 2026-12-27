@@ -45,6 +45,7 @@ const icons = {
 	'soldier' : 'SGI_63.PNG',
 	'pop'	  : 'SGI_157',
 	'inn'	  : 'SGI_131', // the inn in Crestwood
+	'bank'	  : 'SGI_29', // the bank in Riverside: a chest
 	'camp'	  : 'camp-green.png', // the hideout on the map: SGI_133 with the sand around the tent made green
 	'raven'	  : 'raven.png', // the merchant hall's emblem once the ravens have flown (hall.js). The author's raven with a coin, with wood brown in place of the white, to fit the painted icons (the author, 2026-12-23)
 
