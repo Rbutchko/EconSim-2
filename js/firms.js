@@ -161,7 +161,7 @@ function growsOnStrip(pop) {
 const BOOK_SAVINGS = 20;  // a household buys a book once it has the money for this many
 const BOOK_LASTS = 14;    // upkeep periods (about a year) before it needs a new one
 const BOOK_BONUS = 0.1;  // extra work a household gets done when it can keep accounts and read up on its trade
-const TREAT_BONUS = 0.05; // extra work a household gets done with ale or meat (treat, see needs.js)
+const TREAT_BONUS = 0.05; // extra work a household gets done with its treats (meat, ale and wool to spin, see needs.js)
 
 // Sheep, fed on wheat: wool (shorn mostly in spring), skins and meat from the same flock
 class Ranch extends Firm {

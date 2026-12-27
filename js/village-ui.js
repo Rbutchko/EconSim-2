@@ -23,7 +23,7 @@ const WEB = {
 const WEB_COLUMNS = 5, ROW_HEIGHT = 134, CARD_WIDTH = 168, CARD_HEIGHT = 110; // the card's size is also in styles.css
 
 // who uses a good, besides the trades that make something out of it
-const OTHER_USERS = {'bread': 'pop', 'meat': 'pop', 'ale': 'pop', 'clothes': 'pop', 'shoes': 'pop', 'books': 'noble', 'armor': 'noble', 'tools': 'all'};
+const OTHER_USERS = {'bread': 'pop', 'meat': 'pop', 'ale': 'pop', 'wool': 'pop', 'clothes': 'pop', 'shoes': 'pop', 'books': 'noble', 'armor': 'noble', 'tools': 'all'};
 
 let records = null;     // the write-up on the page: {village, tick, trades: type -> tradeReport, goods, money}
 let chosenTrade = null; // the one described below the web
