@@ -2,7 +2,7 @@
 //   node tools/trader.js [worlds]     (8 worlds take about 10 minutes; STRATEGIES=towns for only one)
 // strategies: towns (carry a good to where it was dearest when last seen), towns-fresh (the same, knowing every price now),
 // hold-<village> (stay put: buy what's far below its usual price, sell when it's well up)
-// It sends the story's letters as soon as it has their price and what it must keep (quests are ignored), to see the pace.
+// It sends the story's letters as soon as it has twice their price, so it has something left to trade with (quests are ignored), to see the pace.
 const fs=require('fs'),vm=require('vm'),path=require('path');
 const REPO=process.env.REPO=process.env.REPO||path.join(__dirname,'..'), {inParallel,serveWorker}=require(REPO+'/tools/parallel.js');
 const YEARS=3;
@@ -23,7 +23,7 @@ function run({seed,strategy,goods}){
  const letterCost=r('letterCost'), costs=[];
  let letter=0, sent=[], trips=0, yearly=[], gains=[];
  const tick=()=>{step();
-  const L=LETTERS[letter]&&letterCost(p); if(L&&p.inventory.money>=L.price+L.keep){p.inventory.money-=L.price;costs.push(L.price);sent.push(T()-start);p.lettersSent.push(T());letter++;letterCost(p);}
+  const L=LETTERS[letter]&&letterCost(p); if(L&&p.inventory.money>=2*L){p.inventory.money-=L;costs.push(L);sent.push(T()-start);p.lettersSent.push(T());letter++;letterCost(p);}
   if((T()-start)%300==0) yearly.push(Math.round(p.inventory.money + Object.values(p.cargo).reduce((a,c)=>a+c.cost,0)));
  };
  const wait=n=>{for(let i=0;i<n&&T()<end;i++)tick();};

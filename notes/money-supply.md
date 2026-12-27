@@ -17,7 +17,7 @@ And the amounts that don't follow prices by themselves went up with them, so the
 
 | In the simulation's money (10 copper each) | Before | Now |
 |---|---|---|
-| Letters 1 and 2: price, and what to keep | 100, 400 | 120, 500 |
+| Letters 1 and 2: price, and what to keep (since then one amount, with nothing to keep: `LETTERS` in `js/letters.js`) | 100, 400 | 120, 500 |
 | Rent for five years: warehouse, workshop, farm, hunter, ranch | 250, 500, 4000, 8000, 10000 | 300, 600, 5000, 10000, 12500 |
 | Money without the story (`?skipstory`) | 1000 | 1250 |
 
