@@ -26,16 +26,16 @@ const WAYS = {
 	'Riverside to The hideout': [[0, 0], [-1, 0], [-2, 1], [-2, 2], [-2, 3], [-2, 4], [-2, 5], [-2, 6], [-2, 7], [-2, 8], [-2, 9], [-3, 9], [-3, 10]]
 };
 
-// What grows on the hexagons the roads go through, as they're painted, and the picture of it in img/places that's behind the page
-// while the cart is on one (drawStatus in map-ui.js). faint: a dark one, shown fainter so the page stays easy to read.
-// The villages, and the open fields next to Riverside, are in none of them. A new road's hexagons go here too
+// What grows on the hexagons the roads go through, as they're painted, and the pictures of it in img/places, by day and by night.
+// The picture is behind the page while the cart is on one of them (drawStatus in map-ui.js). faint: a dark one, shown fainter so
+// the page stays easy to read. The villages, and the open fields next to Riverside, are in none of them. A new road's hexagons go here too
 const LANDS = [
-	{name: 'light forest', art: 'light-forest-WIP.svg', hexagons: [[-10, -1], [-2, 1], [-2, 2], [-2, 3], [-2, 4], [-2, 5], [-2, 6]]},
-	{name: 'dark forest', art: 'dark-forest-WIP.svg', faint: true, hexagons: [
+	{name: 'light forest', art: 'light-forest-WIP.svg', nightArt: 'light-forest-night-WIP.svg', hexagons: [[-10, -1], [-2, 1], [-2, 2], [-2, 3], [-2, 4], [-2, 5], [-2, 6]]},
+	{name: 'dark forest', art: 'dark-forest-WIP.svg', nightArt: 'dark-forest-night-WIP.svg', faint: true, hexagons: [
 		[-9, -1], [-8, -1], [-7, -2], [-6, -1], [-5, -1], [-4, 0], [-3, 0], // Crestwood to Riverside
 		[-8, 0], [-7, 0], [-6, 1], [-5, 1], [-4, 2], [-3, 1],               // and to Red Rock, from both
 		[-2, 7], [-2, 8], [-2, 9], [-3, 9], [-4, 9] ]},                     // around the hideout
-	{name: 'red waste', art: 'red-waste-WIP.svg', hexagons: [[-5, 2], [-5, 3], [-4, 3], [-4, 4], [-5, 5], [-5, 6], [-5, 7], [-5, 8]]}
+	{name: 'red waste', art: 'red-waste-WIP.svg', nightArt: 'red-waste-night-WIP.svg', hexagons: [[-5, 2], [-5, 3], [-4, 3], [-4, 4], [-5, 5], [-5, 6], [-5, 7], [-5, 8]]}
 ];
 const landAt = ([row, column])=> LANDS.find(land => land.hexagons.some(hexagon => hexagon[0] == row && hexagon[1] == column) );
 

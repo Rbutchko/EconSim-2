@@ -70,7 +70,7 @@ function drawStatus() {
 	let behind = place || player.from, backdrop = behind && artOf(behind);
 	// behind the page: that, or on the road the land they're going through, once they're out of the place they left (LANDS in land.js)
 	let through = !place && player.from && player.destination ? landOnWay(player.from.name, player.destination.name, tripDone() ) : null;
-	$('#page-art').css('background-image', artImage(through ? through.art : backdrop) )
+	$('#page-art').css('background-image', artImage(through ? (player.night ? through.nightArt : through.art) : backdrop) )
 		.toggleClass('faint', through ? !!through.faint : !!behind && !!behind.spot); // the hideout's picture is darker, so it's fainter
 	$('body').toggleClass('in-village', !!(through || backdrop) ); // the chain mail only before there's a picture
 	// The picture stays in the top bar on the road too, dimmed: the place they left, with where they're going under it. So nothing
@@ -224,9 +224,8 @@ function loadArt(art) {
 }
 // every place's picture, by day and by night, and those of the land between them, at the start
 function loadAllArt() {
-	for(let place of PLACES)
+	for(let place of PLACES.concat(LANDS) )
 		for(let art of [place.art, place.nightArt]) if(art) loadArt(art);
-	for(let {art} of LANDS) loadArt(art);
 }
 
 // behind the description on the map
