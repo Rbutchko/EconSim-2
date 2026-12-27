@@ -203,6 +203,7 @@ getting by should be easy and relaxing, with an open sky above that for anyone w
     > for example behind the price, faint, or on a second line under the good's name. the cart column, with what was paid, is hidden there too
 - think about mobile friendly controls: the game hasn't been tried on a phone yet. things to look at: big enough buttons, the wide market table, the graph, and the keyboard shortcuts (t and esc)
 - balance later: trading pays a lot for now. the player's own attention should stay lucrative, and men at arms should be expensive
+    > come back to what a cart earns when balancing (the author, 2026-12-26): not raised for now, since "50 gold is a lot of money", more than 500 gold was before the coins of 144. in tests, a cart carrying whatever pays best earned about 74 gold in its first three years before the changes to ale, wool, books and the nobles' fine goods, and about 50 with all of them (the middle of 32 worlds). see notes/fine-goods.md
 - placeholder art: search for WIP in img/places and js/scenes.js
 - village tab: a web now. if it gets crowded once all goods are open, show only one chain at a time (food, metal, clothing)
 
