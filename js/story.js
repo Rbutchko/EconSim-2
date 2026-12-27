@@ -208,6 +208,13 @@ const STORY_PLACES = {
 				let block = readBlock(part, ['about']);
 				person.sold = longText(block.text);
 				if(block.fields.about) person.soldAbout = block.fields.about.value;
+			} else if(kind == 'lends' && person.lends) {
+				putFields(person.lends, readBlock(part, ['offer', 'take']).fields);
+			} else if(kind == 'leaving' && person.lends) {
+				person.leaving = longText(readBlock(part).text);
+			} else if(kind == 'away' && person.lends) {
+				let block = readBlock(part, ['about']);
+				person.away = {about: block.fields.about ? block.fields.about.value : person.about, text: longText(block.text)};
 			} else if(kind == 'spots' && person.spots) {
 				putFields(person.spots, readBlock(part, ['offer', 'take']).fields);
 			} else if(kind == 'stock' || kind == 'season' || kind == 'ranches') {

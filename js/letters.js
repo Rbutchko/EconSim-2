@@ -142,6 +142,15 @@ const LETTERS = [
 				{}
 			]
 		},
+	},
+	{
+		id: '8', // Jones goes to see his family, and the player runs his farm (the author, 2026-12-26)
+		trips: 6,
+		keepTrips: 3,
+		quests: [{talk: 'Jones', tells: 'farm'}, {lent: 'Jones'}, {firm: 'farm', side: 'buy'}, {firm: 'farm', side: 'sell'}],
+		opens: {
+			warehouses: 4, // room for a farm beside the trade they have
+		},
 	}
 ];
 
@@ -170,6 +179,15 @@ function checkQuest(player, quest, since, before=[]) {
 		let {good} = quest;
 		return {text: {buy: 'Set a warehouse to buy ' + good, line: 'Send its ' + good + ' to your other warehouse', sell: 'Set that one to sell ' + good}[quest.warehouse] + ' (WIP)',
 			done: player.holdings.some(holding => tradeSetUp(holding, good)[quest.warehouse])};
+	}
+	if(quest.lent) {
+		let person = PEOPLE.find(person => person.name == quest.lent);
+		return {text: 'Take on ' + person.name + '\'s ' + person.lends.type + ' for a year (WIP)', done: !!loanOf(player, person)};
+	}
+	if(quest.firm) {
+		let {firm, side} = quest, lent = PEOPLE.some(person => person.lends && person.lends.type == firm && loanOf(player, person) && !isAway(player, person) ); // too late now, so it doesn't stand in the way
+		return {text: {buy: 'Have a warehouse buy what the ' + firm + ' needs, and send it there', sell: 'Send what the ' + firm + ' makes to a warehouse that sells it'}[side] + ' (WIP)',
+			done: lent || player.holdings.some(holding => firmSetUp(holding, firm)[side])};
 	}
 	if(quest.planned) {
 		let done = player.plansDone.some(plan => plan.tick >= since && plan.side == quest.planned && (!quest.good || plan.good == quest.good) && (!quest.in || plan.village == quest.in) );
