@@ -838,6 +838,7 @@ the author's notes from three files, sorted on 2026-12-25: the entries from here
       factions
       auctions
       deals between players: see loans and collateral, above
+      a leaderboard
     > maybe multiplayer comes with buying the expansion (the author's notes, 2026-12-25)
 
 for later, not planned yet
