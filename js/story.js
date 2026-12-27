@@ -176,7 +176,7 @@ const STORY_PLACES = {
 			} else if(again != part.name && again in scenes) {
 				scenes[again].again = longText(readBlock(part).text);
 			} else if(part.name in scenes) {
-				let block = readBlock(part, ['hear', 'leave']);
+				let block = readBlock(part, ['hear', 'leave', 'unlocks']);
 				putFields(scenes[part.name], block.fields);
 				scenes[part.name].text = longText(block.text);
 				putChoices(piece.name + ', ' + part.name, scenes[part.name], block.choices);

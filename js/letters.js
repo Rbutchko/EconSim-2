@@ -278,8 +278,11 @@ const TRIP_WINDOW = 15;     // ticks: the year is looked at in parts this long
 const LEAST_TRIP = 100;     // a good trip is never counted as less than this many of the cheapest open good's price, in case there are no gaps at all
 // what a full cart of the best open good would have earned, carried from the cheapest village to the dearest:
 // in each part of the last year, the best of all the goods. The typical part (the median) is the good trip
+// Not counted: goods a visit opened (extraGoods, like from Mr. Sheep in people.js), until a letter or a firm opens them too. With wool, skins and
+// meat counted, letters cost mostly 2 to 9 times as much, so making friends would have held the story up (Claude's choice, 2026-12-27)
 function goodTrip(player) {
-	let goods = Object.keys(villages[0].marketPrices).filter(good => !CANT_CARRY.includes(good) && isOpen(player, 'goods', good) );
+	let extra = player.extraGoods || [];
+	let goods = Object.keys(villages[0].marketPrices).filter(good => !CANT_CARRY.includes(good) && isOpen(player, 'goods', good) && !extra.includes(good) );
 	let gains = [], cheapest = Infinity;
 	for(let from = ticks - YEAR_LENGTH; from < ticks; from += TRIP_WINDOW) {
 		let best = 0;
@@ -328,6 +331,7 @@ function sendLetter(player) {
 // what a letter or a moment on the road opens
 function openUp(player, opens={}) {
 	if(opens.warehouses) openWarehouses(player, opens.warehouses); // holdings.js
+	if(player.extraGoods && opens.goods) player.extraGoods = player.extraGoods.filter(good => opens.goods != EVERYTHING && !opens.goods.includes(good) ); // they count from now on, see goodTrip
 	for(let kind of ['villages', 'goods', 'tabs', 'records', 'people', 'places', 'abilities']) {
 		if(opens[kind] == EVERYTHING || player.open[kind] == EVERYTHING)
 			player.open[kind] = EVERYTHING;

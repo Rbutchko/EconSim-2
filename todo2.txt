@@ -621,7 +621,8 @@ the author's notes from three files, sorted on 2026-12-25: the entries from here
     > the first firm much earlier: maybe one from the start, or around letter 3, extremely limited, and growing with the letters
     > warehouses quite early, at your own pace: you can go by the old warehouse and buy it when you can, or win it. if you haven't by a certain point, a quest sends you to talk to its owner
     > ore earlier, and ore you sell before its quest should count
-    > making friends with Mr. Sheep and the rancher should open trading in skins and meat right then
+    > making friends with Mr. Sheep and the rancher should open trading in skins, wool and meat right then (wool added by the author, 2026-12-27)
+      built (2026-12-27): all three open when the rancher speaks to you. claude's choice: they don't count towards what letters, the carter's cart and the bank's interest cost (goodTrip). counted, a good trip was worth 1.2 to 14 times as much (8 worlds, mostly 2 to 9)
     > giving aid to a village should get you its records, if you didn't have them already
     > after you get the second cart: two years to mess around with no quest, with a tip to explore. then the story resumes with the bandits
     > on the way to buy ore in red rock, the miners' lodge offers you a deal: a decent one, but whether it's really good depends on the market. for 100 ore only
