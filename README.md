@@ -198,7 +198,7 @@ summer of year 2) before you arrive: the first year is unsettled while the start
 merchants, which isn't a letter (`OPENING` in `js/letters.js`). You start with 7 to 14 silver (money is shown as gold, silver and copper: 144 copper a silver, 144 silver a gold; see `COIN_KINDS` in `js/trade.js` and `coins` in `js/display.js`. Measurements from before 2026-12-26, in `notes/`, `todo2.txt` and the comments, and the test tools still count in the old coins: a gold there is about 7 silver now, a silver there 10 copper), and only wheat in Riverside to trade, 90 ticks
 before winter makes it dearer. You sign the first letter with your name before it goes out. Each letter opens up more: the first planned trades,
 which you try out in Riverside, the second the roads to the other villages, the third flour and bread, the fourth ore, metal and tools, the fifth the steward's records of Riverside, and the sixth starts
-the story of the broken wheel. A
+the story of the broken wheel. The sixth can only be sent from Riverside (`sendFrom`), because it tells of the talk there. A
 letter can end with quests, like visiting a village or selling goods in one, to be done before the next letter can go out. Each letter has one
 amount, all of which goes home, and you can send it as soon as you have that much, even if it leaves you with little. The first two cost a fixed
 amount, and from the third on a letter costs a number of good trips: what a full cart earned on the best route between villages at a typical time in the

@@ -59,7 +59,7 @@ const PEOPLE = [
 		sellsFeed: true,
 		tells: {
 			strange: {ifSeen: AFTER_WHEEL},
-			hideout: {ifDone: 'crestwood', opens: {places: ['The hideout'], people: ['The armorer'] } },
+			hideout: {ifDone: 'cart', opens: {places: ['The hideout'], people: ['The armorer'] } },
 			farm: {ifSent: '8'},
 			back: {ifBack: true}
 		},
