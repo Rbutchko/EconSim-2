@@ -65,7 +65,7 @@ function payTheBank(player, amount=Infinity) {
 // what they could pay on a visit: [{amount, all}], the smallest first. The last is all of it
 function bankPayments(player) {
 	let {owed} = player.debt;
-	let parts = BANK_PARTS.map(part => part <= 1 ? Math.ceil(owed * part / SILVER) * SILVER : part).filter(amount => amount < owed);
+	let parts = BANK_PARTS.map(part => part <= 1 ? Math.round(owed * part / SILVER) * SILVER : part).filter(amount => amount < owed);
 	return [...new Set(parts)].sort( (a, b)=> a - b).map(amount => ({amount}) ).concat({amount: owed, all: true});
 }
 
