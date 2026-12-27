@@ -45,8 +45,9 @@ With no limit at all, prices came out about the same, but Riverside's ranches ru
 |---|---|---|---|
 | Ranch alone | 23 | loses about 2 | 1.2 |
 | Ranch, tanner, tailor and cobbler | 35 | 0.8 | 1.4 |
+| Farm alone (5 years, all counted) | 0.7 | 1.5 | 0.5 |
 
-A cobbler buying its leather made 2.1 a year before and 0.8 now, and a tanner about 0.3 both times (5 games of 8 years). So the ranch's rent (`RENTS` in
+The sheep make wheat dearer, so a farm does better, and Jones's in letter 8 should too (not tested with the letter itself). A cobbler buying its leather made 2.1 a year before and 0.8 now, and a tanner about 0.3 both times (5 games of 8 years). So the ranch's rent (`RENTS` in
 `js/holdings.js`), set when skins were very dear, is now more than a ranch makes. It's unchanged: the author's to decide.
 
 # None sold lately
