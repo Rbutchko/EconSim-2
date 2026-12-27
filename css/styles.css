@@ -1097,7 +1097,7 @@ hr {
 #chart-plans {
 	z-index: 2;
 }
-/* the lines across the chart, under the graph, and their prices at its side, over it (drawPriceLines in charts.js) */
+/* the lines across the chart, and their prices at its side (drawPriceLines in charts.js) */
 .price-line {
 	background: #ddd;
 	height: 1px;
@@ -1112,7 +1112,6 @@ hr {
 	line-height: 16px;
 	margin-top: -8px;
 	position: absolute;
-	text-shadow: 0 0 2px #fff, 0 0 2px #fff, 0 0 3px #fff, 0 0 4px #fff, 0 0 4px #fff; /* on a phone the graph goes behind them */
 	white-space: nowrap;
 }
 .line-price.whole {
@@ -1121,7 +1120,15 @@ hr {
 	font-weight: bold;
 }
 .line-price.zero {
-	margin-top: -17px;
+	margin-top: -14px; /* clear of the seasons under it */
+}
+@media (max-width: 767px) { /* narrow, so the graph is wide */
+	.line-price {
+		font-size: 11px;
+	}
+	.line-price.whole {
+		font-size: 13px;
+	}
 }
 @media (max-width: 767px) {
 	#chart-hint, #chart-others {
@@ -1238,16 +1245,33 @@ hr {
 	opacity: 1;
 }
 .plan-line > span {
-	pointer-events: auto; /* its buttons */
+	pointer-events: none; /* a trade can be set over writing, the guide line's own too */
 }
-.plan-line > span.plan-tag { /* a click anywhere on a plan's label removes it */
-	cursor: pointer;
+.plan-line > span.plan-tag { /* a tap on a plan's label removes it, and a drag moves the plan */
+	pointer-events: auto;
+	user-select: none;
 }
-.plan-line > span.plan-tag:hover {
-	text-decoration: line-through;
+/* room for a finger along a plan's line, to drag it (drawGrab in market-ui.js). Along a time's, the page still scrolls up and down */
+.plan-grab {
+	pointer-events: auto;
+	position: absolute;
+	user-select: none;
 }
-.plan-now > span {
-	pointer-events: none;
+.grab-time {
+	cursor: ew-resize;
+}
+.grab-price {
+	cursor: ns-resize;
+}
+.grab-time, .plan-time > span.plan-tag {
+	touch-action: pan-y;
+}
+/* while it's dragged, a faint line stays where it was */
+.plan-line.moving {
+	opacity: 0.25;
+}
+.plan-line.moving > span {
+	display: none;
 }
 .plan-line > span button {
 	background: none;
@@ -1507,6 +1531,33 @@ hr {
 	padding: 0 4px;
 	position: absolute;
 	white-space: nowrap;
+}
+/* whose line is whose, on a phone (drawVillageNames in charts.js) */
+.village-names {
+	color: #333;
+	font-size: 12px;
+	left: 6px;
+	line-height: 18px;
+	position: absolute;
+	white-space: nowrap;
+}
+.village-names span {
+	margin-right: 10px;
+}
+.village-names i {
+	display: inline-block;
+	height: 3px;
+	margin-right: 4px;
+	vertical-align: 3px;
+	width: 14px;
+}
+@media (max-width: 340px) {
+	.village-names {
+		font-size: 11px;
+	}
+	.edge-time b {
+		padding: 2px 1px;
+	}
 }
 /* the seasons, under the chart where each began. The one it is now is bold, with its icon (drawSeasons in charts.js) */
 .season-name-at {

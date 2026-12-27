@@ -334,7 +334,7 @@ function hiringHere() {
 const traderHere = (good=chosenGood)=> good == 'labor' ? hiringHere() : warehouseHere();
 // what the line on the chart of something they buy is for (drawBreakEven)
 const worthHint = (trader, good)=> !mostToPay(trader, good).length ? '' : ' A dotted line is the most it\'s worth, with your other prices as they are: over it, what you make with it sells at a loss. If a line is far over the price, that price hardly matters.';
-const hiringHint = ()=> 'Set the most ' + (hiringFor ? hiringFor.name() + ' pays' : 'your firms and warehouses pay') + ' for work: drag in from the side of the chart. With a mouse, you can also point and click. Click the price to remove it.' + (hiringHere() ? worthHint(hiringHere(), 'labor') : '') + ' (WIP)';
+const hiringHint = ()=> 'Set the most ' + (hiringFor ? hiringFor.name() + ' pays' : 'your firms and warehouses pay') + ' for work: drag in from the side of the chart. With a mouse, you can also point and click. Hold its line and drag it to move it, or tap its label to remove it.' + (hiringHere() ? worthHint(hiringHere(), 'labor') : '') + ' (WIP)';
 function pressHiring() {
 	let hiring = hiringHere();
 	if(hiring.own() ) hiring.stop();
@@ -358,7 +358,7 @@ const hiringInWords = (hiring)=> (hiring.box ? (hiring.own() ? hiring.box.name()
 		(ownPrices(hiring.holding) ? ' With a price of their own: ' + ownPrices(hiring.holding) + '.' : ' One can have its own price too, from its box on the Holdings tab.') ) + ' The holding has ' + coins(hiring.holding.money, 2, true) + ' to pay with. (WIP)';
 
 // a warehouse buys or sells, at one price or at some times of the year
-const warehouseHint = (warehouse)=> 'Set a price or a time for this warehouse to ' + warehouse.side() + ': drag in from the side of the chart for a price, or from the bottom for a time. With a mouse, you can also point and click. Click one to remove it. It can have as many times as you like, but only one price.' +
+const warehouseHint = (warehouse)=> 'Set a price or a time for this warehouse to ' + warehouse.side() + ': drag in from the side of the chart for a price, or from the bottom for a time. With a mouse, you can also point and click. Hold a line and drag it to move it, or tap its label to remove it. It can have as many times as you like, but only one price.' +
 	['', ' Over the break-even line, it\'s a profit.', ' Over both break-even lines, it\'s always a profit. Between them, only what was made in the cheap season is.'][breakEvens(warehouse, chosenGood).length] + worthHint(warehouse, chosenGood) + ' (WIP)';
 
 // the warehouses here, in the cart picker

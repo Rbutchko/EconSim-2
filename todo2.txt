@@ -640,6 +640,7 @@ the author's notes from three files, sorted on 2026-12-25: the entries from here
 
 - SMALL NOTES: THE SCREEN AND THE SOUND (the author's notes, 2026-12-25)
     > on a chart: drag a plan's line to move it, instead of only removing it. a click over writing on the chart should set a plan too. a planned buy in blue, or anything but black, which is too ordinary
+        > done (2026-12-26): dragging a line moves it, and a click or a drag let go over writing sets a plan. the color of a planned buy is still open
     > a trade's report, opened, shows the graph of prices between your buy and your sell, so you see whether you should have waited longer or sold earlier
     > the graph going back two years, to see past trends and your past trades
     > needing something on the character tab and having to go to the village tab for it is clunky. perhaps show what you need on the village tab. horse feed should move down by the carts, to show you don't have it on you

@@ -98,10 +98,10 @@ let goodChart = null;      // the price chart on the page now, to find where a c
 let priceLines = [];       // for that chart: the lines across it, from priceTicks
 let unsoldMarks = {dots: [], ends: []}; // for that chart: {tick, price, color} of sales with no line to them, and {village, tick, price, color} where a line stopped
 const SEASON_CLASSES = ['winter', 'spring', 'summer', 'fall'];
-// On a phone the graph goes from edge to edge, and the prices at its side are written on it (the author, 2026-12-26:
-// "as big and easy to use as possible"). That strip is also where a finger pulls a price from, so letting go on it cancels
+// On a phone every bit of width goes to the graph: the prices at its side get only the room they need. They were tried on the graph itself, but its
+// lines went over them (the author, 2026-12-26). A finger pulls a price from there too, so it's never too narrow for one
 const onPhone = ()=> window.innerWidth < 768;
-const sideStrip = ()=> onPhone() ? 48 : 0; // pixels
+const sideRoom = ()=> onPhone() ? Math.max(32, ...priceLines.map( ({v, f})=> f.length * (Math.abs(v % SILVER) < 0.001 ? 7.5 : 5.6) + 9) ) : 72; // pixels
 const PRICE_LINE_ROOM = 40;                // pixels between two of the lines across, at least: a line for the eye, and room for a finger
 
 function drawGoodChart(good, seenUntil) {
@@ -143,8 +143,9 @@ function drawGoodChart(good, seenUntil) {
 	data.addRows(rows);
 	// a line where each season begins. Its name is written below by drawSeasons, not by the chart, which leaves out a name that's partly off the edge
 	let axisTicks = seasonStarts().map(tick => ({v: tick, f: ' '}) );
-	let margins = onPhone() ? {left: 1, right: 5, top: 44, bottom: 32} : {left: 72, right: 20, top: 48, bottom: 40};
+	let margins = onPhone() ? {right: 5, top: 44, bottom: 32} : {right: 20, top: 48, bottom: 40};
 	priceLines = priceTicks(highest, $('#good-chart').height() - margins.top - margins.bottom);
+	margins.left = sideRoom();
 	let colors = known.map(village => VILLAGE_COLORS[villages.indexOf(village)]);
 	goodChart = new google.visualization.LineChart(document.getElementById('good-chart') );
 	google.visualization.events.addListener(goodChart, 'ready', ()=> drawPlans(good) );
@@ -156,8 +157,8 @@ function drawGoodChart(good, seenUntil) {
 		series,
 		lineWidth: 2,
 		backgroundColor: 'transparent', // the lines across are under it (drawPriceLines). A later year's tint is the wrapper's, in styles.css
-		// the legend on the left, and on a phone a little smaller: the right end of the top is for "now" and the cart (drawPlans in market-ui.js)
-		legend: {position: 'top', alignment: 'start', textStyle: {fontSize: onPhone() ? 10 : 13}},
+		// on a phone the villages' names start at the very left instead (drawVillageNames), clear of "now" and the cart on the right
+		legend: onPhone() ? 'none' : {position: 'top', alignment: 'start', textStyle: {fontSize: 13}},
 		chartArea: margins,
 		hAxis: {ticks: axisTicks, gridlines: {color: '#ccc'}, viewWindow: {min: ticks - YEAR_LENGTH, max: ticks}},
 		vAxis: {ticks: priceLines, textPosition: 'none', gridlines: {color: 'transparent'}, minorGridlines: {count: 0}} // drawn by drawPriceLines
@@ -176,7 +177,7 @@ function drawUnsold(into, layout, area, good) {
 		if(!noLine) dot(end);
 		let label = $('<div class="unsold-label">').css('color', color).text(village.name + ': ' + (noLine ? unsoldWords(good).replace('lately', 'all year') : unsoldWords(good) ) ).appendTo(into);
 		let width = label.outerWidth(), height = label.outerHeight(), right = area.left + area.width, bottom = area.top + area.height;
-		let left = Math.max(area.left + sideStrip(), Math.min(noLine ? right - width - 6 : layout.getXLocation(tick) + 6, right - width - 6) );
+		let left = Math.max(area.left, Math.min(noLine ? right - width - 6 : layout.getXLocation(tick) + 6, right - width - 6) );
 		let top = Math.max(area.top, noLine ? bottom - height - 2 : below ? Math.min(layout.getYLocation(price) + 5, bottom - height) : layout.getYLocation(price) - height - 5);
 		let covers = (y)=> taken.some(other => left < other.left + other.width && other.left < left + width && y < other.top + height && other.top < y + height);
 		// the nearest free place, up or down
@@ -200,19 +201,23 @@ function priceTicks(highest, height) {
 	return lines;
 }
 
-// The lines go under the graph, and their prices over it. Whole silvers (or golds, once a price is over one) are the landmarks, bold and
+// Drawn under the graph. Whole silvers (or golds, once a price is over one) are the landmarks, bold and
 // with a darker line, and the ones between are parts of them: with 24 copper a line, that's every sixth (the author asked how to show 144s, 2026-12-26)
-function drawPriceLines(prices, layout, area) {
-	let lines = $('#chart-lines').empty(), coin = priceLines[priceLines.length-1].v >= GOLD ? GOLD : SILVER, inside = sideStrip() > 0;
+function drawPriceLines(layout, area) {
+	let into = $('#chart-lines').empty(), coin = priceLines[priceLines.length-1].v >= GOLD ? GOLD : SILVER;
 	let isWhole = ({v})=> v > 0 && Math.abs(v / coin - Math.round(v / coin) ) < 0.001, parts = priceLines.slice(1).some(line => !isWhole(line) );
 	for(let line of priceLines) {
 		let top = layout.getYLocation(line.v), whole = isWhole(line);
-		let price = $('<span class="line-price">').text(line.f).toggleClass('whole', whole).toggleClass('zero', !line.v).css({top}).appendTo(prices);
-		inside ? price.css('left', area.left + 3) : price.css('right', prices.width() - area.left + 8);
-		if(!line.v) continue; // the bottom of the chart has its own line
-		let left = area.left + (inside ? price.outerWidth() + 7 : 0);
-		$('<i class="price-line">').toggleClass('whole', whole && parts).css({top, left, width: area.left + area.width - left}).appendTo(lines);
+		$('<span class="line-price">').text(line.f).toggleClass('whole', whole).toggleClass('zero', !line.v).css({top, right: into.width() - area.left + (onPhone() ? 4 : 8)}).appendTo(into);
+		if(line.v) // the bottom of the chart has its own line
+			$('<i class="price-line">').toggleClass('whole', whole && parts).css({top, left: area.left, width: area.width}).appendTo(into);
 	}
+}
+
+function drawVillageNames(area) {
+	if(!onPhone() ) return;
+	let names = villages.filter(village => seenUntil(village) > 0).map(village => '<span><i style="background: ' + VILLAGE_COLORS[villages.indexOf(village)] + '"></i>' + village.name + '</span>');
+	$('<div class="village-names">').css('top', area.top - 29).html(names.join('') ).appendTo('#chart-lines');
 }
 
 // the ticks in the last year when a season began
@@ -224,7 +229,7 @@ function seasonStarts() {
 // Their names under the chart, the one it is now bold, with its icon. All kept inside the chart, so the page doesn't get wider than a phone,
 // and clear of each other: early in a season its name is at the right edge, and the one before it moves over
 function drawSeasons(into, layout, area) {
-	let edge = into.width(), now = Math.floor(ticks / SEASON_LENGTH) * SEASON_LENGTH;
+	let edge = into.width() - 1, now = Math.floor(ticks / SEASON_LENGTH) * SEASON_LENGTH;
 	for(let tick of seasonStarts().reverse() ) {
 		let name = getSeasonName(tick / SEASON_LENGTH % 4 + 1);
 		let label = $('<div class="season-name-at">').toggleClass('season-now', tick == now).css('top', area.top + area.height + 5).html(capitalize(name) + (tick == now ? getSprite(name, 'xs') : '') ).appendTo(into);

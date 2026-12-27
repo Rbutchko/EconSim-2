@@ -200,20 +200,24 @@ function gainWords(gain) {
 // and a click sets it. Anywhere, also a phone: drag in from the bottom edge for a time, or from the side for a price.
 // The guide holds on to the moment and price it marks, so it moves with the chart as time goes on.
 // Each good can have a buy plan and a sell plan; which one a new line is for, see sideForNew
+// A line that's set can be dragged to move it, with a mouse or a finger, and a click on it takes it away (the author, 2026-12-26)
 let justSet = null;       // {x, y}: where the last click on the chart was, till the mouse moves off
 let lineSet = null;       // {side, until}: a line just set, shown so for a moment
 const MOVE_OFF = 20;      // pixels
 const SHOW_SET = 1500;    // milliseconds
 let flashing = [];        // plans that just started, finished or moved on: {good, side, at or price, started, done, moved, until}
 const SHOW_FLASH = 3000;  // milliseconds
-let guide = null; // {kind: 'time' or 'price', tick, price, dragging}: shown, not set yet
+let guide = null; // {kind: 'time' or 'price', tick, price, dragging, moving}: shown, not set yet. moving: {side, at}, the plan it's dragged away from
+let grab = null;  // a plan's line or label pressed, not dragged yet: {side, at, kind, tag, x, y, byX, byY, pointer, mouse}
+const HOLD = 250;         // milliseconds a finger rests on a line before it's dragged: quicker, up or down, it scrolls the page
+const DRAG_START = 6;     // pixels
 let mouseDrift = {x: 0, y: 0, last: null}; // how the mouse has been moving lately, to tell which line it means
 
 function setupChartPlans() {
 	let wrap = $('#chart-wrap');
 	wrap.on('pointermove', (evt)=> {
 		if(evt.originalEvent.pointerType != 'mouse' || (guide && guide.dragging) || !canPlan() ) return;
-		if($(evt.target).closest('#cart-menu, .now-carts, .edge-price').length) return clearGuide(); // over the cart picker, or the prices at the side: no plan line under it
+		if($(evt.target).closest('#cart-menu, .now-carts').length) return clearGuide(); // over the cart picker: no plan line under it
 		let point = chartPoint(evt), last = mouseDrift.last;
 		mouseDrift.last = point;
 		if(!point.inside) return clearGuide();
@@ -235,11 +239,43 @@ function setupChartPlans() {
 		drawGuide();
 	});
 	wrap.on('pointerleave', (evt)=> { if(evt.originalEvent.pointerType == 'mouse' && !(guide && guide.dragging) ) clearGuide(); });
+	// A line that's set, pressed: dragged, it moves. byX, byY: from the finger to the line, so it doesn't jump. A mouse starts dragging as it
+	// moves, a finger once it has rested on the line, or right away along the chart for a time, since the page doesn't scroll that way
+	wrap.on('pointerdown', (evt)=> {
+		grab = null;
+		if(!canPlan() || (guide && guide.dragging) || $(evt.target).closest('.chart-edge, .now-carts, #cart-menu').length) return;
+		let tag = $(evt.target).closest('.plan-tag'), mouse = evt.originalEvent.pointerType == 'mouse', point = chartPoint(evt), area = chartLayout().getChartAreaBoundingBox();
+		if(!tag.length && !(mouse && point.inside) && !$(evt.target).closest('.plan-grab').length) return;
+		let line = tag.length ? {side: tag.data('side'), at: tag.data('at')} : lineNear(chosenGood, point);
+		if(!line) return;
+		let place = tag.closest('.plan-line').hasClass('waiting-later') ? null : linePlace(chosenGood, line, area);
+		grab = Object.assign(line, {tag: tag.length > 0, mouse, x: evt.clientX, y: evt.clientY, pointer: evt.originalEvent.pointerId});
+		if(!place) return; // one with no place of its own here: only its label, to take it away
+		let box = document.getElementById('good-chart').getBoundingClientRect();
+		Object.assign(grab, {kind: place.x === undefined ? 'price' : 'time', byX: place.x === undefined ? 0 : box.left + place.x - evt.clientX, byY: place.y === undefined ? 0 : box.top + place.y - evt.clientY});
+		wrap[0].setPointerCapture(grab.pointer); // as for the edges
+		let held = grab;
+		if(!mouse) setTimeout( ()=> { if(grab == held) startMoving(evt); }, HOLD);
+	});
+	let startMoving = (evt)=> {
+		let point = lineAt(grab, evt);
+		guide = {kind: grab.kind, tick: point.tick, price: point.price, dragging: true, pointer: grab.pointer, moving: grab, still: true};
+		grab = null;
+		drawPlans(chosenGood); // the line is the guide now
+	};
+	wrap.on('pointermove', (evt)=> {
+		if(!grab || !grab.kind || grab.pointer !== evt.originalEvent.pointerId) return;
+		let x = Math.abs(evt.clientX - grab.x), y = Math.abs(evt.clientY - grab.y);
+		if(Math.max(x, y) < DRAG_START) return;
+		if(grab.mouse || (grab.kind == 'time' && x > y) ) startMoving(evt);
+		else grab = null; // a finger on its way to scroll the page
+	});
+	wrap.on('contextmenu', (evt)=> { if( (grab && !grab.mouse) || (guide && guide.moving) ) evt.preventDefault(); }); // a finger held down
 	// a click, made of pressing and letting go. Not the browser's click: the chart is drawn anew every tick, and a click whose
 	// press and release land on different drawings never comes, which at a fast speed is most of them
 	let pressedAt = null;
 	wrap.on('pointerdown', (evt)=> {
-		pressedAt = evt.originalEvent.pointerType == 'mouse' && !$(evt.target).closest('.chart-edge, .plan-line span, #cart-menu').length ? {x: evt.clientX, y: evt.clientY} : null;
+		pressedAt = evt.originalEvent.pointerType == 'mouse' && !$(evt.target).closest('.chart-edge, .now-carts, #cart-menu').length ? {x: evt.clientX, y: evt.clientY} : null;
 	});
 	wrap.on('pointerup', (evt)=> {
 		let press = pressedAt;
@@ -257,33 +293,74 @@ function setupChartPlans() {
 		guide = {kind: $(evt.currentTarget).data('kind'), tick: point.tick, price: point.price, dragging: true, pointer: evt.originalEvent.pointerId};
 		drawGuide();
 	});
-	// off the chart, or for a price still on the strip at the side it's pulled from, so a finger that only touched it sets nothing
-	let offChart = (point)=> !point.inside || (guide.kind == 'price' && point.x < sideStrip() );
 	let dragged = (evt)=> guide && guide.dragging && guide.pointer === evt.originalEvent.pointerId;
+	let dragTo = (evt)=> {
+		let point = guide.moving ? lineAt(guide.moving, evt) : chartPoint(evt);
+		if(guide.moving && Math.abs(evt.clientX - guide.moving.x) + Math.abs(evt.clientY - guide.moving.y) >= DRAG_START) guide.still = false;
+		Object.assign(guide, {tick: point.tick, price: point.price, out: !guide.still && !chartPoint(evt).inside});
+	};
 	wrap.on('pointermove', (evt)=> {
 		if(!dragged(evt) ) return;
-		let point = chartPoint(evt);
-		Object.assign(guide, {tick: point.tick, price: point.price, out: offChart(point) });
+		dragTo(evt);
 		drawGuide();
 	});
 	wrap.on('pointerup', (evt)=> {
 		if(!dragged(evt) ) return;
-		let point = chartPoint(evt); // where it was let go
-		Object.assign(guide, {tick: point.tick, price: point.price, out: offChart(point) });
-		if(guide.out) clearGuide(); // let go off the chart: nothing
+		dragTo(evt); // where it was let go
+		if(guide.out || guide.still) letGo(); // off the chart, or a line held and not moved: nothing
 		else setGuide(evt);
 	});
-	wrap.on('pointercancel', (evt)=> { if(dragged(evt) ) clearGuide(); });
-	// a click anywhere on a plan's label removes it (to change one, remove it and set it again). Only if it was pressed there
-	// too, so a drag let go over a label doesn't take the plan away
-	let tagPressed = null;
-	wrap.on('pointerdown', '.plan-tag', (evt)=> { tagPressed = $(evt.currentTarget).data('side') + $(evt.currentTarget).data('at'); });
-	wrap.on('pointerup', '.plan-tag', (evt)=> { // pointerup, not click, for the same reason
-		let side = $(evt.currentTarget).data('side'), at = $(evt.currentTarget).data('at'), pressed = tagPressed;
-		tagPressed = null;
-		if(pressed == side + at) at && viewYear > 0 ? removeLater(chosenGood, at) : removePlan(chosenGood, side, at); // in a later year: that year's plan
+	let letGo = ()=> {
+		let back = guide.moving;
+		clearGuide();
+		if(back) drawPlans(chosenGood); // back where it was
+	};
+	wrap.on('pointercancel', (evt)=> {
+		grab = null;
+		if(dragged(evt) ) letGo();
+	});
+	// A tap on a plan's label removes it. With a mouse a click does what the guide says, also over writing, so a trade can be set
+	// there too (the author, 2026-12-26). Only a label off the chart, where there's no guide, is clicked itself
+	wrap.on('pointerup', (evt)=> { // pointerup, not click, for the same reason
+		let tapped = grab;
+		grab = null;
+		if(!tapped || !tapped.tag || tapped.pointer !== evt.originalEvent.pointerId || (tapped.mouse && chartPoint(evt).inside) ) return;
+		tapped.at && !traderHere(chosenGood) ? removeLater(chosenGood, tapped.at) : removePlan(chosenGood, tapped.side, tapped.at); // a time on the label is a later year's plan, or one of a warehouse's
 	});
 }
+
+// the line of a plan that's set, nearest to a place on the chart: {side, at}, or nothing near
+function lineNear(good, point) {
+	if(viewYear > 0) {
+		let side = nearLaterLine(good, point);
+		return side && {side, at: laterInYear(good, viewYear)[side].at};
+	}
+	let side = nearLine(good, point);
+	return side && {side, at: timeNear(good, side, point)};
+}
+// where it's drawn, {x} for a time or {y} for a price, in pixels. at: a later year's plan, or one of a warehouse's times
+function linePlace(good, {side, at}, area) {
+	let layout = chartLayout(), plan = viewYear > 0 ? {at} : plansOf(good)[side], inside = (value, from, size)=> Math.min(Math.max(value, from), from + size);
+	if(viewYear > 0) return {x: inside(laterX(layout, at, viewYear), area.left, area.width)};
+	if(!plan || !(plan.at || plan.price) ) return null;
+	return plan.at ? {x: inside(planX(layout, at || plan.at), area.left, area.width)} : {y: inside(layout.getYLocation(plan.price), area.top, area.height)};
+}
+// the place on the chart of a line being dragged, with the pointer a little off it
+const lineAt = (held, evt)=> chartPoint({clientX: evt.clientX + held.byX, clientY: evt.clientY + held.byY});
+// is this the plan being dragged? It's shown as the guide then
+const isMoving = (side, at)=> !!(guide && guide.moving && guide.moving.side == side && (at === undefined || guide.moving.at === undefined || guide.moving.at == at) );
+
+// Room for a finger along a line, to take hold of it. It's drawn anew every tick, and the finger stays with the one it touched, so each has its
+// own listener that keeps the page from scrolling once the line is being dragged
+function drawGrab(plans, line, area) {
+	let time = line.hasClass('plan-time'), at = line.position(), left = Math.max(at.left, area.left);
+	let zone = $('<div class="plan-grab">').addClass(time ? 'grab-time' : 'grab-price')
+		.css(time ? {left: Math.max(area.left, at.left - GRAB_ROOM + 1), width: Math.min(2 * GRAB_ROOM, Math.max(0, plans.width() - at.left + GRAB_ROOM - 1) ), top: area.top, height: area.height} // not past the edge of the page
+			: {left, width: Math.max(0, at.left + line.outerWidth() - left), top: at.top - GRAB_ROOM + 1, height: 2 * GRAB_ROOM}).prependTo(plans);
+	for(let part of [zone[0], line.children('span')[0] ])
+		if(part) part.addEventListener('touchmove', (evt)=> { if(guide && guide.dragging && evt.cancelable) evt.preventDefault(); }, {passive: false});
+}
+const GRAB_ROOM = 18; // pixels, on each side
 
 // the chart is drawn anew every tick, but not while it's paused: a phone turned on its side then still needs one that fits
 function setupChartSize() {
@@ -338,14 +415,25 @@ function setGuide(evt) {
 	let plan = guide, value = plan.kind == 'time' ? {at: nextTimeAt(plan.tick)} : {price: plan.price};
 	clearGuide();
 	justSet = chartPoint(evt); // where it was let go
-	let near = nearLine(chosenGood, plan);
+	if(plan.moving) return movePlan(chosenGood, plan.moving, value);
+	let near = plan.dragging ? undefined : nearLine(chosenGood, plan);
 	if(near) return removePlan(chosenGood, near, timeNear(chosenGood, near, plan) ); // a click on a line takes it away
 	let side = sideForNew(chosenGood, value);
 	if(cantPlan(chosenGood, side, value) ) return drawAll(); // the guide said why
 	planTrade(chosenGood, side, value);
+	showSet(side);
+}
+function showSet(side) {
 	lineSet = {side, until: Date.now() + SHOW_SET};
 	setTimeout( ()=> drawPlans(chosenGood), SHOW_SET + 50); // back to how it looks
 	drawAll();
+}
+// a plan dragged to another time or price. If it can't be there, or it's gone by now (its time came), nothing changes
+function movePlan(good, {side, at}, value) {
+	if(!plansOf(good)[side] || cantPlan(good, side, value) ) return drawAll();
+	if(traderHere(good) && at) traderHere(good).clearOrder(side, at); // one of a warehouse's times: a new one would go beside it
+	planTrade(good, side, value);
+	showSet(side);
 }
 
 // the next tick at that place on the chart: the same time of year, after now
@@ -495,7 +583,8 @@ function drawPlans(good) {
 	$('#chart-others').toggle(here);
 	if(!goodChart) return;
 	let layout = goodChart.getChartLayoutInterface(), area = layout.getChartAreaBoundingBox(), chartHeight = $('#good-chart').height();
-	drawPriceLines(plans, layout, area);
+	drawPriceLines(layout, area);
+	drawVillageNames(area);
 	drawSeasons(plans, layout, area);
 	// now, with the cart as it is: how full, and with what. On another village's chart, also where it is. Its label sits above the
 	// chart, so it doesn't cover the latest prices
@@ -524,8 +613,10 @@ function drawPlans(good) {
 				let line = at
 					? chartLine(plans, area, 'plan-time ' + classes, {left: planX(layout, at), top: area.top, height: area.height}, label)
 					: chartLine(plans, area, 'plan-price ' + classes, Object.assign({top: layout.getYLocation(plan.price)}, priceSpan(good, side, layout, area) ), label);
-				line.children('span').addClass('plan-tag').attr({'data-side': side, title: 'Click to remove it'});
+				line.children('span').addClass('plan-tag').attr('data-side', side);
 				if(plan.times) line.children('span').attr('data-at', at).css(several ? {bottom: 'auto', top: i % 4 * 22} : {});
+				line.toggleClass('moving', isMoving(side, plan.times && at) );
+				drawGrab(plans, line, area);
 			});
 		}
 		if(warehouse)
@@ -537,9 +628,9 @@ function drawPlans(good) {
 			if(!plansOpen() ) return drawGuide(); // no edges to drag from yet
 		}
 		if(good != 'labor') drawTimeEdge(plans, area, chartHeight);
-		// under the plans' labels, so the ones that reach over it can still be tapped. Its handle is between the top two prices, clear of both
+		// its handle is between the top two prices, clear of both
 		$('<div class="chart-edge edge-price" data-kind="price" title="Drag to plan a price"><b>&#8661;</b></div>')
-			.css({left: 0, width: sideStrip() || area.left, top: area.top, height: area.height}).prependTo(plans)
+			.css({left: 0, width: area.left, top: area.top, height: area.height}).appendTo(plans)
 			.children('b').css('top', (layout.getYLocation(priceLines[priceLines.length-1].v) + layout.getYLocation(priceLines[priceLines.length-2].v) ) / 2 - area.top);
 	}
 	drawGuide();
@@ -597,12 +688,12 @@ function drawGuide() {
 	let into = $('#chart-guide').empty();
 	if(!guide || !goodChart || viewed != player.village) return;
 	let layout = goodChart.getChartLayoutInterface(), area = layout.getChartAreaBoundingBox();
-	let near = nearLine(chosenGood, guide), at = near && timeNear(chosenGood, near, guide), value = at ? {at} : near ? plansOf(chosenGood)[near] // the line it would take away, shown there
+	let near = guide.dragging ? undefined : nearLine(chosenGood, guide), at = near && timeNear(chosenGood, near, guide), value = at ? {at} : near ? plansOf(chosenGood)[near] // the line it would take away, shown there
 		: guide.kind == 'time' ? {at: nextTimeAt(guide.tick)} : {price: guide.price};
-	let side = near || sideForNew(chosenGood, value); // its color says which
+	let side = near || (guide.moving ? guide.moving.side : sideForNew(chosenGood, value) ); // its color says which
 	let cant = near ? '' : cantPlan(chosenGood, side, value);
 	let classes = 'plan-guide plan-' + (cant ? 'cant' : side) + (guide.dragging ? ' dragging' : '') + (guide.out ? ' out' : '') + (near ? ' removing' : '');
-	let label = guide.out ? 'Let go here to cancel' : near ? (guide.dragging ? 'Let go to remove this plan' : 'Click to remove this plan')
+	let label = guide.out ? (guide.moving ? 'Let go here to put it back' : 'Let go here to cancel') : near ? 'Click to remove, or drag to move'
 		: cant || (value.at ? timeWords(side, value.at, chosenGood) : priceWords(side, value.price, chosenGood) );
 	if(value.at)
 		chartLine(into, area, classes + ' plan-time', {left: planX(layout, value.at), top: area.top, height: area.height}, label);
@@ -610,20 +701,19 @@ function drawGuide() {
 		chartLine(into, area, classes + ' plan-price', Object.assign({top: layout.getYLocation(value.price)}, priceSpan(chosenGood, side, layout, area) ), label);
 }
 
-// the plan line a pointer on the chart (the guide: {kind, tick, price, dragging}) is taken to be on: the side it's for, or undefined.
-// Generous, since nobody needs a new plan right next to one they have: a click near any line, either way across, takes it away.
-// Only while dragging a new line in from an edge does it have to be the same kind, so the new one can cross the others.
-// So two lines never sit on top of each other: to move one, take it away and put a new one
+// the plan line a pointer on the chart ({tick, price}) is taken to be on: the side it's for, or undefined.
+// Generous, since nobody clicks for a new plan right next to one they have: a click near any line, either way across, takes it away, and a drag
+// from there moves it. A line dragged in from an edge is set wherever it's let go, also near another or over its label (the author, 2026-12-26)
 const NEAR_A_LINE = 22; // pixels
 function nearLine(good, point) {
 	let have = plansOf(good), layout = chartLayout(), area = layout.getChartAreaBoundingBox();
 	let x = layout.getXLocation(point.tick), y = layout.getYLocation(point.price);
 	let distance = (side)=> {
 		let plan = have[side];
-		if(!plan || (point.dragging && (plan.at ? 'time' : 'price') != point.kind) ) return Infinity;
+		if(!plan) return Infinity;
 		if(plan.at) return Math.abs(planX(layout, timeNear(good, side, point) || plan.at) - nextTimeX(layout, point.tick) );
 		let span = priceSpan(good, side, layout, area);
-		return x < span.left - NEAR_A_LINE || x > span.left + span.width + NEAR_A_LINE ? Infinity : Math.abs(layout.getYLocation(plan.price) - y);
+		return x < span.left - NEAR_A_LINE || x > span.left + span.width + NEAR_A_LINE ? Infinity : Math.abs(Math.min(Math.max(layout.getYLocation(plan.price), area.top), area.top + area.height) - y); // off the chart, it's drawn at its edge
 	};
 	let closest = SIDES.filter(side => distance(side) < NEAR_A_LINE).sort( (a, b)=> distance(a) - distance(b) );
 	return closest[0];
