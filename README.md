@@ -292,9 +292,9 @@ and the `chart-band` styles, in commit 2459d6f.
 
 ## Who feeds whom
 
-Land is the limit: a village can have at most 40 farms, 8 mines and 16 ranches, with more of each where the land suits it
-(Riverside, the best land, 48 farms, 16 mines, 28 ranches and 20 mints; Crestwood 37 farms and 28 ranches; Red Rock 14 mines).
-The ranches' limits were half of that until December 2026, and skins ran short in Riverside all the time (`notes/more-ranches.md`).
+Land is the limit: a village can have at most 40 farms, 8 mines and 12 ranches, with more of each where the land suits it
+(Riverside, the best land, 48 farms, 16 mines, 21 ranches and 20 mints; Crestwood 37 farms and 21 ranches; Red Rock 14 mines).
+The ranches' limits were 8, 14 and 14 until December 2026, and skins ran short in Riverside all the time (`notes/more-ranches.md`).
 Each village also has a specialty: Riverside the best farmland, so it exports grain; Crestwood's tailors, cobblers and
 bookmakers, and Red Rock's armorers, make half again as much (`SPECIALTY` in `js/villages.js`), and Red Rock's smiths twice as much, so those goods
 are cheaper there. Tailors, cobblers, bookmakers and armorers each have a master: a household that

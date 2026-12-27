@@ -2,59 +2,58 @@
 
 The author (2026-12-26): "Skins and wool often behaving strangely might be a result of the decision to restrict ranches. If ranches, which
 depend on wheat anyway, were left open, they wouldn't be an infinite source of food, but would be able to react somewhat to wool and skin
-needs." Some towns with too many skins and others with too much wool are fine, "even to a large degree".
+needs." Then, with the figures for twice as many: "Lets try a 21 ranch limit to keep things more moderate for now, and see if we get the
+benefits while keeping skin trading weird and lucrative and grain more like where we have it now."
 
-So the limits are twice what they were: 16 ranches a village, and 28 in Riverside and Crestwood (`FIRM_CAPS` and `PLACES` in `js/villages.js`).
-With no limit at all, prices came out about the same, but Riverside's ranches rushed to about 46 and fell back, and brewers nearly vanished.
+So the limits are half again what they were: 21 ranches in Riverside and Crestwood (14 before), and 12 in other villages (8 before). They're
+in `FIRM_CAPS` and `PLACES` in `js/villages.js`.
 
-## Long games
+## Riverside, by its limit
 
-25 games of 31 years each way, the same seeds, nobody trading. The usual price (median) from year 3 on, in copper:
+31-year games with nobody trading, the same seeds: 25 of each, and 12 with 17. The usual price (median) from year 3 on, in copper, and in
+brackets what it was between, 80% of the time:
 
-| | Riverside before | Riverside now | Crestwood before | Crestwood now |
+| | 14 (before) | 17 | 21 (now) | 28 |
 |---|---|---|---|---|
-| Skins | 2,287 | 429 | 252 | 251 |
-| Leather | 2,132 | 521 | 359 | 364 |
-| Shoes | 2,766 | 1,000 | 645 | 647 |
-| Clothes | 710 | 393 | 280 | 282 |
-| Wool | 0 | 26 | 34 | 37 |
-| Wool under 10 copper | 79% of the time | 26% | 23% | 19% |
-| Meat | 137 | 161 | 207 | 213 |
-| Wheat | 47 | 90 | 118 | 118 |
-| Bread | 81 | 132 | 165 | 167 |
-| Households | 432 | 571 | 278 | 278 |
+| Skins | 2,287 (427 to 6,270) | 1,123 (361 to 4,400) | 571 (271 to 1,908) | 429 (179 to 1,009) |
+| Shoes | 2,766 | 1,671 | 1,168 | 1,000 |
+| Wool under 10 copper | 79% of the time | 68% | 42% | 26% |
+| Wheat | 47 | 65 | 83 | 90 |
+| Bread | 81 | 103 | 124 | 132 |
+| Households | 432 | 496 | 547 | 571 |
+| Ranches, on average | 13.6 | 16.9 | 20.3 | 24.7 |
+| No brewer | 3% of the time | 7% | 20% | 24% |
+| A cart's earnings in 3 years, every good open | 82 gold | 49 | 31 | 19 |
 
-- Why it's all in Riverside: it filled its 14 ranches by about year 3. Tailors need leather as well, so with skins that dear, wool piled up.
-  Crestwood and Red Rock seldom need the room: about 5 and 7 ranches in most years, and the most at once was usually 15.
-- The sheep eat Riverside's wheat, so wheat there costs nearly twice as much, and bread 1.6 times.
-- No town was lost in either set. The smallest Red Rock got was 25 households before and 19 now, and both times it came back.
-- Riverside has no brewer 24% of the time (3% before). In Red Rock it's 72% (64% before).
-- `npm run check`: the same six lines are out of range as before.
+- Why it's all in Riverside: it fills its ranches by about year 3 with any of these. Tailors need leather as well, so with skins that dear, wool
+  piles up. Crestwood and Red Rock seldom need the room, and prices there hardly move.
+- Grain goes up with the first few ranches already: the sheep eat Riverside's wheat. At 21 it's most of the way to where it is at 28.
+- No town was lost in any of these games.
+- `npm run check`: the same six lines are out of range at 14, 21 and 28.
+- The cart's earnings are `tools/trader.js` over 12 worlds, with what it spent on letters added back. With only the first letters' goods it does about as
+  well with any limit, and the early letters go out on about the same days.
 
-## What it does to the player
+**Why dearer bread doesn't shrink the town** (3 games of 9 years, 14 and 28): with 14 a household's wages bought about twice the bread it ate. Bread is 1.7
+times as dear with 28, and wages still cover it with about a quarter to spare. Each household earns about the same as before, and there are more of them.
 
-**Trading.** The gaps between towns are smaller (`npm run check`, dearest over cheapest): wheat from Riverside to Red Rock 1.6 times (2.9 before), bread
-1.5 (2.5), shoes from Crestwood to Riverside 1.5 (4.8). Ore and tools to Riverside pay a little more. In `tools/trader.js`, 12 worlds:
+## Own firms in Riverside
 
-- With the first letters' goods, a cart does as well as before: about 3 gold after 3 years, and the letters go out on about the same days.
-- With every good open, about 16 gold after 3 years, 34 before. Skins, leather and shoes into Riverside were a gold mine.
+Gold a year (median), before rent, prices set once a year and never under what the good costs. 6 games of 7 years, the first year left out (for the farm, 5 years,
+all counted):
 
-**Own firms in Riverside.** Gold a year, before rent, prices set once a year and never under what the good costs. 6 games of 7 years, the first year left out:
+| | 14 (before) | 21 (now) | 28 | Rent a year |
+|---|---|---|---|---|
+| Ranch alone | 21 | loses about 1.5 | loses about 1.7 | 1.2 |
+| Ranch, tanner, tailor and cobbler | 35 | 1.8 | 0.8 | 1.4 |
+| Farm alone | 0.7 | 1.1 | 1.5 | 0.5 |
 
-| | Before | Now | Rent a year |
-|---|---|---|---|
-| Ranch alone | 23 | loses about 2 | 1.2 |
-| Ranch, tanner, tailor and cobbler | 35 | 0.8 | 1.4 |
-| Farm alone (5 years, all counted) | 0.7 | 1.5 | 0.5 |
-
-The sheep make wheat dearer, so a farm does better, and Jones's in letter 8 should too (not tested with the letter itself). A cobbler buying its leather made 2.1 a year before and 0.8 now, and a tanner about 0.3 both times (5 games of 8 years). So the ranch's rent (`RENTS` in
-`js/holdings.js`), set when skins were very dear, is now more than a ranch makes. It's unchanged: the author's to decide.
+The ranch's rent (`RENTS` in `js/holdings.js`) was set when skins were very dear. It's unchanged: the author's to decide.
 
 # None sold lately
 
 A village keeps the price a good was last sold for, and the graph drew it on as a flat line when nobody bought any more. Mostly that was ale. Now a price
 nobody has paid for 25 ticks (`SOLD_LATELY` in `js/market.js`, a third of a season) counts as old: the line stops and says "none sold lately", and the
-price is grey wherever the Market shows it. In the long games that's ale 53% of the time, books, armor and wool 7 or 8%, and bread never.
+price is grey wherever the Market shows it. In the long games (with 28) that's ale 53% of the time, books, armor and wool 7 or 8%, and bread never.
 
 About two thirds of the time there was ale for sale and nobody wanted it at that price, and otherwise there was none. The words under the good's
 name say which.
