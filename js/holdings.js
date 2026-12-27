@@ -59,7 +59,7 @@ class Holding {
 		this.hiring = new Hiring(this);
 		this.paidTo = ticks + FREE_YEARS * YEAR_LENGTH; // the tick the land is theirs to use until
 		this.rentPaid = 0;     // in all. 0: these are still the free years
-		this.setUps = {};      // good -> the tick a warehouse that buys it first had a line to one that sells it, see tradeSetUp
+		this.setUps = {};      // good -> the tick a warehouse first sold what another had bought and sent it, see tradeSetUp
 		this.warehouses = [];
 		for(let i = 1; i <= warehouses; i++)
 			this.warehouses.push(new Warehouse(this, i) );
@@ -299,8 +299,6 @@ class Holding {
 	tick() {
 		this.tellRent();
 		this.tellLent();
-		for(let {good} of this.lines)
-			if(!(good in this.setUps) && tradeSetUp(this, good).sell) this.setUps[good] = ticks;
 		for(let type of new Set(this.firms.map(firm => firm.type() ) ) )
 			for(let [side, done] of Object.entries(firmSetUp(this, type) ) )
 				if(done && !( (type + ' ' + side) in this.setUps) ) this.setUps[type + ' ' + side] = ticks;
@@ -373,6 +371,7 @@ class Warehouse extends Firm {
 		this.work = 0;         // the weight that workers who've been paid can still carry. It keeps, unlike a firm's
 		this.workCost = 0;     // what was paid for that
 		this.bought = 0;       // on this market day
+		this.hasBought = null; // the good it last bought any of on the market
 		this.year = null;      // at the end of a chain: the year that's going on, see countYear
 		this.years = [];       // and the full ones before it, the latest first
 		// its money is the holding's
@@ -650,11 +649,14 @@ class Warehouse extends Firm {
 		if(side == 'buy') {
 			this.cost += money;
 			this.from = this.village; // if they're from several places, the last one, as in the carts
+			this.hasBought = this.good;
 		}
 		else {
 			let had = this.amount() + amount, cost = this.cost * amount / had; // its share of what's been paid for all of it
 			this.cost -= cost;
 			this.holding.earned += money - cost;
+			let {setUps, lines} = this.holding; // did any of it come from a warehouse that bought it?
+			if(!(this.good in setUps) && lines.some(line => line.to == this && line.good == this.good && line.carried > 0 && line.from.hasBought == this.good) ) setUps[this.good] = ticks;
 			if(this.year) {
 				this.year.sold += amount;
 				this.year.money += money;
@@ -1201,15 +1203,15 @@ function moveGoods(player, from, to, sure=false) {
 }
 
 // How far the player is with a trade between two warehouses: {buy, line, sell}, each true once it's there. One buys the good, a line goes from it
-// to another, and that one sells it. Whether anything has been traded yet doesn't matter (the author, 2026-12-25). It's what the third letter asks
+// to another, and that one has really sold some of what came along it, so there was money for it too (the author, 2026-12-26: a holding
+// without any passed when only the orders counted). It's what the third letter asks
 function tradeSetUp(holding, good) {
-	let far = {buy: false, line: false, sell: false}, does = (box, side)=> box instanceof Warehouse && box.good == good && box.on && !!box.orders[side];
+	let far = {buy: false, line: false, sell: false}, does = (box, side)=> box instanceof Warehouse && box.good == good && box.on && !!box.orders[side]; // sell: see traded
 	if(!holding) return far;
 	if(good in holding.setUps) return {buy: true, line: true, sell: true}; // done is done, also if they change it later
 	far.buy = holding.warehouses.some(warehouse => does(warehouse, 'buy') );
 	let lines = holding.openLines().filter(line => line.good == good && line.to instanceof Warehouse && does(line.from, 'buy') );
 	far.line = lines.length > 0;
-	far.sell = lines.some(line => does(line.to, 'sell') );
 	return far;
 }
 

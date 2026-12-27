@@ -34,8 +34,8 @@
 //     because the next letter is about what happened there
 //   {sell: 100, good: 'ore', from: 'Red Rock', to: 'Crestwood'}   counted from when this letter is sent. from can be left out. Without to, anywhere but where it's from
 //   {bring: 400, good: 'metal', to: 'Riverside'}   the same, but it may come from anywhere except the village itself
-//   {warehouse: 'buy', good: 'wheat'}   one of their warehouses is set to buy it. 'line': and has a line to another, 'sell': and that one is set to sell it.
-//     Nothing has to be traded yet: that can take most of a year (the author, 2026-12-25)
+//   {warehouse: 'buy', good: 'wheat'}   one of their warehouses is set to buy it. 'line': and has a line to another, 'sell': and that one has sold some of what the first one
+//     bought (the author, 2026-12-26). Asking a low price for it sells it soon, waiting for a good one can take most of a year
 //   leave out good for any goods: {sell: 200, from: 'Crestwood', to: 'Crestwood'} is trading within Crestwood
 //   name: for a quest that something else waits for, like what Jones tells in people.js
 //   {talk: 'Jones', tells: 'strange'}   visit them, to hear what they have to tell (tells in people.js). It only shows up
@@ -176,9 +176,14 @@ function checkQuest(player, quest, since, before=[]) {
 		return {text: (before.length ? 'Then stop by ' : 'Stop by ') + name + ' (WIP)', done: !!there};
 	}
 	if(quest.warehouse) {
-		let {good} = quest;
-		return {text: {buy: 'Set a warehouse to buy ' + good, line: 'Send its ' + good + ' to your other warehouse', sell: 'Set that one to sell ' + good}[quest.warehouse] + ' (WIP)',
-			done: player.holdings.some(holding => tradeSetUp(holding, good)[quest.warehouse])};
+		let {good} = quest, done = player.holdings.some(holding => tradeSetUp(holding, good)[quest.warehouse]);
+		// what stands in the way of a sale, if the player might not see it: the rent (the author, 2026-12-26: they shouldn't get stuck here), or no money to buy with
+		let [holding] = player.holdings, stuck = '';
+		if(!done && holding && quest.warehouse == 'sell') {
+			let empty = !holding.boxes().some(box => box.amountOf(good) > 0) && !holding.lines.some(line => line.moving.length);
+			stuck = holding.ranOut() ? ': pay the rent on the Holdings tab first' : empty && holding.money < holding.village.priceOf(good) ? ': put some money in your holding first' : '';
+		}
+		return {text: {buy: 'Set a warehouse to buy ' + good, line: 'Send its ' + good + ' to your other warehouse', sell: 'Sell some of it from there'}[quest.warehouse] + stuck + ' (WIP)', done};
 	}
 	if(quest.lent) {
 		let person = PEOPLE.find(person => person.name == quest.lent);

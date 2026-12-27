@@ -32,10 +32,10 @@ function world({seed}) {
 	if(holding.paidTo - run('ticks') != 900 || holding.rent() != 2.5 * 2073.6 + 2 * 576) wrong.push('not three free years, or another rent: ' + holding.rent() );
 	holding.paidTo = Infinity; // without rent, until its own test at the end
 
-	// everyone in the village, before and after its market. The holding's money is counted once, not for each warehouse
+	// everyone in the village, before and after its market, with every holding there. A holding's money is counted once, not for each warehouse
 	const count = ()=> {
-		let total = {money: holding.money};
-		for(const one of home.firms().concat(home.visitors, holding.warehouses, holding.firms) )
+		let total = {money: home.holdings.reduce( (sum, one)=> sum + one.money, 0)};
+		for(const one of home.firms().concat(home.visitors, ...home.holdings.map(one => one.warehouses.concat(one.firms) ) ) )
 			for(const good in one.inventory)
 				if(good != 'money' || !one.owner) total[good] = (total[good] || 0) + one.inventory[good];
 		return total;
@@ -483,10 +483,28 @@ function world({seed}) {
 		expect('not while it is off', far() == '000');
 		buyer.setOn(true);
 		seller.setOrder('wheat', 'sell', 500);
-		expect('sells', far() == '111');
-		pass(1);
+		const goal = ()=> run('checkQuest')(newcomer, {warehouse: 'sell', good: 'wheat'}, 0);
+		expect('an order to sell is not a sale', far() == '110' && !goal().done && goal().text.includes('money') );
+		const {paidTo} = theirs;
+		theirs.paidTo = run('ticks');
+		expect('it asks for the rent once that has run out, and that can be paid then', goal().text.includes('rent') && theirs.rentOpen() );
+		newcomer.inventory.money = theirs.rent();
+		expect('and paid it goes on', theirs.payRent() && !goal().text.includes('rent') );
+		theirs.paidTo = paidTo;
+		newcomer.inventory.money = 3000;
+		seller.setOrder('wheat', 'sell', 0.01);
+		theirs.putIn(3000);
+		expect('it no longer asks for money', !goal().text.includes('money') );
+		seller.load('wheat', 5, 5, home);
+		pass(6);
+		expect('nor is selling what they brought themselves', theirs.log.some(entry => entry.side == 'sell') && far() == '110');
+		buyer.setOrder('wheat', 'buy', home.usualPrices.wheat * 5);
+		theirs.hiring.setPrice(home.usualPrices.labor * 3);
+		pass(18);
+		expect('sold what the other one bought', far() == '111' && goal().done);
 		seller.clearOrder('sell');
-		expect('done is done, with nothing traded', far() == '111' && !theirs.log.some(entry => entry.side == 'buy') );
+		theirs.removeLine(theirs.lines[0]);
+		expect('done is done', far() == '111');
 		run('openHolding')(newcomer);
 		expect('the button for testing adds the rest', newcomer.holdings.length == 1 && theirs.warehouses.length == 4 && theirs.firms.length == 1);
 		home.holdings.splice(home.holdings.indexOf(theirs), 1); // and they leave again
@@ -659,7 +677,7 @@ function world({seed}) {
 			expect('and a price', warehouse.setOrder(good, 'sell', usual[good] / 2) );
 		}
 		const [smith, forester] = ['smith', 'forester'].map(type => every[types.indexOf(type)]);
-		smith.load('tools', 4, 40); // the smith needs lumber, and the forester needs tools: one of them has to have some first
+		forester.load('tools', 6, 60); // the smith needs lumber, and the forester needs tools: one of them has to have some first. Not the smith, whose tools are shared with all who take them
 		pass(300);
 		every.forEach( (firm, i)=> expect('the ' + firm.name() + ' worked: ' + JSON.stringify(firm.waitsFor() ), firm.products().some(good => firm.made[good] > (made[i][good] || 0) ) ) );
 		expect('nothing piles up', every.every(firm => firm.products().every(good => firm.inventory[good] < 3 * firm.shelf(good) + 10) ) );
@@ -701,9 +719,8 @@ function world({seed}) {
 		holding.putIn(Infinity);
 		holding.paidTo = tick() + 31;
 		pass(30);
-		const cost = holding.earned;
-		pass(3);
-		const there = goods(), then = holding.money, made = JSON.stringify(holding.firms.map(firm => firm.made) );
+		pass(3); // its last market day too
+		const cost = holding.earned, there = goods(), then = holding.money, made = JSON.stringify(holding.firms.map(firm => firm.made) );
 		expect('they hear that it has', holding.ranOut() && told() >= heard + 2);
 		pass(60);
 		expect('nothing moves, works or trades', goods() == there && holding.money == then && JSON.stringify(holding.firms.map(firm => firm.made) ) == made && holding.earned <= cost + 1e-6);
