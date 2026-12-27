@@ -383,59 +383,147 @@ hr {
 	display: inline-block;
 	height: 10px;
 }
-#map-drawing {
-	background: #f3ead2;
+#map-drawing { /* the box the map is seen through: all of it at first */
+	aspect-ratio: 1600 / 930;
+	background: #7fae67;
 	border: 2px solid #8a6d3b;
 	border-radius: 10px;
+	overflow: hidden;
 	position: relative;
 }
-#map-drawing svg {
+#map-view {
+	cursor: grab;
+	height: 100%;
+	overflow: auto;
+	overscroll-behavior-x: contain; /* a swipe at the map's edge doesn't leave the page */
+	scrollbar-width: none;
+	touch-action: pan-x pan-y; /* two fingers zoom the map, not the page (land.js) */
+}
+#map-view::-webkit-scrollbar {
+	display: none;
+}
+#map-land { /* the map itself. --zoom and --hexagons are set in land.js */
+	--fit: 1;
+	aspect-ratio: 1600 / 930;
+	overflow: hidden;
+	position: relative;
+	user-select: none;
+	width: calc(100% * var(--fit) * var(--zoom, 1) );
+}
+@media (max-width: 767px) { /* a phone: a square box, with the map as high as it is, so it's big enough to tap */
+	#map-drawing {
+		aspect-ratio: 1;
+	}
+	#map-land {
+		--fit: 1.7204;
+	}
+}
+#map-land canvas, #map-land > svg {
 	display: block;
+	height: 100%;
+	left: 0;
+	position: absolute;
+	top: 0;
 	width: 100%;
 }
-.river {
-	fill: none;
-	stroke: #a9cbe0;
-	stroke-width: 5;
+#map-land > svg { /* a click goes through to the map */
+	pointer-events: none;
 }
-.road {
-	stroke: #b79a6a;
-	stroke-dasharray: 2.5 1.5;
+.hexagons, .way {
+	opacity: var(--hexagons, 0);
+}
+#hexagons path {
+	fill: none;
+	stroke: rgba(255, 255, 255, 0.4);
+	stroke-width: 0.8;
+}
+.way polygon {
+	fill: rgba(255, 240, 196, 0.22);
+	stroke: rgba(255, 250, 232, 0.9);
 	stroke-width: 1.2;
 }
+.road {
+	fill: none;
+	stroke: #f3e3bb;
+	stroke-dasharray: 9 7;
+	stroke-width: 3.4;
+}
+.taken .road { /* they've seen the road itself */
+	display: none;
+}
 #road-done {
+	fill: none;
 	stroke: #6b4f1d;
 	stroke-dasharray: 100;
 	stroke-dashoffset: 100;
-	stroke-width: 1.6;
+	stroke-width: 4;
 	transition: stroke-dashoffset 0.3s linear;
 }
-.place {
+.land-name {
+	color: rgba(138, 62, 36, 0.9);
+	font-weight: bold;
+	left: 74.4%;
+	letter-spacing: 0.35em;
+	pointer-events: none;
+	position: absolute;
+	top: 13%;
+	transform: translate(-50%, -50%);
+	white-space: nowrap;
+}
+.place { /* as big as the town that's painted there, and never too small for a finger */
+	align-items: center;
 	background: none;
 	border: 0;
+	display: flex;
+	height: 8.4%;
+	justify-content: center;
+	min-height: 40px;
+	min-width: 44px;
 	padding: 0;
 	position: absolute;
-	text-align: center;
-	transform: translate(-50%, -24px); /* the icon's middle is where the roads meet */
-}
-.place img {
-	border: 3px solid #8a6d3b;
-	border-radius: 50%;
-	display: block;
-	margin: 0 auto;
+	transform: translate(-50%, -50%);
+	width: 5.4%;
 }
 .place span {
 	background: rgba(255, 255, 255, 0.96);
 	border-radius: 4px;
+	font-size: 0.85rem;
 	font-weight: bold;
+	left: 50%;
+	line-height: 1.35;
 	padding: 0 6px;
+	position: absolute;
+	top: 100%;
+	transform: translateX(-50%);
+	white-space: nowrap;
 }
-.place.chosen img {
-	border-color: #333;
-	box-shadow: 0 0 0 3px #fff;
+.place:focus:not(:focus-visible) {
+	outline: none;
 }
-.place.locked {
-	opacity: 0.4;
+.place.chosen span {
+	background: #333;
+	color: #fff;
+}
+.place.found img { /* the place itself is there to see */
+	display: none;
+}
+#map-zoom {
+	display: flex;
+	flex-direction: column;
+	position: absolute;
+	right: 8px;
+	top: 8px;
+}
+#map-zoom button {
+	background: rgba(255, 255, 255, 0.92);
+	border: 1px solid #8a6d3b;
+	border-radius: 6px;
+	height: 38px;
+	margin-bottom: 6px;
+	width: 38px;
+}
+#map-zoom button:disabled {
+	opacity: 0.55;
 }
 #map-cart {
 	align-items: center; /* the cart in the middle of the dot */
@@ -452,7 +540,7 @@ hr {
 	width: 34px;
 }
 #map-cart.resting {
-	transform: translate(45%, -110%);
+	transform: translate(35%, -125%);
 }
 #place-detail {
 	background: rgba(255, 255, 255, 0.96);
@@ -821,16 +909,12 @@ hr {
 .fall { background: #eeb27c; }
 .unknown-icon {
 	background: #cbb68c;
-	border: 3px solid #8a6d3b;
+	border: 2px solid #8a6d3b;
 	border-radius: 50%;
 	display: none;
-	height: 48px;
-	line-height: 42px;
-	margin: 0 auto;
-	width: 48px;
-}
-.place.unknown img {
-	display: none;
+	height: 34px;
+	line-height: 30px;
+	width: 34px;
 }
 .place.unknown .unknown-icon {
 	display: block;
@@ -1033,10 +1117,6 @@ hr {
 /* the tabs that aren't open, readable over the village's picture */
 .nav-tabs .nav-link:not(.active) {
 	background: rgba(255, 255, 255, 0.7);
-}
-/* a place on the map that isn't a village, like the hideout */
-.place.spot span {
-	white-space: nowrap;
 }
 
 /* a sell order that went through: green, and not greyed out though there is nothing to click */

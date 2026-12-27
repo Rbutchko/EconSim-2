@@ -210,6 +210,9 @@ to the page's address.
 - **Where you are.** You see and trade only in the village your cart is in. The line at the top says where that is.
 - **The Map tab** (`js/map-ui.js`), opened by the second letter, is where you travel. The roads are 20 or 30 ticks long (`roads` in
   `js/villages.js`), and you can watch the cart on the way. What a village is like stays unknown until you've been there, and after that the map shows how you left it. When you arrive, it switches to the market.
+  The land under it (`js/land.js`) is two painted pictures in `img/map` that match tree for tree: `valley-covered.webp` has only what anyone can see from Riverside,
+  `valley.webp` has everything. It starts covered, and the whole one shows through along the roads you've taken and around the places you've been to. The
+  buttons, the wheel or two fingers zoom in, and then the hexagons it's laid out in show. A road goes through the hexagons in `WAYS`, but how long it takes is still `roads` in `PLACES`.
 - **News.** The graph compares villages. For the ones you're not in, it shows prices up to when you left, and nothing for places you've
   never been. (When testing, you see today's prices everywhere, and can click any village to look at it.) Where nobody has bought a good for
   25 ticks (`SOLD_LATELY` in `js/market.js`), its line stops and the graph says "none sold lately". Everywhere else the price is grey then: it's only the last one paid.

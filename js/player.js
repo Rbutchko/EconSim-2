@@ -96,6 +96,7 @@ class Player extends Firm {
 		this.name = '';         // signs their letters
 		this.unlocked = false;  // everything opened by the button for testing, see village-ui.js
 		this.visited = new Set(); // names of the villages they've been to
+		this.roadsTaken = [];     // [{from, to}]: every road they've come to the end of, once each way, by the places' names. The map shows the land along them (land.js)
 		this.arrivals = {};     // village name -> the tick they last arrived there
 		this.plansDone = [];    // trades planned on the chart that went through, at least in part: {tick, village (its name), side, good}. For the letters
 		this.setOffAfter = {};  // village name -> the tick they last set off for it once their trades were done, as they asked on the Map
@@ -420,7 +421,12 @@ class Player extends Firm {
 		}
 		road.fed += need; // never less than before: a trip that gets longer puts the cart further back along the road
 	}
+	tookRoad(to) {
+		let from = this.from && this.from.name;
+		if(from && !this.roadsTaken.some(road => road.from == from && road.to == to.name) ) this.roadsTaken.push({from, to: to.name});
+	}
 	arrive(village) {
+		this.tookRoad(village);
 		this.village = village;
 		this.destination = this.at = null;
 		this.slowedBy = 0;
@@ -436,6 +442,7 @@ class Player extends Firm {
 	}
 	// at a place that isn't a village, its moment (road.js) happens at once
 	arriveAt(spot) {
+		this.tookRoad(spot);
 		this.at = spot;
 		this.destination = null;
 		if(!this.momentsSeen.includes(spot.moment) )
