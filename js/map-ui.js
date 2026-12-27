@@ -1,4 +1,5 @@
 // The Map tab: the villages, the roads between them, and the cart. This is where the player travels.
+// The painted land under it, how much of it shows and zooming in are in land.js.
 // It's built once and then only updated, so clicks aren't lost when a tick passes and the cart rolls smoothly.
 
 // Every place, with where it's drawn, is in PLACES in villages.js. The ones that aren't villages (SPOTS) are on the map once
@@ -6,11 +7,9 @@
 const spotsOpen = ()=> SPOTS.filter(spot => isOpen(player, 'places', spot.name)
 	&& (!player.momentsSeen.includes(spot.moment) || player.at == spot || (!!player.destination && player.from == spot) ) );
 
-const MAP_WIDTH = 200, MAP_HEIGHT = 120;
-
 let chosenPlace; // the village described next to the map
 
-const placeAt = (point)=> ({left: point.x / MAP_WIDTH * 100 + '%', top: point.y / MAP_HEIGHT * 100 + '%'}); // {x, y}, in the map's units
+const placeAt = (point)=> ({left: point.x / MAP_WIDTH * 100 + '%', top: point.y / MAP_HEIGHT * 100 + '%'}); // {x, y}, in the map's units (land.js)
 
 function setupMap() {
 	loadAllArt();
@@ -19,16 +18,22 @@ function setupMap() {
 	let roads = '';
 	villages.forEach( (village, i)=> {
 		for(let j=0; j<i; j++)
-			roads += roadHTML(placeCalled(village.name), placeCalled(villages[j].name), 'id="road-' + j + '-' + i + '" class="road"');
+			roads += roadHTML(village, villages[j], 'id="road-' + j + '-' + i + '"');
 	});
 	SPOTS.forEach( (spot, i)=> {
-		roads += Object.keys(spot.roads).map(village => roadHTML(spot, placeCalled(village), 'class="road spot-road-' + i + '"') ).join('');
+		roads += Object.keys(spot.roads).map(village => roadHTML(spot, placeCalled(village), 'class="spot-road-' + i + '"') ).join('');
 	});
-	$('#map-drawing').html('<svg viewBox="0 0 ' + MAP_WIDTH + ' ' + MAP_HEIGHT + '" aria-hidden="true">' +
-		'<path class="river" d="M 0 96 C 30 88, 52 112, 88 105 S 156 92, 200 110"></path>' + roads + '<line id="road-done" pathLength="100"></line></svg>' +
-		villages.map( (village, i)=> '<button class="place" id="place-' + i + '">' + getSprite(placeCalled(village.name).icon, 'md') + '<i class="fas fa-question unknown-icon"></i><span></span></button>').join('') +
-		SPOTS.map( (spot, i)=> '<button class="place spot" id="spot-' + i + '">' + getSprite(spot.icon, 'md') + '<span>' + spot.name + '</span></button>').join('') +
-		'<div id="map-cart" title="Your cart">' + cartIcon() + '</div>');
+	let svg = (inside)=> '<svg viewBox="0 0 ' + MAP_WIDTH + ' ' + MAP_HEIGHT + '" aria-hidden="true">' + inside + '</svg>';
+	// the way the cart has come is on a sheet of its own, since it moves all the time
+	$('#map-drawing').html('<div id="map-view"><div id="map-land"><canvas width="' + MAP_WIDTH * PIXELS + '" height="' + MAP_HEIGHT * PIXELS + '"></canvas>' +
+		svg(hexagonsHTML() + roads) + svg('<polyline id="road-done" pathLength="100"></polyline>') +
+		'<div class="land-name">Red Waste</div>' +
+		villages.map( (village, i)=> '<button class="place" id="place-' + i + '"><i class="fas fa-question unknown-icon"></i><span></span></button>').join('') +
+		SPOTS.map( (spot, i)=> '<button class="place spot" id="spot-' + i + '">' + getSprite(spot.icon, 'sm') + '<span>' + spot.name + '</span></button>').join('') +
+		'<div id="map-cart" title="Your cart">' + cartIcon() + '</div></div></div>' +
+		'<div id="map-zoom"><button id="zoom-in" aria-label="Zoom in"><i class="fas fa-plus"></i></button><button id="zoom-out" aria-label="Zoom out"><i class="fas fa-minus"></i></button></div>');
+	setupLand();
+	setupZoom();
 	villages.forEach( (village, i)=> {
 		$('#place-' + i).css(placeAt(placeCalled(village.name) ) ).click( ()=> {
 			if(!isOpen(player, 'villages', village.name) ) return;
@@ -53,7 +58,10 @@ function setupMap() {
 	});
 }
 
-const roadHTML = (from, to, attributes)=> '<line ' + attributes + ' x1="' + from.x + '" y1="' + from.y + '" x2="' + to.x + '" y2="' + to.y + '"></line>';
+// a road they know of: the hexagons it goes through, which show when zoomed in, and a dashed line until they've taken it and see the road itself
+const roadHTML = (from, to, attributes)=> '<g ' + attributes + '><g class="way">' + wayBetween(from.name, to.name).slice(1, -1).map(hexagonHTML).join('') + '</g>' +
+	'<polyline class="road" points="' + pointsOf(wayLine(from.name, to.name) ) + '"></polyline></g>';
+const hasTaken = (one, other)=> player.roadsTaken.some( ({from, to})=> (from == one.name && to == other.name) || (from == other.name && to == one.name) );
 
 // where the player is, shown above all tabs: the village's name on its picture. On the road there's no picture, only words
 function drawStatus() {
@@ -151,17 +159,22 @@ function ticksToGo() {
 	return left + (left == 1 ? ' tick' : ' ticks') + ' to go';
 }
 
+// how much of the road is behind the cart, from 0 to 1
+const tripDone = ()=> 1 - (player.arrivesAt - ticks) / player.tripTime;
+
 function drawMap() {
 	if(!$('#map').hasClass('active') ) return;
 	let here = player.village || player.at;
 	let from = placeCalled( (here || player.from).name); // the place they're in, or left last
 	let to = placeCalled( (player.destination || here).name);
-	let done = here ? 0 : 1 - (player.arrivesAt - ticks) / player.tripTime;
-	let cart = {x: from.x + (to.x - from.x) * done, y: from.y + (to.y - from.y) * done};
+	let done = here ? 0 : tripDone(), road = here ? [from, from] : wayLine(from.name, to.name);
+	let cart = pointAlong(road, done);
+	drawLand();
+	followCart(cart);
 	// on the road, the cart rolls to where it will be at the next tick over the whole tick, so it never stops; the road behind it too
 	let glide = here ? 300 : tickLength();
 	$('#map-cart').css(placeAt(cart) ).css('transition-duration', glide + 'ms, ' + glide + 'ms, 0.6s').toggleClass('resting', !!here);
-	$('#road-done').attr({x1: from.x, y1: from.y, x2: to.x, y2: to.y}).css({'stroke-dashoffset': 100 - done*100, 'transition-duration': glide + 'ms'});
+	$('#road-done').attr('points', pointsOf(road) ).css({'stroke-dashoffset': 100 - done*100, 'transition-duration': glide + 'ms'});
 
 	if(player.destination)
 		chosenPlace = player.destination;
@@ -170,13 +183,13 @@ function drawMap() {
 
 	villages.forEach( (village, i)=> {
 		let open = isOpen(player, 'villages', village.name);
-		$('#place-' + i).toggleClass('locked', !open).toggleClass('unknown', !hasSeen(village) ).toggleClass('chosen', village == chosenPlace).prop('disabled', !open);
-		setHTML($('#place-' + i).find('span'), open ? village.name : '?');
+		$('#place-' + i).toggle(open).toggleClass('unknown', !hasSeen(village) ).toggleClass('chosen', village == chosenPlace);
+		setHTML($('#place-' + i).find('span'), village.name);
 		for(let j=0; j<i; j++)
-			$('#road-' + j + '-' + i).toggle(open && isOpen(player, 'villages', villages[j].name) );
+			$('#road-' + j + '-' + i).toggle(open && isOpen(player, 'villages', villages[j].name) ).toggleClass('taken', hasTaken(village, villages[j]) || seesEverything() );
 	});
 	SPOTS.forEach( (spot, i)=> {
-		$('#spot-' + i).toggle(spotsOpen().includes(spot) ).toggleClass('chosen', chosenPlace == spot);
+		$('#spot-' + i).toggle(spotsOpen().includes(spot) ).toggleClass('chosen', chosenPlace == spot).toggleClass('found', player.at == spot || player.momentsSeen.includes(spot.moment) || seesEverything() );
 		$('.spot-road-' + i).toggle(spotsOpen().includes(spot) );
 	});
 	describePlace(chosenPlace);

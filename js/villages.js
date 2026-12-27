@@ -99,11 +99,10 @@ const VILLAGE_SETUP = [
 // market. A place without one, like the hideout, is only a stop on the road.
 //
 // name: what it's called everywhere in the code and the story files
-// x, y: where the Map tab draws it, in the map's own units (MAP_WIDTH and MAP_HEIGHT in map-ui.js). A road is drawn as long as it takes,
-//   about 2.9 units a tick, so a place that's farther away looks it
+// x, y: where it is on the painted map, in the map's own units: the middle of its hexagon (land.js, which also has the way each road takes)
 // roads: how many ticks the road to another place takes, by its name (the author's numbers, 2026-12-24). Once is enough: it's as long the
 //   other way. All villages have roads to each other (ROAD_LENGTH for one not written here); a place without a market has only these
-// icon: its icon on the map, from sprites.js
+// icon: for a place without a market, its icon on the map until they've been there, from sprites.js
 // art, nightArt: its pictures in img/places, by day and by night. Placeholders have WIP in their name, and say so on the page
 //
 // market: for a village
@@ -141,7 +140,7 @@ const SPECIALTY = 1.5;
 // meat and skins but need no grain, so in dear winters they stayed and the ranches went
 const PLACES = [
 	{
-		name: 'Riverside', x: 86, y: 85, icon: 'farm',
+		name: 'Riverside', x: 836, y: 630,
 		art: 'riverside-WIP.svg', nightArt: 'riverside-night-WIP.svg',
 		roads: {'Crestwood': 30, 'Red Rock': 20},
 		market: {
@@ -152,7 +151,7 @@ const PLACES = [
 		}
 	},
 	{
-		name: 'Crestwood', x: 31, y: 18, icon: 'forester',
+		name: 'Crestwood', x: 813.5, y: 201,
 		art: 'crestwood-WIP.svg', nightArt: 'crestwood-night-WIP.svg',
 		roads: {'Red Rock': 20},
 		market: {
@@ -163,7 +162,7 @@ const PLACES = [
 		}
 	},
 	{
-		name: 'Red Rock', x: 88, y: 27, icon: 'mine',
+		name: 'Red Rock', x: 1038.6, y: 435,
 		art: 'red-rock-WIP.svg', nightArt: 'red-rock-night-WIP.svg',
 		market: {
 			knownFor: 'ore, and its tools and armor (WIP)',
@@ -172,7 +171,7 @@ const PLACES = [
 		}
 	},
 	{
-		name: 'The hideout', x: 169, y: 58, icon: 'camp',
+		name: 'The hideout', x: 1308.8, y: 513, icon: 'camp',
 		art: 'hideout-WIP.svg',
 		roads: {'Red Rock': 30, 'Riverside': 30},
 		moment: 'hideout',
