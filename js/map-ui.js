@@ -74,7 +74,8 @@ function drawStatus() {
 		(place || banner ? '' : hopesInWords() ) +
 		'<span class="status-item">' + cartWithGoods(player, '', player.allCarts(), 'bar') + (player.carts.length > 1 ? ' Carts ' : ' Cart ') + Math.ceil(player.load() ) + ' / ' + player.capacity() + '</span>' +
 		foodInWords() +
-		'<span class="ml-3 status-item" title="Your money">' + coins(player.inventory.money, 2, true) + '</span>');
+		'<span class="ml-3 status-item" title="Your money">' + coins(player.inventory.money, 2, true) + '</span>' +
+		(player.debt ? '<span class="ml-3 status-item" title="What you owe the bank in Riverside. Visit it there to pay it back (WIP)">Loan ' + coins(player.debt.owed, 1) + '</span>' : '') );
 }
 
 // in the top bar, what they and the horses have to eat on the road (the author, 2026-12-24), from when they can have any on them. Red once

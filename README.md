@@ -38,7 +38,7 @@ trading are comfortable to use
 
 ## Running it headless
 
-The simulation core (`js/main.js`, `villages.js`, `needs.js`, `nobles.js`, `events.js`, `firms.js`, `pricing.js`, `trade.js`, `buy.js`, `market.js`, `village-report.js`, `trips.js`, `scenes.js`, `disasters.js`, `letters.js`, `road.js`, `people.js`, `player.js`) has no browser
+The simulation core (`js/main.js`, `villages.js`, `needs.js`, `nobles.js`, `events.js`, `firms.js`, `pricing.js`, `trade.js`, `buy.js`, `market.js`, `village-report.js`, `trips.js`, `scenes.js`, `disasters.js`, `letters.js`, `road.js`, `people.js`, `bank.js`, `player.js`) has no browser
 code in it, so it also runs in Node (no install needed):
 
 ```
@@ -269,6 +269,10 @@ to the page's address.
   will do to wheat, or something about a good in your cart (`idle` in `js/people.js`).
   What they say about their trade is true, and what they sell comes out of the village's real stock. Jones also helps out:
   visit him when your money and goods together are worth no more than 25 wheat, and he offers 25 wheat from Riverside's farms, once a year at most (`spots`).
+  Once the bank is open he only does that for someone who owes it money.
+- **The bank** (`js/bank.js`, with the words in `story/people.txt`). It opens in Riverside with the first letter, and lends 72 silver, one loan at a time. Each season it costs
+  a sixteenth of a good trip (`goodTrip` in `js/letters.js`), so the interest follows what trading earns. It never grows past twice the loan, and nothing is taken from someone who doesn't pay:
+  they just can't borrow again until it's paid back. The money is the noble houses', who get the interest. What's owed shows in the top bar.
 - **Disasters** (`js/disasters.js`, with the words in `story/disasters.txt`). Now and then a blight strikes a village in summer, by itself, whatever the story is doing.
   There are two more: a mine collapse in Riverside in spring, which takes three quarters of its mines and some households and leaves
   families in need (bringing food, ore or metal helps, and the foreman at the mine lodge in Red Rock asks you to bring ore), and a

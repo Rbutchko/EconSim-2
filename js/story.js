@@ -210,6 +210,8 @@ const STORY_PLACES = {
 				if(block.fields.about) person.soldAbout = block.fields.about.value;
 			} else if(kind == 'lends' && person.lends) {
 				putFields(person.lends, readBlock(part, ['offer', 'take']).fields);
+			} else if(kind == 'bank' && person.bank) {
+				putFields(person.bank, readBlock(part, ['offer', 'owing', 'full', 'empty', 'borrow', 'part', 'all']).fields);
 			} else if(kind == 'leaving' && person.lends) {
 				person.leaving = longText(readBlock(part).text);
 			} else if(kind == 'away' && person.lends) {
