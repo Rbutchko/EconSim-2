@@ -829,6 +829,15 @@ the author's notes from three files, sorted on 2026-12-25: the entries from here
     > player-run guilds (the author): a big communal circle run by one person. the main purpose for now is a longer list of people who are safe to talk to. you can still block one member, and leave whenever you like. as a guild grows it has to appoint more lieutenants, who can step in for an absent leader. later, once that works: maybe several kinds of guilds, or membership caps. the name could be mixed up with the masters' guilds already in the game (claude's note, not settled)
     > a public record for each player, to help decide who to reach out to. not settled: up and down votes (the author's thought) or facts, like contracts kept and loans repaid (suggested by claude)
     > the arena (the author): two or more players get a village or a region and a set amount of money or goods. the richest by a certain in-game date, or the first to some other goal, wins. separate from ordinary play
+    > ways for players to interact and compete with each other (the author, 2026-12-26). he thinks a live game might need some of its own. for after the planned features and the story:
+      undercutting: selling the same good for less
+      sabotage
+      espionage
+      raiding: carts on a trade route can be caught on the way
+      blind bid contracts: everyone names a price without seeing the others'
+      factions
+      auctions
+      deals between players: see loans and collateral, above
     > maybe multiplayer comes with buying the expansion (the author's notes, 2026-12-25)
 
 for later, not planned yet
