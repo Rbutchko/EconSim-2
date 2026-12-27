@@ -130,6 +130,9 @@ const MIXES = {
 };
 ```
 
+A village can like one of them more than others do: `likes` in its entry in `js/villages.js` says how many times its usual share it gets there. Red Rock
+likes its ale (`{'ale': 3}`). The nobles and men at arms there share the taste.
+
 Before that everyone took the cheaper one, nearly always meat, and in Red Rock nobody bought ale on 19 days of 20. See `notes/meat-and-ale.md`, and `notes/home-spun-wool.md` for the wool.
 
 ## The nobles and the men at arms

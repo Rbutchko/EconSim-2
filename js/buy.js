@@ -48,8 +48,9 @@ function buyFromSellers(firm, purchaseCosts, resource, amount, maxPrice=Infinity
 		noteShortage(firm.village, resource, amount);
 }
 
-// Tops the firm up to `amount` of a need people like a mix of (MIXES in needs.js), the cheapest good first, so whoever is short of
-// money still gets the most out of it. What it couldn't get of one, it makes up with the others.
+// Tops the firm up to `amount` of a need people like a mix of (MIXES in needs.js, and what this village likes more, in villages.js),
+// the cheapest good first, so whoever is short of money still gets the most out of it. What it couldn't get of one, it makes up with
+// the others.
 // A household wants only a few treats, so a small share comes to less than one of a good: then it takes one every few upkeep periods, each
 // household in its own turn
 function buyMix(firm, purchaseCosts, need, amount) {
@@ -57,7 +58,7 @@ function buyMix(firm, purchaseCosts, need, amount) {
 	for(let good in MIXES[need]) {
 		let offer = bestOffer(purchaseCosts, good), worth = NEEDS[need][good];
 		if(!offer) continue;
-		let price = offer.seller[PRICE] / worth, pull = MIXES[need][good] / price;
+		let price = offer.seller[PRICE] / worth, pull = MIXES[need][good] * (firm.village.likes[good] || 1) / price;
 		choices.push({good, worth, price, pull});
 		pulls += pull;
 	}

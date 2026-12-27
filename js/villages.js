@@ -16,14 +16,16 @@ class Village {
 	// caps: replaces the normal limits, e.g. {'farm': 35}
 	// nobles: how many noble houses, if not NOBLE_HOUSES
 	// gifts: goods its first firms start with on top of the usual, e.g. {'ranch': {'wheat': 600}}
+	// likes: what people there like more than others do, e.g. {'ale': 3}: three times its usual share of the mix (MIXES in needs.js)
 	// knownFor: what the player is told about it
-	constructor({name, output={}, caps={}, nobles=NOBLE_HOUSES, gifts={}, knownFor=''}) {
+	constructor({name, output={}, caps={}, nobles=NOBLE_HOUSES, gifts={}, likes={}, knownFor=''}) {
 		this.name = name;
 		this.houses = nobles;
 		this.knownFor = knownFor;
 		this.output = output;
 		this.caps = Object.assign({}, FIRM_CAPS, caps);
 		this.gifts = gifts;
+		this.likes = likes;
 
 		this.marketPrices = {}; // resource -> average price paid in the last round it was traded
 		this.usualPrices = {};  // resource -> what it has usually sold for over about the last year, see logPrices
@@ -112,6 +114,8 @@ const VILLAGE_SETUP = [
 //   caps: the most firms of a type it can have, if not the normal limits (FIRM_CAPS)
 //   nobles: how many noble houses, if not NOBLE_HOUSES
 //   gifts: goods its first firms start with on top of the usual, by firm type
+//   likes: goods people there like more than others do, and how many times their usual share of the mix (MIXES in needs.js). Under 1 is less.
+//     Red Rock likes its ale (the author, 2026-12-26)
 //
 // moment, about: for a place without a market
 //   moment: what happens when the player gets there, see road.js. Once they've been and gone on, the place is gone from the map.
@@ -168,7 +172,8 @@ const PLACES = [
 		market: {
 			knownFor: 'ore, and its tools and armor (WIP)',
 			output: {'farm': 0.8, 'forester': 0.9, 'mine': 1.5, 'smith': 2, 'armorer': SPECIALTY},
-			caps: {'farm': 27, 'mine': 14}
+			caps: {'farm': 27, 'mine': 14},
+			likes: {'ale': 3}
 		}
 	},
 	{
