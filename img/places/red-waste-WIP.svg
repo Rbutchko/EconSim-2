@@ -1,0 +1,48 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="380" height="300" viewBox="0 0 380 300">
+<style>
+/* Slow movement, so the places feel alive. Nothing moves for players who ask for less motion */
+.sway { transform-box: fill-box; transform-origin: 50% 100%; animation: sway 11s ease-in-out infinite alternate; }
+.sway.b { animation-duration: 14s; animation-delay: -5s; } .sway.c { animation-duration: 12s; animation-delay: -9s; }
+@keyframes sway { from { transform: rotate(-2deg); } to { transform: rotate(2deg); } }
+.drift { animation: drift 70s ease-in-out infinite alternate; } .drift.b { animation-duration: 90s; animation-delay: -40s; }
+@keyframes drift { from { transform: translateX(-30px); } to { transform: translateX(40px); } }
+.dust { animation: dust 24s linear infinite; } .dust.b { animation-duration: 33s; animation-delay: -15s; }
+@keyframes dust { from { transform: translateX(-160px); opacity: 0; } 20%, 75% { opacity: 0.5; } to { transform: translateX(300px); opacity: 0; } }
+.circle { transform-origin: 226px 78px; animation: turn 40s linear infinite; }
+@keyframes turn { to { transform: rotate(360deg); } }
+@media (prefers-reduced-motion: reduce) { * { animation: none !important; } }
+</style>
+<!-- The red waste on the road: bare red ground, rocks worn flat, white stones, and dust. Placeholder art by Claude (WIP) -->
+<rect x="0" y="0" width="380" height="300" fill="#f5dcb6"/>
+<rect x="0" y="0" width="380" height="70" fill="#f1cf9f"/>
+<circle cx="92" cy="72" r="17" fill="#f9d27c"/>
+<g class="drift b" fill="#fbeedd"><ellipse cx="300" cy="58" rx="28" ry="4"/><ellipse cx="318" cy="54" rx="16" ry="4"/></g>
+<!-- flat rocks, far off -->
+<path d="M0 134 L0 112 L22 110 L28 122 L60 126 L66 134Z M150 134 L158 112 L164 100 L206 98 L212 110 L222 134Z M330 134 L338 116 L380 112 L380 134Z" fill="#dc9a6c"/>
+<path d="M0 134 Q90 124 190 131 Q290 124 380 133 L380 300 L0 300Z" fill="#d58a58"/>
+<!-- and nearer -->
+<path d="M246 158 L254 120 L262 116 L266 88 L318 84 L324 108 L336 112 L346 158Z" fill="#c4683f"/>
+<path d="M302 158 L306 112 L304 85 L318 84 L324 108 L336 112 L346 158Z" fill="#a9502f"/>
+<path d="M34 156 L40 128 L46 106 L62 104 L68 126 L76 156Z" fill="#c4683f"/><path d="M58 156 L58 126 L56 105 L62 104 L68 126 L76 156Z" fill="#a9502f"/>
+<g stroke="#8a3e24" stroke-width="2"><line x1="266" y1="100" x2="296" y2="98"/><line x1="258" y1="128" x2="290" y2="126"/><line x1="312" y1="122" x2="332" y2="124"/><line x1="272" y1="142" x2="314" y2="140"/><line x1="44" y1="120" x2="58" y2="118"/><line x1="42" y1="138" x2="62" y2="137"/></g>
+<path d="M0 158 Q100 146 200 155 Q300 146 380 158 L380 300 L0 300Z" fill="#cb7449"/>
+<path d="M0 186 Q70 168 150 184 Q90 192 0 200Z" fill="#dd9660"/><path d="M380 190 Q310 172 236 190 Q310 198 380 206Z" fill="#dd9660"/>
+<path d="M0 226 Q120 204 230 222 Q310 210 380 224 L380 300 L0 300Z" fill="#bf6640"/>
+<path d="M0 256 Q50 240 116 254 Q60 262 0 270Z" fill="#d3864f"/><path d="M380 250 Q320 238 256 256 Q320 264 380 264Z" fill="#d3864f"/>
+<path d="M148 300 Q164 256 196 226 Q222 200 206 180 Q196 168 202 154 L207 154 Q206 168 220 180 Q244 202 226 230 Q204 260 208 300Z" fill="#e6bd84"/>
+<g fill="none" stroke="#c99a62" stroke-width="2"><path d="M166 300 Q178 260 206 229 Q230 202 212 180"/><path d="M192 300 Q194 260 217 230"/></g>
+<!-- cracks in the ground -->
+<g fill="none" stroke="#9a4a2c" stroke-width="1.5"><path d="M20 216 L44 212 L58 218 L80 214 M44 212 L50 204"/><path d="M270 236 L292 232 L306 239 L332 234 M306 239 L302 247"/><path d="M96 280 L118 274 L134 280"/><path d="M280 210 L300 206 L312 210"/></g>
+<!-- white stones, as on the map -->
+<path d="M99 176 Q100 171 104 170.5 Q108.5 172 109 176Z" fill="#efe4d4"/><path d="M104.5 176 Q106.5 173.5 105.8 171 Q108.5 172 109 176Z" fill="#cdb9a4"/><path d="M110 177 Q110.6 174 113 173.7 Q115.7 174.6 116 177Z" fill="#efe4d4"/><path d="M113.3 177 Q114.5 175.5 114.1 174 Q115.7 174.6 116 177Z" fill="#cdb9a4"/><path d="M26 190 Q26.8 186 30 185.6 Q33.6 186.8 34 190Z" fill="#efe4d4"/><path d="M30.4 190 Q32 188 31.4 186 Q33.6 186.8 34 190Z" fill="#cdb9a4"/><path d="M258 180 Q258.8 176 262 175.6 Q265.6 176.8 266 180Z" fill="#efe4d4"/><path d="M262.4 180 Q264 178 263.4 176 Q265.6 176.8 266 180Z" fill="#cdb9a4"/><path d="M346 186 Q347.2 180 352 179.4 Q357.4 181.2 358 186Z" fill="#efe4d4"/><path d="M352.6 186 Q355 183 354.1 180 Q357.4 181.2 358 186Z" fill="#cdb9a4"/><path d="M339 187 Q339.6 184 342 183.7 Q344.7 184.6 345 187Z" fill="#efe4d4"/><path d="M342.3 187 Q343.5 185.5 343.1 184 Q344.7 184.6 345 187Z" fill="#cdb9a4"/><path d="M124 216 Q125.2 210 130 209.4 Q135.4 211.2 136 216Z" fill="#efe4d4"/><path d="M130.6 216 Q133 213 132.1 210 Q135.4 211.2 136 216Z" fill="#cdb9a4"/><path d="M137 217 Q137.8 213 141 212.6 Q144.6 213.8 145 217Z" fill="#efe4d4"/><path d="M141.4 217 Q143 215 142.4 213 Q144.6 213.8 145 217Z" fill="#cdb9a4"/><path d="M245 222 Q246 217 250 216.5 Q254.5 218 255 222Z" fill="#efe4d4"/><path d="M250.5 222 Q252.5 219.5 251.8 217 Q254.5 218 255 222Z" fill="#cdb9a4"/><path d="M57 238 Q58.8 229 66 228.1 Q74.1 230.8 75 238Z" fill="#efe4d4"/><path d="M66.9 238 Q70.5 233.5 69.2 229 Q74.1 230.8 75 238Z" fill="#cdb9a4"/><path d="M75 240 Q76 235 80 234.5 Q84.5 236 85 240Z" fill="#efe4d4"/><path d="M80.5 240 Q82.5 237.5 81.8 235 Q84.5 236 85 240Z" fill="#cdb9a4"/><path d="M313 226 Q314 221 318 220.5 Q322.5 222 323 226Z" fill="#efe4d4"/><path d="M318.5 226 Q320.5 223.5 319.8 221 Q322.5 222 323 226Z" fill="#cdb9a4"/><path d="M335 252 Q336.8 243 344 242.1 Q352.1 244.8 353 252Z" fill="#efe4d4"/><path d="M344.9 252 Q348.5 247.5 347.2 243 Q352.1 244.8 353 252Z" fill="#cdb9a4"/><path d="M325 254 Q326 249 330 248.5 Q334.5 250 335 254Z" fill="#efe4d4"/><path d="M330.5 254 Q332.5 251.5 331.8 249 Q334.5 250 335 254Z" fill="#cdb9a4"/><path d="M231 264 Q232 259 236 258.5 Q240.5 260 241 264Z" fill="#efe4d4"/><path d="M236.5 264 Q238.5 261.5 237.8 259 Q240.5 260 241 264Z" fill="#cdb9a4"/><path d="M18 268 Q19.2 262 24 261.4 Q29.4 263.2 30 268Z" fill="#efe4d4"/><path d="M24.6 268 Q27 265 26.1 262 Q29.4 263.2 30 268Z" fill="#cdb9a4"/>
+<!-- a dead tree -->
+<g class="sway" fill="none" stroke="#5c3d28"><path d="M292 216 Q289 194 293 170" stroke-width="5"/><path d="M291 190 Q280 180 276 164 M293 180 Q304 174 308 158 M293 172 Q290 160 294 150 M279 172 Q272 170 268 172 M305 168 Q312 166 316 160" stroke-width="2.5"/></g>
+<!-- bones -->
+<g fill="none" stroke="#f1e8d8" stroke-width="2"><path d="M96 232 Q112 224 128 234"/><path d="M102 230 Q99 236 103 241 M108 228 Q105 236 109 242 M114 228 Q112 236 116 242 M120 230 Q119 236 122 241"/></g><ellipse cx="92" cy="233" rx="5" ry="3.5" fill="#f1e8d8"/><circle cx="91" cy="232.5" r="1" fill="#5c3d28"/>
+<!-- dry bushes -->
+<g fill="none" stroke="#8a7a3e" stroke-width="1.5"><path d="M160 204 L154 198 M160 204 L158 195 M160 204 L163 195 M160 204 L167 199"/><path d="M40 224 L34 218 M40 224 L38 215 M40 224 L43 215 M40 224 L47 219"/><path d="M262 248 L256 242 M262 248 L260 239 M262 248 L265 239 M262 248 L269 243"/><path d="M362 226 L356 220 M362 226 L360 217 M362 226 L365 217 M362 226 L369 221"/><path d="M110 262 L104 256 M110 262 L108 253 M110 262 L113 253 M110 262 L117 257"/></g>
+<!-- birds, going round -->
+<g class="circle" fill="none" stroke="#5c3d28" stroke-width="1.6"><path d="M202 74 Q206 70 209 74 Q212 70 216 74"/><path d="M240 88 Q243 85 246 88 Q249 85 252 88"/></g>
+<!-- dust in the wind -->
+<g class="dust" fill="#ecc096" opacity="0.5"><ellipse cx="120" cy="198" rx="46" ry="4"/><ellipse cx="146" cy="192" rx="26" ry="4"/></g><g class="dust b" fill="#ecc096" opacity="0.5"><ellipse cx="90" cy="246" rx="56" ry="5"/><ellipse cx="60" cy="239" rx="28" ry="4"/></g>
+</svg>

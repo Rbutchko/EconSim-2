@@ -66,10 +66,13 @@ const hasTaken = (one, other)=> player.roadsTaken.some( ({from, to})=> (from == 
 // where the player is, shown above all tabs: the village's name on its picture. On the road there's no picture, only words
 function drawStatus() {
 	let place = player.village || player.at, art = place && artOf(place), pin = '<i class="fas fa-map-marker-alt"></i> ';
-	// behind the page: the place they're in, or on the road the one they left, until they get to the next
+	// the place they're in, or on the road the one they left, until they get to the next
 	let behind = place || player.from, backdrop = behind && artOf(behind);
-	$('#page-art').css('background-image', artImage(backdrop) ).toggleClass('faint', !!behind && !!behind.spot); // the hideout's picture is darker, so it's fainter
-	$('body').toggleClass('in-village', !!backdrop); // the chain mail only before there's a picture
+	// behind the page: that, or on the road the land they're going through, once they're out of the place they left (LANDS in land.js)
+	let through = !place && player.from && player.destination ? landOnWay(player.from.name, player.destination.name, tripDone() ) : null;
+	$('#page-art').css('background-image', artImage(through ? through.art : backdrop) )
+		.toggleClass('faint', through ? !!through.faint : !!behind && !!behind.spot); // the hideout's picture is darker, so it's fainter
+	$('body').toggleClass('in-village', !!(through || backdrop) ); // the chain mail only before there's a picture
 	// The picture stays in the top bar on the road too, dimmed: the place they left, with where they're going under it. So nothing
 	// around it moves when they set out or arrive, and the status line next to it reads the same in both
 	let onRoad = !place && !!backdrop, banner = art || (onRoad ? backdrop : null);
@@ -219,10 +222,11 @@ function loadArt(art) {
 	image.src = url;
 	return url;
 }
-// every place's picture, by day and by night, at the start
+// every place's picture, by day and by night, and those of the land between them, at the start
 function loadAllArt() {
 	for(let place of PLACES)
 		for(let art of [place.art, place.nightArt]) if(art) loadArt(art);
+	for(let {art} of LANDS) loadArt(art);
 }
 
 // behind the description on the map

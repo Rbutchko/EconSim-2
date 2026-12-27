@@ -25,12 +25,37 @@ const WAYS = {
 	'Red Rock to The hideout': [[-5, 4], [-5, 5], [-5, 6], [-5, 7], [-5, 8], [-4, 9], [-3, 9], [-3, 10]],
 	'Riverside to The hideout': [[0, 0], [-1, 0], [-2, 1], [-2, 2], [-2, 3], [-2, 4], [-2, 5], [-2, 6], [-2, 7], [-2, 8], [-2, 9], [-3, 9], [-3, 10]]
 };
+
+// What grows on the hexagons the roads go through, as they're painted, and the picture of it in img/places that's behind the page
+// while the cart is on one (drawStatus in map-ui.js). faint: a dark one, shown fainter so the page stays easy to read.
+// The villages, and the open fields next to Riverside, are in none of them. A new road's hexagons go here too
+const LANDS = [
+	{name: 'light forest', art: 'light-forest-WIP.svg', hexagons: [[-10, -1], [-2, 1], [-2, 2], [-2, 3], [-2, 4], [-2, 5], [-2, 6]]},
+	{name: 'dark forest', art: 'dark-forest-WIP.svg', faint: true, hexagons: [
+		[-9, -1], [-8, -1], [-7, -2], [-6, -1], [-5, -1], [-4, 0], [-3, 0], // Crestwood to Riverside
+		[-8, 0], [-7, 0], [-6, 1], [-5, 1], [-4, 2], [-3, 1],               // and to Red Rock, from both
+		[-2, 7], [-2, 8], [-2, 9], [-3, 9], [-4, 9] ]},                     // around the hideout
+	{name: 'red waste', art: 'red-waste-WIP.svg', hexagons: [[-5, 2], [-5, 3], [-4, 3], [-4, 4], [-5, 5], [-5, 6], [-5, 7], [-5, 8]]}
+];
+const landAt = ([row, column])=> LANDS.find(land => land.hexagons.some(hexagon => hexagon[0] == row && hexagon[1] == column) );
+
 const wayName = (from, to)=> from + ' to ' + to;
 
-// the middles of the hexagons from one place to another, by their names. Straight there if it isn't written above
-function wayBetween(from, to) {
+// the hexagons from one place to another, by their names. None if it isn't written above
+function hexagonsBetween(from, to) {
 	let way = WAYS[wayName(from, to)], back = WAYS[wayName(to, from)];
-	return way ? way.map(hexAt) : back ? back.map(hexAt).reverse() : [placeCalled(from), placeCalled(to)];
+	return way || (back ? back.slice().reverse() : []);
+}
+// and their middles. Straight there if there are none
+function wayBetween(from, to) {
+	let way = hexagonsBetween(from, to);
+	return way.length ? way.map(hexAt) : [placeCalled(from), placeCalled(to)];
+}
+// the land the cart is in, this part of the way along, from 0 to 1. On a hexagon that has none it's the last one they came
+// through, so it stays until they're there. Nothing if they haven't come through any yet
+function landOnWay(from, to, part) {
+	let way = hexagonsBetween(from, to), at = Math.round(Math.min(1, Math.max(0, part) ) * (way.length - 1) );
+	return way.slice(0, at + 1).map(landAt).filter(land => land).pop();
 }
 
 // the same as the line that's painted: it takes the corners a little short, and bends instead of turning
