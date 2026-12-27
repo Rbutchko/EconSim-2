@@ -168,10 +168,11 @@ depends on the noble's rents and on how many households can afford arms.
 come back. When that happens and its goods would sell for at least 25% more than its inputs cost there, the noble founds
 a new firm and pays its start, from money beyond its men's pay; at most one a year for each trade (`FOUND_MARGIN`). It
 waits three seasons first (`FOUND_WAIT_SEASONS`), so a player who hears of it from Jones has a chance to bring the goods.
+If buyers want the goods and nobody has any, the firm is founded whatever they last sold for, and if the noble can't pay, the richest
+household does.
 
 The trades that make food, tools and lumber (`VITAL_TRADES`) aren't waited for, because every other trade needs them. They're founded
-while there are some left too, when buyers go without more than half of what they want. If buyers want
-their goods and nobody has any, one is founded whatever they last sold for, and if the noble can't pay, the richest household does.
+while there are some left too, when buyers go without more than half of what they want.
 See `notes/dying-towns.md`.
 
 ## Villages

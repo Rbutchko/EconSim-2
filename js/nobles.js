@@ -168,7 +168,9 @@ class Noble extends Firm {
 			let vital = VITAL_TRADES.includes(type), every = FOUND_EVERY_YEARS * YEAR_LENGTH;
 			if(!vital && ticks - village.goneSince[type] < FOUND_WAIT_SEASONS * SEASON_LENGTH) continue;
 			if(!vital && ticks - (village.founded[type] || -every) < every) continue;
-			let wanted = vital && Object.keys(RECIPES[type].producedGoods).some(good => {
+			// or one that's gone, while buyers still ask for its goods. The last price doesn't tell: with none sold it stays where it was, and
+			// Crestwood's never got its tanners back, as leather was cheap on the day the last one closed (2026-12-26)
+			let wanted = (vital || village.count(type) == 0) && Object.keys(RECIPES[type].producedGoods).some(good => {
 				let lastMarket = village.ledger[good];
 				return lastMarket && lastMarket.short > lastMarket.offered;
 			});
