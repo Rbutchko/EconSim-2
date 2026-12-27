@@ -109,12 +109,13 @@ settles at (`STARTING_PRICES` and `START_MIX` in `js/main.js`). Otherwise the fi
 ## Substitute goods
 
 A recipe can ask for a *need* instead of a good. Pops eat `food`, which is bread or meat, whichever is cheaper that
-day, and nobles and pops buy a `treat`, a mix of meat, ale and wool to spin at home. Needs are listed in `js/needs.js`, along with how much of the need each good covers:
+day, pops buy a `treat`, a mix of meat, ale and wool to spin at home, and nobles buy `finery`, a mix of books, shoes, clothes and ale. Needs are listed in `js/needs.js`, along with how much of the need each good covers:
 
 ```js
 const NEEDS = {
 	'food': {'bread': 1, 'meat': 1},
-	'treat': {'ale': 1, 'meat': 1, 'wool': 1}
+	'treat': {'ale': 1, 'meat': 1, 'wool': 1},
+	'finery': {'ale': 0.5, 'clothes': 1, 'shoes': 2, 'books': 10}
 };
 ```
 
@@ -126,12 +127,13 @@ the price of meat, six meat to one ale. A pop only wants four treats, so it take
 
 ```js
 const MIXES = {
-	'treat': {'ale': 2, 'meat': 6, 'wool': 1}
+	'treat': {'ale': 2, 'meat': 6, 'wool': 1},
+	'finery': {'ale': 1, 'clothes': 2, 'shoes': 2, 'books': 4}
 };
 ```
 
 A village can like one of them more than others do: `likes` in its entry in `js/villages.js` says how many times its usual share it gets there. Red Rock
-likes its ale (`{'ale': 3}`). The nobles and men at arms there share the taste.
+likes its ale (`{'ale': 3}`), and the nobles and men at arms there share the taste. Books are prized in Red Rock and Crestwood, where nobody makes them (`{'books': 6}`).
 
 Before that everyone took the cheaper one, nearly always meat, and in Red Rock nobody bought ale on 19 days of 20. See `notes/meat-and-ale.md`, and `notes/home-spun-wool.md` for the wool.
 
@@ -143,11 +145,12 @@ sink: whatever the noble spends goes back to the people selling, and without the
 
 Each village has one noble house (`NOBLE_HOUSES`), Riverside three: the smaller villages can't support two and still keep
 men at arms. In Riverside each capped firm pays the rest of its rent to one of them, so some houses are richer than others,
-and they compete for the same fine goods. A noble spends on a household (food, ale or meat, clothes, shoes, armor and books) and on men
-at arms.
+and they compete for the same fine goods. A noble spends on a household (food, armor and `finery`) and on men
+at arms. Finery is a mix, like the pops' treats: ten ale and ten sets of clothes to five pairs of shoes and two books, when each costs what it's
+worth, and less of whichever is dear (the author, 2026-12-26). See `notes/fine-goods.md`.
 
 **Living in style.** A noble with money to spare beyond the soldiers' pay also buys luxuries (`NOBLE_LUXURIES`), more the
-richer it is. They come in steps: first fine clothes and shoes, up to a point, then a library of books, and after that show,
+richer it is. They come in steps: first more finery, up to a point, and after that show,
 with armor. Only fine goods, so the money goes to the craftsmen, never to bread. This keeps the rents moving. When nobles lived the same however rich they were,
 the one in the best farming village ended up with three quarters of its money, and prices there collapsed.
 

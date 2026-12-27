@@ -78,6 +78,18 @@ class Village {
 	usualPriceOf(resource) {
 		return cheapestIn(this.usualPrices, resource);
 	}
+	// the same for a need people like a mix of (MIXES in needs.js), at the mix they'd take at today's prices
+	mixPriceOf(need) {
+		if(!(need in MIXES) ) return this.priceOf(need);
+		let shares = 0, pulls = 0;
+		for(let good in MIXES[need]) {
+			let price = this.priceOf(good) / NEEDS[need][good], share = MIXES[need][good] * (this.likes[good] || 1);
+			if(!(price > 0) ) continue;
+			shares += share;
+			pulls += share / price;
+		}
+		return pulls ? shares / pulls : 0;
+	}
 	// what a list of goods costs at today's prices
 	costOf(resources) {
 		let cost = 0;
@@ -115,7 +127,7 @@ const VILLAGE_SETUP = [
 //   nobles: how many noble houses, if not NOBLE_HOUSES
 //   gifts: goods its first firms start with on top of the usual, by firm type
 //   likes: goods people there like more than others do, and how many times their usual share of the mix (MIXES in needs.js). Under 1 is less.
-//     Red Rock likes its ale (the author, 2026-12-26)
+//     Red Rock likes its ale (the author, 2026-12-26). Books are prized where nobody makes them, see notes/fine-goods.md
 //
 // moment, about: for a place without a market
 //   moment: what happens when the player gets there, see road.js. Once they've been and gone on, the place is gone from the map.
@@ -162,6 +174,7 @@ const PLACES = [
 		roads: {'Red Rock': 20},
 		market: {
 			knownFor: 'lumber and wool, and its clothes and shoes (WIP)',
+			likes: {'books': 6},
 			output: {'farm': 0.85, 'ranch': 1.4, 'forester': 1.5, 'mine': 0.8, 'tailor': SPECIALTY, 'cobbler': SPECIALTY},
 			caps: {'farm': 37, 'ranch': 14, 'hunter': 3, 'bookmaker': 0},
 			gifts: {'ranch': {'wheat': 600}}
@@ -172,7 +185,7 @@ const PLACES = [
 		art: 'red-rock-WIP.svg', nightArt: 'red-rock-night-WIP.svg',
 		market: {
 			knownFor: 'ore, and its tools and armor (WIP)',
-			likes: {'ale': 3},
+			likes: {'ale': 3, 'books': 6},
 			output: {'farm': 0.8, 'forester': 0.9, 'mine': 1.5, 'smith': 2, 'armorer': SPECIALTY},
 			caps: {'farm': 27, 'mine': 14, 'bookmaker': 0}
 		}

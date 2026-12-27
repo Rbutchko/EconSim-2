@@ -10,16 +10,17 @@ const KINGS_SHARE = 0.4;
 //   1. the household, every upkeep period, as far as it has it (NOBLE_HOUSEHOLD)
 //   2. its men at arms: their pay, and a reserve to keep paying them (see sizeArmy)
 //   3. luxuries, with what's left: NOBLE_LUXURIES, one step after the other
-const NOBLE_HOUSEHOLD = {'food': 20, 'treat': 30, 'clothes': 20, 'shoes': 8, 'armor': 2, 'books': 5};
+const NOBLE_HOUSEHOLD = {'food': 20, 'finery': 90, 'armor': 2};
 
+// `finery` is books, shoes, clothes and ale, in the ratio nobles like, and less of whichever is dear (MIXES in needs.js)
+//
 // A rich noble lives in style. Each step is a set of goods, used up every upkeep period: the noble takes up to `most` sets
 // of the first, and only then turns to the next. The last has no limit. Only fine goods, so the money goes to the craftsmen
 // who make them, and never to bread. Without luxuries the rents of a good village pile up in the purse, and the village runs
 // short of money
 const NOBLE_LUXURIES = [
-	{name: 'fine clothes', goods: {'clothes': 10, 'shoes': 5}, most: 6},
-	{name: 'a library', goods: {'books': 2}, most: 6},
-	{name: 'show', goods: {'armor': 1, 'books': 1, 'clothes': 5, 'shoes': 3} }
+	{name: 'fine things', goods: {'finery': 45}, most: 6},
+	{name: 'show', goods: {'armor': 1, 'finery': 25} }
 ];
 const LUXURY_SPENDING = 0.3; // share of its spare money a noble means to spend on luxuries each upkeep period
 const LUXURY_GROWTH = 6;    // most sets of each it adds in one period, so the trades that make them can keep up
@@ -100,7 +101,7 @@ class Noble extends Firm {
 	chooseLuxury(pay) {
 		let budget = LUXURY_SPENDING * (this.inventory.money - pay * PAY_IN_RESERVE * (this.soldiers.length + 1) );
 		this.luxury = NOBLE_LUXURIES.map( (step, i)=> {
-			let cost = this.village.costOf(step.goods);
+			let cost = Object.keys(step.goods).reduce( (sum, good)=> sum + step.goods[good] * this.village.mixPriceOf(good), 0);
 			if(!(cost > 0) ) return 0; // nobody has ever sold any here, so it can't plan on them
 			let sets = Math.max(0, Math.min(Math.floor(budget / cost) || 0, step.most || Infinity, this.luxury[i] + LUXURY_GROWTH) );
 			budget -= sets * cost;
