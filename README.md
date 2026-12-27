@@ -109,7 +109,7 @@ settles at (`STARTING_PRICES` and `START_MIX` in `js/main.js`). Otherwise the fi
 ## Substitute goods
 
 A recipe can ask for a *need* instead of a good. Pops eat `food`, which is bread or meat, whichever is cheaper that
-day, and nobles and pops buy a `treat`, ale or meat. Needs are listed in `js/needs.js`, along with how much of the need each good covers:
+day, and nobles and pops buy a `treat`, a mix of ale and meat. Needs are listed in `js/needs.js`, along with how much of the need each good covers:
 
 ```js
 const NEEDS = {
@@ -119,6 +119,18 @@ const NEEDS = {
 ```
 
 To give another firm a choice, add a line there and use its name in the recipe. Nothing else has to change.
+
+By itself, a need goes to whichever good is cheaper, all of it. For one that people like a mix of, `MIXES` in the same file says in what ratio
+(the author, 2026-12-26). It's what they'd buy if both cost the same, and they buy less of whichever is dear: for treats it's three meat to one ale, and with ale at twice
+the price of meat, six to one. A pop only wants four treats, so it takes an ale every few upkeep periods. When there's none of one for sale, or it runs out, they take the other.
+
+```js
+const MIXES = {
+	'treat': {'ale': 1, 'meat': 3}
+};
+```
+
+Before that everyone took the cheaper one, nearly always meat, and in Red Rock nobody bought ale on 19 days of 20. See `notes/meat-and-ale.md`.
 
 ## The nobles and the men at arms
 
@@ -313,7 +325,7 @@ make shoes from the leather, and tailors make clothes from the wool and some lea
 comforts, not needs: pops buy them once they have some cash set aside for food. A pop without clothes does 20%
 less work, and one without shoes 10% less. So sheep compete with people for wheat.
 
-Ranches and hunters also sell meat. Besides being food, it's a treat: a pop that has some, or some ale, does 5% more work. Brewers make the ale from wheat (the author,
+Ranches and hunters also sell meat. Besides being food, it's a treat: a pop that has its meat and ale, or enough of either, does 5% more work. Brewers make the ale from wheat (the author,
 2026-12-24). Before there was ale, only meat would do, and pops paid anything for it: its price in Riverside went from about 12 silver to 300
 or more and back, twice a year. Hunters need no feed,
 but there is only enough game for 5 of them in a village. Fletchers make arrows from lumber and a little

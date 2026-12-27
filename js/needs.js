@@ -1,17 +1,25 @@
 // Substitute goods.
 // A need is something several goods can satisfy. Anywhere a firm lists goods it uses (upkeepCost, produceCost,
 // expandReady, expandCost, comfortCost) it can name a need instead, and then it buys whichever of those goods
-// is the best value that day.
+// is the best value that day, or a mix of them (MIXES below).
 //
 // To add one, list its goods here and use its name in a recipe. For example, once there are colliers:
 //     'fuel': {'lumber': 1, 'coal': 2}        with  this.produceCost = {'ore': 40, 'fuel': 5}
 // The number is how much of the need one unit of that good covers: here one coal does the work of two lumber.
-// Goods are used up in the order they're listed. Firms sell goods, never needs.
+// Goods are used up in the order they're listed, or in the mix people like. Firms sell goods, never needs.
 const NEEDS = {
 	'food': {'bread': 1, 'meat': 1},
 	// an ordinary luxury (the author, 2026-12-24): when only meat would do, households paid anything for it, and in Riverside it
 	// swung from about 12 silver to 300 or more and back, twice a year
 	'treat': {'ale': 1, 'meat': 1}
+};
+// A need people like a mix of (the author, 2026-12-26: "you want a ratio of meat to ale. Its okay to depart from it if you dont have
+// enough or it isnt worth it"). It's the ratio they'd buy if all cost the same: three meat to one ale. The dearer one is, the less of it
+// they take: at twice the price of meat it's six to one. When there's none of one for sale, they take the others. Before, everyone took
+// only the cheaper, which was nearly always meat, and the ale stood unsold. A need that isn't listed here, like food, is still
+// whichever is cheaper. See buyMix in buy.js, payMix in main.js and notes/meat-and-ale.md
+const MIXES = {
+	'treat': {'ale': 1, 'meat': 3}
 };
 
 // the goods that will do for `resource`, and what each is worth. An ordinary good only stands for itself

@@ -47,6 +47,7 @@ class Firm {
 		this.moneyToSave = 0;
 		this.expanding = false;
 		this.timesExpanded = 0;
+		this.mixes = {};        // need -> {good: share}, how it last chose between goods it likes a mix of, see buyMix
 
 		this.laborHeld = 0; // labour held as the last market opened
 		this.laborUsed = 0; // and used or handed on since
@@ -203,12 +204,23 @@ class Firm {
 	// assumes it has enough
 	pay(resource, amount) {
 		if(resource == 'labor') this.laborUsed += amount;
+		if(resource in this.mixes) amount -= this.payMix(resource, amount);
 		for(let [good, worth] of waysToGet(resource) ) {
 			let used = Math.min(Math.ceil(amount / worth), this.inventory[good]);
 			this.inventory[good] -= used;
 			amount -= used * worth;
 			if(amount <= 0) return;
 		}
+	}
+	// a need people like a mix of (MIXES in needs.js) is used up the way it was last bought. Returns how much of it that covered
+	payMix(need, amount) {
+		let covered = 0;
+		for(let good in this.mixes[need]) {
+			let worth = NEEDS[need][good], used = Math.min(Math.floor(amount * this.mixes[need][good] / worth + 1e-6), this.inventory[good]);
+			this.inventory[good] -= used;
+			covered += used * worth;
+		}
+		return covered;
 	}
 	payAll(resources) {
 		// assumes they have enough. check with hasAll()
