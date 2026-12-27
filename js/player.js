@@ -39,6 +39,7 @@ const placeName = (place)=> place.name.replace(/^The /, 'the ');
 const BREAD_EVERY = 10;      // ticks of road for each bread
 const FEED_EVERY = 5;        // and for each wheat, for every cart
 const FEED_SIZE = 30;        // the wheat they can keep for the horses, for every cart. Only wheat: see feed
+const LOW_ROAD = 30;          // ticks of road: with food or feed for less than this, they're running low (the author, 2026-12-27)
 const HUNGRY_DELAY = 3;      // ticks longer for every BREAD_EVERY of road without food. The same again without feed
 const EASY_BUY = 1.15;        // an easy order pays up to this much of the market price,
 const EASY_SELL = 0.9;        // or asks this much of it, so it goes through quickly
@@ -392,6 +393,16 @@ class Player extends Firm {
 	timeToTravel(place) {
 		let road = this.roadNeeds(place);
 		return road.length + road.slow + this.slowedBy;
+	}
+	// how their food and feed stand, for a trip to this place, or for the rest of the road they're on: {food, feed}, each {have, need, level}.
+	// level: 'short' when it isn't enough for that road or there's none, 'low' when it's less than LOW_ROAD of any road takes, or ''
+	suppliesFor(place) {
+		let road = this.destination ? this.rations : place ? this.roadNeeds(place) : null, carts = this.carts.length;
+		let stand = (have, need, low)=> ({have, need, level: !this.needsFood() ? '' : !have || have < need ? 'short' : have < low ? 'low' : ''});
+		return {
+			food: stand(this.carried('bread'), road ? road.bread - (road.eaten || 0) : 0, LOW_ROAD / BREAD_EVERY),
+			feed: stand(this.feed, road ? road.feed - (road.fed || 0) : 0, LOW_ROAD / FEED_EVERY * carts)
+		};
 	}
 	// ticks longer on the road for this much wheat the horses didn't get
 	feedDelay(short) {

@@ -52,6 +52,7 @@ function drawPlayerUI() {
 	drawCharacter();
 	drawHoldings();
 	drawHallLive();
+	flashTogether();
 
 	let tmpHTML = '<div class="row">';
 	for(let firm of FIRMS) {

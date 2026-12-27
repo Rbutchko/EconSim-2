@@ -94,6 +94,7 @@ function canSeeRecords() {
 
 function drawVillageTab() {
 	if(!$('#village').hasClass('active') ) return;
+	drawNeeds();
 	drawPeople();
 	let canSee = canSeeRecords();
 	$('#village-title').html('The trades of ' + viewed.name);
@@ -115,6 +116,24 @@ function drawVillageTab() {
 	drawWeb();
 	if(seesEverything() )
 		drawTestingTables();
+}
+
+// what they need for themselves (the author, 2026-12-25), so they don't have to look at the Character tab before visiting the baker:
+// what they have, what each road from here takes, and who here sells it
+function drawNeeds() {
+	$('#village-needs').toggle(player.needsFood() );
+	if(!player.needsFood() ) return;
+	let here = player.village || player.at, trip = tripAhead(), supplies = player.suppliesFor(trip);
+	let places = here ? villages.concat(spotsOpen() ).filter(place => place != here && canGo(player, here, place) ) : [];
+	let people = player.village ? peopleIn(player, player.village) : [];
+	let sellers = {food: people.filter(person => person.sells == 'food'), feed: people.filter(person => person.sellsFeed)};
+	let row = (kind, what, takes)=> {
+		let {have, need, level} = supplies[kind], names = sellers[kind].map( (person, i)=> i ? placeName(person) : person.name);
+		return '<div class="need-row">' + getSprite(SUPPLY_NAMES[kind].icon, 'sm') + '<span><b class="' + LEVEL_CLASS[level].trim() + '">' + SUPPLY_NAMES[kind].name + ': ' + have + ' ' + what + '</b>' +
+			'<small>' + (here ? places.map(place => placeName(place) + ' takes ' + takes(player.roadNeeds(place) ) ).join(', ') : 'The rest of the road takes ' + need) + '.' +
+			(!player.village ? '' : names.length ? ' ' + names.join(' and ') + (names.length > 1 ? ' sell it.' : ' sells it.') : ' Nobody you know here sells it.') + '</small></span></div>';
+	};
+	setHTML($('#needs-list'), row('food', 'bread', road => road.bread) + row('feed', 'wheat', road => road.feed) );
 }
 
 let peopleHTML = ''; // who's on the page now, so clicks aren't lost when a tick passes
