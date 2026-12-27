@@ -11,15 +11,16 @@ const NEEDS = {
 	'food': {'bread': 1, 'meat': 1},
 	// an ordinary luxury (the author, 2026-12-24): when only meat would do, households paid anything for it, and in Riverside it
 	// swung from about 12 silver to 300 or more and back, twice a year
-	'treat': {'ale': 1, 'meat': 1}
+	// wool is spun at home, into extra clothes (the author, 2026-12-26)
+	'treat': {'ale': 1, 'meat': 1, 'wool': 1}
 };
 // A need people like a mix of (the author, 2026-12-26: "you want a ratio of meat to ale. Its okay to depart from it if you dont have
-// enough or it isnt worth it"). It's the ratio they'd buy if all cost the same: three meat to one ale. The dearer one is, the less of it
-// they take: at twice the price of meat it's six to one. When there's none of one for sale, they take the others. Before, everyone took
+// enough or it isnt worth it"). It's the ratio they'd buy if all cost the same: six meat, two ale and one wool. The dearer one is, the less of it
+// they take: at twice the price of meat it's six meat to one ale. When there's none of one for sale, they take the others. Before, everyone took
 // only the cheaper, which was nearly always meat, and the ale stood unsold. A need that isn't listed here, like food, is still
-// whichever is cheaper. See buyMix in buy.js, payMix in main.js and notes/meat-and-ale.md
+// whichever is cheaper. See buyMix in buy.js, payMix in main.js, notes/meat-and-ale.md and notes/home-spun-wool.md
 const MIXES = {
-	'treat': {'ale': 1, 'meat': 3}
+	'treat': {'ale': 2, 'meat': 6, 'wool': 1}
 };
 
 // the goods that will do for `resource`, and what each is worth. An ordinary good only stands for itself
