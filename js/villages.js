@@ -171,9 +171,9 @@ const PLACES = [
 		art: 'red-rock-WIP.svg', nightArt: 'red-rock-night-WIP.svg',
 		market: {
 			knownFor: 'ore, and its tools and armor (WIP)',
+			likes: {'ale': 3},
 			output: {'farm': 0.8, 'forester': 0.9, 'mine': 1.5, 'smith': 2, 'armorer': SPECIALTY},
-			caps: {'farm': 27, 'mine': 14},
-			likes: {'ale': 3}
+			caps: {'farm': 27, 'mine': 14}
 		}
 	},
 	{
