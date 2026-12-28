@@ -18,15 +18,21 @@ const sameHex = (one, other)=> one[0] == other[0] && one[1] == other[1];
 // What a hexagon is, as it's painted. ticks: how long the cart takes to get into one off the road (the author's numbers, 2026-12-28).
 //   Without it no cart gets through, and blocked says why.
 // art, nightArt: the picture of it in img/places, by day and by night. It's behind the page while the cart is there (drawStatus in map-ui.js)
+// offRoad: the same two without the road in them, for when it isn't on one (the author, 2026-12-28)
 // faint: a dark one, shown fainter so the page stays easy to read
 // looks: what it looks like until the player has been close to it, if that's something else
 const ROAD_TICKS = 5; // from one hexagon to the next along a road (the author, 2026-12-28)
 const LANDS = {
-	p: {name: 'The open plains', ticks: 7, art: 'plains-WIP.svg', nightArt: 'plains-night-WIP.svg'},
-	l: {name: 'The light forest', ticks: 8, art: 'light-forest-WIP.svg', nightArt: 'light-forest-night-WIP.svg'},
-	d: {name: 'The dark forest', ticks: 8, faint: true, art: 'dark-forest-WIP.svg', nightArt: 'dark-forest-night-WIP.svg'},
-	r: {name: 'The red waste', ticks: 7, art: 'red-waste-WIP.svg', nightArt: 'red-waste-night-WIP.svg'},
-	f: {name: 'A ford', ticks: 7, looks: 'w', art: 'plains-WIP.svg', nightArt: 'plains-night-WIP.svg'},
+	p: {name: 'The open plains', ticks: 7, art: 'plains-WIP.svg', nightArt: 'plains-night-WIP.svg',
+		offRoad: {art: 'plains-offroad-WIP.svg', nightArt: 'plains-offroad-night-WIP.svg'}},
+	l: {name: 'The light forest', ticks: 8, art: 'light-forest-WIP.svg', nightArt: 'light-forest-night-WIP.svg',
+		offRoad: {art: 'light-forest-offroad-WIP.svg', nightArt: 'light-forest-offroad-night-WIP.svg'}},
+	d: {name: 'The dark forest', ticks: 8, faint: true, art: 'dark-forest-WIP.svg', nightArt: 'dark-forest-night-WIP.svg',
+		offRoad: {art: 'dark-forest-offroad-WIP.svg', nightArt: 'dark-forest-offroad-night-WIP.svg'}},
+	r: {name: 'The red waste', ticks: 7, art: 'red-waste-WIP.svg', nightArt: 'red-waste-night-WIP.svg',
+		offRoad: {art: 'red-waste-offroad-WIP.svg', nightArt: 'red-waste-offroad-night-WIP.svg'}},
+	f: {name: 'A ford', ticks: 7, looks: 'w', art: 'plains-WIP.svg', nightArt: 'plains-night-WIP.svg',
+		offRoad: {art: 'plains-offroad-WIP.svg', nightArt: 'plains-offroad-night-WIP.svg'}},
 	w: {name: 'The river', blocked: 'The river is too deep for a cart here. (WIP)'},
 	m: {name: 'The mountains', blocked: 'No cart gets over these mountains. (WIP)'},
 	c: {name: 'A walled city', looks: 'p', blocked: 'The gates are closed. (WIP)'} // northwest of Crestwood. It needs its introduction in the story first (todo2.txt)
@@ -136,6 +142,14 @@ function knowsRoad(player, from, to) {
 	if(!roads) return false;
 	let isKnown = (name)=> isOpen(player, placeCalled(name).market ? 'villages' : 'places', name);
 	return roads.some(({ends, painted})=> !player || (ends && ends.every(isKnown) ) || (painted && knowsHex(player, from) && knowsHex(player, to) ) );
+}
+// does a road they know of go through it? While the cart is in it on the way somewhere, whether it's following one now
+function isOnRoad(player, hexagon) {
+	if(player.trip && sameHex(player.hexNow(), hexagon) ) {
+		let {from, to} = player.stepNow();
+		return knowsRoad(player, from, to);
+	}
+	return hexesAround(hexagon).some(near => knowsRoad(player, near, hexagon) );
 }
 
 // ---- the quickest way ----

@@ -313,7 +313,7 @@ to the page's address.
 - **Where and when.** The top bar shows the village's name on its picture (`drawStatus` in `js/map-ui.js`), and the season. On wider screens the season
   is also next to the graph. On phones the graph goes from edge to edge instead.
 - **Land on the road.** Behind the page is the village's picture, and on the road the land of the hexagon the cart is in: open plains, light forest, dark forest or red waste. The top bar has the same one.
-  The pictures are in `LANDS` in `js/ways.js`.
+  Each has a picture with a road and one without, for a cart that has left the road. The pictures are in `LANDS` in `js/ways.js`.
 - **Marks.** A tab the player hasn't looked at yet says "new". Letters carry a wax seal, as can any scene with `important: true`.
 - **Records.** The Letters tab also lists your ten latest, ten best and ten worst trades, and totals such as what you've earned and sent home. They last
   as long as the game does: refreshing the page starts over.

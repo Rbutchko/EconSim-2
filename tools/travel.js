@@ -204,5 +204,18 @@ console.log('The broken wheel');
 		expect('he\'s in Red Rock, when they get there', player.village == redRock && AFTER.includes(player.happening) );
 	}
 }
+console.log('The pictures of the land');
+{
+	const w = world(true), {run, player, villages: [riverside, crestwood, redRock], wild} = w, on = (hexagon)=> run('isOnRoad')(player, hexagon);
+	const pictures = run('Object.values(LANDS).filter(land => land.ticks).flatMap(land => [land.art, land.nightArt, land.offRoad.art, land.offRoad.nightArt])');
+	expect('all are there, with the road and without', pictures.length == 20 && pictures.every(art => fs.existsSync(path.join(ROOT, 'img/places', art) ) ) );
+	expect('a road where one goes, and none where none does', on([-3, 1]) && !on([-3, 3]) );
+	player.travelTo(redRock);
+	go(w, 8);
+	expect('on the road on the way to Red Rock', on(player.hexNow() ) );
+	player.travelTo(wild([-3, 3]) );
+	go(w);
+	expect('off it in the forest', player.at == wild([-3, 3]) && !on(player.hexagon) );
+}
 console.log(wrong ? wrong + ' wrong' : 'All in order.');
 process.exit(wrong ? 1 : 0);

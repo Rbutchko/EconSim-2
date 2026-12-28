@@ -241,8 +241,10 @@ function drawMap() {
 // its picture, the night version while it's night (scenes.js). A place the player hasn't seen has none yet
 function artOf(place) {
 	if(place.wild) {
-		let {ticks: open, art, nightArt} = knownLand(player, place.hexagon);
-		return !open ? null : player.night ? nightArt : art;
+		let land = knownLand(player, place.hexagon);
+		if(!land.ticks) return null;
+		let {art, nightArt} = isOnRoad(player, place.hexagon) ? land : land.offRoad;
+		return player.night ? nightArt : art;
 	}
 	let seen = place.spot ? player.at == place || player.momentsSeen.includes(place.moment) : hasSeen(place);
 	return seen ? byNight(placeCalled(place.name).art, player.night) : null;
@@ -267,7 +269,7 @@ function loadArt(art) {
 }
 // every place's picture, by day and by night, and those of the land between them, at the start
 function loadAllArt() {
-	for(let place of PLACES.concat(Object.values(LANDS) ) )
+	for(let place of PLACES.concat(Object.values(LANDS), Object.values(LANDS).map(land => land.offRoad || {}) ) )
 		for(let art of [place.art, place.nightArt]) if(art) loadArt(art);
 }
 
@@ -289,7 +291,7 @@ function describeSpot(spot) {
 // just a hexagon: what's there, and how a cart gets through it
 function describeWild(place) {
 	drawPlaceArt(place);
-	let land = knownLand(player, place.hexagon), onRoad = hexesAround(place.hexagon).some(near => knowsRoad(player, near, place.hexagon) );
+	let land = knownLand(player, place.hexagon), onRoad = isOnRoad(player, place.hexagon);
 	$('#place-name').html(land.name);
 	$('#place-info').html( (player.at == place ? 'You are here. Click where to go on the map.' : land.blocked || (onRoad ? 'A road goes through here. (WIP)'
 		: 'Off the road, a hexagon takes ' + land.ticks + ' ticks here, instead of ' + ROAD_TICKS + '. (WIP)') ) + roadInWords(place) );
