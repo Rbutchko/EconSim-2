@@ -6,7 +6,7 @@ body {
 body.in-village {
 	background: #efe6d2;
 }
-/* the village the player is in, faded so it stays in the background */
+/* the village the player is in, or the land they're going through, faded so it stays in the background */
 #page-art {
 	background-position: center;
 	background-size: cover;
