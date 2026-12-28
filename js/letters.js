@@ -12,6 +12,7 @@
 // trips: what's sent home with it, counted in good trips (see goodTrip below), so it keeps up with how much trading pays
 //   (or price, in coins: for the first two letters, before the player knows the roads)
 //   It's all the player needs to send it, even if that leaves them nearly broke (the author, 2026-12-26). The amounts climb gently, in small steps
+// sendFrom: the village they have to be in to send it, because it tells of what they heard there. Leave it out for anywhere
 // sign: the player reads this one before it goes out, and signs it with their name
 //
 // opens: what the player can do after sending it. Leave out a line that doesn't change anything.
@@ -36,6 +37,7 @@
 //   {bring: 400, good: 'metal', to: 'Riverside'}   the same, but it may come from anywhere except the village itself
 //   {warehouse: 'buy', good: 'wheat'}   one of their warehouses is set to buy it. 'line': and has a line to another, 'sell': and that one has sold some of what the first one
 //     bought (the author, 2026-12-26). Asking a low price for it sells it soon, waiting for a good one can take most of a year
+//   {cart: 'The carter'}   they've bought the cart that person sells (sellsCart in people.js), whenever that was
 //   leave out good for any goods: {sell: 200, from: 'Crestwood', to: 'Crestwood'} is trading within Crestwood
 //   name: for a quest that something else waits for, like what Jones tells in people.js
 //   {talk: 'Jones', tells: 'strange'}   visit them, to hear what they have to tell (tells in people.js). It only shows up
@@ -112,6 +114,7 @@ const LETTERS = [
 	{
 		id: '6',
 		trips: 3,
+		sendFrom: 'Riverside', // it tells of the talk at the market there (the author, 2026-12-25)
 		quests: [{travel: 'Red Rock'}, {talk: 'Jones', tells: 'strange'}],
 		onRoad: {to: 'Red Rock', after: 5, moment: 'wheel', arrival: [{to: 'afterStranger', ifSeen: 'stranger'}, {to: 'impressed', ifSeen: 'ownTools'}, {to: 'advice'}]},
 		opens: {
@@ -123,7 +126,7 @@ const LETTERS = [
 	{
 		id: '7',
 		trips: 4,
-		quests: [{sell: 500, from: 'Crestwood', to: 'Crestwood', name: 'crestwood'}, {talk: 'Jones', tells: 'hideout', wait: YEAR_LENGTH}],
+		quests: [{cart: 'The carter', name: 'cart'}, {talk: 'Jones', tells: 'hideout', wait: YEAR_LENGTH}],
 		opens: {
 			people: ['The carter'] // an old cart for sale, which Jones told of. Its hint for once it's bought is 'cart hint' in story/letters.txt
 		},
@@ -190,6 +193,10 @@ function checkQuest(player, quest, since, before=[]) {
 	if(quest.planned) {
 		let done = player.plansDone.some(plan => plan.tick >= since && plan.side == quest.planned && (!quest.good || plan.good == quest.good) && (!quest.in || plan.village == quest.in) );
 		return {text: (quest.planned == 'sell' ? 'Sell ' : 'Buy ') + (quest.good || 'goods') + (quest.in ? ' in ' + quest.in : '') + ' with a planned trade', done};
+	}
+	if(quest.cart) {
+		let person = PEOPLE.find(person => person.name == quest.cart);
+		return {text: 'Buy the old cart from ' + person.name.replace('The ', 'the ') + ' in ' + person.village + ' (WIP)', done: (player.cartsBought || []).includes(person.name)};
 	}
 	if(quest.travel)
 		return {text: 'Travel to ' + quest.travel, done: player.arrivals[quest.travel] > since};
@@ -308,8 +315,11 @@ function averagePrice(village, good, from, to) {
 	return count ? total / count : 0;
 }
 
+// is the player where this letter has to be sent from? Not while they're on the road
+const canSendHere = (player, letter)=> !letter.sendFrom || (!!player.village && player.village.name == letter.sendFrom);
+
 // the next letter waits for the quests of the last one
-const canSend = (player, letter)=> player.inventory.money >= letterCost(player)
+const canSend = (player, letter)=> player.inventory.money >= letterCost(player) && canSendHere(player, letter)
 	&& questsOf(player, player.lettersSent.length-1).every(quest => quest.done);
 
 function sendLetter(player) {

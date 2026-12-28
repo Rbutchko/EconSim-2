@@ -103,8 +103,9 @@ function drawLetters() {
 		$('#letter-offer-title').html('Your next letter home: ' + titleOf(player, letter));
 		$('#letter-progress').css('width', Math.min(100, money / needed * 100) + '%');
 		// all of it goes home. It may leave them with next to nothing, so that's said before they send it
-		$('#letter-price').html(money >= needed ? 'You have enough money to send it. You\'d have ' + coins(money - needed, 2, true) + ' left. (WIP)'
-			: coins(money, 2, true) + ' of ' + coins(needed) );
+		$('#letter-price').html( (money >= needed ? 'You have enough money to send it. You\'d have ' + coins(money - needed, 2, true) + ' left. (WIP)'
+			: coins(money, 2, true) + ' of ' + coins(needed) )
+			+ (canSendHere(player, letter) ? '' : '<br>You can only send this one from ' + letter.sendFrom + '. (WIP)') );
 		setHTML($('#send-letter'), 'Send with ' + coins(needed) ).prop('disabled', !canSend(player, letter) );
 	}
 	else // busy with the quests, or the story has no more letters yet

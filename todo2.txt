@@ -3,8 +3,8 @@ todo2
 NEXT (the author, 2026-12-25). none of it is started. it gathers his notes on each piece, so what's still open is marked as open
 
 four picks from the notes, to do in one session (the author agreed to all four, 2026-12-25)
-    > letter 7: the quest is to buy the cart in crestwood, instead of selling 500 there (see letter 7, below)
-    > letter 6: it can only be sent from riverside (see letter 6, below)
+    > letter 7: the quest is to buy the cart in crestwood, instead of selling 500 there (see letter 7, below). done 2026-12-27
+    > letter 6: it can only be sent from riverside (see letter 6, below). done 2026-12-27
     > seasons that set in at different times in different towns: a test first, to see if it makes trade between places pay more than waiting (see KEEPING THE HOLDING INTERESTING in ideas)
     > show what you need for yourself, like bread and horse feed, on the village tab, so there's no switching back and forth with the character tab (see SMALL NOTES in ideas)
         > built as a section on the village tab, and taken out again (the author, 2026-12-28: it shouldn't be there). Instead the numbers in the top bar and above the map turn red when there isn't enough for the trip, and flash dully with less than 30 ticks of travel's worth (the author, 2026-12-27)
@@ -159,10 +159,12 @@ getting by should be easy and relaxing, with an open sky above that for anyone w
     letter 5, watching the ants (claude's title): first sell 100 ore from red rock elsewhere. opens the village tab for riverside. ends with a quest: bring 200 metal to riverside from anywhere else, two carts (was 400, four carts: too much early on). riverside is usually the cheapest place for metal, so it tends to lose money. timing matters: the records give a hint
         > also (WIP): the steward says the fallow field belongs to the howards and they might lease it to someone they trust. the holdings tab shows the field (from the start of the game since 2026-12-25). this is where the player's firms will go
     letter 6, something in the air (claude's text): first bring the metal. something is wrong in red rock. starts the broken wheel, and after it the people to visit
-        > (the author's notes, 2026-12-25, he wrote it down twice) you should have to be in riverside to get this letter's quest. today it can be sent from anywhere, though it tells of the talk at riverside's market
-    letter 7, providence: quest to buy and sell 500 goods in crestwood, then hear jones' hideout story
+        > (the author's notes, 2026-12-25, he wrote it down twice) you should have to be in riverside to get this letter's quest. it could be sent from anywhere, though it tells of the talk at riverside's market
+        > done 2026-12-27: sendFrom in js/letters.js. elsewhere the button is off, and the letters tab says to go to riverside
+    letter 7, providence: quest to buy the carter's old cart in crestwood, then hear jones' hideout story
         > TODO (the author, 2026-12-20): selling 500 in crestwood takes a long while, so crestwood needs more rpg content to fill that time: people to visit there, scenes, choices, in the way letter 2 is to get the miller's test
-        > (the author's notes, 2026-12-25) instead of a certain number of trades, the quest could be to buy a cart there, which unlocks having two. that way it isn't an arbitrary amount of trades, but something to move you forward. (Jones's hideout story waits for this quest: ifDone: 'crestwood' in js/people.js)
+        > (the author's notes, 2026-12-25) instead of a certain number of trades, the quest could be to buy a cart there, which unlocks having two. that way it isn't an arbitrary amount of trades, but something to move you forward. (Jones's hideout story waits for this quest: ifDone: 'cart' in js/people.js)
+        > done 2026-12-27. it was buying and selling 500 goods in crestwood before
     ideas for after that: crestwood (lumber, wool) with a reply from mom and dad, a bigger cart or warehouse, then the miller and your first firm
     saving waits: the game will be always online
     still to open in later letters: lumber, meat, wool, skins, leather, clothes, shoes, arrows, armor, books. until then they're only in ?skipstory
