@@ -290,6 +290,19 @@ hr {
 	color: #a3281f;
 	font-weight: bold;
 }
+/* food or feed that's running low: a dull flash, from the color of the words around it to the red of .loss */
+.running-low {
+	animation: running-low 1.4s ease-in-out infinite alternate;
+}
+@keyframes running-low {
+	to { color: #a3281f; }
+}
+@media (prefers-reduced-motion: reduce) {
+	.running-low {
+		animation: none;
+		color: #a3281f;
+	}
+}
 .best-trip {
 	background: #ffe9a8;
 	border-radius: 8px;
@@ -1102,6 +1115,19 @@ hr {
 .person-card:hover, .person-card:focus {
 	background: #fff6df;
 	box-shadow: 0 0 0 2px #8a6d3b;
+}
+
+/* food and feed for the road, above the map */
+#map-needs {
+	background: #fdf6e3;
+	border: 1px solid #8a6d3b;
+	border-radius: 10px;
+	margin-bottom: 8px;
+	padding: 4px 12px;
+}
+#map-needs .status-item {
+	display: inline-block;
+	margin-right: 1rem;
 }
 
 /* a disaster in the village, see disasters.js */

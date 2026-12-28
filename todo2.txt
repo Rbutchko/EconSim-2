@@ -7,6 +7,7 @@ four picks from the notes, to do in one session (the author agreed to all four, 
     > letter 6: it can only be sent from riverside (see letter 6, below)
     > seasons that set in at different times in different towns: a test first, to see if it makes trade between places pay more than waiting (see KEEPING THE HOLDING INTERESTING in ideas)
     > show what you need for yourself, like bread and horse feed, on the village tab, so there's no switching back and forth with the character tab (see SMALL NOTES in ideas)
+        > built as a section on the village tab, and taken out again (the author, 2026-12-28: it shouldn't be there). Instead the numbers in the top bar and above the map turn red when there isn't enough for the trip, and flash dully with less than 30 ticks of travel's worth (the author, 2026-12-27)
 
 a map with places you pass through
     > the core: locations you have to pass through on your way to other places, and being able to queue going through several to a distant one. today a trip goes straight from one place to the next

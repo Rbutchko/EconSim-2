@@ -86,13 +86,40 @@ function drawStatus() {
 		(player.debt ? '<span class="ml-3 status-item" title="What you owe the bank in Riverside. Visit it there to pay it back (WIP)">Loan ' + coins(player.debt.owed, 1) + '</span>' : '') );
 }
 
-// in the top bar, what they and the horses have to eat on the road (the author, 2026-12-24), from when they can have any on them. Red once
-// there's none and the road needs it. The rest of what they have on them is on the Character tab
+// The trip their food and feed are measured against: the one they're on, the one picked on the map while that's open, or the one
+// they'll leave on once their trades are done. None if they aren't going anywhere
+function tripAhead() {
+	let here = player.village || player.at, picked = $('#map').hasClass('active') ? chosenPlace : null;
+	return player.destination || [picked, player.leaveAfter].find(place => place && place != here && canGo(player, here, place) ) || null;
+}
+const SUPPLY_NAMES = {food: {name: 'Food', icon: 'bread'}, feed: {name: 'Feed', icon: 'wheat'}};
+const LEVEL_CLASS = {short: ' loss', low: ' running-low', '': ''}; // red, and flashing dully (the author, 2026-12-27)
+
+// in the top bar, what they and the horses have to eat on the road (the author, 2026-12-24), from when they can have any on them. Red when
+// it isn't enough for the trip, and flashing when it's running low (suppliesFor in player.js). The rest of what they have on them is on the Character tab
 function foodInWords() {
 	if(!isOpen(player, 'tabs', 'character') ) return '';
-	let left = (name, amount, icon, about)=> '<span class="ml-3 status-item' + (player.needsFood() && !amount ? ' loss' : '') + '" title="' + about + '">' + getSprite(icon, 'xs') + ' ' + name + ' ' + amount + '</span>';
-	return left('Food', player.carried('bread'), 'bread', 'The bread you have on you. You eat one every ' + BREAD_EVERY + ' ticks on the road') +
-		left('Feed', player.feed, 'wheat', 'Wheat for the horses. Each cart\'s horse eats one every ' + FEED_EVERY + ' ticks on the road');
+	let supplies = player.suppliesFor(tripAhead() );
+	let left = (kind, about)=> '<span class="ml-3 status-item' + LEVEL_CLASS[supplies[kind].level] + '" title="' + about + levelInWords(supplies[kind]) + '">' +
+		getSprite(SUPPLY_NAMES[kind].icon, 'xs') + ' ' + SUPPLY_NAMES[kind].name + ' ' + supplies[kind].have + '</span>';
+	return left('food', 'The bread you have on you. You eat one every ' + BREAD_EVERY + ' ticks on the road') +
+		left('feed', 'Wheat for the horses. Each cart\'s horse eats one every ' + FEED_EVERY + ' ticks on the road');
+}
+const levelInWords = ({have, need, level})=> level == 'short' ? (have < need ? '. Not enough: the road takes ' + need : '. You have none') : level == 'low' ? '. Running low' : '';
+
+// the same at the top of the Map tab, next to what the trip takes
+function drawMapNeeds() {
+	let place = tripAhead(), supplies = player.suppliesFor(place), needs = $('#map-needs').toggle(player.needsFood() );
+	setHTML(needs, ['food', 'feed'].map(kind => '<span class="status-item' + LEVEL_CLASS[supplies[kind].level] + '">' + getSprite(SUPPLY_NAMES[kind].icon, 'xs') + ' ' +
+		SUPPLY_NAMES[kind].name + ' ' + supplies[kind].have + (place ? ' / ' + supplies[kind].need : '') + '</span>').join('') +
+		(place ? '<small>' + (player.destination ? 'for the rest of the road to ' : 'for the road to ') + placeName(place) + ' (WIP)</small>' : '') );
+}
+
+// everything that flashes keeps the same time, though it's drawn anew now and then: without this, each drawing would start its flash over
+function flashTogether() {
+	if(!document.getAnimations) return;
+	for(let animation of document.getAnimations() )
+		if(animation.animationName == 'running-low') animation.startTime = 0;
 }
 
 // ---- the cart picker ----
@@ -193,6 +220,7 @@ function drawMap() {
 		$('#spot-' + i).toggle(spotsOpen().includes(spot) ).toggleClass('chosen', chosenPlace == spot).toggleClass('found', player.at == spot || player.momentsSeen.includes(spot.moment) || seesEverything() );
 		$('.spot-road-' + i).toggle(spotsOpen().includes(spot) );
 	});
+	drawMapNeeds();
 	describePlace(chosenPlace);
 }
 
