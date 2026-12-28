@@ -1117,25 +1117,7 @@ hr {
 	box-shadow: 0 0 0 2px #8a6d3b;
 }
 
-/* food and feed for the road: on the Village tab, and above the map */
-#needs-list {
-	display: flex;
-	flex-wrap: wrap;
-	gap: 10px;
-	margin-bottom: 18px;
-}
-.need-row {
-	align-items: center;
-	background: #fdf6e3;
-	border: 1px solid #8a6d3b;
-	border-radius: 10px;
-	display: flex;
-	gap: 8px;
-	padding: 6px 14px 6px 8px;
-}
-.need-row small {
-	display: block;
-}
+/* food and feed for the road, above the map */
 #map-needs {
 	background: #fdf6e3;
 	border: 1px solid #8a6d3b;
