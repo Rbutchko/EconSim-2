@@ -126,7 +126,7 @@ const LETTERS = [
 	{
 		id: '7',
 		trips: 4,
-		quests: [{cart: 'The carter', name: 'cart'}, {talk: 'Jones', tells: 'hideout', wait: YEAR_LENGTH}],
+		quests: [{cart: 'The carter', name: 'cart'}, {talk: 'Jones', tells: 'hideout'}],
 		opens: {
 			people: ['The carter'] // an old cart for sale, which Jones told of. Its hint for once it's bought is 'cart hint' in story/letters.txt
 		},

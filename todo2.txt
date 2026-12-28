@@ -165,6 +165,7 @@ getting by should be easy and relaxing, with an open sky above that for anyone w
         > TODO (the author, 2026-12-20): selling 500 in crestwood takes a long while, so crestwood needs more rpg content to fill that time: people to visit there, scenes, choices, in the way letter 2 is to get the miller's test
         > (the author's notes, 2026-12-25) instead of a certain number of trades, the quest could be to buy a cart there, which unlocks having two. that way it isn't an arbitrary amount of trades, but something to move you forward. (Jones's hideout story waits for this quest: ifDone: 'cart' in js/people.js)
         > done 2026-12-27. it was buying and selling 500 goods in crestwood before
+        > the goal to visit jones shows up as soon as the cart is bought, instead of a year after the letter (claude's suggestion, 2026-12-28), so there's always something to do next
     ideas for after that: crestwood (lumber, wool) with a reply from mom and dad, a bigger cart or warehouse, then the miller and your first firm
     saving waits: the game will be always online
     still to open in later letters: lumber, meat, wool, skins, leather, clothes, shoes, arrows, armor, books. until then they're only in ?skipstory
