@@ -12,7 +12,7 @@ const path = require('path');
 const vm = require('vm');
 const {inParallel, serveWorker} = require('./parallel');
 
-const FILES = ['main', 'villages', 'needs', 'events', 'firms', 'nobles', 'masters', 'pricing', 'trade', 'buy', 'market', 'village-report', 'trips', 'scenes', 'disasters', 'letters', 'road', 'people', 'player', 'holdings'];
+const FILES = ['main', 'villages', 'ways', 'needs', 'events', 'firms', 'nobles', 'masters', 'pricing', 'trade', 'buy', 'market', 'village-report', 'trips', 'scenes', 'disasters', 'letters', 'road', 'people', 'player', 'holdings'];
 const PAGE_ORDER = fs.readFileSync(path.join(__dirname, '..', 'index.html'), 'utf8').match(/js\/[\w-]+\.js/g);
 FILES.sort( (a, b)=> PAGE_ORDER.indexOf('js/' + a + '.js') - PAGE_ORDER.indexOf('js/' + b + '.js') );
 const YEARS = 2;
@@ -540,6 +540,7 @@ function world({seed}) {
 		if(i % 50 == 0) { // some trading in between, so there's something to move
 			const warehouse = pick(holding.warehouses), good = warehouse.good || pick(['wheat', 'bread', 'tools', 'leather', 'metal']);
 			warehouse.setOrder(good, 'buy', home.usualPrices[good] * 1.2);
+			if(player.feed <= 0) player.addFeed(20, 200);
 			if(i % 100 == 0) player.easyOrder('wheat', player.holding('wheat', [0]).length ? 'sell' : 'buy', [0]);
 			pass(6);
 			if(warehouse.room() == 0) warehouse.clearOrder('buy'); // or it fills up again at once, and there's soon no room to move anything to

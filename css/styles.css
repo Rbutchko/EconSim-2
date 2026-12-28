@@ -464,6 +464,18 @@ hr {
 .taken .road { /* they've seen the road itself */
 	display: none;
 }
+#hex-chosen polygon {
+	fill: rgba(255, 255, 255, 0.3);
+	stroke: #333;
+	stroke-width: 2;
+}
+#road-ahead { /* the way to where they're going, or to what's picked */
+	fill: none;
+	stroke: #333;
+	stroke-dasharray: 2 6;
+	stroke-linecap: round;
+	stroke-width: 3.4;
+}
 #road-done {
 	fill: none;
 	stroke: #6b4f1d;
@@ -509,6 +521,9 @@ hr {
 	top: 100%;
 	transform: translateX(-50%);
 	white-space: nowrap;
+}
+.hexagons-shown .place { /* once the hexagons show, a tap picks the one it's on: a town is bigger than its own */
+	pointer-events: none;
 }
 .place:focus:not(:focus-visible) {
 	outline: none;

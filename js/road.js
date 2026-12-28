@@ -43,22 +43,22 @@ const MOMENTS = {
 
 	// in Red Rock afterwards
 	advice: {
-		gives: {bread: 2},
-		feed: 4, // with the bread, enough for the road to the next village
+		gives: {bread: 4},
+		feed: 9, // with the bread, enough for the road to the next village
 		opens: {
 			people: ['The baker', 'The smith', 'The mine lodge'],
 		},
 	},
 	afterStranger: {
-		gives: {bread: 2},
-		feed: 4, // with the bread, enough for the road to the next village
+		gives: {bread: 4},
+		feed: 9, // with the bread, enough for the road to the next village
 		opens: {
 			people: ['The baker', 'The smith', 'The mine lodge'],
 		},
 	},
 	impressed: { // they fixed the wheel with tools of their own
-		gives: {bread: 2},
-		feed: 4, // with the bread, enough for the road to the next village
+		gives: {bread: 4},
+		feed: 9, // with the bread, enough for the road to the next village
 		opens: {
 			people: ['The baker', 'The smith', 'The mine lodge'],
 		},
@@ -121,8 +121,14 @@ function setOut(player, village) {
 	let letter = LETTERS.slice(0, player.lettersSent.length).find(letter => letter.onRoad && letter.onRoad.to == village.name && !player.momentsSeen.includes(letter.onRoad.moment) );
 	if(!letter) return;
 	player.roadStory = letter.onRoad;
-	player.nextMoment = {name: letter.onRoad.moment, at: ticks + letter.onRoad.after};
+	player.nextMoment = {name: letter.onRoad.moment, at: ticks + Math.max(1, Math.min(letter.onRoad.after, player.tripTime - 1) )}; // before they're there, however close they set out from
 	keepQuiet(player);
+}
+
+// they're going somewhere else instead: what was waiting on this road comes when they set out on it again
+function leaveRoad(player) {
+	if(!player.nextMoment) return;
+	player.nextMoment = player.roadStory = null;
 }
 
 // every tick on the road. Returns whether the cart stood still
@@ -137,7 +143,7 @@ function waitOnRoad(player) {
 }
 
 function arriveAfterStory(player) {
-	if(!player.roadStory) return;
+	if(!player.roadStory || player.village.name != player.roadStory.to) return; // they turned around: it waits until they do get there
 	comeNext(player, player.roadStory.arrival);
 	player.roadStory = null;
 }

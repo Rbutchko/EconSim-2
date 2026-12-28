@@ -1,70 +1,18 @@
-// The painted land under the Map tab: the hexagons it's laid out in, the ways the roads take along them, how much of it the
-// player has uncovered, and zooming in on it. Where the villages are is in PLACES in villages.js, and the Map tab itself is map-ui.js.
+// The painted land under the Map tab: the lines of the roads on it, how much of it the player has uncovered, and zooming in on it.
+// What the land is, hexagon by hexagon, is in ways.js, where the villages are in PLACES in villages.js, and the Map tab itself is map-ui.js.
 //
 // There are two pictures, the same tree for tree. In valley-covered.webp only what anyone can see from Riverside is there: the
 // river and the one that joins it, the mountains, the forest, the red waste and its rock. In valley.webp is everything. The map
-// starts as the first one, and the second shows through it along the roads the player has taken and around the places they've
+// starts as the first one, and the second shows through it along the ways the player has taken and around the places they've
 // been to (the author, 2026-12-26: "Ordinarily you have to explore to find something")
 
-// in the map's own units: x from the left, y from the top. The pictures are drawn twice as fine
-const MAP_WIDTH = 1600, MAP_HEIGHT = 930, PIXELS = 2;
+const PIXELS = 2; // the pictures are drawn twice as fine as the map's own units (ways.js)
 
-// ---- hexagons ----
-// They stand on a corner, in rows, counted from Riverside: [row, column], rows down and columns to the right. Every other row is
-// half a hexagon further right
-const HEX = 26; // from the middle to a corner
-const HEX_WIDTH = HEX * Math.sqrt(3), HEX_MIDDLE = {x: 836, y: 630};
-const hexAt = ([row, column])=> ({x: HEX_MIDDLE.x + HEX_WIDTH * (column + (row % 2 ? 0.5 : 0) ), y: HEX_MIDDLE.y + HEX * 1.5 * row});
-
-// The hexagons every road goes through, as they're painted. The ones to the hideout aren't painted: nobody uses them any more.
-// How many ticks a road takes doesn't come from this, but from roads in PLACES
-const WAYS = {
-	'Riverside to Crestwood': [[0, 0], [-1, 0], [-2, 1], [-3, 0], [-4, 0], [-5, -1], [-6, -1], [-7, -2], [-8, -1], [-9, -1], [-10, -1], [-11, -1]],
-	'Riverside to Red Rock': [[0, 0], [-1, 0], [-2, 1], [-3, 1], [-4, 2], [-4, 3], [-4, 4], [-5, 4]],
-	'Crestwood to Red Rock': [[-11, -1], [-10, -1], [-9, -1], [-8, 0], [-7, 0], [-6, 1], [-5, 1], [-5, 2], [-5, 3], [-5, 4]],
-	'Red Rock to The hideout': [[-5, 4], [-5, 5], [-5, 6], [-5, 7], [-5, 8], [-4, 9], [-3, 9], [-3, 10]],
-	'Riverside to The hideout': [[0, 0], [-1, 0], [-2, 1], [-2, 2], [-2, 3], [-2, 4], [-2, 5], [-2, 6], [-2, 7], [-2, 8], [-2, 9], [-3, 9], [-3, 10]]
-};
-
-// What grows on the hexagons the roads go through, as they're painted, and the pictures of it in img/places, by day and by night.
-// The picture is behind the page while the cart is on one of them (drawStatus in map-ui.js). faint: a dark one, shown fainter so
-// the page stays easy to read. The villages, and the open fields next to Riverside, are in none of them. A new road's hexagons go here too
-const LANDS = [
-	{name: 'light forest', art: 'light-forest-WIP.svg', nightArt: 'light-forest-night-WIP.svg', hexagons: [[-10, -1], [-2, 1], [-2, 2], [-2, 3], [-2, 4], [-2, 5], [-2, 6]]},
-	{name: 'dark forest', art: 'dark-forest-WIP.svg', nightArt: 'dark-forest-night-WIP.svg', faint: true, hexagons: [
-		[-9, -1], [-8, -1], [-7, -2], [-6, -1], [-5, -1], [-4, 0], [-3, 0], // Crestwood to Riverside
-		[-8, 0], [-7, 0], [-6, 1], [-5, 1], [-4, 2], [-3, 1],               // and to Red Rock, from both
-		[-2, 7], [-2, 8], [-2, 9], [-3, 9], [-4, 9] ]},                     // around the hideout
-	{name: 'red waste', art: 'red-waste-WIP.svg', nightArt: 'red-waste-night-WIP.svg', hexagons: [[-5, 2], [-5, 3], [-4, 3], [-4, 4], [-5, 5], [-5, 6], [-5, 7], [-5, 8]]}
-];
-const landAt = ([row, column])=> LANDS.find(land => land.hexagons.some(hexagon => hexagon[0] == row && hexagon[1] == column) );
-
-const wayName = (from, to)=> from + ' to ' + to;
-
-// the hexagons from one place to another, by their names. None if it isn't written above
-function hexagonsBetween(from, to) {
-	let way = WAYS[wayName(from, to)], back = WAYS[wayName(to, from)];
-	return way || (back ? back.slice().reverse() : []);
-}
-// and their middles. Straight there if there are none
-function wayBetween(from, to) {
-	let way = hexagonsBetween(from, to);
-	return way.length ? way.map(hexAt) : [placeCalled(from), placeCalled(to)];
-}
-// the land the cart is in, this part of the way along, from 0 to 1. On a hexagon that has none it's the last one they came
-// through, so it stays until they're there. Nothing if they haven't come through any yet
-function landOnWay(from, to, part) {
-	let way = hexagonsBetween(from, to), at = Math.round(Math.min(1, Math.max(0, part) ) * (way.length - 1) );
-	return way.slice(0, at + 1).map(landAt).filter(land => land).pop();
-}
-
-// the same as the line that's painted: it takes the corners a little short, and bends instead of turning
+// ---- the line of a road ----
+// The same as the one that's painted: it takes the corners a little short, and bends instead of turning
 const LINE_STEPS = 8; // points for each hexagon
-const wayLines = {}; // name -> the points, worked out once
-function wayLine(from, to) {
-	let name = wayName(from, to);
-	if(wayLines[name]) return wayLines[name];
-	let way = wayBetween(from, to), line = [], between = (axis)=> (point, i)=> i == 0 || i == way.length - 1 ? point[axis] : (way[i-1][axis] + 2 * point[axis] + way[i+1][axis]) / 4;
+function lineThrough(way) {
+	let line = [], between = (axis)=> (point, i)=> i == 0 || i == way.length - 1 ? point[axis] : (way[i-1][axis] + 2 * point[axis] + way[i+1][axis]) / 4;
 	let xs = way.map(between('x') ), ys = way.map(between('y') );
 	let bend = (all, i, t)=> {
 		let [a, b, c, d] = [i-1, i, i+1, i+2].map(at => all[Math.min(all.length - 1, Math.max(0, at) )]);
@@ -73,7 +21,7 @@ function wayLine(from, to) {
 	for(let i=0; i<way.length-1; i++)
 		for(let step=0; step<LINE_STEPS; step++) line.push({x: bend(xs, i, step / LINE_STEPS), y: bend(ys, i, step / LINE_STEPS)});
 	line.push({x: xs[xs.length - 1], y: ys[ys.length - 1]});
-	return wayLines[name] = line;
+	return line;
 }
 // the point this part of the way along a line, from 0 to 1
 function pointAlong(line, part) {
@@ -81,6 +29,34 @@ function pointAlong(line, part) {
 	return {x: line[i].x + (line[i+1].x - line[i].x) * rest, y: line[i].y + (line[i+1].y - line[i].y) * rest};
 }
 const pointsOf = (line)=> line.map(point => point.x.toFixed(1) + ',' + point.y.toFixed(1) ).join(' ');
+
+// The line of a trip (wayTo in player.js), and how much of it is behind the cart after so many ticks of its road, from 0 to 1. A trip
+// that began on the road starts where the cart was on the line of the one before
+const tripLines = new WeakMap(); // trip -> its line, worked out once
+function tripLine(trip) {
+	if(!tripLines.has(trip) ) {
+		let from = trip.before ? pointAlong(tripLine(trip.before.trip), alongTrip(trip.before.trip, trip.before.done) ) : hexAt(trip.steps[0].from);
+		tripLines.set(trip, lineThrough([from].concat(trip.steps.map(step => hexAt(step.to) ) ) ) );
+		trip.before = null;
+	}
+	return tripLines.get(trip);
+}
+function alongTrip(trip, done) {
+	let number = 0;
+	while(number < trip.steps.length - 1 && done >= trip.steps[number].ticks) done -= trip.steps[number++].ticks;
+	return (number + Math.min(1, Math.max(0, done / trip.steps[number].ticks) ) ) / trip.steps.length;
+}
+// the same part of a line, by its length: hexagons aren't all as far apart on it, but the page draws lines by length
+function lengthAlong(line, part) {
+	let at = part * (line.length - 1), all = 0, behind = 0;
+	for(let i=1; i<line.length; i++) {
+		let length = Math.hypot(line[i].x - line[i-1].x, line[i].y - line[i-1].y);
+		all += length;
+		behind += length * Math.min(1, Math.max(0, at - i + 1) );
+	}
+	return all ? behind / all : 0;
+}
+const cartPoint = ()=> player.trip ? pointAlong(tripLine(player.trip), alongTrip(player.trip, player.roadDone() ) ) : hexAt(player.hexagon);
 
 // ---- what's uncovered ----
 const VIEW_ON_ROAD = 78, VIEW_AT_PLACE = 106; // how far around them the land shows, in the map's units
@@ -106,15 +82,19 @@ function loadLand(file, done, tries=0) {
 
 // everywhere the player has been: [{x, y, far}]
 function landSeen() {
-	let seen = [], along = (from, to, part)=> {
-		let line = wayLine(from, to);
-		for(let i=0; i <= part * (line.length - 1) + 1e-9; i += LINE_STEPS / 2) seen.push({x: line[i].x, y: line[i].y, far: VIEW_ON_ROAD});
-	};
-	for(let {from, to} of player.roadsTaken) {
-		along(from, to, 1);
-		for(let place of [from, to]) seen.push({x: placeCalled(place).x + VIEW_ASIDE.x, y: placeCalled(place).y + VIEW_ASIDE.y, far: VIEW_AT_PLACE});
+	let seen = [], add = ({x, y})=> seen.push({x, y, far: VIEW_ON_ROAD});
+	for(let steps of player.stepsTaken.values() ) {
+		let [from, to] = steps.map(hexAt);
+		for(let part of [0, 0.5, 1]) add({x: from.x + (to.x - from.x) * part, y: from.y + (to.y - from.y) * part});
 	}
-	if(player.destination) along(player.from.name, player.destination.name, tripDone() );
+	for(let village of villages.filter(village => player.visited.has(village.name) && player.stepsTaken.size) ) {
+		let {x, y} = onMap(village);
+		seen.push({x: x + VIEW_ASIDE.x, y: y + VIEW_ASIDE.y, far: VIEW_AT_PLACE});
+	}
+	if(player.trip) { // and up to where the cart is, in halves of a hexagon
+		let step = player.stepNow(), from = hexAt(step.from), to = hexAt(step.to);
+		if(step.part >= 0.5) add({x: (from.x + to.x) / 2, y: (from.y + to.y) / 2});
+	}
 	return seen;
 }
 
@@ -186,6 +166,7 @@ function zoomTo(closer, at) {
 function drawZoom() {
 	let sheet = mapLand(), wide = sheet.offsetWidth / MAP_WIDTH * HEX_WIDTH;
 	sheet.style.setProperty('--hexagons', Math.min(1, Math.max(0, (wide - HEXAGONS_FROM) / (HEXAGONS_AT - HEXAGONS_FROM) ) ) );
+	sheet.classList.toggle('hexagons-shown', wide > HEXAGONS_FROM);
 	$('#zoom-in').prop('disabled', zoom >= CLOSEST);
 	$('#zoom-out').prop('disabled', zoom <= 1);
 }
@@ -215,9 +196,9 @@ function setupZoom() {
 	let moved = ()=> { movedOnTrip = player.journeys; };
 	// from all of it, it goes in on the place that's chosen
 	$('#zoom-in').click( ()=> {
-		if(zoom == 1 && chosenPlace) lookAt(placeCalled(chosenPlace.name) );
+		if(zoom == 1 && chosenPlace) lookAt(onMap(chosenPlace) );
 		zoomTo(zoom * ZOOM_STEP);
-		if(zoom == ZOOM_STEP && chosenPlace) lookAt(placeCalled(chosenPlace.name) );
+		if(zoom == ZOOM_STEP && chosenPlace) lookAt(onMap(chosenPlace) );
 	});
 	$('#zoom-out').click( ()=> zoomTo(zoom / ZOOM_STEP) );
 	view.addEventListener('wheel', (evt)=> {

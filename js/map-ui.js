@@ -1,4 +1,5 @@
-// The Map tab: the villages, the roads between them, and the cart. This is where the player travels.
+// The Map tab: the villages, the roads between them, and the cart. This is where the player travels: to a village, or to any
+// hexagon they pick (ways.js), also when they're on the road already.
 // The painted land under it, how much of it shows and zooming in are in land.js.
 // It's built once and then only updated, so clicks aren't lost when a tick passes and the cart rolls smoothly.
 
@@ -7,7 +8,8 @@
 const spotsOpen = ()=> SPOTS.filter(spot => isOpen(player, 'places', spot.name)
 	&& (!player.momentsSeen.includes(spot.moment) || player.at == spot || (!!player.destination && player.from == spot) ) );
 
-let chosenPlace; // the village described next to the map
+let chosenPlace;  // the place described next to the map: a village, one of SPOTS, or just a hexagon (wildPlace in ways.js)
+let lastHeaded;   // where they were going when it was last drawn: setting out for somewhere, by themselves or not, shows that place
 
 const placeAt = (point)=> ({left: point.x / MAP_WIDTH * 100 + '%', top: point.y / MAP_HEIGHT * 100 + '%'}); // {x, y}, in the map's units (land.js)
 
@@ -21,12 +23,12 @@ function setupMap() {
 			roads += roadHTML(village, villages[j], 'id="road-' + j + '-' + i + '"');
 	});
 	SPOTS.forEach( (spot, i)=> {
-		roads += Object.keys(spot.roads).map(village => roadHTML(spot, placeCalled(village), 'class="spot-road-' + i + '"') ).join('');
+		roads += roadsTo(spot).map(village => roadHTML(spot, placeCalled(village), 'class="spot-road-' + i + '"') ).join('');
 	});
 	let svg = (inside)=> '<svg viewBox="0 0 ' + MAP_WIDTH + ' ' + MAP_HEIGHT + '" aria-hidden="true">' + inside + '</svg>';
 	// the way the cart has come is on a sheet of its own, since it moves all the time
 	$('#map-drawing').html('<div id="map-view"><div id="map-land"><canvas width="' + MAP_WIDTH * PIXELS + '" height="' + MAP_HEIGHT * PIXELS + '"></canvas>' +
-		svg(hexagonsHTML() + roads) + svg('<polyline id="road-done" pathLength="100"></polyline>') +
+		svg(hexagonsHTML() + roads) + svg('<g id="hex-chosen"></g><polyline id="road-ahead"></polyline><polyline id="road-done" pathLength="100"></polyline>') +
 		'<div class="land-name">Red Waste</div>' +
 		villages.map( (village, i)=> '<button class="place" id="place-' + i + '"><i class="fas fa-question unknown-icon"></i><span></span></button>').join('') +
 		SPOTS.map( (spot, i)=> '<button class="place spot" id="spot-' + i + '">' + getSprite(spot.icon, 'sm') + '<span>' + spot.name + '</span></button>').join('') +
@@ -34,8 +36,16 @@ function setupMap() {
 		'<div id="map-zoom"><button id="zoom-in" aria-label="Zoom in"><i class="fas fa-plus"></i></button><button id="zoom-out" aria-label="Zoom out"><i class="fas fa-minus"></i></button></div>');
 	setupLand();
 	setupZoom();
+	// anywhere on the map that isn't a place's own button: the hexagon there
+	$('#map-land').click( (evt)=> {
+		if($(evt.target).closest('.place').length) return;
+		let box = mapLand().getBoundingClientRect(), hexagon = hexNear({x: (evt.clientX - box.left) / box.width * MAP_WIDTH, y: (evt.clientY - box.top) / box.height * MAP_HEIGHT});
+		if(!hexagon) return;
+		chosenPlace = placeOn(player, hexagon);
+		drawAll();
+	});
 	villages.forEach( (village, i)=> {
-		$('#place-' + i).css(placeAt(placeCalled(village.name) ) ).click( ()=> {
+		$('#place-' + i).css(placeAt(onMap(village) ) ).click( ()=> {
 			if(!isOpen(player, 'villages', village.name) ) return;
 			chosenPlace = village; // the market shown stays the one the cart is at
 			drawAll();
@@ -52,37 +62,38 @@ function setupMap() {
 		drawAll();
 	});
 	$('#travel-btn').click( ()=> {
+		let onRoad = !!player.destination;
 		if(!player.travelTo(chosenPlace) ) return;
-		resetTradeTable();
+		if(!onRoad) resetTradeTable();
 		drawAll();
 	});
 }
 
 // a road they know of: the hexagons it goes through, which show when zoomed in, and a dashed line until they've taken it and see the road itself
-const roadHTML = (from, to, attributes)=> '<g ' + attributes + '><g class="way">' + wayBetween(from.name, to.name).slice(1, -1).map(hexagonHTML).join('') + '</g>' +
-	'<polyline class="road" points="' + pointsOf(wayLine(from.name, to.name) ) + '"></polyline></g>';
-const hasTaken = (one, other)=> player.roadsTaken.some( ({from, to})=> (from == one.name && to == other.name) || (from == other.name && to == one.name) );
+const roadHTML = (from, to, attributes)=> '<g ' + attributes + '><g class="way">' + hexagonsBetween(from.name, to.name).slice(1, -1).map(hexAt).map(hexagonHTML).join('') + '</g>' +
+	'<polyline class="road" points="' + pointsOf(lineThrough(hexagonsBetween(from.name, to.name).map(hexAt) ) ) + '"></polyline></g>';
+// have they been all the way along it?
+const hasTaken = (one, other)=> hexagonsBetween(one.name, other.name).every( (hexagon, i, way)=> i == 0 || player.stepsTaken.has(stepKey(way[i-1], hexagon) ) );
+// the names of the villages with a road to this place
+const roadsTo = (spot)=> villages.map(village => village.name).filter(name => hexagonsBetween(spot.name, name).length);
 
 // where the player is, shown above all tabs: the village's name on its picture. On the road there's no picture, only words
 function drawStatus() {
-	let place = player.village || player.at, art = place && artOf(place), pin = '<i class="fas fa-map-marker-alt"></i> ';
-	// the place they're in, or on the road the one they left, until they get to the next
-	let behind = place || player.from, backdrop = behind && artOf(behind);
-	// behind the page: that, or on the road the land they're going through, once they're out of the place they left (LANDS in land.js)
-	let through = !place && player.from && player.destination ? landOnWay(player.from.name, player.destination.name, tripDone() ) : null;
-	$('#page-art').css('background-image', artImage(through ? (player.night ? through.nightArt : through.art) : backdrop) )
-		.toggleClass('faint', through ? !!through.faint : !!behind && !!behind.spot); // the hideout's picture is darker, so it's fainter
-	$('body').toggleClass('in-village', !!(through || backdrop) ); // the chain mail only before there's a picture
-	// The picture stays in the top bar on the road too, dimmed: the place they left, with where they're going under it. So nothing
-	// around it moves when they set out or arrive, and the status line next to it reads the same in both
-	let onRoad = !place && !!backdrop, banner = art || (onRoad ? backdrop : null);
+	let place = player.village || player.at, pin = '<i class="fas fa-map-marker-alt"></i> ', onRoad = !place;
+	// behind the page, the place they're in, or on the road the land they're going through (LANDS in ways.js). A place's own hexagon
+	// shows the place, so they leave town through the town
+	let around = place || placeOn(player, player.hexNow() ), art = artOf(around) || artOf(wildPlace(player.hexNow() ) );
+	$('#page-art').css('background-image', artImage(art) ).toggleClass('faint', !!around.spot || (!!around.wild && !!landAt(around.hexagon).faint) ); // the hideout's picture is darker, so it's fainter
+	$('body').toggleClass('in-village', !!art); // the chain mail only before there's a picture
+	// The same picture is in the top bar, on the road dimmed, with where they're going on it. So nothing around it moves when they set out
+	// or arrive, and the status line next to it reads the same in both
 	let going = !onRoad ? '' : player.stuck ? 'Stuck on the road to ' + tripName() : 'To ' + tripName();
-	$('#banner-art').toggle(!!banner).toggleClass('on-road', onRoad).css('background-image', artImage(banner) ).html(!banner ? '' : onRoad
+	$('#banner-art').toggle(!!art).toggleClass('on-road', onRoad).css('background-image', artImage(art) ).html(!art ? '' : onRoad
 		? '<b><i class="fas fa-route"></i> ' + going + '<small class="road-left">' + ticksToGo() + hopesInWords(true) + '</small></b>' // what the cargo should bring there (player-ui.js)
 		: '<b>' + pin + place.name + '</b>');
 	player.settleCarts();
-	setHTML($('#cart-status'),  (banner ? '' : '<b class="mr-3">' + pin + (place ? (player.at ? 'At ' : 'In ') + placeName(place) : player.stuck ? 'Stuck on the road to ' + tripName() : 'On the road to ' + tripName() + ', ' + ticksToGo() ) + '</b>') +
-		(place || banner ? '' : hopesInWords() ) +
+	setHTML($('#cart-status'),  (art ? '' : '<b class="mr-3">' + pin + (place ? (place.spot ? 'At ' : 'In ') + placeName(place) : player.stuck ? 'Stuck on the road to ' + tripName() : 'On the road to ' + tripName() + ', ' + ticksToGo() ) + '</b>') +
+		(place || art ? '' : hopesInWords() ) +
 		'<span class="status-item">' + cartWithGoods(player, '', player.allCarts(), 'bar') + (player.carts.length > 1 ? ' Carts ' : ' Cart ') + Math.ceil(player.load() ) + ' / ' + player.capacity() + '</span>' +
 		foodInWords() +
 		'<span class="ml-3 status-item" title="Your money">' + coins(player.inventory.money, 2, true) + '</span>' +
@@ -93,7 +104,7 @@ function drawStatus() {
 // they'll leave on once their trades are done. None if they aren't going anywhere
 function tripAhead() {
 	let here = player.village || player.at, picked = $('#map').hasClass('active') ? chosenPlace : null;
-	return player.destination || [picked, player.leaveAfter].find(place => place && place != here && canGo(player, here, place) ) || null;
+	return player.destination || [picked, player.leaveAfter].find(place => place && place != here && canGo(player, place) ) || null;
 }
 const SUPPLY_NAMES = {food: {name: 'Food', icon: 'bread'}, feed: {name: 'Feed', icon: 'wheat'}};
 const LEVEL_CLASS = {short: ' loss', low: ' running-low', '': ''}; // red, and flashing dully (the author, 2026-12-27)
@@ -190,27 +201,27 @@ function ticksToGo() {
 	return left + (left == 1 ? ' tick' : ' ticks') + ' to go';
 }
 
-// how much of the road is behind the cart, from 0 to 1
-const tripDone = ()=> 1 - (player.arrivesAt - ticks) / player.tripTime;
-
 function drawMap() {
 	if(!$('#map').hasClass('active') ) return;
 	let here = player.village || player.at;
-	let from = placeCalled( (here || player.from).name); // the place they're in, or left last
-	let to = placeCalled( (player.destination || here).name);
-	let done = here ? 0 : tripDone(), road = here ? [from, from] : wayLine(from.name, to.name);
-	let cart = pointAlong(road, done);
+	let cart = cartPoint(), line = here ? [cart, cart] : tripLine(player.trip), done = here ? 0 : lengthAlong(line, alongTrip(player.trip, player.roadDone() ) );
 	drawLand();
 	followCart(cart);
 	// on the road, the cart rolls to where it will be at the next tick over the whole tick, so it never stops; the road behind it too
 	let glide = here ? 300 : tickLength();
-	$('#map-cart').css(placeAt(cart) ).css('transition-duration', glide + 'ms, ' + glide + 'ms, 0.6s').toggleClass('resting', !!here);
-	$('#road-done').attr('points', pointsOf(road) ).css({'stroke-dashoffset': 100 - done*100, 'transition-duration': glide + 'ms'});
+	$('#map-cart').css(placeAt(cart) ).css('transition-duration', glide + 'ms, ' + glide + 'ms, 0.6s').toggleClass('resting', !!here && !here.wild); // next to a town, not on top of it
+	$('#road-done').attr('points', pointsOf(line) ).css({'stroke-dashoffset': 100 - done*100, 'transition-duration': glide + 'ms'});
 
-	if(player.destination)
+	if(player.destination && player.destination != lastHeaded)
 		chosenPlace = player.destination;
-	else if(!chosenPlace || (chosenPlace.spot && !spotsOpen().includes(chosenPlace) ) )
-		chosenPlace = here;
+	else if(!chosenPlace || !isThere(player, chosenPlace) && !(chosenPlace.spot && spotsOpen().includes(chosenPlace) ) )
+		chosenPlace = here || player.destination;
+	lastHeaded = player.destination;
+
+	// the hexagon that's picked, and the way there
+	setHTML($('#hex-chosen'), chosenPlace.wild ? hexagonHTML(hexAt(chosenPlace.hexagon) ) : '');
+	let way = chosenPlace != here && chosenPlace != player.destination && canGo(player, chosenPlace) ? player.wayTo(chosenPlace) : null;
+	$('#road-ahead').attr('points', pointsOf(way && way.steps.length ? lineThrough([cart].concat(way.steps.map(step => hexAt(step.to) ) ) ) : player.trip && chosenPlace == player.destination ? line : []) );
 
 	villages.forEach( (village, i)=> {
 		let open = isOpen(player, 'villages', village.name);
@@ -229,6 +240,10 @@ function drawMap() {
 
 // its picture, the night version while it's night (scenes.js). A place the player hasn't seen has none yet
 function artOf(place) {
+	if(place.wild) {
+		let {ticks: open, art, nightArt} = knownLand(player, place.hexagon);
+		return !open ? null : player.night ? nightArt : art;
+	}
 	let seen = place.spot ? player.at == place || player.momentsSeen.includes(place.moment) : hasSeen(place);
 	return seen ? byNight(placeCalled(place.name).art, player.night) : null;
 }
@@ -252,7 +267,7 @@ function loadArt(art) {
 }
 // every place's picture, by day and by night, and those of the land between them, at the start
 function loadAllArt() {
-	for(let place of PLACES.concat(LANDS) )
+	for(let place of PLACES.concat(Object.values(LANDS) ) )
 		for(let art of [place.art, place.nightArt]) if(art) loadArt(art);
 }
 
@@ -267,14 +282,23 @@ function drawPlaceArt(village) {
 function describeSpot(spot) {
 	drawPlaceArt(spot);
 	$('#place-name').html(spot.name);
-	$('#place-info').html(spot.about + '<br>' + (player.at == spot ? 'You are here. Click a village to go on.' : 'Roads go there from ' + Object.keys(spot.roads).join(' and ') + '.') + roadInWords(spot) );
+	$('#place-info').html(spot.about + '<br>' + (player.at == spot ? 'You are here. Click where to go on the map.' : 'Roads go there from ' + roadsTo(spot).join(' and ') + '.') + roadInWords(spot) );
 	drawTravelButton(spot);
+}
+
+// just a hexagon: what's there, and how a cart gets through it
+function describeWild(place) {
+	drawPlaceArt(place);
+	let land = knownLand(player, place.hexagon), onRoad = hexesAround(place.hexagon).some(near => knowsRoad(player, near, place.hexagon) );
+	$('#place-name').html(land.name);
+	$('#place-info').html( (player.at == place ? 'You are here. Click where to go on the map.' : land.blocked || (onRoad ? 'A road goes through here. (WIP)'
+		: 'Off the road, a hexagon takes ' + land.ticks + ' ticks here, instead of ' + ROAD_TICKS + '. (WIP)') ) + roadInWords(place) );
+	drawTravelButton(place);
 }
 
 // what the road there eats, before they set out
 function roadInWords(place) {
-	let here = player.village || player.at;
-	if(!here || place == here || !canGo(player, here, place) || !player.needsFood() ) return '';
+	if(!canGo(player, place) || !player.needsFood() ) return '';
 	let road = player.roadNeeds(place);
 	return '<br>The road there takes ' + road.bread + ' food and ' + road.feed + ' feed. (WIP)';
 }
@@ -284,15 +308,16 @@ function slowInWords(place) {
 	return player.slowedBy ? ', slowly: the cart is in a bad way' : short.length ? ', slowly: not enough ' + short.join(' or ') : '';
 }
 
-// to go to the place described, if there's a road from here
+// to go to the place described, if there's a way from here
 function drawTravelButton(place) {
-	let here = player.village || player.at;
-	setHTML($('#travel-btn').toggle(place != here).prop('disabled', !here || !canGo(player, here, place) ),
-		!here ? (player.stuck ? 'Stuck on the road' : 'On your way, ' + ticksToGo() )
-			: !canGo(player, here, place) ? 'No road there from ' + placeName(here)
-			: (player.busy() ? 'Go now' : 'Travel here') + ' (' + player.timeToTravel(place) + ' ticks' + slowInWords(place) + ')');
+	let here = player.village || player.at, can = canGo(player, place), blocked = place.wild && !knownLand(player, place.hexagon).ticks;
+	setHTML($('#travel-btn').toggle(place != here && !blocked).prop('disabled', !can),
+		!here && player.stuck ? 'Stuck on the road'
+			: place == player.destination ? 'On your way, ' + ticksToGo()
+			: !can ? 'You know no way there (WIP)'
+			: (!here ? (place == player.from ? 'Turn back' : 'Go here instead') : player.busy() ? 'Go now' : 'Travel here') + ' (' + player.timeToTravel(place) + ' ticks' + slowInWords(place) + ')');
 	// or once the trades going on and planned here are done
-	let later = player.village && place != here && canGo(player, here, place) && (player.busy() || player.leaveAfter == place);
+	let later = player.village && place != here && can && (player.busy() || player.leaveAfter == place);
 	setHTML($('#travel-later-btn').toggle(!!later).toggleClass('btn-warning', player.leaveAfter == place).toggleClass('btn-outline-dark', player.leaveAfter != place),
 		player.leaveAfter == place ? 'Leaving once your trades are done. Click to stay' : 'Go once your trades here are done');
 }
@@ -303,6 +328,8 @@ const hasSeen = (village)=> player.visited.has(village.name) || seesEverything()
 function describePlace(village) {
 	if(village.spot)
 		return describeSpot(village);
+	if(village.wild)
+		return describeWild(village);
 	let here = village == player.village, news = player.news[village.name];
 	let current = here || seesEverything();
 	let households = current ? village.count('pop') : news && news.households, soldiers = current ? village.menAtArms() : news && news.soldiers;
@@ -310,7 +337,7 @@ function describePlace(village) {
 	drawPlaceArt(village);
 	$('#place-name').html(village.name);
 	$('#place-info').html(!hasSeen(village) ? 'You\'ve never been here.' + roadInWords(village) : 'Known for its ' + village.knownFor + '<br>' +
-		(here ? 'You are here. Click another village to view it.' : news ? 'You left ' + ago + (ago == 1 ? ' tick' : ' ticks') + ' ago.' : '') + roadInWords(village) + '<br>' +
+		(here ? 'You are here. Click where to go on the map.' : news ? 'You left ' + ago + (ago == 1 ? ' tick' : ' ticks') + ' ago.' : '') + roadInWords(village) + '<br>' +
 		households + ' households, ' + soldiers + (soldiers == 1 ? ' man' : ' men') + ' at arms' + (current ? '' : ' then') +
 		(signOf(player, village) ? '<div class="village-trouble mt-2"><i class="fas fa-exclamation-triangle"></i> ' + signOf(player, village) + '</div>' : '') );
 	drawTravelButton(village);

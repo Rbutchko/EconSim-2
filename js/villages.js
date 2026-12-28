@@ -114,9 +114,8 @@ const VILLAGE_SETUP = [
 // market. A place without one, like the hideout, is only a stop on the road.
 //
 // name: what it's called everywhere in the code and the story files
-// x, y: where it is on the painted map, in the map's own units: the middle of its hexagon (land.js, which also has the way each road takes)
-// roads: how many ticks the road to another place takes, by its name (the author's numbers, 2026-12-24). Once is enough: it's as long the
-//   other way. All villages have roads to each other (ROAD_LENGTH for one not written here); a place without a market has only these
+// hexagon: where it is on the painted map: [row, column], counted from Riverside (ways.js, which also has the hexagons its roads go
+//   through, and so how many ticks they take)
 // icon: for a place without a market, its icon on the map until they've been there, from sprites.js
 // art, nightArt: its pictures in img/places, by day and by night. Placeholders have WIP in their name, and say so on the page
 //
@@ -136,9 +135,9 @@ const VILLAGE_SETUP = [
 //   It's on the map once the story opens it (places in letters.js). Nobody can live there yet, and no scene comes on arriving:
 //   people.js and scenes.js only look at the village the player is in
 //
-// To add a place without a market: write its entry here, its moment in road.js if it has one, and open it with opens: {places: ['its name']}
+// To add a place without a market: write its entry here, its road in ways.js, its moment in road.js if it has one, and open it with opens: {places: ['its name']}
 //   in a letter, a moment or what someone tells.
-// To add a village: write its entry here, add a color for its line on the charts (VILLAGE_COLORS in charts.js), and open it with
+// To add a village: write its entry here, its roads in ways.js, add a color for its line on the charts (VILLAGE_COLORS in charts.js), and open it with
 //   opens: {villages: ['its name']}. It's one more economy to run and to balance, so run  npm run check  before and after.
 //   What the player sees the first time they arrive is a scene (scenes.js), and who lives there is in people.js
 
@@ -158,9 +157,8 @@ const SPECIALTY = 1.5;
 // meat and skins but need no grain, so in dear winters they stayed and the ranches went
 const PLACES = [
 	{
-		name: 'Riverside', x: 836, y: 630,
+		name: 'Riverside', hexagon: [0, 0],
 		art: 'riverside-WIP.svg', nightArt: 'riverside-night-WIP.svg',
-		roads: {'Crestwood': 30, 'Red Rock': 20},
 		market: {
 			knownFor: 'wheat',
 			output: {'farm': 1.4, 'forester': 0.8, 'mine': 0.7},
@@ -169,9 +167,8 @@ const PLACES = [
 		}
 	},
 	{
-		name: 'Crestwood', x: 813.5, y: 201,
+		name: 'Crestwood', hexagon: [-11, -1],
 		art: 'crestwood-WIP.svg', nightArt: 'crestwood-night-WIP.svg',
-		roads: {'Red Rock': 20},
 		market: {
 			knownFor: 'lumber and wool, and its clothes and shoes (WIP)',
 			likes: {'books': 6},
@@ -181,7 +178,7 @@ const PLACES = [
 		}
 	},
 	{
-		name: 'Red Rock', x: 1038.6, y: 435,
+		name: 'Red Rock', hexagon: [-5, 4],
 		art: 'red-rock-WIP.svg', nightArt: 'red-rock-night-WIP.svg',
 		market: {
 			knownFor: 'ore, and its tools and armor (WIP)',
@@ -191,20 +188,13 @@ const PLACES = [
 		}
 	},
 	{
-		name: 'The hideout', x: 1308.8, y: 513, icon: 'camp',
+		name: 'The hideout', hexagon: [-3, 10], icon: 'camp',
 		art: 'hideout-WIP.svg',
-		roads: {'Red Rock': 30, 'Riverside': 30},
 		moment: 'hideout',
 		about: 'An old charcoal burners\' camp in the hills, between Red Rock and Riverside. Jones says there have been fires there at night. (WIP)'
 	}
 ];
 const placeCalled = (name)=> PLACES.find(place => place.name == name);
-const ROAD_LENGTH = 20; // ticks, for a road between two villages that isn't written above
-// how many ticks the road between two places takes
-function roadLength(from, to) {
-	let roadsOf = (place)=> (placeCalled(place.name) || {}).roads || {};
-	return roadsOf(from)[to.name] || roadsOf(to)[from.name] || ROAD_LENGTH;
-}
 
 // the villages, the way start() sets them up. The page uses these; in Node, try them with  node tools/sim.js --villages
 const THREE_VILLAGES = PLACES.filter(place => place.market).map(place => Object.assign({name: place.name}, place.market) );

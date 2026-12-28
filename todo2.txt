@@ -11,7 +11,11 @@ four picks from the notes, to do in one session (the author agreed to all four, 
 
 a map with places you pass through
     > the core: locations you have to pass through on your way to other places, and being able to queue going through several to a distant one. today a trip goes straight from one place to the next
-    > changing your destination mid trip, to say go back if you realize you forgot wheat. today nothing can be changed once the cart has left
+    > changing your destination mid trip, to say go back if you realize you forgot wheat. done 2026-12-28, with the next one
+    > travel hexagon by hexagon, to any of them, also off the road but slower (the author, 2026-12-28). done 2026-12-28 (js/ways.js): 5 ticks for a hexagon of road, 8 off it in a forest, 7 on the plains or in the red waste (his first numbers, to tune)
+        > what we know: that makes the roads 55, 35 and 45 ticks (they were 30, 20 and 20). a simple trader makes 5 trips a year instead of 9, and after three years has about half the money (12 worlds: 736g instead of 1,353g). with 3 ticks for a hexagon of road it's about what it was (1,106g)
+        > claude's choices: the big river and the mountains can't be crossed. the ford west of the road to crestwood can, once it's been seen, so the new city and the old capital can already be found by exploring. the city's gates are closed, and nothing happens at either yet
+    > later (the author, 2026-12-28): a chance for a specific encounter on certain hexagons, and random encounters that go by the kind of land
     > a new city: a big one, northwest of crestwood, with a legation outside it. the legation is its own location near the city, sharing its market but separate on the map, and there you can ask questions or do various things in the story. name: maybe Signal Hill, which may be better than Beacon Station
       it could be the town that makes finished goods cheaply ('a town', under MULTIPLAYER), and it's where the books would be made, below
     > an abandoned city, with a mysterious oak tree, to the east of red rock in the blighted area. it's the old capital, and the oak is the one the lost king sat under in the widow's story (the author, 2026-12-25)
@@ -20,7 +24,7 @@ a map with places you pass through
     > events tied to passing through a specific place for the first time. one between red rock and crestwood, where you think you see someone (it still needs to be peaceful; who it is isn't known yet). one between riverside and red rock on the first trip, so leaving one and arriving in the other aren't two readings back to back. better something like the game itself than more reading, but not a minigame
     > the bad guys could always be there in their place: before their letter it's just someplace to travel through, and when you get to that letter you get the quest to see them, and the place gets its card
     > hidden things to find on the map, with their own stories
-    > open: roads from place to place, or a grid
+    > roads from place to place, or a grid: a grid of hexagons (the author, 2026-12-28)
     > open: should setting out take you to the map screen if you're not already there? or maybe only to a special scene, when there's an event
     > still true: places are written by hand and kept light, never procedural (PLACES in js/villages.js)
 
