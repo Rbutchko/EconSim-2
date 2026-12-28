@@ -21,7 +21,7 @@ const sameHex = (one, other)=> one[0] == other[0] && one[1] == other[1];
 // offRoad: the same two without the road in them, for when it isn't on one (the author, 2026-12-28)
 // faint: a dark one, shown fainter so the page stays easy to read
 // looks: what it looks like until the player has been close to it, if that's something else
-const ROAD_TICKS = 5; // from one hexagon to the next along a road (the author, 2026-12-28)
+const ROAD_TICKS = 3; // from one hexagon to the next along a road, for testing: the author will settle it by feel towards the end (2026-12-28)
 const LANDS = {
 	p: {name: 'The open plains', ticks: 7, art: 'plains-WIP.svg', nightArt: 'plains-night-WIP.svg',
 		offRoad: {art: 'plains-offroad-WIP.svg', nightArt: 'plains-offroad-night-WIP.svg'}},
@@ -40,17 +40,17 @@ const LANDS = {
 // A letter for every hexagon, a line for every row, from the top of the map to the bottom
 const GROUND_ROW = -15, GROUND_COLUMN = -18; // the first letter of the first line
 const GROUND = [
-	'ppppppppppmmmmdddwdddrrrrrrrrrrrrrr',
-	'ppppppppppmmmmmddwddddrrrrrrrrrrrrr',
-	'pppppppppmmmmmdpwddddrrrrrrrrrrrrrr',
-	'wppppppppmmmmdddwplddrrrrrrrrrrrrrr',
-	'wpppppppmmmmdddwlppddrrrrrrrrrrrrrr', // Crestwood is in this one, the 18th
-	'pwppppppmmmmmdddwllddrrrrrrrrrrrrrr',
+	'ppppppppppmmmmdddwlddrrrrrrrrrrrrrr',
+	'ppppppppppmmmmmddwppddrrrrrrrrrrrrr', // Crestwood is in this one, the 19th
+	'pppppppppmmmmmdpwllddrrrrrrrrrrrrrr',
+	'wppppppppmmmmdddwddddrrrrrrrrrrrrrr',
+	'wpppppppmmmmdddwdddddrrrrrrrrrrrrrr',
+	'pwppppppmmmmmdddwddddrrrrrrrrrrrrrr',
 	'wppppppmmmmddddwddddrrrrrrrrrrrrrrr',
-	'pwpppppmmmmddddwddddrrrrrrrrrrrrrrr',
-	'wwppppmmmddddpwddddrrrrrrrrrrrddddr',
-	'pwppppmmmmpdddfdddddrrrrrrrrrdddddd',
-	'wwpppmmmmccddwddddddrrrrrrrdddddddp', // Red Rock, the 23rd
+	'pwpppppmmmmddddfddddrrrrrrrrrrrrrrr',
+	'wwppppmmmdddddwddddrrrrrrrrrrrddddr',
+	'pwppppmmmmpddpwdddddrrrrrrrrrdddddd', // Red Rock, the 26th
+	'wwpppmmmmccddwddddddrrrrrrrdddddddp',
 	'pwpppmmmmccppwdddddddrrrdddddddpppp',
 	'pwppmmmmppppwddddddddddddddddppwwww',
 	'ppwpmmmmpppppwllllllllllldddppwwwpp',
@@ -87,17 +87,17 @@ function hexNear({x, y}) {
 // The hexagons every road goes through, as they're painted. The ones to the hideout aren't painted: nobody uses them any more, and
 // the player only knows them once the story tells of the place
 const WAYS = {
-	'Riverside to Crestwood': [[0, 0], [-1, 0], [-2, 1], [-3, 0], [-4, 0], [-5, -1], [-6, -1], [-7, -2], [-8, -1], [-9, -1], [-10, -1], [-11, -1]],
-	'Riverside to Red Rock': [[0, 0], [-1, 0], [-2, 1], [-3, 1], [-4, 2], [-4, 3], [-4, 4], [-5, 4]],
-	'Crestwood to Red Rock': [[-11, -1], [-10, -1], [-9, -1], [-8, 0], [-7, 0], [-6, 1], [-5, 1], [-5, 2], [-5, 3], [-5, 4]],
-	'Red Rock to The hideout': [[-5, 4], [-5, 5], [-5, 6], [-5, 7], [-5, 8], [-4, 9], [-3, 9], [-3, 10]],
+	'Riverside to Crestwood': [[0, 0], [-1, 0], [-2, 1], [-3, 0], [-4, 0], [-5, -1], [-6, -1], [-7, -2], [-8, -1], [-9, -1], [-10, -1], [-11, -1], [-12, 0], [-13, -1], [-14, 0]],
+	'Riverside to Red Rock': [[0, 0], [-1, 0], [-2, 1], [-3, 1], [-4, 2], [-4, 3], [-4, 4], [-5, 4], [-5, 5], [-5, 6], [-6, 7]],
+	'Crestwood to Red Rock': [[-14, 0], [-13, -1], [-12, 0], [-11, -1], [-10, -1], [-9, -1], [-8, 0], [-7, 0], [-6, 1], [-5, 1], [-5, 2], [-5, 3], [-5, 4], [-5, 5], [-5, 6], [-6, 7]],
+	'Red Rock to The hideout': [[-6, 7], [-5, 7], [-5, 8], [-4, 9], [-3, 9], [-3, 10]],
 	'Riverside to The hideout': [[0, 0], [-1, 0], [-2, 1], [-2, 2], [-2, 3], [-2, 4], [-2, 5], [-2, 6], [-2, 7], [-2, 8], [-2, 9], [-3, 9], [-3, 10]]
 };
 // Other roads that are painted, to places the story hasn't got to yet. The player knows of one where they've been close enough to see it
 const TRACKS = [
-	[[-7, -2], [-7, -3], [-6, -3], [-6, -4], [-6, -5], [-6, -6], [-5, -7], [-5, -8]],                   // over the ford to the city
+	[[-8, -1], [-8, -2], [-8, -3], [-8, -4], [-7, -5], [-7, -6], [-6, -6], [-5, -7], [-5, -8]],                          // over the ford to the city
 	[[-4, -9], [-3, -9], [-2, -9], [-1, -10], [0, -10], [0, -11]],                                      // from the city to the bridge, which is closed
-	[[-5, 4], [-5, 5], [-5, 6], [-5, 7], [-5, 8], [-6, 9], [-7, 9], [-8, 10], [-9, 10], [-10, 11], [-11, 11], [-11, 12]] // to the old capital
+	[[-6, 7], [-6, 8], [-6, 9], [-7, 9], [-8, 10], [-9, 10], [-10, 11], [-11, 11], [-11, 12]]                      // to the old capital
 ];
 // between two hexagons next to each other -> the roads that go there: {ends: the places it's between, by name, painted}
 const ROADS = {};

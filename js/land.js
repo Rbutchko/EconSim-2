@@ -60,7 +60,7 @@ const cartPoint = ()=> player.trip ? pointAlong(tripLine(player.trip), alongTrip
 
 // ---- what's uncovered ----
 const VIEW_ON_ROAD = 78, VIEW_AT_PLACE = 106; // how far around them the land shows, in the map's units
-const VIEW_ASIDE = {x: 12, y: 14};             // a place's fields are to the right and below it. Also, the stream across from Crestwood stays hidden this way
+const VIEW_ASIDE = {x: 12, y: 14};             // a place's fields are to the right and below it.
 const LAND_RETRY = 3000, LAND_TRIES = 20;     // as for the places' pictures, see loadArt in map-ui.js
 let land; // {canvas, covered, whole, uncovered}: the two pictures, once they're loaded, and what has been drawn so far
 

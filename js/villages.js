@@ -167,7 +167,7 @@ const PLACES = [
 		}
 	},
 	{
-		name: 'Crestwood', hexagon: [-11, -1],
+		name: 'Crestwood', hexagon: [-14, 0],
 		art: 'crestwood-WIP.svg', nightArt: 'crestwood-night-WIP.svg',
 		market: {
 			knownFor: 'lumber and wool, and its clothes and shoes (WIP)',
@@ -178,7 +178,7 @@ const PLACES = [
 		}
 	},
 	{
-		name: 'Red Rock', hexagon: [-5, 4],
+		name: 'Red Rock', hexagon: [-6, 7],
 		art: 'red-rock-WIP.svg', nightArt: 'red-rock-night-WIP.svg',
 		market: {
 			knownFor: 'ore, and its tools and armor (WIP)',

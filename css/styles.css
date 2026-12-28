@@ -570,6 +570,9 @@ hr {
 #map-cart.resting {
 	transform: translate(35%, -125%);
 }
+#map-cart.resting.at-top { /* no room above a town at the top of the map */
+	transform: translate(75%, -50%);
+}
 #place-detail {
 	background: rgba(255, 255, 255, 0.96);
 	border-radius: 10px;

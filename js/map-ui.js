@@ -201,6 +201,7 @@ function ticksToGo() {
 	return left + (left == 1 ? ' tick' : ' ticks') + ' to go';
 }
 
+const AT_TOP = 150; // so close to the top of the map, in its own units, the cart stands beside a town instead of above it
 function drawMap() {
 	if(!$('#map').hasClass('active') ) return;
 	let here = player.village || player.at;
@@ -209,7 +210,7 @@ function drawMap() {
 	followCart(cart);
 	// on the road, the cart rolls to where it will be at the next tick over the whole tick, so it never stops; the road behind it too
 	let glide = here ? 300 : tickLength();
-	$('#map-cart').css(placeAt(cart) ).css('transition-duration', glide + 'ms, ' + glide + 'ms, 0.6s').toggleClass('resting', !!here && !here.wild); // next to a town, not on top of it
+	$('#map-cart').css(placeAt(cart) ).css('transition-duration', glide + 'ms, ' + glide + 'ms, 0.6s').toggleClass('resting', !!here && !here.wild).toggleClass('at-top', cart.y < AT_TOP); // next to a town, not on top of it
 	$('#road-done').attr('points', pointsOf(line) ).css({'stroke-dashoffset': 100 - done*100, 'transition-duration': glide + 'ms'});
 
 	if(player.destination && player.destination != lastHeaded)
