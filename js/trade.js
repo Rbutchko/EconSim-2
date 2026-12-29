@@ -32,6 +32,7 @@ function doTrades(village) {
 	let firms = village.firms().concat(village.visitors, ...village.holdings.map(holding => holding.traders() ) );
 	village.roundTrades = {};
 	openLedger(village);
+	village.eatsWheat = homeBakingPays(village);
 	village.prevActivity = village.activity;
 	village.activity = 0;
 	// create purchase costs object
@@ -78,6 +79,8 @@ function doTrades(village) {
 	}
 	if(watcher) watcher.opens(purchaseCosts);
 
+	purchaseCosts.wage = village.marketPrices.labor || 0; // what an hour at home is worth to a household, see bestOffer
+
 	// loop through buyers in random order
 	let buyerIdxs = [...Array(firms.length).keys()]; // list of nums 0 to n-1
 	shuffle(buyerIdxs);
@@ -92,6 +95,7 @@ function doTrades(village) {
 		village.marketPrices[resource] = traded.cost / traded.amount;
 		village.lastSold[resource] = ticks;
 	}
+	village.foodPrice = null;
 	logPrices(village);
 }
 

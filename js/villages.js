@@ -28,6 +28,8 @@ class Village {
 		this.likes = likes;
 
 		this.marketPrices = {}; // resource -> average price paid in the last round it was traded
+		this.foodPrice = null;  // what food costs, worked out once for each market day, see priceOf. Whatever changes marketPrices sets it to null
+		this.eatsWheat = false; // is wheat, milled and baked at home, the cheapest food here today? See doTrades
 		this.lastSold = {};     // resource -> the tick of that round, so a price nobody has paid for a while can be told from today's (market.js)
 		this.usualPrices = {};  // resource -> what it has usually sold for over about the last year, see logPrices
 		this.roundTrades = {};  // this round: resource -> {amount, cost}
@@ -74,7 +76,9 @@ class Village {
 	}
 	// what a good last sold for here. For a need, what it costs to cover one unit of it the cheapest way
 	priceOf(resource) {
-		return cheapestIn(this.marketPrices, resource);
+		if(resource != 'food') return cheapestIn(this.marketPrices, resource);
+		if(this.foodPrice === null) this.foodPrice = cheapestIn(this.marketPrices, 'food'); // every household asks, several times a market
+		return this.foodPrice;
 	}
 	// the same, at what goods have usually sold for over about the last year
 	usualPriceOf(resource) {
@@ -212,9 +216,10 @@ let villages = [];
 function cheapestIn(prices, resource) {
 	if(!isNeed(resource) ) return prices[resource] || 0;
 	let lowest = 0, found = false; // a plain loop: this is asked for very often
-	for(let [good, worth] of waysToGet(resource) ) {
+	for(let [good, worth, work] of waysToGet(resource) ) {
 		if(!(good in prices) ) continue;
 		let price = prices[good] / worth;
+		if(work) price += work * (prices.labor || 0);
 		lowest = found ? Math.min(lowest, price) : price;
 		found = true;
 	}

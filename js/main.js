@@ -319,6 +319,7 @@ function start(numFirms=startFirms, villageSetup=VILLAGE_SETUP) {
 		for(let good in village.marketPrices)
 			if(!village.firms().some(firm => good in firm.sell) )
 				delete village.marketPrices[good];
+		village.foodPrice = null;
 		for(let firm of village.firms() )
 			if(hasMaster(firm) )
 				findMaster(firm);

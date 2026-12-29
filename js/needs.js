@@ -8,7 +8,9 @@
 // The number is how much of the need one unit of that good covers: here one coal does the work of two lumber.
 // Goods are used up in the order they're listed, or in the mix people like. Firms sell goods, never needs.
 const NEEDS = {
-	'food': {'bread': 1, 'meat': 1},
+	// flour and wheat are milled and baked at home (the author, 2026-12-28), which wastes some: 4 wheat make 4 bread through a mill and a
+	// baker, and at home as much food as 2.4. It takes work too, see HOME_WORK
+	'food': {'bread': 1, 'meat': 1, 'flour': 0.8, 'wheat': 0.6},
 	// an ordinary luxury (the author, 2026-12-24): when only meat would do, households paid anything for it, and in Riverside it
 	// swung from about 12 silver to 300 or more and back, twice a year
 	// wool is spun at home, into extra clothes (the author, 2026-12-26)
@@ -17,6 +19,11 @@ const NEEDS = {
 	// sets of clothes. Ale and not meat, which is food too
 	'finery': {'ale': 0.5, 'clothes': 1, 'shoes': 2, 'books': 10}
 };
+// Work a household does for each unit of food it gets out of a good, for what it mills and bakes at home (the author, 2026-12-29:
+// "home milling and baking reduce the amount of labor they produced"). One that lives on wheat alone loses about a fifth of its working time.
+// Whoever chooses what to eat reckons that work at the day's wage (bestOffer in buy.js, cheapestIn in villages.js), so where there's a
+// baker people nearly always buy bread. See notes/home-baking.md
+const HOME_WORK = {'flour': 0.12, 'wheat': 0.24};
 // A need people like a mix of (the author, 2026-12-26: "you want a ratio of meat to ale. Its okay to depart from it if you dont have
 // enough or it isnt worth it"). It's the ratio they'd buy if all cost the same: six meat, two ale and one wool. The dearer one is, the less of it
 // they take: at twice the price of meat it's six meat to one ale. When there's none of one for sale, they take the others. Before, everyone took
@@ -27,11 +34,17 @@ const MIXES = {
 	'finery': {'ale': 1, 'clothes': 2, 'shoes': 2, 'books': 4} // by what they're worth, so 10 ale and 10 sets of clothes to 5 pairs of shoes and 2 books
 };
 
-// the goods that will do for `resource`, and what each is worth. An ordinary good only stands for itself
+// the goods that will do for `resource`: [good, what one is worth, the work a unit of the need takes at home]. An ordinary good only stands for itself
+// is wheat the cheapest food in this village, the work at home counted? Then households eat what their strips grow instead of selling it
+function homeBakingPays(village) {
+	let {wheat, labor=0} = village.marketPrices;
+	return wheat / NEEDS.food.wheat + HOME_WORK.wheat * labor <= village.priceOf('food');
+}
+
 const waysToGetCache = {};
 function waysToGet(resource) {
 	if(!waysToGetCache[resource])
-		waysToGetCache[resource] = Object.entries(NEEDS[resource] || {[resource]: 1});
+		waysToGetCache[resource] = Object.entries(NEEDS[resource] || {[resource]: 1}).map( ([good, worth])=> [good, worth, resource == 'food' && HOME_WORK[good] || 0]);
 	return waysToGetCache[resource];
 }
 

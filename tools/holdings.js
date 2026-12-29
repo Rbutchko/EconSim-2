@@ -498,7 +498,7 @@ function world({seed}) {
 		seller.load('wheat', 5, 5, home);
 		pass(6);
 		expect('nor is selling what they brought themselves', theirs.log.some(entry => entry.side == 'sell') && far() == '110');
-		buyer.setOrder('wheat', 'buy', home.usualPrices.wheat * 5);
+		buyer.setOrder('wheat', 'buy', Math.max(home.usualPrices.wheat, home.marketPrices.wheat) * 5); // whatever a hard spring asks
 		theirs.hiring.setPrice(home.usualPrices.labor * 3);
 		pass(18);
 		expect('sold what the other one bought', far() == '111' && goal().done);
