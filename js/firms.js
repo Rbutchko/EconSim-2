@@ -51,9 +51,6 @@ class Pop extends Firm {
 	works() { // a man at arms is paid by the noble
 		return !this.isSoldier;
 	}
-	forSale(resource) {
-		return super.forSale(resource) - (resource == 'labor' ? this.forShop : 0);
-	}
 	// what it can do before the next market: a run a tick, as far as its food goes
 	toMarket() {
 		this.inventory.labor = this.able = this.forShop = 0;
@@ -95,7 +92,7 @@ class Pop extends Firm {
 	}
 	// the grain from its strip, unless that's the cheapest food there is: then it eats it itself
 	forSale(resource) {
-		return resource == 'wheat' && this.village.eatsWheat ? 0 : super.forSale(resource);
+		return resource == 'wheat' && this.village.eatsWheat ? 0 : super.forSale(resource) - (resource == 'labor' ? this.forShop : 0);
 	}
 	adjust() {
 		this.earned += (this.sold.labor || 0) * this.sell.labor + (this.sold.wheat || 0) * this.sell.wheat;
