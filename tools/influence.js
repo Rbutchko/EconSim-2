@@ -35,8 +35,8 @@ const ASK = 0.9, FLOOR = 0.5, BID = 1.15, CEIL = 2;
 
 function loadSim() {
 	const code = CORE_FILES.map(file => fs.readFileSync(path.join(ROOT, 'js', file), 'utf8') ).join('\n');
-	return vm.runInNewContext('(function() { "use strict";' + code + '\nreturn code => eval(code); })()',
-		{console: {log() {}, error() {} }}, {filename: 'econsim-core'});
+	return vm.runInThisContext('(function(console) { "use strict";' + code + '\nreturn code => eval(code); })',
+		{filename: 'econsim-core'})({log() {}, error() {} });
 }
 
 // the outside trader, made inside the simulation so it can use its trading functions. Not built with the Firm constructor,

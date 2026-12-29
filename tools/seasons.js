@@ -23,7 +23,7 @@ function load() {
 	const files = ['main', 'villages', 'ways', 'needs', 'events', 'firms', 'nobles', 'masters', 'pricing', 'trade', 'buy', 'market', 'village-report', 'trips', 'scenes', 'disasters', 'letters', 'road', 'people', 'player']
 		.sort( (a, b)=> order.indexOf('js/' + a + '.js') - order.indexOf('js/' + b + '.js') );
 	const code = files.map(f => fs.readFileSync(REPO + '/js/' + f + '.js', 'utf8') ).join('\n');
-	return vm.runInNewContext('(function(){"use strict";' + code + '\nreturn c=>eval(c)})()', {console: {log() {}, error() {}}});
+	return vm.runInThisContext('(function(console){"use strict";' + code + '\nreturn c=>eval(c)})')({log() {}, error() {}});
 }
 
 // one world: 15-tick average prices for every village and good, and the disasters
