@@ -315,6 +315,8 @@ function start(numFirms=startFirms, villageSetup=VILLAGE_SETUP) {
 				}
 			}
 		}
+		for(let firm of village.firms() ) // some families are nearly ready to grow, so the children don't all come at once
+			if(firm.type() == 'pop') firm.familyPoints = random(0, FAMILY_POINTS);
 		// what nobody here makes has no price until someone sells it here, so nobody has to guess one
 		for(let good in village.marketPrices)
 			if(!village.firms().some(firm => good in firm.sell) )

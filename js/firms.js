@@ -43,6 +43,7 @@ class Pop extends Firm {
 		this.grain = 0;         // grown on its strip, not yet a whole bushel
 		this.upkeepsPaid = 0;
 		this.usualEarnings = null; // running average of that, null until the first upkeep
+		this.familyPoints = 0;     // towards its next child, see FAMILY_POINTS
 	}
 	doProduction() { // it works when hired, see below
 		return false;
@@ -107,13 +108,14 @@ class Pop extends Firm {
 		if(this.wantsBook() )
 			buyResources(this, purchaseCosts, {'books': 1});
 	}
-	// a master's family only grows once it's truly wealthy, see masters.js
+	// Only after living well enough for a while (FAMILY_POINTS), and a master's family only once it's truly wealthy, see masters.js
 	mayGrow() {
-		return !this.workshop || isWealthyMaster(this);
+		return this.familyPoints >= FAMILY_POINTS && (!this.workshop || isWealthyMaster(this) );
 	}
 	// and a child of a master may open a workshop of its own
 	expand() {
 		let child = super.expand();
+		if(child) this.familyPoints = 0; // as the child's are
 		if(child && this.workshop)
 			foundWorkshop(this, child);
 		return child;
@@ -155,6 +157,9 @@ class Pop extends Firm {
 			if(!wearOut(this, resource, this.comfortCost[resource], COMFORT_LASTS) )
 				this.lacking.push(resource);
 		}
+		this.familyPoints++; // it has eaten
+		for(let good of FAMILY_GOODS)
+			if(!this.lacking.includes(good) ) this.familyPoints++;
 		this.comfortCost = comfortsIn(this.village); // for the next one
 	}
 }
@@ -171,6 +176,12 @@ function wearOut(firm, good, amount, lasts) {
 }
 // what a household uses up every upkeep period, when it can
 const COMFORTS = {'clothes': 5, 'shoes': 2, 'treat': 4};
+// Families grow slowly (the author, 2026-12-29), while firms come and go as fast as the market does, so looking after a village's people
+// matters for years. Every upkeep period a household gets a point for having eaten and one for each of FAMILY_GOODS it had. With this
+// many it may have a child, if it can also afford one, and then both start again from 0. With clothes and shoes all the time that takes
+// nearly two years, on food alone over five. See notes/slow-families.md
+const FAMILY_POINTS = 120;
+const FAMILY_GOODS = ['clothes', 'shoes'];
 // share of its work a household doesn't get done for lack of each comfort
 const WORK_LOST_WITHOUT = {'clothes': 0.2, 'shoes': 0.1};
 // Upkeeps of food a household keeps the money for. More makes villages safer in hard times, but smaller, because families wait
