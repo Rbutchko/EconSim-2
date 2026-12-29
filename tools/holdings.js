@@ -20,7 +20,7 @@ const YEARS = 2;
 function load() {
 	const errors = [];
 	const code = FILES.map(file => fs.readFileSync(path.join(__dirname, '..', 'js', file + '.js'), 'utf8') ).join('\n');
-	const run = vm.runInNewContext('(function() { "use strict";' + code + '\nreturn code => eval(code); })()', {console: {log() {}, error: (...words)=> errors.push(words.join(' '))} });
+	const run = vm.runInThisContext('(function(console) { "use strict";' + code + '\nreturn code => eval(code); })')({log() {}, error: (...words)=> errors.push(words.join(' '))});
 	return {run, errors};
 }
 

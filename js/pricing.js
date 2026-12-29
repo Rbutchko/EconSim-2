@@ -126,8 +126,9 @@ function isBroke(firm) {
 
 // too much unsold output to bother making more? Only if that goes for everything it makes
 function isOverstocked(firm) {
-	return Object.keys(firm.producedGoods).every(resource =>
-		resource != 'money' && firm.inventory[resource] >= MAX_STOCK_LOTS * expectedOutput(firm, resource) );
+	for(let resource in firm.producedGoods)
+		if(resource == 'money' || firm.inventory[resource] < MAX_STOCK_LOTS * expectedOutput(firm, resource) ) return false;
+	return true;
 }
 
 // A firm with several products keeps going while one of them sells, so the other could pile up forever.

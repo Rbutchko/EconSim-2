@@ -51,6 +51,15 @@ class Firm {
 
 		this.laborHeld = 0; // labour held as the last market opened
 		this.laborUsed = 0; // and used or handed on since
+
+		// what only some have. Named here so that every firm has the same fields in the same order, see makeFirm
+		this.recipeUpkeep = null; // see payUpkeep
+		this.wear = null;         // WEAR below
+		this.harvest = this.usualCost = this.harvestCost = null; // see chooseHarvest in pricing.js
+		this.harvesting = false;
+		this.store = this.storeCost = null; // see buyStore in buy.js
+		this.comfortCost = null; // a household's, see Pop
+		this.master = null;      // a workshop's, see masters.js
 	}
 	tick() {
 		if(this.bankrupt) return;
@@ -181,7 +190,7 @@ class Firm {
 	}
 	// how much it holds of a good, or of a need (counting every good that will do, see needs.js)
 	stock(resource) {
-		if(!(resource in NEEDS) ) return this.inventory[resource];
+		if(!isNeed(resource) ) return this.inventory[resource];
 		let total = 0; // a plain loop: this is asked for very often
 		for(let [good, worth] of waysToGet(resource) )
 			total += this.inventory[good] * worth;
@@ -327,12 +336,22 @@ function newFirm(firmType, village, sellPrice=10) {
 
 	// read the index before the constructor bumps currentFirmNum, so AIs[i].firmNum == i
 	let idx = currentFirmNum;
-	AIs[idx] = new FIRM_CLASSES[firmType](sellPrice);
+	AIs[idx] = makeFirm(firmType, sellPrice);
 	AIs[idx].village = village;
 	RECIPES[firmType] = RECIPES[firmType] || AIs[idx]; // one of each, to read what the trade needs and makes, see nobles.js
 	village.counts[firmType] = village.count(firmType) + 1;
 	village.firmList.push(AIs[idx]);
 	return AIs[idx];
+}
+
+// Most trades are only a recipe: their class has a constructor and nothing else. Those are all made as plain Firms, with their trade's recipe
+// and the same behavior. The browser is much faster at reading one kind of object than twenty, and it saves a quarter of all the
+// simulation's work. A trade that gets a method of its own is made as its own class again
+function makeFirm(firmType, sellPrice) {
+	let Trade = FIRM_CLASSES[firmType], onlyRecipe = Object.getOwnPropertyNames(Trade.prototype).length == 1; // just 'constructor'
+	let firm = Reflect.construct(Trade, [sellPrice], onlyRecipe ? Firm : Trade);
+	firm.typeName = firmType;
+	return firm;
 }
 
 //  tick stuff

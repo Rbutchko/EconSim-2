@@ -34,3 +34,6 @@ function waysToGet(resource) {
 		waysToGetCache[resource] = Object.entries(NEEDS[resource] || {[resource]: 1});
 	return waysToGetCache[resource];
 }
+
+const NEED_NAMES = new Set(Object.keys(NEEDS) );
+const isNeed = (resource)=> NEED_NAMES.has(resource); // asked very often. Most of what a firm uses is an ordinary good

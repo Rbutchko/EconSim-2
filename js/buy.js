@@ -104,22 +104,22 @@ function quote(purchaseCosts, resource, amount) {
 
 // buys as many of resources as possible, topping the firm's inventory up to the given amounts
 function buyResources(firm, purchaseCosts, resources) {
-	for(let resource in resources) {
-		if(resource=='money')
-			continue;
-		if(resource in MIXES)
-			buyMix(firm, purchaseCosts, resource, resources[resource]);
-		else
-			buyFromSellers(firm, purchaseCosts, resource, resources[resource] - firm.stock(resource) );
-	}
+	for(let resource in resources)
+		buyUpTo(firm, purchaseCosts, resource, resources[resource]);
+}
+function buyUpTo(firm, purchaseCosts, resource, amount) {
+	if(resource=='money')
+		return;
+	if(resource in MIXES)
+		buyMix(firm, purchaseCosts, resource, amount);
+	else
+		buyFromSellers(firm, purchaseCosts, resource, amount - firm.stock(resource) );
 }
 
 function doBuy(firm, purchaseCosts) {
 	firm.moneyToSave = 0;
-	let upkeep = {};
 	for(let resource in firm.upkeepCost)
-		upkeep[resource] = firm.upkeepCost[resource] * UPKEEP_PAYMENTS_HELD;
-	buyResources(firm, purchaseCosts, upkeep);
+		buyUpTo(firm, purchaseCosts, resource, firm.upkeepCost[resource] * UPKEEP_PAYMENTS_HELD);
 	for(let good in firm.wear) {
 		let missing = firm.wear[good] * UPKEEP_PAYMENTS_HELD - firm.stock(good);
 		if(missing > 0) buyFromSellers(firm, purchaseCosts, good, missing, WEAR_MAX_PRICE * firm.village.usualPriceOf(good) );
@@ -201,10 +201,6 @@ function buyInputs(firm, purchaseCosts) {
 	firm.heldUp = null;
 	for(let lot = 1; lot <= INPUT_STOCK_LOTS; lot++) {
 		if(hasLots(firm, lot) ) continue; // already in stock
-		let needed = {};
-		for(let input in firm.produceCost)
-			needed[input] = firm.reserve(input) + lot * firm.produceCost[input];
-
 		if(!known)
 			lotCost = quoteLot(firm, purchaseCosts, lot);
 		known = true;
@@ -221,7 +217,8 @@ function buyInputs(firm, purchaseCosts) {
 			if(lot == 1 && lotCost !== null) firm.heldUp = {why: pays ? 'poor' : 'dear'}; // for whatStops in market.js
 			return;
 		}
-		buyResources(firm, purchaseCosts, needed);
+		for(let input in firm.produceCost)
+			buyUpTo(firm, purchaseCosts, input, firm.reserve(input) + lot * firm.produceCost[input]);
 		known = false; // prices may have changed
 	}
 }
