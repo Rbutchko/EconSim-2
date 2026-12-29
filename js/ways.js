@@ -46,10 +46,10 @@ const GROUND = [
 	'wppppppppmmmmdddwddddrrrrrrrrrrrrrr',
 	'wpppppppmmmmdddwdddddrrrrrrrrrrrrrr',
 	'pwppppppmmmmmdddwddddrrrrrrrrrrrrrr',
-	'wppppppmmmmddddwddddrrrrrrrrrrrrrrr',
+	'wppppppmmmmdddpwddddrrrrrrrrrrrrrrr',
 	'pwpppppmmmmddddfddddrrrrrrrrrrrrrrr',
 	'wwppppmmmdddddwddddrrrrrrrrrrrddddr',
-	'pwppppmmmmpddpwdddddrrrrrrrrrdddddd', // Red Rock, the 26th
+	'pwppppmmmmpdddwdddddrrrrrrrrrdddddd', // Red Rock, the 26th
 	'wwpppmmmmccddwddddddrrrrrrrdddddddp',
 	'pwpppmmmmccppwdddddddrrrdddddddpppp',
 	'pwppmmmmppppwddddddddddddddddppwwww',
@@ -85,17 +85,18 @@ function hexNear({x, y}) {
 
 // ---- roads ----
 // The hexagons every road goes through, as they're painted. The ones to the hideout aren't painted: nobody uses them any more, and
-// the player only knows them once the story tells of the place
+// the player only knows them once the story tells of the place.
+// There's one road from Crestwood to Red Rock, and the one from Riverside meets it at a crossroads (the author, 2026-12-28)
 const WAYS = {
-	'Riverside to Crestwood': [[0, 0], [-1, 0], [-2, 1], [-3, 0], [-4, 0], [-5, -1], [-6, -1], [-7, -2], [-8, -1], [-9, -1], [-10, -1], [-11, -1], [-12, 0], [-13, -1], [-14, 0]],
-	'Riverside to Red Rock': [[0, 0], [-1, 0], [-2, 1], [-3, 1], [-4, 2], [-4, 3], [-4, 4], [-5, 4], [-5, 5], [-5, 6], [-6, 7]],
+	'Riverside to Crestwood': [[0, 0], [-1, 0], [-2, 1], [-3, 1], [-4, 2], [-5, 1], [-6, 1], [-7, 0], [-8, 0], [-9, -1], [-10, -1], [-11, -1], [-12, 0], [-13, -1], [-14, 0]],
+	'Riverside to Red Rock': [[0, 0], [-1, 0], [-2, 1], [-3, 1], [-4, 2], [-5, 1], [-5, 2], [-5, 3], [-5, 4], [-5, 5], [-5, 6], [-6, 7]],
 	'Crestwood to Red Rock': [[-14, 0], [-13, -1], [-12, 0], [-11, -1], [-10, -1], [-9, -1], [-8, 0], [-7, 0], [-6, 1], [-5, 1], [-5, 2], [-5, 3], [-5, 4], [-5, 5], [-5, 6], [-6, 7]],
 	'Red Rock to The hideout': [[-6, 7], [-5, 7], [-5, 8], [-4, 9], [-3, 9], [-3, 10]],
 	'Riverside to The hideout': [[0, 0], [-1, 0], [-2, 1], [-2, 2], [-2, 3], [-2, 4], [-2, 5], [-2, 6], [-2, 7], [-2, 8], [-2, 9], [-3, 9], [-3, 10]]
 };
 // Other roads that are painted, to places the story hasn't got to yet. The player knows of one where they've been close enough to see it
 const TRACKS = [
-	[[-8, -1], [-8, -2], [-8, -3], [-8, -4], [-7, -5], [-7, -6], [-6, -6], [-5, -7], [-5, -8]],                          // over the ford to the city
+	[[-10, -1], [-9, -2], [-8, -2], [-8, -3], [-8, -4], [-7, -5], [-7, -6], [-6, -6], [-5, -7], [-5, -8]],                // over the ford to the city
 	[[-4, -9], [-3, -9], [-2, -9], [-1, -10], [0, -10], [0, -11]],                                      // from the city to the bridge, which is closed
 	[[-6, 7], [-6, 8], [-6, 9], [-7, 9], [-8, 10], [-9, 10], [-10, 11], [-11, 11], [-11, 12]]                      // to the old capital
 ];

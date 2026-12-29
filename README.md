@@ -213,7 +213,7 @@ to the page's address.
   `valley.webp` has everything. It starts covered, and the whole one shows through along the ways you've taken and around the places you've been to. The
   buttons, the wheel or two fingers zoom in, and then the hexagons it's laid out in show.
 - **Hexagon by hexagon** (`js/ways.js`, with the traveling itself in `js/player.js`). Click a village, or any hexagon, and go there the quickest way you know. From one hexagon to the next takes 3 ticks along a road (`ROAD_TICKS`, for testing), and off
-  the road 8 in a forest and 7 on the plains or in the red waste (`ticks` in `LANDS`). So Riverside is 42 ticks from Crestwood and 30 from Red Rock, and those two are 45 apart. Nothing gets over the big river or the mountains.
+  the road 8 in a forest and 7 on the plains or in the red waste (`ticks` in `LANDS`). So Riverside is 42 ticks from Crestwood and 33 from Red Rock, and those two are 45 apart. Riverside's road meets the one between the other two at a crossroads. Nothing gets over the big river or the mountains.
   On the way you can pick somewhere else at any time, or turn back: the cart goes on from right where it is. You can also stop in the open, and time goes on without you eating anything.
   Everyone can see the land from far away, but roads, fords and towns only from the next hexagon, unless the story has told of them. When you notice a quicker way, the cart takes it.
   `GROUND` has a letter for the land of every hexagon, and the roads are in `WAYS` and `TRACKS`. `npm run travel` checks all of it.

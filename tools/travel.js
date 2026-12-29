@@ -139,9 +139,9 @@ console.log('Food for the road');
 	player.useOwn('bread', 99); player.takeAlong('bread', 10); player.addFeed(30);
 	player.travelTo(riverside);
 	go(w, 20);
-	player.travelTo(wild([-4, 3]) );
+	player.travelTo(wild([-4, 2]) );
 	go(w);
-	expect('a cart in a bad way is slower only once', player.slowedBy == 0 && player.timeToTravel(riverside) == 5 * ROAD);
+	expect('a cart in a bad way is slower only once', player.slowedBy == 0 && player.timeToTravel(riverside) == 4 * ROAD);
 }
 
 console.log('What they know of the land');
@@ -151,7 +151,7 @@ console.log('What they know of the land');
 	expect('they know the roads between the villages', player.tripTime == roadTicks('Riverside', 'Crestwood'));
 	expect('the river is in the way before they\'ve seen the ford', !player.wayTo(city) );
 	go(w);
-	expect('they notice the road that turns off on the way there', w.run('knowsRoad')(player, [-8, -1], [-8, -2]) && !w.run('knowsHex')(player, [-8, -3]) );
+	expect('they notice the road that turns off on the way there', w.run('knowsRoad')(player, [-10, -1], [-9, -2]) && !w.run('knowsHex')(player, [-8, -3]) );
 	player.travelTo(wild([-8, -2]) );
 	go(w);
 	expect('and at its end is a ford', w.run('knowsHex')(player, [-8, -3]) && !!player.wayTo(wild([-8, -4]) ) );
