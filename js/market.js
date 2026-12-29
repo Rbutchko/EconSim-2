@@ -35,9 +35,23 @@ function logPrices(village) {
 		let usual = village.usualPrices[good], price = village.marketPrices[good];
 		village.usualPrices[good] = usual === undefined ? price : usual + (price - usual) / days;
 	}
-	village.priceLog.push({tick: ticks, prices: Object.assign({}, village.marketPrices), sold: Object.assign({}, village.lastSold), households: village.count('pop')}); // sold: when each good last was, the prices are from then. households: how it's grown, see the Village tab
+	village.priceLog.push({tick: ticks, prices: Object.assign({}, village.marketPrices), sold: Object.assign({}, village.lastSold), households: village.count('pop'), gdp: finishedSales(village)}); // sold: when each good last was, the prices are from then. households: how it's grown, see the Village tab. gdp: see gdpOf
 	while(village.priceLog[0].tick < ticks - PRICE_LOG_TICKS)
 		village.priceLog.shift();
+}
+
+// ---- the size of the economy ----
+// A village's gdp (the author, 2026-12-29): the finished goods bought there in a year, by families, nobles and men at arms, at their usual prices.
+// Not what trades buy of each other, or a loaf would count as wheat and flour too. It's a sum over what the market already counts. In tests it
+// came within 7% of adding up what every firm really makes, and years when it's higher for each family are years with fewer poor ones
+const FINISHED_GOODS = ['bread', 'meat', 'ale', 'clothes', 'shoes', 'arrows', 'armor', 'books'];
+function finishedSales(village) { // on one market day
+	return FINISHED_GOODS.reduce( (sum, good)=> sum + (village.roundTrades[good] ? village.roundTrades[good].amount * village.usualPrices[good] : 0), 0);
+}
+// over the past year. null until there has been one
+function gdpOf(village) {
+	if(ticks < YEAR_LENGTH) return null;
+	return village.priceLog.reduce( (sum, {tick, gdp})=> sum + (tick > ticks - YEAR_LENGTH ? gdp : 0), 0);
 }
 
 // ---- reports ----

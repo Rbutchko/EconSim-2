@@ -59,6 +59,7 @@ envision a web of in and outs between firms, and an out to an internal storage, 
 market, where we can set the same automated buy sell system that we use in the )
 
     > carts in the web (the author, 2026-12-19, adding to the above): a cart of the player's own as one more firm in the web. it's set, much as the map lets the cart go once everything here is done, to take goods to a village, sell them by a plan on that village's chart, and come back. so the player's firms, storage and markets are joined by roads too, not only within one village. see also the hired carter below
+    > provisional, for when we add webs of carts (the author, 2026-12-29): "10 carts running automatically or personally seems like a good max amount for a player to manage- along with some firms in your holding"
 
 player firms must share a pool of resources, player resources. extend firm class and add functionality for pooled resources... oh boy...
 
@@ -127,6 +128,16 @@ the aim: the player gets better at something real (predicting, understanding a m
 getting by should be easy and relaxing, with an open sky above that for anyone who wants to optimize
 
 - trip report after selling: what you paid, what you hoped for, what you got, and why (done, js/trips.js)
+    > how did *you* impact the world, and how good was your trading (the author, 2026-12-29). built (WIP, claude's words): 'your mark' on the report (js/mark.js), and what the other town paid that day, once they've been there since. it leaves room for how they helped or hurt another player
+    > so what? (the author, 2026-12-29: "this is a big step in the right direction, and I want to keep it going"). built (WIP, claude's words): what the sale meant for families' food, savings, clothes and spending, and for the men at arms. estimated from watching the one market day, not from holding a second one, since "cpu resources are at a premium, and this game will be multiplayer"
+    > what we know (npm run mark, and tests of 2026-12-29 that followed the same village with and without the sale): a cart of bread saves the poorest almost nothing, but with bread cheaper a few more families feel safe enough to spend. a month later, with five carts, 3 or 4 fewer families of about 185 lack clothes. no number of men at arms changed from bread
+    > leave out what a trip didn't change, and tell of population, which "is something people can understand the value of" (the author, 2026-12-29). built (WIP): new families because of the player on the report, and a running total for each town on the Character tab, calibrate later. ten carts of bread at once bring 1 or 2 new families of about 185, and the estimate agrees with following the village for two months
+    > not right yet: buying. five carts of bread bought in a village cost it about 1 family of 185 within two months, but only later, as the bakers run low, so the running total misses it
+    > town statistics that "mean something and provide useful context to a government's decisions" (the author, 2026-12-29): gdp, the gini coefficient, poverty rate, education rate, population growth, military strength. you're "the equivalent of a big multinational company". implementation tbd, and maybe a place for them is the village screen
+    > gdp (the author, 2026-12-29) is built (WIP): the finished goods bought in a village in a year (gdpOf in js/market.js), on the Village tab, and the player's part of it on the Character tab. in 144 test years, more of it for each family goes with less poverty, and a little with growth the next year. the army goes its own way. not on the trip report: one trip changes it too little to tell
+    > maybe more men at arms, so it's easier to have an impact on them (the author, 2026-12-29, "just thinking")
+    > not graded: whether waiting would have paid more. in tests that's a coin flip, while the other town's price tells a good trader from a random one 77% of the time over 10 trips
+    > no buying or selling part of a cart (the author): several carts solve that
 - delivery contracts: "bring 100 wheat in 40 ticks and i'll pay 9 each", so the player has to predict the price
     > a good option for the next new kind of play (2026-12-18): it fits the aim of getting better at predicting. needs a story introduction from the author, so plan it together first
     > decided (the author): this will be added at some point. it has to pay well, clearly better than ordinary trading over the same time, or nobody will take a contract

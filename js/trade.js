@@ -24,6 +24,9 @@ const PRICE_BATCHES = 3;
 const PRICE_BELOW = 0.05; // the first batch, this much under the firm's price
 const PRICE_ABOVE = 0.2;  // the last, this much over it
 
+// someone who watches a market day, and changes nothing: {opens(offers), asks(firm, resource, amount, maxPrice), trades(seller, buyer, resource, amount, price)}. See mark.js
+let watcher = null;
+
 // one trading round in one village
 function doTrades(village) {
 	let firms = village.firms().concat(village.visitors, ...village.holdings.map(holding => holding.traders() ) );
@@ -73,6 +76,7 @@ function doTrades(village) {
 			return a[PRICE]-b[PRICE];
 		});
 	}
+	if(watcher) watcher.opens(purchaseCosts);
 
 	// loop through buyers in random order
 	let buyerIdxs = [...Array(firms.length).keys()]; // list of nums 0 to n-1
@@ -111,6 +115,7 @@ function doTrade(seller, buyer, resource, amount, price=seller.sell[resource]) {
 
 	seller.sold[resource] = (seller.sold[resource] || 0) + amount;
 	seller.village.activity += amount;
+	if(watcher) watcher.trades(seller, buyer, resource, amount, price);
 
 	return true;
 }

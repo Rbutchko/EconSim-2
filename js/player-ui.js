@@ -112,6 +112,7 @@ function describeTrip(trip) {
 			'<td>' + coins(sale.cost / sale.amount) + '</td>' + (trip.held ? '' : '<td>' + (sale.hopedFor ? coins(sale.hopedFor) : '&ndash;') + '</td>') +
 			'<td><b>' + coins(sale.revenue / sale.amount) + '</b></td><td>' + gainOrLoss(sale.revenue - sale.cost) + '</td></tr>';
 		let sentences = whatHappened(trip, good).join(' ');
+		sentences += elsewhereInWords(trip, good);
 		if(sentences)
 			story += '<p>' + (Object.keys(trip.sales).length > 1 ? '<b>' + capitalize(good) + ':</b> ' : '') + sentences + '</p>';
 	}
@@ -119,8 +120,100 @@ function describeTrip(trip) {
 	return '<div class="trip-card">' +
 		'<h5>' + (trip.held ? 'Bought and sold in ' : 'Sold in ') + trip.village.name + (unsold ? ' so far' : '') + ': <span class="trip-profit">' + gainOrLoss(profit) + '</span>' +
 			(isBestTrip(player.trips, trip) ? ' <span class="best-trip"><i class="fas fa-star"></i> Your best ' + (trip.held ? 'deal' : 'trip') + ' yet</span>' : '') + '</h5>' +
-		'<table><tr><th></th><th>Paid</th>' + (trip.held ? '' : '<th>Last visit</th>') + '<th>Got</th><th>Profit</th></tr>' + rows + '</table>' + story +
+		'<table><tr><th></th><th>Paid</th>' + (trip.held ? '' : '<th>Last visit</th>') + '<th>Got</th><th>Profit</th></tr>' + rows + '</table>' + story + markInWords(trip) +
 		(trips.length == 1 ? '' : '<small>' + trips.length + (trip.held ? ' deals without traveling so far, ' : ' trips so far, ') + gainOrLoss(all) + ' in all.</small>') + '</div>';
+}
+
+// what the other town paid for this on the day they arrived, once they've been there since, and what that would have made
+function elsewhereInWords(trip, good) {
+	let sale = trip.sales[good];
+	if(trip.held || !sale.onArrival) return '';
+	let words = Object.keys(sale.elsewhere).map(name => {
+		let ratio = sale.elsewhere[name] / sale.onArrival, more = sale.revenue * (ratio - 1), paid = name + ' paid ' + coins(sale.elsewhere[name]) + ' that day, against ' + coins(sale.onArrival) + ' here';
+		return Math.abs(ratio - 1) <= ABOUT_THE_SAME ? 'You could have gone to ' + name + ' too: it paid about the same that day.'
+			: ratio > 1 ? paid + ': about ' + coins(more, 1) + ' more for this load.' : 'You picked the better town: ' + paid + '.';
+	});
+	// still to come, while the chart there will go back far enough
+	let unseen = villages.filter(village => village != trip.village && village != sale.from && !(village.name in sale.elsewhere) && player.visited.has(village.name) );
+	if(ticks - trip.tick < PRICE_LOG_TICKS - YEAR_LENGTH / 2)
+		words = words.concat(unseen.map(village => 'The next time you\'re in ' + village.name + ', you\'ll see here what it would have paid.') );
+	return words.length ? ' ' + words.join(' ') + ' (WIP)' : '';
+}
+
+// How the player changed the place, on the days they sold there (mark.js): who got more, who paid less, and who sold less because of them, and
+// then what that meant for the village. It's an estimate, so it only tells what's clear, and nothing of what didn't change (the author, 2026-12-29)
+const MARK_NOTED = 0.02; // money that comes to less than this share of the sale isn't worth telling
+const MORE_NOTED = 0.1;  // nor is it that someone got more, if that's less than this share of what the player sold
+const SHARE_NOTED = 0.01; // nor paying less, or saving, by less than this share
+const sidesWords = {pop: 'households', soldier: 'men at arms'};
+const sideWords = (who)=> sidesWords[who] || plural(who);
+const manyWords = (count, one, many=one + 's')=> count.toLocaleString('en-US') + ' ' + (count == 1 ? one : many);
+const about = (amount)=> 'about ' + (amount < 20 ? Math.round(amount) : Number(amount.toPrecision(2) ) ).toLocaleString('en-US');
+function markInWords(trip) {
+	let lines = '';
+	for(let good in trip.sales) {
+		let {mark, revenue} = trip.sales[good];
+		if(!mark || !mark.all) continue;
+		let share = mark.sold / mark.all, words = [];
+		words.push('You sold ' + (share > 0.99 ? 'all' : share < 0.01 ? 'less than 1%' : Math.round(share * 100) + '%') + ' of the ' + good + ' bought on the days you were selling.');
+		// a trade that buys more than this at a time: then it hangs on one of them buying or not, and the estimate can't tell (npm run mark, for wheat)
+		let lotOf = (who)=> who != 'pop' && RECIPES[who] && RECIPES[who].produceCost[good] || 0;
+		// the two who bought the most, and the armorers if it lets them make more
+		let everyone = Object.keys(mark.buyers).filter(who => who != 'poor' && who != 'player').sort( (a, b)=> mark.buyers[b].units - mark.buyers[a].units);
+		let buyers = everyone.filter( (who, i)=> i < 2 || (who == 'armorer' && mark.buyers[who].more >= lotOf(who) ) ), big = buyers.find(who => lotOf(who) > mark.sold);
+		for(let who of buyers) {
+			let {more, saved, paid} = mark.buyers[who], cheaper = saved / (paid + saved);
+			let gotMore = !big && more >= Math.max(1, who == 'armorer' ? lotOf(who) : mark.sold * MORE_NOTED), noted = cheaper >= SHARE_NOTED;
+			if(!gotMore && !noted) continue;
+			words.push('The ' + sideWords(who) + (gotMore ? ' got ' + about(more) + ' more ' + good + ' than they would have' : '') + (gotMore && noted ? ', and' : '') +
+				(noted ? ' paid ' + about(cheaper * 100) + '% less for ' + (good.endsWith('s') ? 'them' : 'it') : '') + '.' + (gotMore ? madeFrom(good, who, more) : '') );
+		}
+		let hurt = Object.keys(mark.lost).sort( (a, b)=> mark.lost[b] - mark.lost[a])[0];
+		if(big) words.push('The ' + sideWords(big) + ' buy ' + lotOf(big) + ' ' + good + ' at a time, so it\'s hard to tell what a load this small changed.');
+		else if(hurt && mark.lost[hurt] > revenue * MARK_NOTED && mark.lost[hurt] >= mark.usual[hurt] * SHARE_NOTED)
+			words.push('The ' + sideWords(hurt) + ' ' + (mark.lost[hurt] >= mark.usual[hurt] * 0.99 ? 'sold none of theirs, because of you.' : 'took in ' + about(mark.lost[hurt] / mark.usual[hurt] * 100) + '% less than they would have.') );
+		for(let {player: rival, lost} of mark.rivals)
+			if(lost > revenue * MARK_NOTED) words.push( (rival.name || 'Another merchant') + ' took in about ' + coins(lost, 2) + ' less.');
+		lines += '<p>' + words.join(' ') + '</p>';
+	}
+	return lines ? '<div class="trip-mark"><b>Your mark on ' + trip.village.name + ' (WIP)</b>' + lines + meaningInWords(trip.meant) + '</div>' : '';
+}
+// what a trade can make from that much more of what it works with
+function madeFrom(good, who, more) {
+	let recipe = RECIPES[who], made = recipe && Object.keys(recipe.producedGoods)[0];
+	if(!made || made == 'labor' || made == 'money' || !recipe.produceCost[good]) return '';
+	return ' That\'s enough to make ' + about(more / recipe.produceCost[good] * recipe.producedGoods[made]) + ' ' + made + '.';
+}
+
+// so what (the author, 2026-12-29): the population first, since everyone knows what that's worth. Only the lines for what changed
+// inAll: for everything they've traded here so far, and not one trip, with what part of the village's gdp they brought
+function meaningInWords(meant, inAll=false, gdpShare=0) {
+	if(!meant) return '';
+	let {adds, most, homes, poor, poorHeld, ready, canPay} = meant, lines = [];
+	let line = (name, words)=> lines.push('<li><b>' + name + ':</b> ' + words + '</li>');
+	let share = (count)=> { let of = Math.abs(count) / homes * 100; return (of < 0.1 ? 'less than 0.1' : of < 10 ? of.toFixed(1) : Math.round(of) ) + '%'; };
+
+	if(gdpShare >= 0.005) line('GDP', 'you brought ' + (gdpShare * 100).toFixed(gdpShare < 0.1 ? 1 : 0) + '% of the goods people here bought in the past year.');
+	let families = adds.born + adds.spared;
+	if(families) line('Population', manyWords(Math.abs(families), families > 0 ? 'more family' : 'fewer family', families > 0 ? 'more families' : 'fewer families') + ' because of you, ' + share(families) + ' of the ' +
+		homes.toLocaleString('en-US') + ' here.' + (adds.spared ? ' ' + manyWords(adds.spared, 'family', 'families') + ' would have starved.' : '') );
+	if(!inAll) {
+		if(adds.working) line('Work', manyWords(adds.working, 'household') + (adds.working == 1 ? ' has' : ' have') + ' the food to work more than they could have.');
+		let gain = poorHeld > 0 ? adds.poorSaved / poorHeld : 0;
+		if(gain >= SHARE_NOTED) line('Savings', 'the poorest third saved ' + about(gain * 100) + '% of what they have put by.');
+	}
+	if(adds.clothes) line('Clothes', inAll ? 'you kept a household in clothes ' + manyWords(adds.clothes, 'time') + '.' : manyWords(adds.clothes, 'more household') + ((adds.clothes == 1 ? ' has' : ' have') + ' enough. Without, they\'d get a fifth less work done.') );
+	if(adds.shoes) line('Shoes', inAll ? 'you kept a household in shoes ' + manyWords(adds.shoes, 'time') + '.' : manyWords(adds.shoes, 'more household') + ((adds.shoes == 1 ? ' has' : ' have') + ' enough. Without, they\'d get a tenth less work done.') );
+	if(!inAll && most.spenders > 0) line('Spending', manyWords(most.spenders, 'more household') + (most.spenders == 1 ? ' has' : ' have') + ' enough put by to buy clothes, shoes and treats, ' + share(most.spenders) + ' of them.');
+
+	// the men at arms, and with a change, what keeps their number down
+	let arms = [];
+	if(adds.kits) arms.push(manyWords(adds.kits, 'more household') + (adds.kits == 1 ? ' owns' : ' own') + ' a full set of arms.');
+	if(adds.fit) arms.push(manyWords(adds.fit, 'man', 'men') + ' could go on serving, who had run short of arrows or armor.');
+	if(!inAll && most.armable > 0) arms.push(manyWords(most.armable, 'more household') + ' can afford a full set of arms.');
+	if(arms.length && !inAll) arms.push(canPay ? 'The nobles can pay for more men.' : 'The nobles can\'t pay for more men yet.');
+	if(arms.length) line('Men at arms', arms.join(' ') );
+	return lines.length ? '<ul>' + lines.join('') + '</ul>' : '';
 }
 
 // ---- records ----

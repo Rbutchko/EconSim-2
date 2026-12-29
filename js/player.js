@@ -83,6 +83,7 @@ class Player extends Firm {
 		this.trades = [];       // every cargo sold, oldest first: {good, from, village, tick, amount, cost, revenue}. See trips.js
 		this.journeys = 0;      // times on the road
 		this.sentHome = 0;      // money sent with letters
+		this.impact = {};       // village name -> what all their trading has changed there, see mark.js
 		this.reputation = {};   // village name -> their reputation there, from 0 up, with no top. Nothing earns it yet (the author: ways to come later)
 		this.log = [];          // latest first: {tick, side, good, amount, price}
 		this.news = {};         // village name -> {tick, prices, households, soldiers}: what the player last saw there
@@ -557,6 +558,7 @@ class Player extends Firm {
 			this.finished.push({note: '<i class="fas fa-map-marker-alt"></i> You\'ve arrived in ' + village.name + ', as planned.'});
 		this.visit = newVisit(village);
 		this.hearNews(village);
+		hearElsewhere(this, village);
 		seeDisaster(this, village);
 		arriveAfterStory(this);
 	}

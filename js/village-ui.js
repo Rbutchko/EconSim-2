@@ -65,6 +65,8 @@ function villageHealth(village) {
 			: growth <= -GROWTH ? {score: -1, text: households + ' households, down ' + Math.round(-growth*100) + '% in ' + since}
 			: {score: 0, text: households + ' households, about as many as ' + since + ' ago'});
 	}
+	let gdp = gdpOf(village);
+	if(gdp) signs.push({score: 0, text: 'GDP: people here buy goods worth ' + coins(gdp, 1) + ' a year, ' + coins(gdp / households, 2) + ' for each household'});
 	let soldiers = village.menAtArms();
 	signs.push(soldiers == 0 ? {score: -1, text: 'No men at arms: the noble can\'t afford any'}
 		: soldiers >= households * WELL_GUARDED ? {score: 1, text: soldiers + ' men at arms: the noble has money to spare'}
