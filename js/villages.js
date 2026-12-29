@@ -28,6 +28,8 @@ class Village {
 		this.likes = likes;
 
 		this.marketPrices = {}; // resource -> average price paid in the last round it was traded
+		this.foodPrice = null;  // what food costs, worked out once for each market day, see priceOf. Whatever changes marketPrices sets it to null
+		this.eatsWheat = false; // is wheat, milled and baked at home, the cheapest food here today? See doTrades
 		this.lastSold = {};     // resource -> the tick of that round, so a price nobody has paid for a while can be told from today's (market.js)
 		this.usualPrices = {};  // resource -> what it has usually sold for over about the last year, see logPrices
 		this.roundTrades = {};  // this round: resource -> {amount, cost}
@@ -36,8 +38,6 @@ class Village {
 		this.rentsCollected = {}; // firm type -> rent collected so far, see nobles.js
 		this.paidToKing = 0;    // the part of it that left the village
 		this.nobles = [];       // the noble houses, set by start()
-		this.foodPrice = null;  // what food costs, worked out once for each market day, see priceOf. Whatever changes marketPrices sets it to null
-		this.eatsWheat = false; // is wheat, milled and baked at home, the cheapest food here today? See doTrades
 		this.founded = {};      // firm type -> the tick a noble last founded one here, see nobles.js
 		this.goneSince = {};    // firm type -> when the noble first saw none of it left here
 		this.marketDay = 0;     // trades when ticks % TRADE_INTERVAL is this, set by start()

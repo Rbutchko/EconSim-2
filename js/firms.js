@@ -57,22 +57,11 @@ class Pop extends Firm {
 			return;
 		}
 		let food = this.produceCost.food, spare = this.stock('food') - this.reserve('food');
-		let runs = Math.max(0, Math.min(TRADE_INTERVAL, Math.floor(spare / food) ) );
-		let could = Math.round(runs * expectedOutput(this, 'labor') );
-		this.busy = Math.min(could, Math.floor(this.chores) );
+		let all = TRADE_INTERVAL * expectedOutput(this, 'labor');
+		this.busy = Math.min(this.chores, all); // milling and baking come first
 		this.chores -= this.busy;
-		this.inventory.labor = this.able = could - this.busy;
-	}
-	// what it eats as flour or wheat it has to mill and bake first
-	pay(resource, amount) {
-		let {flour, wheat} = this.inventory;
-		super.pay(resource, amount);
-		if(resource == 'food' && flour + wheat > 0)
-			this.chores += (flour - this.inventory.flour) * NEEDS.food.flour * HOME_WORK.flour + (wheat - this.inventory.wheat) * NEEDS.food.wheat * HOME_WORK.wheat;
-	}
-	// the grain from its strip, unless that's the cheapest food there is: then it eats it itself
-	forSale(resource) {
-		return resource == 'wheat' && this.village.eatsWheat ? 0 : super.forSale(resource);
+		let runs = Math.max(0, Math.min(TRADE_INTERVAL * (1 - this.busy / all), Math.floor(spare / food) ) );
+		this.inventory.labor = this.able = Math.round(runs * expectedOutput(this, 'labor') );
 	}
 	// it eats for the work it was hired for, and the time nobody hired goes into its strip
 	fromMarket() {
@@ -86,6 +75,17 @@ class Pop extends Firm {
 		this.pay('food', food);
 		this.earned -= food * this.village.priceOf('food');
 		this.inventory.labor = 0;
+	}
+	// what it eats as flour or wheat it has to mill and bake first
+	pay(resource, amount) {
+		let {flour, wheat} = this.inventory;
+		super.pay(resource, amount);
+		if(resource == 'food' && flour + wheat > 0)
+			this.chores += (flour - this.inventory.flour) * NEEDS.food.flour * HOME_WORK.flour + (wheat - this.inventory.wheat) * NEEDS.food.wheat * HOME_WORK.wheat;
+	}
+	// the grain from its strip, unless that's the cheapest food there is: then it eats it itself
+	forSale(resource) {
+		return resource == 'wheat' && this.village.eatsWheat ? 0 : super.forSale(resource);
 	}
 	adjust() {
 		this.earned += (this.sold.labor || 0) * this.sell.labor + (this.sold.wheat || 0) * this.sell.wheat;
