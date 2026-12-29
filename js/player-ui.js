@@ -141,9 +141,10 @@ function elsewhereInWords(trip, good) {
 }
 
 // How the player changed the place, on the days they sold there (mark.js): who got more, who paid less, and who sold less because of them, and
-// then what that meant for the people. It's an estimate, so it only tells what's clear, and in round numbers
+// then what that meant for the village. It's an estimate, so it only tells what's clear, and nothing of what didn't change (the author, 2026-12-29)
 const MARK_NOTED = 0.02; // money that comes to less than this share of the sale isn't worth telling
 const MORE_NOTED = 0.1;  // nor is it that someone got more, if that's less than this share of what the player sold
+const SHARE_NOTED = 0.01; // nor paying less, or saving, by less than this share
 const sidesWords = {pop: 'households', soldier: 'men at arms'};
 const sideWords = (who)=> sidesWords[who] || plural(who);
 const manyWords = (count, one, many=one + 's')=> count.toLocaleString('en-US') + ' ' + (count == 1 ? one : many);
@@ -155,25 +156,27 @@ function markInWords(trip) {
 		if(!mark || !mark.all) continue;
 		let share = mark.sold / mark.all, words = [];
 		words.push('You sold ' + (share > 0.99 ? 'all' : share < 0.01 ? 'less than 1%' : Math.round(share * 100) + '%') + ' of the ' + good + ' bought on the days you were selling.');
-		// the two who bought the most
-		let buyers = Object.keys(mark.buyers).filter(who => who != 'poor' && who != 'player').sort( (a, b)=> mark.buyers[b].units - mark.buyers[a].units).slice(0, 2);
 		// a trade that buys more than this at a time: then it hangs on one of them buying or not, and the estimate can't tell (npm run mark, for wheat)
-		let lotOf = (who)=> who != 'pop' && RECIPES[who] && RECIPES[who].produceCost[good] || 0, big = buyers.find(who => lotOf(who) > mark.sold);
+		let lotOf = (who)=> who != 'pop' && RECIPES[who] && RECIPES[who].produceCost[good] || 0;
+		// the two who bought the most, and the armorers if it lets them make more
+		let everyone = Object.keys(mark.buyers).filter(who => who != 'poor' && who != 'player').sort( (a, b)=> mark.buyers[b].units - mark.buyers[a].units);
+		let buyers = everyone.filter( (who, i)=> i < 2 || (who == 'armorer' && mark.buyers[who].more >= lotOf(who) ) ), big = buyers.find(who => lotOf(who) > mark.sold);
 		for(let who of buyers) {
-			let {more, saved} = mark.buyers[who], gotMore = !big && more >= Math.max(1, mark.sold * MORE_NOTED), noted = saved > revenue * MARK_NOTED;
+			let {more, saved, paid} = mark.buyers[who], cheaper = saved / (paid + saved);
+			let gotMore = !big && more >= Math.max(1, who == 'armorer' ? lotOf(who) : mark.sold * MORE_NOTED), noted = cheaper >= SHARE_NOTED;
 			if(!gotMore && !noted) continue;
 			words.push('The ' + sideWords(who) + (gotMore ? ' got ' + about(more) + ' more ' + good + ' than they would have' : '') + (gotMore && noted ? ', and' : '') +
-				(noted ? ' paid about ' + coins(saved, 1) + ' less for what they bought' : '') + '.' + (gotMore ? madeFrom(good, who, more) : '') );
+				(noted ? ' paid ' + about(cheaper * 100) + '% less for ' + (good.endsWith('s') ? 'them' : 'it') : '') + '.' + (gotMore ? madeFrom(good, who, more) : '') );
 		}
 		let hurt = Object.keys(mark.lost).sort( (a, b)=> mark.lost[b] - mark.lost[a])[0];
 		if(big) words.push('The ' + sideWords(big) + ' buy ' + lotOf(big) + ' ' + good + ' at a time, so it\'s hard to tell what a load this small changed.');
-		else if(hurt && mark.lost[hurt] > revenue * MARK_NOTED) words.push('The ' + sideWords(hurt) + ' took in about ' + coins(mark.lost[hurt], 2) + ' less, ' + about(mark.lost[hurt] / mark.usual[hurt] * 100) + '% of what they would have.');
+		else if(hurt && mark.lost[hurt] > revenue * MARK_NOTED && mark.lost[hurt] >= mark.usual[hurt] * SHARE_NOTED)
+			words.push('The ' + sideWords(hurt) + ' ' + (mark.lost[hurt] >= mark.usual[hurt] * 0.99 ? 'sold none of theirs, because of you.' : 'took in ' + about(mark.lost[hurt] / mark.usual[hurt] * 100) + '% less than they would have.') );
 		for(let {player: rival, lost} of mark.rivals)
 			if(lost > revenue * MARK_NOTED) words.push( (rival.name || 'Another merchant') + ' took in about ' + coins(lost, 2) + ' less.');
-		if(words.length == 1) words.push('Without you, the day would have gone much the same.');
 		lines += '<p>' + words.join(' ') + '</p>';
 	}
-	return lines ? '<div class="trip-mark"><b>Your mark on ' + trip.village.name + ' (WIP)</b>' + lines + meaningInWords(trip) + '</div>' : '';
+	return lines ? '<div class="trip-mark"><b>Your mark on ' + trip.village.name + ' (WIP)</b>' + lines + meaningInWords(trip.meant) + '</div>' : '';
 }
 // what a trade can make from that much more of what it works with
 function madeFrom(good, who, more) {
@@ -182,36 +185,34 @@ function madeFrom(good, who, more) {
 	return ' That\'s enough to make ' + about(more / recipe.produceCost[good] * recipe.producedGoods[made]) + ' ' + made + '.';
 }
 
-// so what (the author, 2026-12-29): for the families and the men at arms
-function meaningInWords({meant}) {
+// so what (the author, 2026-12-29): the population first, since everyone knows what that's worth. Only the lines for what changed
+// inAll: for everything they've traded here so far, and not one trip
+function meaningInWords(meant, inAll=false) {
 	if(!meant) return '';
-	let {adds, most, homes, poor, poorHeld, eats, men, ready, canPay} = meant, lines = [];
+	let {adds, most, homes, poor, poorHeld, ready, canPay} = meant, lines = [];
 	let line = (name, words)=> lines.push('<li><b>' + name + ':</b> ' + words + '</li>');
+	let share = (count)=> { let of = Math.abs(count) / homes * 100; return (of < 0.1 ? 'less than 0.1' : of < 10 ? of.toFixed(1) : Math.round(of) ) + '%'; };
 
-	let meals = adds.fed / (eats * YEAR_LENGTH / 52);
-	if(meals >= 0.5) line('Food', 'what the households got more of feeds ' + (meals < 1.5 ? 'a family for about a week' : about(meals) + ' families for a week') + '.');
-	if(adds.working) line('Work', manyWords(adds.working, 'household') + (adds.working == 1 ? ' has' : ' have') + ' the food to work more than they could have.');
-	if(adds.poorSaved / poor > 0.05 && poorHeld > 0) { // half a copper
-		let gain = adds.poorSaved / poorHeld, each = coins(adds.poorSaved / poor, 1), held = coins(poorHeld / poor, 1);
-		line('Savings', 'the poorest third saved about ' + each + ' each. They have about ' + held + ' each put by, so that\'s ' +
-			(gain >= 0.01 ? about(gain * 100) + '% more.' : 'less than 1% more, too little to change much.') );
+	let families = adds.born + adds.spared;
+	if(families) line('Population', manyWords(Math.abs(families), families > 0 ? 'more family' : 'fewer family', families > 0 ? 'more families' : 'fewer families') + ' because of you, ' + share(families) + ' of the ' +
+		homes.toLocaleString('en-US') + ' here.' + (adds.spared ? ' ' + manyWords(adds.spared, 'family', 'families') + ' would have starved.' : '') );
+	if(!inAll) {
+		if(adds.working) line('Work', manyWords(adds.working, 'household') + (adds.working == 1 ? ' has' : ' have') + ' the food to work more than they could have.');
+		let gain = poorHeld > 0 ? adds.poorSaved / poorHeld : 0;
+		if(gain >= SHARE_NOTED) line('Savings', 'the poorest third saved ' + about(gain * 100) + '% of what they have put by.');
 	}
-	if(adds.clothes) line('Clothes', manyWords(adds.clothes, 'more household') + (adds.clothes == 1 ? ' has' : ' have') + ' enough clothes. Without, they\'d get a fifth less work done.');
-	if(adds.shoes) line('Shoes', manyWords(adds.shoes, 'more household') + (adds.shoes == 1 ? ' has' : ' have') + ' enough shoes. Without, they\'d get a tenth less work done.');
-	if(most.spenders > 0) line('Spending', manyWords(most.spenders, 'more household') + ' of the ' + homes + (most.spenders == 1 ? ' has' : ' have') + ' enough put by to buy clothes, shoes and treats.');
+	if(adds.clothes) line('Clothes', inAll ? 'you kept a household in clothes ' + manyWords(adds.clothes, 'time') + '.' : manyWords(adds.clothes, 'more household') + ((adds.clothes == 1 ? ' has' : ' have') + ' enough. Without, they\'d get a fifth less work done.') );
+	if(adds.shoes) line('Shoes', inAll ? 'you kept a household in shoes ' + manyWords(adds.shoes, 'time') + '.' : manyWords(adds.shoes, 'more household') + ((adds.shoes == 1 ? ' has' : ' have') + ' enough. Without, they\'d get a tenth less work done.') );
+	if(!inAll && most.spenders > 0) line('Spending', manyWords(most.spenders, 'more household') + (most.spenders == 1 ? ' has' : ' have') + ' enough put by to buy clothes, shoes and treats, ' + share(most.spenders) + ' of them.');
 
-	// the men at arms, with what keeps their number down
+	// the men at arms, and with a change, what keeps their number down
 	let arms = [];
 	if(adds.kits) arms.push(manyWords(adds.kits, 'more household') + (adds.kits == 1 ? ' owns' : ' own') + ' a full set of arms.');
-	if(adds.fit) arms.push(manyWords(adds.fit, 'man', 'men') + ' can go on serving, who had run short of arrows or armor.');
-	if(most.armable > 0) arms.push(manyWords(most.armable, 'more household') + ' can afford a full set of arms.');
-	let other = men ? 'other household' : 'household';
-	if(!arms.length) arms.push(men ? 'you changed nothing for them.' : 'the village still has none.');
-	if(men) arms.push('The village has ' + manyWords(men, 'man at arms', 'men at arms') + '.');
-	arms.push(ready ? manyWords(ready, other) + (ready == 1 ? ' owns' : ' own') + ' a full set of arms' + (canPay ? ', and the nobles can pay for more men.' : '. What\'s missing is money: the nobles can\'t pay for more men yet.')
-		: canPay ? 'What\'s missing is arms: no ' + other + ' owns a full set.' : 'No ' + other + ' owns a full set of arms, and the nobles couldn\'t pay for more men.');
-	line('Men at arms', arms.join(' ') );
-	return '<ul>' + lines.join('') + '</ul>';
+	if(adds.fit) arms.push(manyWords(adds.fit, 'man', 'men') + ' could go on serving, who had run short of arrows or armor.');
+	if(!inAll && most.armable > 0) arms.push(manyWords(most.armable, 'more household') + ' can afford a full set of arms.');
+	if(arms.length && !inAll) arms.push(canPay ? 'The nobles can pay for more men.' : 'The nobles can\'t pay for more men yet.');
+	if(arms.length) line('Men at arms', arms.join(' ') );
+	return lines.length ? '<ul>' + lines.join('') + '</ul>' : '';
 }
 
 // ---- records ----

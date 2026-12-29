@@ -57,7 +57,7 @@ function world({seed, marked}) {
 				const mark = player.marks[good];
 				marks++;
 				if(!(mark.sold > 0) || mark.sold > mark.all) wrong.push('tick ' + run('ticks') + ': sold ' + mark.sold + ' ' + good + ' of ' + mark.all);
-				if(Object.values(player.meant.adds).concat(Object.values(player.meant.most), player.meant.eats).some(number => !Number.isFinite(number) ) ) wrong.push('tick ' + run('ticks') + ': ' + JSON.stringify(player.meant) );
+				if(Object.values(player.meant.adds).concat(Object.values(player.meant.most)).some(number => !Number.isFinite(number) ) ) wrong.push('tick ' + run('ticks') + ': ' + JSON.stringify(player.meant) );
 			}
 	}
 	return {marks, wrong, errors, rng: run('rng()'), trips: one.trips.length + two.trips.length,
@@ -116,7 +116,7 @@ function holdTested(village) {
 	days.push({good, sold: mark.sold, revenue: mark.sold * player.sell[good],
 		more: [sum(everyone, who => mark.buyers[who].more), all.units - units], cheaper: [sum(everyone, who => mark.buyers[who].saved), units ? cost / units * all.units - all.cost : 0],
 		lost: [sum(Object.values(mark.lost), lost => lost), cost - (all.cost - mark.sold * player.sell[good])],
-		meant: ['poorSaved', 'clothes', 'shoes', 'kits'].map(what => [player.meant.adds[what], meant.adds[what]]).concat(['spenders', 'armable'].map(what => [player.meant.most[what], meant.most[what]]) )});
+		meant: ['poorSaved', 'born', 'clothes', 'shoes', 'kits'].map(what => [player.meant.adds[what], meant.adds[what]]).concat(['spenders', 'armable'].map(what => [player.meant.most[what], meant.most[what]]) )});
 }
 
 // Remembers everything a market day can change in a village, and returns what puts it back: its firms and holdings, the players there, and all they hold
@@ -196,7 +196,7 @@ function printCloseness(results) {
 		console.log(good.padEnd(8) + pad(of.length, 5) + pad(Math.round(mean(of.map(day => day.sold) ) ), 6) + ' | ' + three('more', 1, 7) + ' | ' + three('cheaper', 10, 7) + ' | ' + three('lost', 10, 9) );
 	}
 	console.log('\nwhat it meant, over all the days: the estimate, the true answer, and on how many days they differ');
-	['poorest saved, coppers', 'more with clothes', 'more with shoes', 'more with arms', 'more can buy comforts', 'more can afford arms'].forEach( (name, i)=> {
+	['poorest saved, coppers', 'new families', 'more with clothes', 'more with shoes', 'more with arms', 'more can buy comforts', 'more can afford arms'].forEach( (name, i)=> {
 		const pairs = days.map(day => day.meant[i]), times = i ? 1 : 10;
 		console.log(name.padEnd(24) + pad(Math.round(times * pairs.reduce( (sum, [quick])=> sum + quick, 0) ), 7) + pad(Math.round(times * pairs.reduce( (sum, [, exact])=> sum + exact, 0) ), 7) +
 			pad(pairs.filter( ([quick, exact])=> Math.abs(quick - exact) > (i ? 0 : 1) ).length, 7) + ' of ' + pairs.length);
