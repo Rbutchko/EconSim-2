@@ -92,7 +92,7 @@ function whatStops(firm) {
 }
 // the input a firm spends most on, out of all of them or only these
 function mainInput(firm, inputs=Object.keys(firm.produceCost) ) {
-	let costOf = (input)=> firm.produceCost[input] * firm.village.priceOf(input);
+	let costOf = (input)=> paidInput(firm, input) * firm.village.priceOf(input);
 	return inputs.slice().sort( (a, b)=> costOf(b) - costOf(a))[0];
 }
 

@@ -161,7 +161,8 @@ class Firm {
 	// a trading round: spend money on what it needs (see buy.js)
 	buy(purchaseCosts) {
 		if(this.harvest) chooseHarvest(this);
-		doBuy(this, purchaseCosts);
+		if(this.master) buyWithMaster(this, purchaseCosts); // see masters.js
+		else doBuy(this, purchaseCosts);
 	}
 	// how much of a product the firm is willing to sell right now
 	forSale(resource) {

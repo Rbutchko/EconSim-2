@@ -36,6 +36,7 @@ class Village {
 		this.rentsCollected = {}; // firm type -> rent collected so far, see nobles.js
 		this.paidToKing = 0;    // the part of it that left the village
 		this.nobles = [];       // the noble houses, set by start()
+		this.typicalEarnings = 0; // what the middle one of its working households usually earns an upkeep period, kept up to date by the nobles
 		this.founded = {};      // firm type -> the tick a noble last founded one here, see nobles.js
 		this.goneSince = {};    // firm type -> when the noble first saw none of it left here
 		this.marketDay = 0;     // trades when ticks % TRADE_INTERVAL is this, set by start()
