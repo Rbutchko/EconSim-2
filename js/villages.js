@@ -155,6 +155,8 @@ const SPECIALTY = 1.5;
 // Crestwood's first ranches start with three carts of grain each: wheat triples in price in the first winter there, and without
 // it nearly all of them had gone hungry and closed before the player arrived. It has 3 hunters, not 5: they sell the same
 // meat and skins but need no grain, so in dear winters they stayed and the ranches went
+// Riverside has room for 10 mines and 50 farms (the author, 2026-12-28: "Have its limitation bite", to make room for trade). It was 16
+// and 48. See notes/riverside-mines.md
 const PLACES = [
 	{
 		name: 'Riverside', hexagon: [0, 0],
@@ -162,7 +164,7 @@ const PLACES = [
 		market: {
 			knownFor: 'wheat',
 			output: {'farm': 1.4, 'forester': 0.8, 'mine': 0.7},
-			caps: {'farm': 48, 'mine': 16, 'ranch': 14, 'mint': 20},
+			caps: {'farm': 50, 'mine': 10, 'ranch': 14, 'mint': 20},
 			nobles: 3
 		}
 	},
