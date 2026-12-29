@@ -255,5 +255,5 @@ function drawTradeTable() {
 
 // in a sentence, for when the player can't trade where they're looking
 function whereIsCart() {
-	return player.village ? 'Your cart is in ' + player.village.name + '.' : player.at ? 'Your cart is at ' + placeName(player.at) + '.' : 'You\'re on the road to ' + placeName(player.destination) + '.';
+	return player.village ? 'Your cart is in ' + player.village.name + '.' : player.at ? 'Your cart is ' + (player.at.wild ? 'in ' : 'at ') + placeName(player.at) + '.' : 'You\'re on the road to ' + placeName(player.destination) + '.';
 }

@@ -38,7 +38,7 @@ trading are comfortable to use
 
 ## Running it headless
 
-The simulation core (`js/main.js`, `villages.js`, `needs.js`, `nobles.js`, `events.js`, `firms.js`, `pricing.js`, `trade.js`, `buy.js`, `market.js`, `village-report.js`, `trips.js`, `scenes.js`, `disasters.js`, `letters.js`, `road.js`, `people.js`, `bank.js`, `player.js`) has no browser
+The simulation core (`js/main.js`, `villages.js`, `ways.js`, `needs.js`, `nobles.js`, `events.js`, `firms.js`, `pricing.js`, `trade.js`, `buy.js`, `market.js`, `village-report.js`, `trips.js`, `scenes.js`, `disasters.js`, `letters.js`, `road.js`, `people.js`, `bank.js`, `player.js`) has no browser
 code in it, so it also runs in Node (no install needed):
 
 ```
@@ -208,11 +208,15 @@ and disasters) are plain text in the `story` folder, made to be edited without t
 to the page's address.
 
 - **Where you are.** You see and trade only in the village your cart is in. The line at the top says where that is.
-- **The Map tab** (`js/map-ui.js`), opened by the second letter, is where you travel. The roads are 20 or 30 ticks long (`roads` in
-  `js/villages.js`), and you can watch the cart on the way. What a village is like stays unknown until you've been there, and after that the map shows how you left it. When you arrive, it switches to the market.
+- **The Map tab** (`js/map-ui.js`), opened by the second letter, is where you travel, and you can watch the cart on the way. What a village is like stays unknown until you've been there, and after that the map shows how you left it. When you arrive, it switches to the market.
   The land under it (`js/land.js`) is two painted pictures in `img/map` that match tree for tree: `valley-covered.webp` has only what anyone can see from Riverside,
-  `valley.webp` has everything. It starts covered, and the whole one shows through along the roads you've taken and around the places you've been to. The
-  buttons, the wheel or two fingers zoom in, and then the hexagons it's laid out in show. A road goes through the hexagons in `WAYS`, but how long it takes is still `roads` in `PLACES`.
+  `valley.webp` has everything. It starts covered, and the whole one shows through along the ways you've taken and around the places you've been to. The
+  buttons, the wheel or two fingers zoom in, and then the hexagons it's laid out in show.
+- **Hexagon by hexagon** (`js/ways.js`, with the traveling itself in `js/player.js`). Click a village, or any hexagon, and go there the quickest way you know. From one hexagon to the next takes 3 ticks along a road (`ROAD_TICKS`, for testing), and off
+  the road 8 in a forest and 7 on the plains or in the red waste (`ticks` in `LANDS`). So Riverside is 42 ticks from Crestwood and 33 from Red Rock, and those two are 45 apart. Riverside's road meets the one between the other two at a crossroads. Nothing gets over the big river or the mountains.
+  On the way you can pick somewhere else at any time, or turn back: the cart goes on from right where it is. You can also stop in the open, and time goes on without you eating anything.
+  Everyone can see the land from far away, but roads, fords and towns only from the next hexagon, unless the story has told of them. When you notice a quicker way, the cart takes it.
+  `GROUND` has a letter for the land of every hexagon, and the roads are in `WAYS` and `TRACKS`. `npm run travel` checks all of it.
 - **News.** The graph compares villages. For the ones you're not in, it shows prices up to when you left, and nothing for places you've
   never been. (When testing, you see today's prices everywhere, and can click any village to look at it.) Where nobody has bought a good for
   25 ticks (`SOLD_LATELY` in `js/market.js`), its line stops and the graph says "none sold lately". Everywhere else the price is grey then: it's only the last one paid.
@@ -297,7 +301,7 @@ to the page's address.
   at steps that divide a silver evenly, 24 copper apart where there's room, and whole silvers are bold with a darker line (`priceTicks` and `drawPriceLines` in `js/charts.js`). Labels on it are kept inside
   (`keepInside` in `js/market-ui.js`): one that sticks out makes the whole page wider than a phone, and everything on it smaller.
 - **Seasons.** The box at the top shows the season, when the next one starts, and how far along the year is. The graph marks where each began.
-  A season lasts 75 ticks (`js/events.js`), not quite two round trips between Riverside and Red Rock. It changes not only what grows, but also milling, baking and forging, so
+  A season lasts 75 ticks (`js/events.js`), about one round trip between Riverside and Red Rock. It changes not only what grows, but also milling, baking and forging, so
   the gap between wheat and flour moves through the year. `SEASON_STRENGTH` says how strong they are:
   three quarters of the table in `js/events.js`, so that carrying goods between the villages pays better next to waiting for a good season (the author, 2026-12-24). Jones says what to expect when a season comes near.
 - **Folding.** A group of goods in the Market tab folds away with a click on its name. What's in the cart still shows.
@@ -308,8 +312,8 @@ to the page's address.
   picture without WIP in its name and change the `art` line in `js/scenes.js`.
 - **Where and when.** The top bar shows the village's name on its picture (`drawStatus` in `js/map-ui.js`), and the season. On wider screens the season
   is also next to the graph. On phones the graph goes from edge to edge instead.
-- **Land on the road.** Behind the page is the village's picture, and on the road the land the cart is in: light forest, dark forest or red waste. Which hexagon
-  is which is in `LANDS` in `js/land.js`.
+- **Land on the road.** Behind the page is the village's picture, and on the road the land of the hexagon the cart is in: open plains, light forest, dark forest or red waste. The top bar has the same one.
+  Each has a picture with a road and one without, for a cart that has left the road. The pictures are in `LANDS` in `js/ways.js`.
 - **Marks.** A tab the player hasn't looked at yet says "new". Letters carry a wax seal, as can any scene with `important: true`.
 - **Records.** The Letters tab also lists your ten latest, ten best and ten worst trades, and totals such as what you've earned and sent home. They last
   as long as the game does: refreshing the page starts over.

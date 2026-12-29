@@ -33,9 +33,10 @@ const SUPPLIES = {
 	armor: {good: 'armor', enough: 5, perBuy: 1} // see the hideout in road.js
 };
 // a place on the road (see SPOTS in villages.js) says so mid-sentence: "on the road to the hideout"
-const placeName = (place)=> place.name.replace(/^The /, 'the ');
+// Just a hexagon goes by what they know of it
+const placeName = (place)=> (place.wild ? knownLand(player, place.hexagon).name : place.name).replace(/^(The|A) /, (word)=> word.toLowerCase() );
 
-// On the road the player eats, and so do the horses, one to a cart (the author, 2026-12-24). It goes by the length of the road (villages.js)
+// On the road the player eats, and so do the horses, one to a cart (the author, 2026-12-24). It goes by the ticks on the road (ways.js)
 const BREAD_EVERY = 10;      // ticks of road for each bread
 const FEED_EVERY = 5;        // and for each wheat, for every cart
 const FEED_SIZE = 30;        // the wheat they can keep for the horses, for every cart. Only wheat: see feed
@@ -97,7 +98,8 @@ class Player extends Firm {
 		this.name = '';         // signs their letters
 		this.unlocked = false;  // everything opened by the button for testing, see village-ui.js
 		this.visited = new Set(); // names of the villages they've been to
-		this.roadsTaken = [];     // [{from, to}]: every road they've come to the end of, once each way, by the places' names. The map shows the land along them (land.js)
+		this.hexesSeen = new Set();  // the hexagons they've been in or next to, by hexKey (ways.js). There they know of roads and towns
+		this.stepsTaken = new Map(); // and every step they've taken from one to the next, by stepKey -> [from, to]. The map shows the land along them (land.js)
 		this.arrivals = {};     // village name -> the tick they last arrived there
 		this.plansDone = [];    // trades planned on the chart that went through, at least in part: {tick, village (its name), side, good}. For the letters
 		this.setOffAfter = {};  // village name -> the tick they last set off for it once their trades were done, as they asked on the Map
@@ -111,11 +113,15 @@ class Player extends Firm {
 
 		this.village = null;    // where the cart is, null on the road
 		this.destination = null;
-		this.at = null;         // a place that isn't a village, where the cart stands (SPOTS in villages.js). There's no market there
+		this.at = null;         // a place that isn't a village, where the cart stands: one of SPOTS in villages.js, or just a hexagon (wildPlace in ways.js). There's no market there
 		this.from = null;       // the place they last set out from, a village or one of those
-		this.slowedBy = 0;      // ticks the next trip takes longer, with the cart in a bad way, until they reach a village
+		this.hexagon = null;    // the hexagon they're in, or on the road, the last one they got to
+		this.trip = null;       // on the road: {steps, length}, see wayTo
+		this.roadBefore = 0;    // ticks of road they've done since they left a village, on the trips before this one: what they eat goes by all of it
+		this.slowedBy = 0;      // ticks the next trip takes longer, with the cart in a bad way
 		this.arrivesAt = 0;
 		this.tripTime = 0;
+		this.waysKnown = new Map(); // ways worked out lately, so they aren't again and again, see wayTo
 		this.rations = null;    // on the road, what it takes out of them and how much of that is gone, see travelTo and eatOnRoad
 		travelers.push(this);
 		this.arrive(village);
@@ -253,7 +259,7 @@ class Player extends Firm {
 	}
 	// puts it on them, as much as fits. Returns how much did. cost: what was paid for all of it. slots: only in these, by their place
 	takeAlong(good, amount, cost=0, slots=this.slotsFor(good) ) {
-		let left = amount, from = [this.village, this.from].find(place => place && !place.spot) || villages[0];
+		let left = amount, from = [this.village, this.from].find(place => villages.includes(place) ) || villages[0];
 		for(let i of slots) {
 			let put = Math.min(left, this.slotRoom(i, good) );
 			if(put <= 0) break;
@@ -354,45 +360,139 @@ class Player extends Firm {
 	}
 
 	// ---- travel ----
+	// The way from where the cart is to a place, the quickest one they know of: {steps, length}, or null if there is none.
+	// steps: [{from, to (hexagons), ticks, start}]. start: how much of the way between those two is behind them already, from 0 to 1.
+	// length: the ticks of all of them together. Between two hexagons, the cart can go on to the next or turn around
+	wayTo(place) {
+		let step = this.trip && this.stepNow(), starts = [{hexagon: this.hexagon, ticks: 0}], goal = hexOf(place);
+		if(step && step.part > 0) {
+			let ticks = step.ticks / (1 - step.start); // of the whole step
+			starts = [{hexagon: step.to, ticks: Math.ceil( (1 - step.part) * ticks - 1e-6)}, {hexagon: step.from, ticks: Math.ceil(step.part * ticks - 1e-6)}];
+		}
+		else if(step) starts = [{hexagon: step.from, ticks: 0}];
+		let key = [starts.map(start => hexKey(start.hexagon) + ' ' + start.ticks), hexKey(goal), this.hexesSeen.size, this.open ? this.unlocked + JSON.stringify([this.open.villages, this.open.places]) : ''].join();
+		if(this.waysKnown.size > 50) this.waysKnown.clear();
+		if(!this.waysKnown.has(key) ) this.waysKnown.set(key, quickestWay(this, starts, goal) );
+		let way = this.waysKnown.get(key);
+		if(!way) return null;
+		let steps = way.hexagons.slice(1).map( (to, i)=> ({from: way.hexagons[i], to, ticks: stepTicks(this, way.hexagons[i], to), start: 0}) );
+		if(step && step.part > 0) {
+			let on = sameHex(way.hexagons[0], step.to);
+			steps.unshift(on ? {from: step.from, to: step.to, ticks: starts[0].ticks, start: step.part} : {from: step.to, to: step.from, ticks: starts[1].ticks, start: 1 - step.part});
+		}
+		return {steps, length: way.ticks};
+	}
+	// how much of the trip is behind them, from 0 to 1, and in ticks of road: what makes a trip longer than its road is spread over all of it
+	tripDone() {
+		return Math.min(1, Math.max(0, 1 - (this.arrivesAt - ticks) / this.tripTime) );
+	}
+	roadDone() {
+		return this.trip ? this.trip.length * this.tripDone() : 0;
+	}
+	// the step they're on: {from, to, ticks, start, number, part}. part: how much of the way between those two is behind them, from 0 to 1
+	stepNow() {
+		let done = this.roadDone() + 1e-7, steps = this.trip.steps, number = 0;
+		while(number < steps.length - 1 && done >= steps[number].ticks) done -= steps[number++].ticks;
+		let step = steps[number], part = step.start + (1 - step.start) * Math.min(1, done / step.ticks);
+		return Object.assign({}, step, {number, part: part < 1e-6 ? 0 : part});
+	}
+	// the hexagon the cart is in now. On the way from one to the next, the closest
+	hexNow() {
+		let step = this.trip && this.stepNow();
+		return !step ? this.hexagon : step.part < 0.5 ? step.from : step.to;
+	}
 	// heard: {tick, prices}, what the player knows of the prices there. Normally from their last visit
-	// place: a village, or a place that isn't one (SPOTS in villages.js), like the hideout
+	// place: a village, a place that isn't one (SPOTS in villages.js), like the hideout, or any hexagon (wildPlace in ways.js).
+	// On the road, it's going there instead (the author, 2026-12-28)
 	travelTo(place, heard=this.news[place.name] || {tick: ticks, prices: {}}) {
-		let here = this.village || this.at;
-		if(!here || !canGo(this, here, place) ) return false;
+		if(!canGo(this, place) ) return false;
 		for(let good in this.cargo)
 			Object.assign(this.cargo[good], {hopedFor: heard.prices[good], heardAt: heard.tick});
-		if(this.village) {
-			this.village.visitors = this.village.visitors.filter(visitor => visitor != this);
-			this.left[this.village.name] = ticks;
+		if(this.destination) leaveRoad(this);
+		else {
+			let here = this.village || this.at;
+			if(this.village) {
+				this.village.visitors = this.village.visitors.filter(visitor => visitor != this);
+				this.left[this.village.name] = ticks;
+			}
+			if(!here.wild) this.journeys++;
+			this.from = here;
+			this.leaveAfter = null;
+			this.village = this.at = null;
+			this.clearOrders();
 		}
-		this.from = here;
-		this.leaveAfter = null;
-		this.village = this.at = null;
-		this.journeys++;
-		this.destination = place;
-		this.tripTime = this.timeToTravel(place);
-		this.arrivesAt = ticks + this.tripTime;
-		this.rations = Object.assign(this.roadNeeds(place), {eaten: 0, fed: 0, noFed: 0});
-		this.clearOrders();
-		setOut(this, place);
+		if(!this.wayTo(place).length) this.getTo(place); // they're in that very hexagon
+		else {
+			this.takeWay(place);
+			setOut(this, place);
+		}
 		return true;
+	}
+	// on the quickest way there, from wherever the cart is
+	takeWay(place) {
+		let trip = this.wayTo(place), road = this.roadNeeds(place), slowedBy = this.slowLeft();
+		if(this.trip) {
+			trip.before = {trip: this.trip, done: this.roadDone()}; // where the line on the map goes on from (land.js)
+			this.roadBefore += this.roadDone();
+		}
+		this.destination = place;
+		this.trip = Object.assign(trip, {entered: 0}); // steps of it done
+		this.slowedBy = slowedBy;
+		this.tripTime = road.length + road.slow + slowedBy;
+		this.arrivesAt = ticks + this.tripTime;
+		this.rations = Object.assign(road, {eaten: 0, fed: 0, noFed: 0});
+	}
+	// a cart in a bad way: how much of that is still to come
+	slowLeft() {
+		return this.trip ? Math.ceil(this.slowedBy * (1 - this.tripDone() ) - 1e-6) : this.slowedBy;
+	}
+	// they've got to a hexagon, and see what's around it
+	enterHex(hexagon) {
+		this.hexagon = hexagon;
+		let near = [hexagon].concat(hexesAround(hexagon) );
+		for(let seen of near) { // near grows on the way
+			if(this.hexesSeen.has(hexKey(seen) ) ) continue;
+			this.hexesSeen.add(hexKey(seen) );
+			if(landAt(seen) == LANDS.c) near.push(...hexesAround(seen).filter(next => landAt(next) == LANDS.c) ); // a city is seen all at once
+		}
+	}
+	// every tick on the road: the hexagons they've got to since the last one. What they see there can show them a quicker way, or that this
+	// one is no way at all
+	enterHexes() {
+		let {number} = this.stepNow(), seen = this.hexesSeen.size;
+		for(; this.trip.entered < number; this.trip.entered++) {
+			let step = this.trip.steps[this.trip.entered];
+			this.stepsTaken.set(stepKey(step.from, step.to), [step.from, step.to]);
+			this.enterHex(step.to);
+		}
+		if(this.hexesSeen.size == seen) return;
+		let way = this.wayTo(this.destination);
+		if(!way) return this.stopHere();
+		if(way.length < this.trip.length - this.roadDone() - 1e-6 || this.trip.steps.slice(number).some(step => !knownLand(this, step.to).ticks) )
+			this.takeWay(this.destination);
+	}
+	// there's no way on: they stand where they are, and can go somewhere else from there
+	stopHere() {
+		this.finished.push({note: 'You can\'t get any further. ' + (knownLand(this, hexOf(this.destination) ).blocked || 'There\'s no way through. (WIP)')});
+		leaveRoad(this);
+		this.getTo(placeOn(this, this.hexagon) );
 	}
 	// only once the story has told them about it, after the broken wheel. The horses' feed starts with it. The baker is there a little
 	// before that, so it goes by the smith, who the same moments open
 	needsFood() {
 		return isOpen(this, 'people', 'The smith');
 	}
-	// what the road to a place takes: {length, bread, feed}, how much of that they're short of (noBread, noFeed), and how many ticks longer
+	// what the way to a place takes, from where the cart is: {length, bread, feed}, how much of that they're short of (noBread, noFeed), and how many ticks longer
 	// that makes it (slow)
 	roadNeeds(place) {
-		let from = this.village || this.at || this.from, length = roadLength(from, place), hungry = this.needsFood(), carts = this.carts.length;
-		let bread = hungry ? Math.floor(length / BREAD_EVERY) : 0, feed = hungry ? Math.floor(length / FEED_EVERY) * carts : 0;
+		let way = this.wayTo(place), length = way ? way.length : 0, hungry = this.needsFood(), carts = this.carts.length, before = this.roadBefore + this.roadDone();
+		let bread = hungry ? timesIn(before, length, BREAD_EVERY) : 0, feed = hungry ? timesIn(before, length, FEED_EVERY) * carts : 0;
 		let noBread = Math.max(0, bread - this.carried('bread') ), noFeed = Math.max(0, feed - this.feed);
 		return {length, bread, feed, noBread, noFeed, slow: noBread * HUNGRY_DELAY + this.feedDelay(noFeed)};
 	}
 	timeToTravel(place) {
 		let road = this.roadNeeds(place);
-		return road.length + road.slow + this.slowedBy;
+		return road.length + road.slow + this.slowLeft();
 	}
 	// how their food and feed stand, for a trip to this place, or for the rest of the road they're on: {food, feed}, each {have, need, level}.
 	// level: 'short' when it isn't enough for that road or there's none, 'low' when it's less than LOW_ROAD of any road takes, or ''
@@ -411,9 +511,9 @@ class Player extends Firm {
 	// every tick the cart rolls: bread and feed go as the road goes by, not all at once when they set out
 	eatOnRoad() {
 		let road = this.rations;
-		if(!road || !road.bread) return;
-		let done = Math.min(road.length, road.length * (1 - (this.arrivesAt - ticks) / this.tripTime) + 1e-9);
-		let bread = Math.min(road.bread, Math.floor(done / BREAD_EVERY) ), feed = Math.min(road.feed, Math.floor(done / FEED_EVERY) * this.carts.length);
+		if(!road || (!road.bread && !road.feed) ) return;
+		let done = this.roadDone();
+		let bread = Math.min(road.bread, timesIn(this.roadBefore, done, BREAD_EVERY) ), feed = Math.min(road.feed, timesIn(this.roadBefore, done, FEED_EVERY) * this.carts.length);
 		for(; road.eaten < bread; road.eaten++) {
 			if(this.useOwn('bread', 1) ) continue;
 			if(road.noBread > 0) road.noBread--; // the trip's time already counts on that
@@ -432,40 +532,49 @@ class Player extends Firm {
 		}
 		road.fed += need; // never less than before: a trip that gets longer puts the cart further back along the road
 	}
-	tookRoad(to) {
-		let from = this.from && this.from.name;
-		if(from && !this.roadsTaken.some(road => road.from == from && road.to == to.name) ) this.roadsTaken.push({from, to: to.name});
+	// the end of a trip, at any kind of place
+	endTrip(place) {
+		this.roadBefore = place.wild ? this.roadBefore + this.roadDone() : 0;
+		if(this.trip && place == this.destination && this.tripDone() == 1) { // not if they stopped on the way
+			let {from, to} = this.trip.steps[this.trip.steps.length - 1];
+			this.stepsTaken.set(stepKey(from, to), [from, to]);
+		}
+		this.enterHex(hexOf(place) );
+		this.destination = this.trip = this.rations = null;
+		this.slowedBy = 0;
+	}
+	getTo(place) {
+		villages.includes(place) ? this.arrive(place) : this.arriveAt(place);
 	}
 	arrive(village) {
-		this.tookRoad(village);
+		this.endTrip(village);
 		this.village = village;
-		this.destination = this.at = null;
-		this.slowedBy = 0;
+		this.at = null;
 		village.visitors.push(this);
 		this.visited.add(village.name);
 		this.arrivals[village.name] = ticks;
-		if(this.from && this.setOffAfter[village.name] === this.left[this.from.name]) // they set off by themselves, once the trades were done
+		if(this.from && village.name in this.setOffAfter && this.setOffAfter[village.name] === this.left[this.from.name]) // they set off by themselves, once the trades were done
 			this.finished.push({note: '<i class="fas fa-map-marker-alt"></i> You\'ve arrived in ' + village.name + ', as planned.'});
 		this.visit = newVisit(village);
 		this.hearNews(village);
 		seeDisaster(this, village);
 		arriveAfterStory(this);
 	}
-	// at a place that isn't a village, its moment (road.js) happens at once
-	arriveAt(spot) {
-		this.tookRoad(spot);
-		this.at = spot;
-		this.destination = null;
-		if(!this.momentsSeen.includes(spot.moment) )
-			this.happening = spot.moment;
+	// at a place that isn't a village, its moment (road.js) happens at once, if it has one
+	arriveAt(place) {
+		this.endTrip(place);
+		this.at = place;
+		if(place.moment && !this.momentsSeen.includes(place.moment) )
+			this.happening = place.moment;
 	}
 	tick() {
 		if(this.destination && waitOnRoad(this) )
 			this.arrivesAt++;
 		else if(this.destination) {
 			this.eatOnRoad();
-			if(ticks >= this.arrivesAt)
-				this.destination.spot ? this.arriveAt(this.destination) : this.arrive(this.destination);
+			this.enterHexes();
+			if(this.destination && ticks >= this.arrivesAt && !this.stuck) // if something happens in this very tick, they get there after it
+				this.getTo(this.destination);
 		}
 		if(typeof tickHall == 'function') tickHall(this); // the merchant hall's deals (hall.js), which the headless tools don't load
 		if(typeof tickBank == 'function') tickBank(this); // the interest on a loan (bank.js), the same
@@ -694,18 +803,25 @@ class Player extends Firm {
 	}
 }
 
-// Villages all have roads between them. A place that isn't a village has roads only to the ones it lists, and is there only
-// while the story has opened it
 // the plan on the chart an order came from, for the chart to show it done: {good, side, at or price, done}, or nothing
 function planBehind(good, order) {
 	if(order.planned) return {good, side: order.side, price: order.price, done: true};
 	if(order.fromPlan) return {good, side: order.side, at: order.fromPlan.at, done: true};
 }
 
-function canGo(player, from, to) {
-	if(to == from) return false;
-	if(to.spot) return isOpen(player, 'places', to.name) && !player.momentsSeen.includes(to.moment) && !!to.roads[from.name];
-	return isOpen(player, 'villages', to.name) && (!from.spot || !!from.roads[to.name]);
+// how many times something that comes every so many ticks of road comes, on this much more road after what's before it
+const timesIn = (before, length, every)=> Math.floor( (before + length) / every + 1e-9) - Math.floor(before / every + 1e-9);
+
+// is this a place the story has opened? One with a moment is gone once that has been (spotsOpen in map-ui.js)
+const isThere = (player, place)=> place.wild || (place.spot ? isOpen(player, 'places', place.name) && !player.momentsSeen.includes(place.moment) : isOpen(player, 'villages', place.name) );
+
+// what's in a hexagon, for them: a place that's there, or just the land
+const placeOn = (player, hexagon)=> villages.concat(SPOTS).find(place => sameHex(hexOf(place), hexagon) && isThere(player, place) ) || wildPlace(hexagon);
+
+// can they set out for this place, or on the road, go there instead? Not in the middle of something (road.js)
+function canGo(player, to) {
+	if(player.stuck || player.happening || to == (player.destination || player.village || player.at) || !isThere(player, to) ) return false;
+	return !!player.wayTo(to);
 }
 
 const FIRMS = 'mine smith forester farm mill baker refinery mint ranch tailor tanner cobbler hunter fletcher armorer bookmaker brewer'.split(' ');
