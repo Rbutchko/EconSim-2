@@ -63,7 +63,10 @@ function recordSale(player, good, amount, money) {
 	sale.amount += amount;
 	sale.cost += cost;
 	sale.revenue += money;
-	if(player.marks) sale.mark = addMark(sale.mark, player.marks[good]); // what it changed here (mark.js)
+	if(player.marks) { // what it changed here, and what that meant (mark.js)
+		sale.mark = addMark(sale.mark, player.marks[good]);
+		visit.meant = addMeaning(visit.meant, player.meant);
+	}
 	// the same cargo sold over several market days in one village is one trade
 	let trade = cargo.trade;
 	if(!trade || trade.village != visit.village) {

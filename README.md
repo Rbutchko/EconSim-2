@@ -230,8 +230,9 @@ to the page's address.
 - **Trip reports** (`js/trips.js`). On the road the status line says what to expect from the last prices you heard. After
   selling, the sale's note at the bottom says what the trip made, and fades out like the others. Clicking it opens the whole report
   on the Character tab, which keeps them all, in folds: the last ten, the top and bottom five, and every one by year (until it opens, the Letters tab has the latest): what you paid, what you really got, the profit or loss, and how the price changed since your last visit.
-  It also says what the other town paid that day, once you've been there since, and **your mark** (`js/mark.js`): what your sale changed for the village that day.
-  When you sell, the market day is held twice, once without you, and put back; `npm run mark` checks that this changes nothing in the economy.
+  It also says what the other town paid that day, once you've been there since, and **your mark** (`js/mark.js`): what your sale changed for the village that day, and what that
+  meant: the families' food, savings, clothes and spending, and the men at arms, with what keeps their number down. It's an estimate, worked out from watching the one market day: only the buyers of
+  what you sold go through the offers again, without yours. `npm run mark` checks that this changes nothing in the economy, and compares it with holding the whole market day a second time.
 - **The Holdings tab** is there from the start, with only the fallow field by the canal in Riverside, which the Howards might lease one day. The third
   letter first notices the field; the steward explains it in the fifth. The third letter also gives two small warehouses there with money of their own (`openWarehouses` in `js/holdings.js`; the page is `holdings-ui.js`), and asks for a trade
   between them: one set to buy wheat, a line to the other, and that one selling some of it (`tradeSetUp`). It has to be a real sale, so the holding needs money too. The first firm is Jones's farm, after the eighth letter: he visits his family for a year, and the player pays him a little to run it (`lends` in `js/people.js`, `lendFirm` in `js/holdings.js`). It takes no rent, the ticks left always show on the Holdings tab, and when he's back it's his again (`giveBack`). Other firms still only come from the testing buttons.

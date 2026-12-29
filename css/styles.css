@@ -284,6 +284,10 @@ hr {
 	margin-top: 8px;
 	padding-top: 6px;
 }
+.trip-mark ul { /* and what that meant */
+	margin: 6px 0;
+	padding-left: 18px;
+}
 .trip-profit {
 	font-size: 1.4em;
 }

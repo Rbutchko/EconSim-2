@@ -59,6 +59,7 @@ envision a web of in and outs between firms, and an out to an internal storage, 
 market, where we can set the same automated buy sell system that we use in the )
 
     > carts in the web (the author, 2026-12-19, adding to the above): a cart of the player's own as one more firm in the web. it's set, much as the map lets the cart go once everything here is done, to take goods to a village, sell them by a plan on that village's chart, and come back. so the player's firms, storage and markets are joined by roads too, not only within one village. see also the hired carter below
+    > provisional, for when we add webs of carts (the author, 2026-12-29): "10 carts running automatically or personally seems like a good max amount for a player to manage- along with some firms in your holding"
 
 player firms must share a pool of resources, player resources. extend firm class and add functionality for pooled resources... oh boy...
 
@@ -127,7 +128,9 @@ the aim: the player gets better at something real (predicting, understanding a m
 getting by should be easy and relaxing, with an open sky above that for anyone who wants to optimize
 
 - trip report after selling: what you paid, what you hoped for, what you got, and why (done, js/trips.js)
-    > how did *you* impact the world, and how good was your trading (the author, 2026-12-29). built (WIP, claude's words): 'your mark' on the report (js/mark.js), from holding the market day twice, with and without the player, and what the other town paid that day, once they've been there since. it leaves room for how they helped or hurt another player
+    > how did *you* impact the world, and how good was your trading (the author, 2026-12-29). built (WIP, claude's words): 'your mark' on the report (js/mark.js), and what the other town paid that day, once they've been there since. it leaves room for how they helped or hurt another player
+    > so what? (the author, 2026-12-29: "this is a big step in the right direction, and I want to keep it going"). built (WIP, claude's words): what the sale meant for families' food, savings, clothes and spending, and for the men at arms. estimated from watching the one market day, not from holding a second one, since "cpu resources are at a premium, and this game will be multiplayer"
+    > what we know (npm run mark, and tests of 2026-12-29 that followed the same village with and without the sale): a cart of bread saves the poorest almost nothing, but with bread cheaper a few more families feel safe enough to spend. a month later, with five carts, 3 or 4 fewer families of about 185 lack clothes. no number of men at arms changed from bread
     > not graded: whether waiting would have paid more. in tests that's a coin flip, while the other town's price tells a good trader from a random one 77% of the time over 10 trips
     > no buying or selling part of a cart (the author): several carts solve that
 - delivery contracts: "bring 100 wheat in 40 ticks and i'll pay 9 each", so the player has to predict the price

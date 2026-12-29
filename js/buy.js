@@ -26,6 +26,7 @@ function bestOffer(purchaseCosts, resource, skip={}) {
 // Buy up to `amount` of `resource` (a good or a need), cheapest first, limited by what the firm can spend,
 // and pays at most `maxPrice` each. Updates the sellers' lists for the next buyer.
 function buyFromSellers(firm, purchaseCosts, resource, amount, maxPrice=Infinity) {
+	if(watcher) watcher.asks(firm, resource, amount, maxPrice);
 	let offer;
 	while(amount > 0 && (offer = bestOffer(purchaseCosts, resource) ) ) {
 		let {good, worth, seller} = offer;
