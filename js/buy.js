@@ -9,27 +9,33 @@ function spendableMoney(firm) {
 	return Math.max(firm.inventory['money'] - firm.moneyToSave, 0);
 }
 
-// Where to buy `resource` most cheaply right now: {good, worth, seller}, or null if nobody sells any.
+// Where to buy `resource` most cheaply right now: {good, worth, seller, price}, or null if nobody sells any. price is for one unit of
+// `resource`, with the work it takes at home counted at the day's wage (HOME_WORK in needs.js).
 // `skip` (good -> number of sellers to pass over) is for looking further down the lists.
-function bestOffer(purchaseCosts, resource, skip={}) {
-	let best = null, bestPrice = Infinity;
-	for(let [good, worth] of waysToGet(resource) ) {
-		let seller = (purchaseCosts[good] || [])[skip[good] || 0];
-		if(seller && seller[PRICE] / worth < bestPrice) {
-			bestPrice = seller[PRICE] / worth;
-			best = {good, worth, seller};
+function bestOffer(purchaseCosts, resource, skip=null) {
+	let ways = waysToGet(resource), best = null, bestSeller = null, bestPrice = Infinity;
+	for(let i = 0; i < ways.length; i++) { // a plain loop, and nothing made until the end: this is asked for very often
+		let way = ways[i], good = way[0], offers = purchaseCosts[good];
+		let seller = offers && offers[skip ? skip[good] || 0 : 0];
+		if(!seller) continue;
+		let price = seller[PRICE] / way[1];
+		if(way[2]) price += way[2] * purchaseCosts.wage;
+		if(price < bestPrice) {
+			bestPrice = price;
+			best = way;
+			bestSeller = seller;
 		}
 	}
-	return best;
+	return best && {good: best[0], worth: best[1], seller: bestSeller, price: bestPrice};
 }
 
 // Buy up to `amount` of `resource` (a good or a need), cheapest first, limited by what the firm can spend,
-// and pays at most `maxPrice` each. Updates the sellers' lists for the next buyer.
+// and pays at most `maxPrice` for each unit of `resource`. Updates the sellers' lists for the next buyer.
 function buyFromSellers(firm, purchaseCosts, resource, amount, maxPrice=Infinity) {
 	let offer;
 	while(amount > 0 && (offer = bestOffer(purchaseCosts, resource) ) ) {
-		let {good, worth, seller} = offer;
-		if(seller[PRICE] > maxPrice) break;
+		let {good, worth, seller, price} = offer;
+		if(price > maxPrice) break;
 		let canAfford = Math.floor(spendableMoney(firm) / seller[PRICE]);
 		let toBuy = Math.min(Math.ceil(amount / worth), seller[AVAILABLE], canAfford);
 		if(toBuy <= 0) break; // out of money
