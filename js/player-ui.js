@@ -186,13 +186,14 @@ function madeFrom(good, who, more) {
 }
 
 // so what (the author, 2026-12-29): the population first, since everyone knows what that's worth. Only the lines for what changed
-// inAll: for everything they've traded here so far, and not one trip
-function meaningInWords(meant, inAll=false) {
+// inAll: for everything they've traded here so far, and not one trip, with what part of the village's gdp they brought
+function meaningInWords(meant, inAll=false, gdpShare=0) {
 	if(!meant) return '';
 	let {adds, most, homes, poor, poorHeld, ready, canPay} = meant, lines = [];
 	let line = (name, words)=> lines.push('<li><b>' + name + ':</b> ' + words + '</li>');
 	let share = (count)=> { let of = Math.abs(count) / homes * 100; return (of < 0.1 ? 'less than 0.1' : of < 10 ? of.toFixed(1) : Math.round(of) ) + '%'; };
 
+	if(gdpShare >= 0.005) line('GDP', 'you brought ' + (gdpShare * 100).toFixed(gdpShare < 0.1 ? 1 : 0) + '% of the goods people here bought in the past year.');
 	let families = adds.born + adds.spared;
 	if(families) line('Population', manyWords(Math.abs(families), families > 0 ? 'more family' : 'fewer family', families > 0 ? 'more families' : 'fewer families') + ' because of you, ' + share(families) + ' of the ' +
 		homes.toLocaleString('en-US') + ' here.' + (adds.spared ? ' ' + manyWords(adds.spared, 'family', 'families') + ' would have starved.' : '') );

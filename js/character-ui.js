@@ -186,7 +186,7 @@ function drawCharacter() {
 	drawThings();
 	drawTrips();
 	// all their trading has changed in each town so far (mark.js). Not there until there's something
-	let made = villages.map(village => [village.name, meaningInWords(player.impact[village.name], true)]).filter( ([, words])=> words);
+	let made = villages.map(village => [village.name, meaningInWords(player.impact[village.name], true, shareOfGdp(player, village) )]).filter( ([, words])=> words);
 	$('#character-impact-card').toggle(made.length > 0);
 	setHTML($('#character-impact'), made.map( ([name, words])=> '<b>' + name + '</b>' + words).join('') );
 	setHTML($('#character-accolades'), accoladesOf(player).map(badge => '<li><i class="fas fa-award"></i> ' + badge + '</li>').join('') || '<li class="none">None yet. (WIP)</li>');

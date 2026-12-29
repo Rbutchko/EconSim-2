@@ -186,6 +186,13 @@ function addMark(into, mark) {
 	return into;
 }
 
+// what part of a village's gdp the player brought there in the past year, 0 to 1 (gdpOf in market.js)
+function shareOfGdp(player, village) {
+	let brought = player.trades.reduce( (sum, trade)=> sum + (trade.village == village && trade.from != village && trade.tick > ticks - YEAR_LENGTH && FINISHED_GOODS.includes(trade.good)
+		? trade.amount * village.usualPrices[trade.good] : 0), 0);
+	return brought && brought / gdpOf(village);
+}
+
 // ---- so what ----
 // What it meant for the people, by the rules they live by (Pop in firms.js, Noble in nobles.js): each household as it is now, next to how it
 // would have been without the player that day. All that they sold there together. prices: as the market opened
