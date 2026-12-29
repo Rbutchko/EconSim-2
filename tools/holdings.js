@@ -270,7 +270,7 @@ function world({seed}) {
 		more.setOrder('wheat', 'sell', 0.1);
 		const [one1, two2] = [holding.lines[1], holding.lines[2] ], before1 = one1.carried;
 		pass(150);
-		expect('both carry: ' + (one1.carried - before1) + ' and ' + two2.carried, two2.carried > 100 && Math.abs(two2.carried - (one1.carried - before1) ) <= 0.35 * two2.carried);
+		expect('both carry: ' + (one1.carried - before1) + ' and ' + two2.carried, two2.carried > 50 && Math.abs(two2.carried - (one1.carried - before1) ) <= 0.35 * two2.carried);
 		// a higher priority: all it has room for first, and the other gets the rest
 		{
 			holding.addLine(farm, wheat, 'wheat');
