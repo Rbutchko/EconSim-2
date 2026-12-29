@@ -92,7 +92,8 @@ Every firm, households included, follows the same few rules. A *batch* is one pr
 4. Except when it is too broke for its upkeep: then it cuts the price until something sells.
 
 **Then decide whether to expand:** start another firm of the same type if a batch earns at least 20% and the firm has
-twice what the new one costs. It pays for the new firm's goods and starting cash.
+twice what the new one costs. It pays for the new firm's goods and starting cash. Households also have to have lived well enough for a while,
+so they grow more slowly than firms (`FAMILY_POINTS` in `js/firms.js`, and `notes/slow-families.md`).
 
 Rules 2 to 4 of pricing look fussy, but each one prevents a collapse. Without rule 3, for example, wages fall to
 zero and everyone starves.
