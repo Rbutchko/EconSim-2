@@ -91,7 +91,7 @@ function villageHealth(village, living=livingSigns(village) ) {
 function livingSigns(village) {
 	let signs = [], wages = livingEarned(village), food = foodLasts(village), nobles = nobleWealth(village);
 	if(wages !== null) {
-		let text = 'A typical family earns ' + (wages < 1 ? Math.round(wages*100) + '% of' : wages.toFixed(1) + ' times') + ' what a decent living costs: food, clothes, shoes and a few treats';
+		let text = 'A typical family earns ' + (wages < 1.05 ? Math.round(wages*100) + '% of' : wages.toFixed(1) + ' times') + ' what a decent living costs: food, clothes, shoes and a few treats';
 		signs.push({score: wages >= 1 ? 1 : wages < POOR_WAGES ? -1 : 0, text});
 	}
 	if(food !== null)
