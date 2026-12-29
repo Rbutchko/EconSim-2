@@ -154,7 +154,7 @@ const LETTERS = [
 function fillIn(player, letter) {
 	let text = textOf(player, letter); // its night version, if it was written at night (scenes.js)
 	for(let key in letter.inserts || {}) {
-		let insert = letter.inserts[key].find(option => !option.ifSeen || player.momentsSeen.includes(option.ifSeen) );
+		let insert = letter.inserts[key].find(option => holds(player, option) );
 		text = text.replace('{' + key + '}', insert ? insert.text : '');
 	}
 	return text;

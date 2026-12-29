@@ -1,0 +1,183 @@
+#!/usr/bin/env node
+// Checks the system for what happens to a player (js/happenings.js): when, how often, to whom, and what their answers do. A few seconds:
+//
+//   npm run happenings
+//
+// Exits 1 if anything is wrong.
+
+'use strict';
+const fs = require('fs'), path = require('path'), vm = require('vm');
+const ROOT = path.join(__dirname, '..');
+const FILES = ['main', 'villages', 'ways', 'needs', 'events', 'firms', 'nobles', 'masters', 'pricing', 'trade', 'buy', 'market', 'village-report', 'trips', 'happenings', 'scenes', 'disasters', 'letters', 'road', 'people', 'player'];
+const code = FILES.map(file => fs.readFileSync(path.join(ROOT, 'js', file + '.js'), 'utf8') ).join('\n');
+
+let wrong = 0;
+const expect = (what, right)=> { if(!right) wrong++; console.log( (right ? '  ok     ' : '  WRONG  ') + what); };
+
+// a small world with the story on, and as many players in Riverside
+function world(players=1) {
+	const run = vm.runInNewContext('(function(){"use strict";' + code + '\nreturn c=>eval(c)})()', {console});
+	run('verbose = false; seedRandom(1); start(8, THREE_VILLAGES)');
+	const make = ()=> {
+		const player = run('new Player(villages[0])');
+		Object.assign(player, {begun: true, lettersSent: [], scenesSeen: [], told: [], newTabs: [], unread: [], quietUntil: Infinity,
+			open: {villages: ['Riverside', 'Crestwood', 'Red Rock'], goods: ['wheat'], tabs: [], records: [], people: [], places: [], abilities: []}});
+		player.dice = 1;
+		return player;
+	};
+	const all = Array.from({length: players}, make);
+	return {run, all, player: all[0], moments: run('MOMENTS'), scenes: run('SCENES'), villages: run('villages'), ticks: ()=> run('ticks'), step: run('step'), wild: run('wildPlace'),
+		begin: run('begin'), finish: run('finishMoment'), look: run('lookOnHex'), holds: run('holds'), choicesOf: run('choicesOf')};
+}
+const on = ({player, step}, limit=Infinity)=> { for(let i = 0; player.destination && !player.happening && i < limit; i++) step(); };
+const nameOf = (record)=> record && record.name;
+
+console.log('When');
+{
+	const w = world(), {player, holds, villages: [riverside, crestwood, redRock]} = w;
+	const known = Object.keys(w.run('TRIGGERS') ).concat('before', 'after');
+	const whens = Object.values(w.moments).concat(w.scenes, ...w.run('PEOPLE').map(person => (person.idle || {}).sayings || []) ).map(({when})=> when).filter(when => when);
+	expect('every when in the game uses names there are: ' + whens.length, whens.length > 5 && whens.every(when => Object.keys(when).every(name => known.includes(name) ) ) );
+	expect('nothing always holds', holds(player, undefined) && holds(player, {}) );
+	expect('in Riverside, on the plains', holds(player, {arrive: 'Riverside', land: 'The open plains', hexagon: [0, 0]}) && !holds(player, {arrive: 'Red Rock'}) );
+	expect('all of it has to hold', !holds(player, {arrive: 'Riverside', land: 'The red waste'}) );
+	expect('goods: in the cart isn\'t on them', (player.inventory.bread = 3, holds(player, {needs: {bread: 3}, ifCargo: true}) && !holds(player, {has: {bread: 1}}) && holds(player, {lacks: {bread: 1}}) && !holds(player, {needs: {bread: 4}}) ) );
+	player.happened.push({name: 'wheel', tick: 0, people: []});
+	expect('what they\'ve seen, one or any of some', holds(player, {ifSeen: 'wheel'}) && holds(player, {ifSeen: ['fixed', 'wheel']}) && !holds(player, {ifSeen: 'fixed'}) );
+}
+
+console.log('On the road');
+{
+	const w = world(), {player, moments, villages: [riverside, crestwood, redRock]} = w;
+	moments.figure = {when: {hexagon: [-3, 1]}};
+	player.travelTo(redRock);
+	on(w);
+	expect('something waits in one hexagon', nameOf(player.happening) == 'figure' && player.hexagon.join() == '-3,1' && player.stuck);
+	const arrives = player.arrivesAt;
+	for(let i = 0; i < 5; i++) w.step();
+	expect('the cart stands still, and time goes on', player.arrivesAt - arrives == 5 && player.hexagon.join() == '-3,1' && !player.travelTo(riverside) );
+	w.finish(player);
+	expect('and goes on after it', !player.stuck && !player.happening);
+	on(w);
+	player.travelTo(riverside);
+	on(w);
+	expect('only once', player.village == riverside && player.happened.filter(({name})=> name == 'figure').length == 1);
+	moments.figure.again = 20;
+	player.travelTo(redRock);
+	on(w);
+	expect('unless it can come again', nameOf(player.happening) == 'figure');
+	w.finish(player);
+	const {look} = w;
+	moments.figure.again = 1000;
+	look(player);
+	expect('but not before its time', !player.happening);
+}
+{
+	const w = world(), {player, moments, wild} = w;
+	moments.found = {when: {hexagon: [-3, 3]}, again: 0};
+	player.travelTo(wild([-3, 3]) );
+	on(w);
+	expect('also where the trip ends', nameOf(player.happening) == 'found' && player.at == wild([-3, 3]) );
+	w.finish(player);
+	player.travelTo(wild([-3, 3]) );
+	expect('but not by going to where they are', !player.happening);
+}
+
+console.log('By chance');
+{
+	const w = world(), {player, moments, villages: [riverside, crestwood, redRock], step, ticks} = w;
+	const dark = {land: 'The dark forest'};
+	Object.assign(moments, {
+		wolves: {when: dark, again: 0, chance: 0.3, choices: [{}]}, merchant: {when: dark, again: 0, chance: 0.3, choices: [{}]},
+		news: {when: dark, again: 0, chance: 0.1}, song: {when: dark, again: 0, chance: 0.1}
+	});
+	const seen = [];
+	while(player.journeys < 1000) {
+		if(player.happening) {
+			seen.push({name: player.happening.name, tick: ticks(), journey: player.journeys, land: w.run('landAt')(player.hexagon).name});
+			w.finish(player, w.choicesOf(player, w.run('momentNow')(player) )[0]);
+		}
+		else if(!player.destination) player.travelTo(player.village == redRock ? riverside : redRock);
+		else player.tick(), w.run('ticks++'); // without the villages, to be quick
+	}
+	const choices = seen.filter(({name})=> moments[name].choices), small = seen.filter(({name})=> !moments[name].choices);
+	expect('in 1000 trips, ' + choices.length + ' with a choice and ' + small.length + ' without', choices.length > 50 && small.length > 100);
+	expect('all in the dark forest', seen.every(({land})=> land == 'The dark forest') );
+	expect('never two choices in a season, or in a trip', choices.every( ({tick, journey}, i)=> !i || (tick - choices[i-1].tick >= w.run('SEASON_LENGTH') && journey != choices[i-1].journey) ) );
+	expect('never the same twice in a row', seen.every( ({name}, i)=> !i || name != seen[i-1].name) );
+}
+{
+	const play = (luck)=> { const w = world(); w.moments.news = {when: {land: 'The dark forest'}, again: 0, chance: 0.5}; w.player.dice = luck; w.player.travelTo(w.villages[2]); for(let i = 0; i < 40; i++) { if(w.player.happening) w.finish(w.player); w.step(); } return w; };
+	const prices = (w)=> JSON.stringify(w.villages.map(village => village.marketPrices) ), [one, same, other] = [play(5), play(5), play(6)];
+	const times = (w)=> w.player.happened.map(({tick})=> tick).join();
+	expect('the same dice give the same trip: ' + times(one), times(one) == times(same) && one.player.happened.length > 0);
+	expect('other dice another trip, in the same world', times(one) != times(other) && prices(one) == prices(other) );
+}
+
+console.log('What the world starts');
+{
+	const w = world(2), {all: [ann, ben], begin, finish, moments, villages: [riverside, crestwood, redRock]} = w;
+	moments.meeting = {choices: [{gives: {bread: 1}}, {needs: {armor: 1}, takesMoney: 1}, {}]};
+	moments.caught = {};
+	ann.travelTo(redRock);
+	for(let i = 0; i < 4; i++) w.step();
+	begin('meeting', [ann, ben]);
+	expect('it happens to both, at once', nameOf(ann.happening) == 'meeting' && ann.happening == ben.happening && ann.stuck && !ben.stuck);
+	const money = ann.inventory.money = 100, shield = moments.meeting.choices[1];
+	expect('not an answer they don\'t have, or none', !finish(ann, shield) && !finish(ann) && !finish(ann, {gives: {bread: 9}}) && ann.happening && ann.inventory.money == money);
+	begin('caught', [ann]);
+	expect('something else meanwhile waits', nameOf(ann.happening) == 'meeting');
+	finish(ann, moments.meeting.choices[0]);
+	expect('and then it comes, with the cart still standing', nameOf(ann.happening) == 'caught' && ann.stuck && ann.carried('bread') == 1);
+	expect('one doesn\'t wait for the other', nameOf(ben.happening) == 'meeting');
+	finish(ann);
+	finish(ben, moments.meeting.choices[2]);
+	expect('the road goes on', !ann.stuck && !ann.happening && !ben.happening);
+	const [mine, theirs] = [ann, ben].map(player => player.happened.find(({name})=> name == 'meeting') ), record = JSON.parse(JSON.stringify(mine) );
+	expect('and both answers are remembered, in a record that can be saved', mine == theirs && record.people.map(({answer})=> answer).join() == '0,2');
+	let refused = false;
+	try { begin('nothing', [ann]); } catch(error) { refused = true; }
+	expect('a name that isn\'t there is told at once', refused && !ann.happening);
+}
+{
+	const w = world(), {player, begin, finish, moments, villages: [riverside, crestwood, redRock]} = w;
+	moments.start = {then: [{to: 'later', after: 6}]};
+	moments.later = {};
+	moments.caught = {};
+	player.travelTo(redRock);
+	w.step();
+	begin('start', [player]);
+	finish(player);
+	w.step();
+	begin('caught', [player]);
+	for(let i = 0; i < 10; i++) w.step();
+	expect('what comes in a while waits too', nameOf(player.happening) == 'caught');
+	finish(player);
+	expect('and the cart stands still until it has', player.stuck);
+	w.step();
+	expect('it comes then', nameOf(player.happening) == 'later');
+	finish(player);
+	on(w);
+	expect('and they get there', player.village == redRock);
+}
+
+console.log('Scenes');
+{
+	const w = world(), {player, villages: [riverside, crestwood, redRock]} = w;
+	player.travelTo(redRock);
+	const seen = ()=> player.scenesSeen.map(({id})=> id).join();
+	expect('without the page: leaving Riverside, and night falls', seen() == 'leaving Riverside' && player.night);
+	player.reading = true;
+	on(w);
+	expect('not while they\'re reading', player.village == redRock && seen() == 'leaving Riverside');
+	player.reading = false;
+	w.step();
+	expect('but after it', seen() == 'leaving Riverside,arrive Red Rock' && player.open.people.includes('The mine lodge') );
+	player.travelTo(riverside);
+	on(w);
+	player.travelTo(redRock);
+	on(w);
+	expect('each once, and day has come', seen() == 'leaving Riverside,arrive Red Rock' && !player.night);
+}
+console.log(wrong ? wrong + ' wrong' : 'All in order.');
+process.exit(wrong ? 1 : 0);

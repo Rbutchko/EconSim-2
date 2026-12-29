@@ -105,9 +105,13 @@ class Player extends Firm {
 		this.setOffAfter = {};  // village name -> the tick they last set off for it once their trades were done, as they asked on the Map
 		this.left = {};         // and the tick they last left it
 
-		this.momentsSeen = [];  // names of what happened on the road, see road.js
-		this.happening = null;  // the one waiting for the player's answer
-		this.nextMoment = null; // {name, at: tick}
+		this.happened = [];     // a record of everything that has happened to them, see happenings.js
+		this.dice = Math.floor(Math.random() * 4294967296) | 0; // for what happens to them by chance, see roll there
+		this.lastByChance = null; // the name of the last one by chance
+		this.lastChoice = null; // the last one by chance with a choice: {tick, journey}
+		this.happening = null;  // the record of the one waiting for the player's answer
+		this.waiting = [];      // and what else has happened meanwhile, to face after that
+		this.nextMoment = null; // what comes in a while: {name, at: tick, stuck: whether the cart stands still until then}
 		this.stuck = false;     // is the cart standing still on the road?
 		this.roadStory = null;  // the onRoad of the letter that started it
 
@@ -426,6 +430,7 @@ class Player extends Firm {
 			this.takeWay(place);
 			setOut(this, place);
 		}
+		lookForScenes(this);
 		return true;
 	}
 	// on the quickest way there, from wherever the cart is
@@ -464,6 +469,7 @@ class Player extends Firm {
 			let step = this.trip.steps[this.trip.entered];
 			this.stepsTaken.set(stepKey(step.from, step.to), [step.from, step.to]);
 			this.enterHex(step.to);
+			lookOnHex(this);
 		}
 		if(this.hexesSeen.size == seen) return;
 		let way = this.wayTo(this.destination);
@@ -562,10 +568,12 @@ class Player extends Firm {
 	}
 	// at a place that isn't a village, its moment (road.js) happens at once, if it has one
 	arriveAt(place) {
+		let from = this.hexagon;
 		this.endTrip(place);
 		this.at = place;
-		if(place.moment && !this.momentsSeen.includes(place.moment) )
-			this.happening = place.moment;
+		if(place.moment && !hasHappened(this, place.moment) && this.open) // not without the story
+			begin(place.moment, [this]);
+		else if(place.wild && !sameHex(from, this.hexagon) ) lookOnHex(this); // not for going to the hexagon they're in
 	}
 	tick() {
 		if(this.destination && waitOnRoad(this) )
@@ -584,6 +592,7 @@ class Player extends Firm {
 			this.runPlans();
 			this.leaveWhenDone();
 		}
+		lookForScenes(this);
 	}
 	// set off once the trades here are done, as the player asked. Not in the middle of a letter, a scene or a talk: the trip waits
 	// until it's closed, rather than being called off, and the road and the leaving scene don't change things behind it
@@ -813,7 +822,7 @@ function planBehind(good, order) {
 const timesIn = (before, length, every)=> Math.floor( (before + length) / every + 1e-9) - Math.floor(before / every + 1e-9);
 
 // is this a place the story has opened? One with a moment is gone once that has been (spotsOpen in map-ui.js)
-const isThere = (player, place)=> place.wild || (place.spot ? isOpen(player, 'places', place.name) && !player.momentsSeen.includes(place.moment) : isOpen(player, 'villages', place.name) );
+const isThere = (player, place)=> place.wild || (place.spot ? isOpen(player, 'places', place.name) && !hasHappened(player, place.moment) : isOpen(player, 'villages', place.name) );
 
 // what's in a hexagon, for them: a place that's there, or just the land
 const placeOn = (player, hexagon)=> villages.concat(SPOTS).find(place => sameHex(hexOf(place), hexagon) && isThere(player, place) ) || wildPlace(hexagon);

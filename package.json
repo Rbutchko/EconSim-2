@@ -8,6 +8,7 @@
     "check": "node tools/check.js",
     "story": "node tools/story.js",
     "holdings": "node tools/holdings.js",
-    "travel": "node tools/travel.js"
+    "travel": "node tools/travel.js",
+    "happenings": "node tools/happenings.js"
   }
 }

@@ -4,6 +4,8 @@
 //
 // A letter in letters.js starts one with onRoad. While it lasts the cart stands still, and time goes on.
 //
+// when: for one that happens on a certain hexagon or kind of land, as the cart gets into it. With chance and again, see happenings.js.
+//   Without it, only something else starts it: a letter, a place (PLACES in villages.js) or another moment
 // art: like a scene in scenes.js
 // choices: what the player can do. Without any there's only a button to go on. What each button says is in story/road.txt
 //   needs: only there if this is in the cart or on the player, like {bread: 2}. has: only if they have it on them (SLOTS in player.js),
@@ -107,18 +109,14 @@ const MOMENTS = {
 	}
 };
 
-// ---- how it works. No DOM in here; messages-ui.js shows them ----
+// ---- how it works: in happenings.js. Here is what a letter starts, on the way to a village ----
 // what comes in Red Rock once the trouble with the wheel is over. The story goes on after any of these: Jones (people.js), the steward (hall.js)
 const AFTER_WHEEL = ['advice', 'afterStranger', 'impressed'];
-const hasAll = (player, goods)=> Object.keys(goods || {}).every(good => (player.inventory[good] || 0) + player.carried(good) >= goods[good]);
-const hasOnThem = (player, goods)=> Object.keys(goods || {}).every(good => player.carried(good) >= goods[good]);
-const fits = (player, option)=> hasAll(player, option.needs) && hasOnThem(player, option.has) && (!option.lacks || !hasOnThem(player, option.lacks) ) && (!option.ifCargo || player.load() > 0);
-const choicesOf = (player, moment)=> (moment.choices || []).filter(choice => fits(player, choice) );
 
 // setting out: is there a letter with something waiting on this road?
 function setOut(player, village) {
 	if(!player.open) return;
-	let letter = LETTERS.slice(0, player.lettersSent.length).find(letter => letter.onRoad && letter.onRoad.to == village.name && !player.momentsSeen.includes(letter.onRoad.moment) );
+	let letter = LETTERS.slice(0, player.lettersSent.length).find(letter => letter.onRoad && letter.onRoad.to == village.name && !hasHappened(player, letter.onRoad.moment) );
 	if(!letter) return;
 	player.roadStory = letter.onRoad;
 	player.nextMoment = {name: letter.onRoad.moment, at: ticks + Math.max(1, Math.min(letter.onRoad.after, player.tripTime - 1) )}; // before they're there, however close they set out from
@@ -131,59 +129,8 @@ function leaveRoad(player) {
 	player.nextMoment = player.roadStory = null;
 }
 
-// every tick on the road. Returns whether the cart stood still
-function waitOnRoad(player) {
-	let stoodStill = player.stuck;
-	if(player.nextMoment && ticks >= player.nextMoment.at) {
-		player.happening = player.nextMoment.name;
-		player.nextMoment = null;
-		player.stuck = true;
-	}
-	return stoodStill;
-}
-
 function arriveAfterStory(player) {
 	if(!player.roadStory || player.village.name != player.roadStory.to) return; // they turned around: it waits until they do get there
 	comeNext(player, player.roadStory.arrival);
 	player.roadStory = null;
-}
-
-function comeNext(player, options=[]) {
-	let next = options.find(option => fits(player, option) && (!option.ifSeen || player.momentsSeen.includes(option.ifSeen) ) );
-	if(next && next.after)
-		player.nextMoment = {name: next.to, at: ticks + next.after};
-	else if(next)
-		player.happening = next.to;
-	else
-		player.stuck = false; // and the road goes on
-}
-
-// the player made a choice, or read a moment that has none. If something follows at once, it's in player.happening
-function finishMoment(player, choice) {
-	let name = player.happening, moment = MOMENTS[name];
-	if(!moment) return; // a second tap on the button while its window is still closing
-	player.happening = null;
-	player.momentsSeen.push(name);
-	player.scenesSeen.push({title: moment.title, text: moment.text, art: moment.art}); // to read again
-	if(moment.takesAll)
-		for(let good of player.goods() )
-			if(player.inventory[good] > 0) useCargo(player, good, player.inventory[good]);
-	for(let part of [moment, choice || {}]) {
-		for(let good in part.takes) {
-			let left = part.takes[good] - player.useOwn(good, part.takes[good]);
-			if(left > 0) useCargo(player, good, left);
-		}
-		for(let good in part.gives)
-			if(player.takeAlong(good, part.gives[good]) < part.gives[good])
-				player.finished.push({note: 'No room on you: you leave the ' + good + ' behind. (WIP)'});
-		player.addFeed(part.feed || 0);
-		for(let good in part.uses)
-			player.useOwn(good, part.uses[good]);
-		if(part.takesMoney)
-			player.inventory.money = roundMoney(player.inventory.money * (1 - part.takesMoney) );
-		player.slowedBy += part.slows || 0;
-		openUp(player, part.opens || {});
-	}
-	comeNext(player, choice ? choice.then : moment.then);
-	keepQuiet(player);
 }
