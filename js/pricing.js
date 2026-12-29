@@ -145,9 +145,10 @@ function throwOutExcess(firm) {
 // Nothing here is a fixed number of coins: wealth is measured by what it buys at today's prices,
 // so the rules mean the same thing whether bread costs 0.1 or 100.
 
-// cash a new firm starts with: enough to buy its inputs for a while
+// cash a new firm starts with: enough to buy its inputs for a while. A master's own work counts at the going wage: a lot costs a workshop
+// little without it, and one that kept only that much couldn't pay for its next tools when they got dear
 function startupMoney(firm) {
-	return roundMoney(STARTUP_LOTS * (firm.lastLotCost || 0) );
+	return roundMoney(STARTUP_LOTS * ( (firm.lastLotCost || 0) + (1 - MASTER_LIVING) * ownWork(firm) * firm.village.priceOf('labor') ) );
 }
 
 // what starting a new firm costs today: the goods it needs plus its starting cash

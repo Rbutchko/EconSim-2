@@ -1,5 +1,6 @@
 // Masters: an artisan's workshop belongs to a household, its master, the way a man at arms belongs to a noble (nobles.js).
-// The workshop still hires labor for the work, and the master's household works in the shop instead of for wages.
+// The master's household works in the shop first, for nothing (the author, 2026-12-28). The shop hires what more it needs, and the
+// household hires out the time that's left, like any other.
 // Whatever the workshop doesn't need to keep running goes home to the master's family, so artisans are really richer:
 // they buy books and arms, and save.
 // A workshop doesn't open new ones on its own. A new one opens when a master's family grows: the son or daughter sets up
@@ -8,6 +9,8 @@
 // Masters sell for at least a quarter more than their inputs cost, a living set by their guild (GUILD_MARGIN, pricing.js).
 // A master may serve the noble as a man at arms, if it pays better than the shop does. Then, or when a master dies, the
 // workshop goes to the richest household that's free to take it on: a relatively well off family, an heir or an apprentice.
+// A master who earns less than a typical worker gives the shop up and works for wages (the author, 2026-12-28), unless it's the last
+// of its trade in the village. Before, a shop closed only when it couldn't pay its upkeep, so too many of them shared too few buyers.
 
 const MASTER_TRADES = ['tailor', 'cobbler', 'bookmaker', 'armorer'];
 
@@ -15,6 +18,7 @@ const hasMaster = (firm)=> MASTER_TRADES.includes(firm.type() );
 
 function appoint(pop, workshop) {
 	pop.workshop = workshop;
+	pop.masterSince = pop.upkeepsPaid;
 	workshop.master = pop;
 }
 
@@ -37,6 +41,56 @@ function payMaster(workshop) {
 		workshop.give(workshop.master, 'money', surplus);
 		workshop.master.earned += surplus; // what the shop pays its master, so it can weigh up serving the noble
 	}
+}
+
+// Their own work costs the shop nothing, but the guild's lowest price counts this share of the going wage for it. With none of it, shops
+// undercut each other until they couldn't pay for tools, and closed nearly all at once. With all of it, twice as many shops
+// opened and half stood idle. See notes/artisan-rules.md
+const MASTER_LIVING = 0.5;
+// the work in each lot that's the master's own: a day of theirs goes into a day's lot
+const ownWork = (shop)=> shop.master ? Math.min(shop.produceCost.labor, Math.round(expectedOutput(shop.master, 'labor') ) ) : 0;
+
+// what the lowest price counts for it, though nobody is paid
+const unpaidWork = (shop)=> MASTER_LIVING * ownWork(shop) * shop.village.priceOf('labor');
+
+// the work a master keeps back for the shop at the next market, for as many lots as the shop buys inputs for. Nothing while it has plenty
+// unsold: then the master may as well work for someone else
+function workForShop(pop) {
+	let shop = pop.workshop;
+	if(!shop || shop.bankrupt || isOverstocked(shop) ) return 0;
+	return Math.min(pop.able, INPUT_STOCK_LOTS * ownWork(shop) );
+}
+
+// the workshop's turn at the market: it has its master's work first, buys what else it needs, and hands back what it can't use without
+// the other inputs
+function buyWithMaster(shop, purchaseCosts) {
+	let {master} = shop, each = shop.produceCost.labor;
+	let work = master && !master.bankrupt ? Math.min(master.forShop, Math.max(0, INPUT_STOCK_LOTS * each - shop.inventory.labor) ) : 0;
+	if(work) master.give(shop, 'labor', work);
+	doBuy(shop, purchaseCosts);
+	if(!work) return;
+	let lots = INPUT_STOCK_LOTS;
+	for(let input in shop.produceCost)
+		if(input != 'labor') lots = Math.min(lots, Math.floor( (shop.stock(input) - shop.reserve(input) ) / shop.produceCost[input]) );
+	let unused = Math.min(work, Math.max(0, shop.inventory.labor - Math.max(0, lots) * each) );
+	shop.inventory.labor -= unused;
+	master.inventory.labor += unused;
+}
+
+// Does the shop pay its master less than wages would? Both are usual earnings, so a bad season doesn't close it, and a new master waits
+// until most of theirs come from the shop. A typical worker's are worked out once an upkeep period, for the men at arms' pay (nobles.js)
+function earnsTooLittle(pop) {
+	return pop.upkeepsPaid - pop.masterSince >= 1 / EARNINGS_MEMORY && pop.usualEarnings < pop.village.typicalEarnings
+		&& pop.village.firmList.some(firm => firm != pop.workshop && firm.type() == pop.workshop.type() && !firm.bankrupt);
+}
+// the master closes the shop, and takes its money home. Its goods go where any closed firm's do, see liquidate in main.js
+function giveUpShop(pop) {
+	let shop = pop.workshop;
+	shop.give(pop, 'money', shop.inventory.money);
+	pop.inventory.money = roundMoney(pop.inventory.money);
+	shop.bankrupt = true;
+	numBankrupt++;
+	shop.master = pop.workshop = null;
 }
 
 // will a master leave the shop to serve the noble? For the right price: a living, past the gear it wears out, that's

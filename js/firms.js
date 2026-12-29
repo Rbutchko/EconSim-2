@@ -33,7 +33,9 @@ class Pop extends Firm {
 		this.lacking = Object.keys(this.comfortCost); // what it went without this period
 
 		this.isSoldier = false; // a man at arms, see nobles.js: paid by the noble, so it does no other work
-		this.workshop = null;   // the workshop it's master of, see masters.js: it works there, so not for wages
+		this.workshop = null;   // the workshop it's master of, see masters.js: it works there first
+		this.masterSince = 0;   // upkeeps it had paid when it became that
+		this.forShop = 0;       // the work it keeps back for the shop at this market
 		this.earned = 0;        // from work since the last upkeep, less the food that work took, and from its grain
 		this.able = 0;          // the work it offered at the last market
 		this.grain = 0;         // grown on its strip, not yet a whole bushel
@@ -43,19 +45,26 @@ class Pop extends Firm {
 	doProduction() { // it works when hired, see below
 		return false;
 	}
-	works() { // for wages: a man at arms is paid by the noble, and a master works in their shop
-		return !this.isSoldier && !this.workshop;
+	works() { // a man at arms is paid by the noble
+		return !this.isSoldier;
+	}
+	forSale(resource) {
+		return super.forSale(resource) - (resource == 'labor' ? this.forShop : 0);
 	}
 	// what it can do before the next market: a run a tick, as far as its food goes
 	toMarket() {
-		this.inventory.labor = this.able = 0;
+		this.inventory.labor = this.able = this.forShop = 0;
 		this.sell.wheat = this.village.priceOf('wheat');
 		if(!this.works() ) return;
 		let food = this.produceCost.food, spare = this.stock('food') - this.reserve('food');
 		let runs = Math.max(0, Math.min(TRADE_INTERVAL, Math.floor(spare / food) ) );
 		this.inventory.labor = this.able = Math.round(runs * expectedOutput(this, 'labor') );
+		if(!this.workshop) return;
+		this.forShop = workForShop(this);
+		// the rest at the going wage: it isn't out for hire often enough to find its own. Not less than its food costs, or it wouldn't buy any to work on
+		this.sell.labor = Math.max(this.village.priceOf('labor'), costPrice(this, 'labor') );
 	}
-	// it eats for the work it was hired for, and the time nobody hired goes into its strip
+	// it eats for the work it was hired for, or did in its own shop, and the time nobody hired goes into its strip
 	fromMarket() {
 		if(!this.works() ) return;
 		let all = TRADE_INTERVAL * expectedOutput(this, 'labor'), unhired = this.inventory.labor, done = this.able - unhired;
@@ -115,6 +124,8 @@ class Pop extends Firm {
 			this.usualEarnings = this.usualEarnings === null ? this.earned
 				: this.usualEarnings + EARNINGS_MEMORY * (this.earned - this.usualEarnings);
 		this.earned = 0;
+		if(this.workshop && earnsTooLittle(this) )
+			giveUpShop(this);
 		// arms kept at home last for years; men at arms go through them much faster, see SOLDIER_UPKEEP
 		this.upkeepsPaid++;
 		if(!this.isSoldier)

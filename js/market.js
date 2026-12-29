@@ -106,7 +106,7 @@ function whatStops(firm) {
 }
 // the input a firm spends most on, out of all of them or only these
 function mainInput(firm, inputs=Object.keys(firm.produceCost) ) {
-	let costOf = (input)=> firm.produceCost[input] * firm.village.priceOf(input);
+	let costOf = (input)=> paidInput(firm, input) * firm.village.priceOf(input);
 	return inputs.slice().sort( (a, b)=> costOf(b) - costOf(a))[0];
 }
 
@@ -138,7 +138,7 @@ function whyPrice(village, good) {
 		// the input that changed their costs the most
 		let changes = Object.keys(firms[0].produceCost).map(input => {
 			let {price, change} = priceReport(village, input) || {price: 0, change: 0};
-			return {input, change, effect: Math.abs(firms[0].produceCost[input] * price * change / (1 + change) )};
+			return {input, change, effect: Math.abs(paidInput(firms[0], input) * price * change / (1 + change) )};
 		}).sort( (a, b)=> b.effect - a.effect);
 		if(Math.abs(changes[0].change) >= TREND_SIZE)
 			why.push(capitalizeFirst(changes[0].input) + ' has gone ' + (changes[0].change > 0 ? 'up ' : 'down ') + Math.round(Math.abs(changes[0].change)*100) + '% lately, and they need it.');

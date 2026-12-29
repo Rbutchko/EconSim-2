@@ -112,7 +112,7 @@ class Noble extends Firm {
 	// Never less than food, however little others earn
 	soldierPay() {
 		let earnings = this.workers().map(pop => pop.usualEarnings || 0).sort( (a, b)=> a-b);
-		let typical = earnings[Math.floor(earnings.length/2)] || 0;
+		let typical = this.village.typicalEarnings = earnings[Math.floor(earnings.length/2)] || 0;
 		let living = Math.max(SOLDIER_STATUS * typical, this.village.costOf({'food': 10}) );
 		return roundMoney(living + this.village.costOf(SOLDIER_UPKEEP) );
 	}
