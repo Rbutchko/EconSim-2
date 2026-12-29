@@ -380,7 +380,7 @@ function step() {
 			firm.toMarket();
 		for(let holding of village.holdings)
 			holding.toMarket();
-		doTrades(village);
+		typeof holdMarket == 'function' ? holdMarket(village) : doTrades(village); // the same, and what the player changed (mark.js), which most headless tools don't load
 		for(let firm of village.firms() ) {
 			firm.fromMarket();
 			firm.adjust();

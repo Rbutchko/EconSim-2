@@ -557,6 +557,7 @@ class Player extends Firm {
 			this.finished.push({note: '<i class="fas fa-map-marker-alt"></i> You\'ve arrived in ' + village.name + ', as planned.'});
 		this.visit = newVisit(village);
 		this.hearNews(village);
+		hearElsewhere(this, village);
 		seeDisaster(this, village);
 		arriveAfterStory(this);
 	}

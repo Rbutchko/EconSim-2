@@ -38,7 +38,7 @@ trading are comfortable to use
 
 ## Running it headless
 
-The simulation core (`js/main.js`, `villages.js`, `ways.js`, `needs.js`, `nobles.js`, `events.js`, `firms.js`, `pricing.js`, `trade.js`, `buy.js`, `market.js`, `village-report.js`, `trips.js`, `scenes.js`, `disasters.js`, `letters.js`, `road.js`, `people.js`, `bank.js`, `player.js`) has no browser
+The simulation core (`js/main.js`, `villages.js`, `ways.js`, `needs.js`, `nobles.js`, `events.js`, `firms.js`, `pricing.js`, `trade.js`, `buy.js`, `market.js`, `village-report.js`, `trips.js`, `mark.js`, `scenes.js`, `disasters.js`, `letters.js`, `road.js`, `people.js`, `bank.js`, `player.js`) has no browser
 code in it, so it also runs in Node (no install needed):
 
 ```
@@ -230,6 +230,8 @@ to the page's address.
 - **Trip reports** (`js/trips.js`). On the road the status line says what to expect from the last prices you heard. After
   selling, the sale's note at the bottom says what the trip made, and fades out like the others. Clicking it opens the whole report
   on the Character tab, which keeps them all, in folds: the last ten, the top and bottom five, and every one by year (until it opens, the Letters tab has the latest): what you paid, what you really got, the profit or loss, and how the price changed since your last visit.
+  It also says what the other town paid that day, once you've been there since, and **your mark** (`js/mark.js`): what your sale changed for the village that day.
+  When you sell, the market day is held twice, once without you, and put back; `npm run mark` checks that this changes nothing in the economy.
 - **The Holdings tab** is there from the start, with only the fallow field by the canal in Riverside, which the Howards might lease one day. The third
   letter first notices the field; the steward explains it in the fifth. The third letter also gives two small warehouses there with money of their own (`openWarehouses` in `js/holdings.js`; the page is `holdings-ui.js`), and asks for a trade
   between them: one set to buy wheat, a line to the other, and that one selling some of it (`tradeSetUp`). It has to be a real sale, so the holding needs money too. The first firm is Jones's farm, after the eighth letter: he visits his family for a year, and the player pays him a little to run it (`lends` in `js/people.js`, `lendFirm` in `js/holdings.js`). It takes no rent, the ticks left always show on the Holdings tab, and when he's back it's his again (`giveBack`). Other firms still only come from the testing buttons.

@@ -112,6 +112,7 @@ function describeTrip(trip) {
 			'<td>' + coins(sale.cost / sale.amount) + '</td>' + (trip.held ? '' : '<td>' + (sale.hopedFor ? coins(sale.hopedFor) : '&ndash;') + '</td>') +
 			'<td><b>' + coins(sale.revenue / sale.amount) + '</b></td><td>' + gainOrLoss(sale.revenue - sale.cost) + '</td></tr>';
 		let sentences = whatHappened(trip, good).join(' ');
+		sentences += elsewhereInWords(trip, good);
 		if(sentences)
 			story += '<p>' + (Object.keys(trip.sales).length > 1 ? '<b>' + capitalize(good) + ':</b> ' : '') + sentences + '</p>';
 	}
@@ -119,8 +120,58 @@ function describeTrip(trip) {
 	return '<div class="trip-card">' +
 		'<h5>' + (trip.held ? 'Bought and sold in ' : 'Sold in ') + trip.village.name + (unsold ? ' so far' : '') + ': <span class="trip-profit">' + gainOrLoss(profit) + '</span>' +
 			(isBestTrip(player.trips, trip) ? ' <span class="best-trip"><i class="fas fa-star"></i> Your best ' + (trip.held ? 'deal' : 'trip') + ' yet</span>' : '') + '</h5>' +
-		'<table><tr><th></th><th>Paid</th>' + (trip.held ? '' : '<th>Last visit</th>') + '<th>Got</th><th>Profit</th></tr>' + rows + '</table>' + story +
+		'<table><tr><th></th><th>Paid</th>' + (trip.held ? '' : '<th>Last visit</th>') + '<th>Got</th><th>Profit</th></tr>' + rows + '</table>' + story + markInWords(trip) +
 		(trips.length == 1 ? '' : '<small>' + trips.length + (trip.held ? ' deals without traveling so far, ' : ' trips so far, ') + gainOrLoss(all) + ' in all.</small>') + '</div>';
+}
+
+// what the other town paid for this on the day they arrived, once they've been there since, and what that would have made
+function elsewhereInWords(trip, good) {
+	let sale = trip.sales[good];
+	if(trip.held || !sale.onArrival) return '';
+	let words = Object.keys(sale.elsewhere).map(name => {
+		let ratio = sale.elsewhere[name] / sale.onArrival, more = sale.revenue * (ratio - 1), paid = name + ' paid ' + coins(sale.elsewhere[name]) + ' that day, against ' + coins(sale.onArrival) + ' here';
+		return Math.abs(ratio - 1) <= ABOUT_THE_SAME ? 'You could have gone to ' + name + ' too: it paid about the same that day.'
+			: ratio > 1 ? paid + ': about ' + coins(more, 1) + ' more for this load.' : 'You picked the better town: ' + paid + '.';
+	});
+	// still to come, while the chart there will go back far enough
+	let unseen = villages.filter(village => village != trip.village && village != sale.from && !(village.name in sale.elsewhere) && player.visited.has(village.name) );
+	if(ticks - trip.tick < PRICE_LOG_TICKS - YEAR_LENGTH / 2)
+		words = words.concat(unseen.map(village => 'The next time you\'re in ' + village.name + ', you\'ll see here what it would have paid.') );
+	return words.length ? ' ' + words.join(' ') + ' (WIP)' : '';
+}
+
+// How the player changed the place, on the days they sold there (mark.js): who got more, who paid less, and who sold less because of them
+const MARK_NOTED = 0.02; // money that comes to less than this share of the sale isn't worth telling
+const sidesWords = {pop: 'households', soldier: 'men at arms'};
+const sideWords = (who)=> sidesWords[who] || plural(who);
+function markInWords(trip) {
+	let lines = '';
+	for(let good in trip.sales) {
+		let {mark, revenue} = trip.sales[good];
+		if(!mark || !mark.all) continue;
+		let share = mark.sold / mark.all, words = [];
+		words.push('You sold ' + (share > 0.99 ? 'all' : share < 0.01 ? 'less than 1%' : Math.round(share * 100) + '%') + ' of the ' + good + ' bought on the days you were selling.');
+		// the two who bought the most
+		let buyers = Object.keys(mark.buyers).filter(who => who != 'poor' && who != 'player').sort( (a, b)=> mark.buyers[b].units - mark.buyers[a].units).slice(0, 2);
+		for(let who of buyers) {
+			let {more, saved} = mark.buyers[who], got = Math.round(more), noted = saved > revenue * MARK_NOTED;
+			if(got < 1 && !noted) continue;
+			words.push('The ' + sideWords(who) + (got >= 1 ? ' got ' + got.toLocaleString('en-US') + ' more ' + good + ' than they would have' : '') + (got >= 1 && noted ? ', and' : '') +
+				(noted ? ' paid about ' + coins(saved, 1) + ' less for what they bought' : '') + '.');
+			let poor = who == 'pop' && mark.buyers.poor;
+			if(!poor) continue;
+			let extra = Math.round(poor.more), spared = poor.saved > 0.1; // a copper
+			words.push('The poorest third of them ' + (extra >= 1 ? 'got ' + extra.toLocaleString('en-US') + ' of it' + (spared ? ' and' : '') : 'bought no more than before' + (spared ? ', but' : '') ) +
+				(spared ? ' paid ' + coins(poor.saved, 1) + ' less' : '') + '.');
+		}
+		let hurt = Object.keys(mark.lost).sort( (a, b)=> mark.lost[b] - mark.lost[a])[0];
+		if(hurt && mark.lost[hurt] > revenue * MARK_NOTED) words.push('The ' + sideWords(hurt) + ' took in about ' + coins(mark.lost[hurt], 2) + ' less.');
+		for(let {player: rival, lost} of mark.rivals)
+			if(lost > revenue * MARK_NOTED) words.push( (rival.name || 'Another merchant') + ' took in about ' + coins(lost, 2) + ' less.');
+		if(words.length == 1) words.push('Without you, the day would have gone much the same.');
+		lines += '<p>' + words.join(' ') + '</p>';
+	}
+	return lines ? '<div class="trip-mark"><b>Your mark on ' + trip.village.name + ' (WIP)</b>' + lines + '</div>' : '';
 }
 
 // ---- records ----

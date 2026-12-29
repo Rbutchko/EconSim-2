@@ -127,6 +127,9 @@ the aim: the player gets better at something real (predicting, understanding a m
 getting by should be easy and relaxing, with an open sky above that for anyone who wants to optimize
 
 - trip report after selling: what you paid, what you hoped for, what you got, and why (done, js/trips.js)
+    > how did *you* impact the world, and how good was your trading (the author, 2026-12-29). built (WIP, claude's words): 'your mark' on the report (js/mark.js), from holding the market day twice, with and without the player, and what the other town paid that day, once they've been there since. it leaves room for how they helped or hurt another player
+    > not graded: whether waiting would have paid more. in tests that's a coin flip, while the other town's price tells a good trader from a random one 77% of the time over 10 trips
+    > no buying or selling part of a cart (the author): several carts solve that
 - delivery contracts: "bring 100 wheat in 40 ticks and i'll pay 9 each", so the player has to predict the price
     > a good option for the next new kind of play (2026-12-18): it fits the aim of getting better at predicting. needs a story introduction from the author, so plan it together first
     > decided (the author): this will be added at some point. it has to pay well, clearly better than ordinary trading over the same time, or nobody will take a contract

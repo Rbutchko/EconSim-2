@@ -24,8 +24,13 @@ const PRICE_BATCHES = 3;
 const PRICE_BELOW = 0.05; // the first batch, this much under the firm's price
 const PRICE_ABOVE = 0.2;  // the last, this much over it
 
+// told of every trade, if someone's counting: (seller, buyer, resource, amount, price). See mark.js
+let onTrade = null;
+
 // one trading round in one village
-function doTrades(village) {
+// leftOut: a player whose goods aren't there and who buys nothing, to see what the day would have been without them (mark.js). It draws the
+// same random numbers either way, and leaves the prices alone
+function doTrades(village, leftOut=null) {
 	let firms = village.firms().concat(village.visitors, ...village.holdings.map(holding => holding.traders() ) );
 	village.roundTrades = {};
 	openLedger(village);
@@ -75,6 +80,7 @@ function doTrades(village) {
 		purchaseCosts[resource].sort( (a,b)=> {
 			return a[PRICE]-b[PRICE];
 		});
+		if(leftOut) purchaseCosts[resource] = purchaseCosts[resource].filter(offer => offer[SELLER] != leftOut);
 	}
 
 	// loop through buyers in random order
@@ -84,7 +90,8 @@ function doTrades(village) {
 	for(let holding of village.holdings)
 		holding.inTurn(buyers);
 	for(let buyer of buyers)
-		buyer.buy(purchaseCosts);
+		if(buyer != leftOut) buyer.buy(purchaseCosts);
+	if(leftOut) return;
 
 	for(let resource in village.roundTrades) {
 		let traded = village.roundTrades[resource];
@@ -115,6 +122,7 @@ function doTrade(seller, buyer, resource, amount, price=seller.sell[resource]) {
 
 	seller.sold[resource] = (seller.sold[resource] || 0) + amount;
 	seller.village.activity += amount;
+	if(onTrade) onTrade(seller, buyer, resource, amount, price);
 
 	return true;
 }
