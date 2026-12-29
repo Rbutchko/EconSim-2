@@ -108,16 +108,19 @@ settles at (`STARTING_PRICES` and `START_MIX` in `js/main.js`). Otherwise the fi
 
 ## Substitute goods
 
-A recipe can ask for a *need* instead of a good. Pops eat `food`, which is bread or meat, whichever is cheaper that
-day, pops buy a `treat`, a mix of meat, ale and wool to spin at home, and nobles buy `finery`, a mix of books, shoes, clothes and ale. Needs are listed in `js/needs.js`, along with how much of the need each good covers:
+A recipe can ask for a *need* instead of a good. Pops eat `food`, which is bread, meat, or flour and wheat that they mill and bake at home, whichever is cheapest that
+day. Pops buy a `treat`, a mix of meat, ale and wool to spin at home, and nobles buy `finery`, a mix of books, shoes, clothes and ale. Needs are listed in `js/needs.js`, along with how much of the need each good covers:
 
 ```js
 const NEEDS = {
-	'food': {'bread': 1, 'meat': 1},
+	'food': {'bread': 1, 'meat': 1, 'flour': 0.8, 'wheat': 0.6},
 	'treat': {'ale': 1, 'meat': 1, 'wool': 1},
 	'finery': {'ale': 0.5, 'clothes': 1, 'shoes': 2, 'books': 10}
 };
 ```
+
+Milling and baking at home wastes some of the grain, and takes work the household can't sell (`HOME_WORK`). It reckons that work at the day's wage when it
+chooses, so in a town with bakers nearly everyone buys bread. See `notes/home-baking.md`.
 
 To give another firm a choice, add a line there and use its name in the recipe. Nothing else has to change.
 

@@ -36,6 +36,10 @@ function buyFromSellers(firm, purchaseCosts, resource, amount, maxPrice=Infinity
 	while(amount > 0 && (offer = bestOffer(purchaseCosts, resource) ) ) {
 		let {good, worth, seller, price} = offer;
 		if(price > maxPrice) break;
+		if(seller[SELLER] == firm) { // a household that wants its own wheat after all keeps it
+			purchaseCosts[good].shift();
+			continue;
+		}
 		let canAfford = Math.floor(spendableMoney(firm) / seller[PRICE]);
 		let toBuy = Math.min(Math.ceil(amount / worth), seller[AVAILABLE], canAfford);
 		if(toBuy <= 0) break; // out of money
