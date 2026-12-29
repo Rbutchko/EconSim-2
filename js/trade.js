@@ -56,12 +56,9 @@ function doTrades(village) {
 			for(let i = 0, left = available; i < batches; i++) {
 				let amount = i == batches - 1 ? left : Math.floor(available / batches);
 				if(amount <= 0) continue;
-				let tmp = [];
-				tmp[PRICE] = batches == 1 ? firm.sell[resource]
+				let price = batches == 1 ? firm.sell[resource]
 					: firm.sell[resource] * (1 - PRICE_BELOW + (PRICE_BELOW + PRICE_ABOVE) * i / (batches - 1) );
-				tmp[AVAILABLE] = amount;
-				tmp[SELLER] = firm;
-				purchaseCosts[resource].push(tmp);
+				purchaseCosts[resource].push([price, amount, firm]); // PRICE, AVAILABLE, SELLER
 				left -= amount;
 			}
 		}
@@ -103,10 +100,9 @@ function doTrade(seller, buyer, resource, amount, price=seller.sell[resource]) {
 	}
 
 	seller.give(buyer, resource, amount);
-	buyer.give(seller, 'money', cost);
-	// avoid floating point drift
-	seller.inventory.money = roundMoney(seller.inventory.money);
-	buyer.inventory.money = roundMoney(buyer.inventory.money);
+	// rounded to avoid floating point drift
+	seller.inventory.money = roundMoney(seller.inventory.money + cost);
+	buyer.inventory.money = roundMoney(buyer.inventory.money - cost);
 
 	let roundTrades = seller.village.roundTrades;
 	let traded = roundTrades[resource] = roundTrades[resource] || {amount: 0, cost: 0};

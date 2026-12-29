@@ -207,6 +207,7 @@ let villages = [];
 
 // what one unit of a resource costs at these prices, the cheapest way to get it. 0 if none of its goods has a price
 function cheapestIn(prices, resource) {
+	if(!isNeed(resource) ) return prices[resource] || 0;
 	let lowest = 0, found = false; // a plain loop: this is asked for very often
 	for(let [good, worth] of waysToGet(resource) ) {
 		if(!(good in prices) ) continue;
