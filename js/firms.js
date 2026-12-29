@@ -149,8 +149,8 @@ const COMFORTS = {'clothes': 5, 'shoes': 2, 'treat': 4};
 // Families grow slowly (the author, 2026-12-29), while firms come and go as fast as the market does, so looking after a village's people
 // matters for years. Every upkeep period a household gets a point for having eaten and one for each of FAMILY_GOODS it had. With this
 // many it may have a child, if it can also afford one, and then both start again from 0. With clothes and shoes all the time that takes
-// about a year, on food alone nearly three. See notes/slow-families.md
-const FAMILY_POINTS = 60;
+// nearly two years, on food alone over five. See notes/slow-families.md
+const FAMILY_POINTS = 120;
 const FAMILY_GOODS = ['clothes', 'shoes'];
 // share of its work a household doesn't get done for lack of each comfort
 const WORK_LOST_WITHOUT = {'clothes': 0.2, 'shoes': 0.1};
