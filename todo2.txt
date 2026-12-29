@@ -32,6 +32,10 @@ a map with places you pass through
     > open: should setting out take you to the map screen if you're not already there? or maybe only to a special scene, when there's an event
     > still true: places are written by hand and kept light, never procedural (PLACES in js/villages.js)
 
+better mills, and baking at home. done 2026-12-29, see notes/home-baking.md
+    > the author, 2026-12-28 and 29: households can mill and bake their own wheat and flour, wasting some and spending work on it, and mills make more
+    > why: a hamlet can live without a mill, and someone who builds one there has something to sell
+
 hiring labor for the trips you take. it might be too expensive, to be tested
     > you hire people when you set out, and they expect to be paid and fed as they go: you provide the food (as much as you eat yourself) and the wage, for a period of time or for the round trip (at a premium?). out of work miners could be hired too
     > open: do the people you hire really leave their village and travel with you?
