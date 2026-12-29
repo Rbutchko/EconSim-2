@@ -25,7 +25,7 @@ const WEB_COLUMNS = 5, ROW_HEIGHT = 134, CARD_WIDTH = 168, CARD_HEIGHT = 110; //
 // who uses a good, besides the trades that make something out of it
 const OTHER_USERS = {'bread': 'pop', 'meat': 'pop', 'ale': 'pop', 'wool': 'pop', 'clothes': 'pop', 'shoes': 'pop', 'books': 'noble', 'armor': 'noble', 'tools': 'all'};
 
-let records = null;     // the write-up on the page: {village, tick, trades: type -> tradeReport, goods, money}
+let records = null;     // the write-up on the page: {village, tick, trades: type -> tradeReport, goods, money, living: livingSigns}
 let chosenTrade = null; // the one described below the web
 let recipes = {};       // type -> {uses: [goods], makes: [goods]}
 
@@ -54,8 +54,12 @@ function setupVillageTab() {
 const HEALTH_LEVELS = ['In trouble', 'Struggling', 'Getting by', 'Doing well', 'Thriving']; // from a score of -2 or less to 2 or more
 const GROWTH = 0.05;        // households up or down this much in a year counts
 const WELL_GUARDED = 0.05;  // men at arms for each household, to count as well guarded
+// from the years in notes/town-numbers.md: the best and the worst fifth or so, and what tended to follow them
+const POOR_WAGES = 0.5;     // of a decent living, earned by a typical family. All of it counts as good
+const FOOD_LOW = 50, FOOD_PLENTY = 110; // ticks the food in the village lasts
+const NOBLES_TOO_RICH = 0.3; // the nobles' share of everyone's savings, when it leaves too little for the rest
 
-function villageHealth(village) {
+function villageHealth(village, living=livingSigns(village) ) {
 	let signs = []; // {score, text}
 	let households = village.count('pop'), log = village.priceLog.filter(entry => entry.households);
 	let then = log.filter(entry => entry.tick <= ticks - YEAR_LENGTH).pop(); // none in the world's first year, while it settles
@@ -78,12 +82,29 @@ function villageHealth(village) {
 	let bread = priceReport(village, 'bread');
 	if(bread && bread.level != 'normal')
 		signs.push(bread.level == 'cheap' ? {score: 1, text: 'Bread is cheap, so families eat well'} : {score: -1, text: 'Bread is dear, so families go short'});
+	signs.push(...living);
 	let score = signs.reduce( (sum, sign)=> sum + sign.score, 0);
 	return {level: HEALTH_LEVELS[Math.max(0, Math.min(4, score + 2) )], signs};
 }
 
+// how people live there: what families earn, the food in store, and what the nobles have (WIP, claude's words)
+function livingSigns(village) {
+	let signs = [], wages = livingEarned(village), food = foodLasts(village), nobles = nobleWealth(village);
+	if(wages !== null) {
+		let text = 'A typical family earns ' + (wages < 1 ? Math.round(wages*100) + '% of' : wages.toFixed(1) + ' times') + ' what a decent living costs: food, clothes, shoes and a few treats';
+		signs.push({score: wages >= 1 ? 1 : wages < POOR_WAGES ? -1 : 0, text});
+	}
+	if(food !== null)
+		signs.push({score: food >= FOOD_PLENTY ? 1 : food < FOOD_LOW ? -1 : 0, text: 'The food in store would last everyone about ' + Math.round(food) + ' ticks'});
+	signs.push({score: 0, text: 'The nobles have ' + coins(nobles.money, 1) + ', which pays for the men at arms'});
+	let share = Math.round(nobles.share*100) + '% of everyone\'s savings here';
+	signs.push(nobles.share >= NOBLES_TOO_RICH ? {score: -1, text: 'The nobles hold ' + share + ', so there\'s less for families to live and grow on'}
+		: {score: 0, text: 'The nobles hold ' + share});
+	return signs;
+}
+
 function drawHealth() {
-	let health = villageHealth(viewed);
+	let health = villageHealth(viewed, records.living);
 	$('#village-health').html('<b>How ' + viewed.name + ' is doing: ' + health.level + '</b> (WIP)<ul>' +
 		health.signs.map(sign => '<li class="sign-' + (sign.score > 0 ? 'good' : sign.score < 0 ? 'bad' : 'even') + '">' + sign.text + '</li>').join('') + '</ul>');
 }
@@ -106,7 +127,7 @@ function drawVillageTab() {
 		return;
 	}
 	if(!records || records.village != viewed || ticks - records.tick >= RECORDS_EVERY) {
-		records = {village: viewed, tick: ticks, trades: {}, goods: goodsReport(viewed), money: moneyReport(viewed)};
+		records = {village: viewed, tick: ticks, trades: {}, goods: goodsReport(viewed), money: moneyReport(viewed), living: livingSigns(viewed)};
 		for(let type of TRADES)
 			records.trades[type] = tradeReport(viewed, type);
 	}

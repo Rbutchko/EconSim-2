@@ -624,6 +624,7 @@ the author's notes from three files, sorted on 2026-12-25: the entries from here
     > reputation with the king's men, tracked as a faction of its own. does enough reputation with a city unlock meeting the noble?
     > armorers making swords as well as armor? (goes with the quest about weapons, under quests and gifts)
     > your own village: in designated places, with enough resources, you could make one, but you need to be able to defend it. long before that: construction, noble houses, seeing the nobles' fortifications
+    > provisional: a noble's wealth "will allow for certain investments in defense once we add them (not buying armor for men at arms, they still have to have their own- maybe a kind of direct hire of militia i have a provisional idea for)" (the author, 2026-12-29). "but too high a percent of wealth owned is bad". implementation tbd. the Village tab shows both (WIP): what the nobles have, and their share of everyone's savings
     > today a community needs nearly every type of firm. other ways to make things would allow little runt villages
     > names for places: Westfield, Arcadia (trees), and Signal Hill or Beacon Station for the city
 
