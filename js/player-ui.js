@@ -157,14 +157,17 @@ function markInWords(trip) {
 		words.push('You sold ' + (share > 0.99 ? 'all' : share < 0.01 ? 'less than 1%' : Math.round(share * 100) + '%') + ' of the ' + good + ' bought on the days you were selling.');
 		// the two who bought the most
 		let buyers = Object.keys(mark.buyers).filter(who => who != 'poor' && who != 'player').sort( (a, b)=> mark.buyers[b].units - mark.buyers[a].units).slice(0, 2);
+		// a trade that buys more than this at a time: then it hangs on one of them buying or not, and the estimate can't tell (npm run mark, for wheat)
+		let lotOf = (who)=> who != 'pop' && RECIPES[who] && RECIPES[who].produceCost[good] || 0, big = buyers.find(who => lotOf(who) > mark.sold);
 		for(let who of buyers) {
-			let {more, saved} = mark.buyers[who], gotMore = more >= Math.max(1, mark.sold * MORE_NOTED), noted = saved > revenue * MARK_NOTED;
+			let {more, saved} = mark.buyers[who], gotMore = !big && more >= Math.max(1, mark.sold * MORE_NOTED), noted = saved > revenue * MARK_NOTED;
 			if(!gotMore && !noted) continue;
 			words.push('The ' + sideWords(who) + (gotMore ? ' got ' + about(more) + ' more ' + good + ' than they would have' : '') + (gotMore && noted ? ', and' : '') +
 				(noted ? ' paid about ' + coins(saved, 1) + ' less for what they bought' : '') + '.' + (gotMore ? madeFrom(good, who, more) : '') );
 		}
 		let hurt = Object.keys(mark.lost).sort( (a, b)=> mark.lost[b] - mark.lost[a])[0];
-		if(hurt && mark.lost[hurt] > revenue * MARK_NOTED) words.push('The ' + sideWords(hurt) + ' took in about ' + coins(mark.lost[hurt], 2) + ' less, ' + about(mark.lost[hurt] / mark.usual[hurt] * 100) + '% of what they would have.');
+		if(big) words.push('The ' + sideWords(big) + ' buy ' + lotOf(big) + ' ' + good + ' at a time, so it\'s hard to tell what a load this small changed.');
+		else if(hurt && mark.lost[hurt] > revenue * MARK_NOTED) words.push('The ' + sideWords(hurt) + ' took in about ' + coins(mark.lost[hurt], 2) + ' less, ' + about(mark.lost[hurt] / mark.usual[hurt] * 100) + '% of what they would have.');
 		for(let {player: rival, lost} of mark.rivals)
 			if(lost > revenue * MARK_NOTED) words.push( (rival.name || 'Another merchant') + ' took in about ' + coins(lost, 2) + ' less.');
 		if(words.length == 1) words.push('Without you, the day would have gone much the same.');
@@ -202,9 +205,11 @@ function meaningInWords({meant}) {
 	if(adds.kits) arms.push(manyWords(adds.kits, 'more household') + (adds.kits == 1 ? ' owns' : ' own') + ' a full set of arms.');
 	if(adds.fit) arms.push(manyWords(adds.fit, 'man', 'men') + ' can go on serving, who had run short of arrows or armor.');
 	if(most.armable > 0) arms.push(manyWords(most.armable, 'more household') + ' can afford a full set of arms.');
-	if(!arms.length) arms.push('you changed nothing for them.');
-	arms.push('The village has ' + (men ? manyWords(men, 'man at arms', 'men at arms') : 'none') + '. ' + (!ready ? (canPay ? 'What\'s missing is arms: no other household owns a full set.' : 'No other household owns a full set of arms, and the nobles couldn\'t pay for more men.')
-		: manyWords(ready, men ? 'other household' : 'household') + (ready == 1 ? ' owns' : ' own') + ' a full set of arms' + (canPay ? ', and the nobles can pay for more men.' : '. What\'s missing is money: the nobles can\'t pay for more men yet.') ) );
+	let other = men ? 'other household' : 'household';
+	if(!arms.length) arms.push(men ? 'you changed nothing for them.' : 'the village still has none.');
+	if(men) arms.push('The village has ' + manyWords(men, 'man at arms', 'men at arms') + '.');
+	arms.push(ready ? manyWords(ready, other) + (ready == 1 ? ' owns' : ' own') + ' a full set of arms' + (canPay ? ', and the nobles can pay for more men.' : '. What\'s missing is money: the nobles can\'t pay for more men yet.')
+		: canPay ? 'What\'s missing is arms: no ' + other + ' owns a full set.' : 'No ' + other + ' owns a full set of arms, and the nobles couldn\'t pay for more men.');
 	line('Men at arms', arms.join(' ') );
 	return '<ul>' + lines.join('') + '</ul>';
 }
