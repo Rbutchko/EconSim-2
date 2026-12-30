@@ -108,3 +108,26 @@ function nobleWealth(village) {
 	let money = moneyOf('noble'), all = money + moneyOf('pop');
 	return {money, share: all > 0 ? money / all : 0};
 }
+
+// Who lives there, by what they do: [{kind, count, savings, armed}]. savings: what the middle one has put by, not counting what's in
+// an artisan's shop. armed: how many own a full set of arms; men at arms all have theirs, however worn
+function whoLives(village) {
+	let pops = village.firms().filter(firm => firm.type() == 'pop' && !firm.bankrupt);
+	let kindOf = (pop)=> pop.isSoldier ? 'soldier' : pop.workshop ? 'artisan' : 'worker';
+	return ['worker', 'artisan', 'soldier'].map(kind => {
+		let them = pops.filter(pop => kindOf(pop) == kind);
+		return {kind, count: them.length, savings: them.length ? middleOf(them.map(pop => pop.inventory.money) ) : null,
+			armed: them.filter(pop => pop.isSoldier || pop.hasAll(SOLDIER_KIT) ).length};
+	});
+}
+
+// What keeps the nobles from having more men at arms: {serving, canPay, willing, unwilling, nobles}
+// canPay: how many they could keep, as in Noble.sizeArmy. willing: households that would serve if they were asked
+// unwilling: they own the arms too, but do better in their shops
+function armyReport(village) {
+	let {nobles} = village, pay = nobles.length ? nobles[0].soldierPay() : 0;
+	let armed = village.firms().filter(pop => pop.type() == 'pop' && !pop.bankrupt && !pop.isSoldier && pop.hasAll(SOLDIER_KIT) );
+	let willing = armed.filter(pop => wouldServe(pop, pay) ).length;
+	let canPay = nobles.reduce( (sum, noble)=> sum + Math.max(noble.soldiers.length, Math.floor(noble.inventory.money / (pay * PAY_IN_RESERVE) ) ), 0);
+	return {serving: village.menAtArms(), canPay, willing, unwilling: armed.length - willing, nobles: nobles.length};
+}

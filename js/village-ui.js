@@ -25,7 +25,7 @@ const WEB_COLUMNS = 5, ROW_HEIGHT = 134, CARD_WIDTH = 168, CARD_HEIGHT = 110; //
 // who uses a good, besides the trades that make something out of it
 const OTHER_USERS = {'bread': 'pop', 'meat': 'pop', 'ale': 'pop', 'wool': 'pop', 'clothes': 'pop', 'shoes': 'pop', 'books': 'noble', 'armor': 'noble', 'tools': 'all'};
 
-let records = null;     // the write-up on the page: {village, tick, trades: type -> tradeReport, goods, money, living: livingSigns}
+let records = null;     // the write-up on the page: {village, tick, trades: type -> tradeReport, goods, money, living: livingSigns, army: armyReport, people: whoLives}
 let chosenTrade = null; // the one described below the web
 let recipes = {};       // type -> {uses: [goods], makes: [goods]}
 
@@ -39,6 +39,10 @@ function setupVillageTab() {
 		let type = $(evt.currentTarget).data('trade');
 		chosenTrade = type == chosenTrade ? null : type;
 		drawWeb();
+	});
+	$('#village-who').on('click', '.who-fold', ()=> {
+		whoShown = !whoShown;
+		drawWho();
 	});
 	$('#people-list').on('click', '.person-card', (evt)=> {
 		let which = $(evt.currentTarget).data('person');
@@ -161,6 +165,39 @@ function drawLives() {
 	}).on('pointerleave', (evt)=> evt.pointerType == 'mouse' && tell(now, false) ); // what a finger pointed at stays, until the next write-up
 }
 
+// ---- the men at arms, and what keeps the nobles from having more ---- (WIP, claude's words)
+function drawArmy() {
+	let {serving, canPay, willing, unwilling, nobles} = records.army;
+	let armed = serving + willing, most = Math.max(canPay, armed, 1), more = canPay - serving, who = nobles == 1 ? 'noble' : 'nobles';
+	let short = more == willing ? '' : willing < more ? 'men' : 'coin';
+	let bar = (name, count, low)=> '<div class="army-row"><span>' + name + '</span><div><i' + (low ? ' class="low"' : '') + ' style="width: ' + round(count / most * 100, 1) + '%"></i></div><b>' + count + '</b></div>';
+	let text;
+	if(short == 'men')
+		text = '<b>Short of ' + (unwilling ? 'willing men' : 'arms') + '.</b> The ' + who + ' could pay ' + more + ' more, but ' + (willing ? 'only ' + willing + ' more would serve' : 'nobody else would serve') + '. ' +
+			(unwilling ? (unwilling == 1 ? '1 armed artisan does' : unwilling + ' armed artisans do') + ' better in their own ' + (unwilling == 1 ? 'shop' : 'shops') : 'Nobody else owns a full set of arms') + '.';
+	else if(short == 'coin')
+		text = '<b>Short of coin.</b> ' + willing + ' more ' + (willing == 1 ? 'family is' : 'families are') + ' armed and willing, but the ' + who + ' can pay ' + (more ? 'only ' + more + ' of them' : 'no more men') + '.';
+	else
+		text = more ? '<b>Growing.</b> The ' + who + ' can pay ' + more + ' more, and as many are armed and willing.'
+			: '<b>Short of coin and arms.</b> The ' + who + ' can pay no more men, and nobody else is armed and willing.';
+	setHTML($('#village-army'), '<b>Men at arms</b> (WIP)' + bar('Serving now', serving) + bar(capitalize(who) + ' could pay', canPay, short == 'coin') +
+		bar('Armed and willing', armed, short == 'men') + '<p>' + text + '</p>');
+}
+
+// ---- who lives there, by what they do. Opens on a click (the author, 2026-12-30) ----
+const WHO = {'worker': 'Workers', 'artisan': 'Artisans', 'soldier': 'Men at arms'};
+let whoShown = false;
+
+function drawWho() {
+	let {people} = records, all = people.reduce( (sum, group)=> sum + group.count, 0);
+	let html = '<button class="who-fold" aria-expanded="' + whoShown + '"><i class="fas fa-chevron-' + (whoShown ? 'down' : 'right') + '"></i> <b>Who lives here</b> (WIP)</button>';
+	if(whoShown)
+		html += '<div class="who-bar" aria-hidden="true">' + people.filter(group => group.count).map( ({kind, count})=> '<i class="who-' + kind + '" style="flex-grow: ' + count + '">' + (count > all / 5 ? Math.round(count / all * 100) + '%' : '') + '</i>').join('') + '</div>' +
+			'<table><tr><th></th><th>Families</th><th>Typical savings</th><th>Own arms</th></tr>' +
+			people.map( ({kind, count, savings, armed})=> '<tr><td><i class="who-' + kind + '"></i> ' + WHO[kind] + '</td><td>' + count + '</td><td>' + (count ? coins(savings, 2) : '&ndash;') + '</td><td>' + armed + '</td></tr>').join('') + '</table>';
+	setHTML($('#village-who'), html);
+}
+
 function canSeeRecords() {
 	return seesEverything() || (viewed == player.village && isOpen(player, 'records', viewed.name) );
 }
@@ -179,13 +216,16 @@ function drawVillageTab() {
 		return;
 	}
 	if(!records || records.village != viewed || ticks - records.tick >= RECORDS_EVERY) {
-		records = {village: viewed, tick: ticks, trades: {}, goods: goodsReport(viewed), money: moneyReport(viewed), living: livingSigns(viewed)};
+		records = {village: viewed, tick: ticks, trades: {}, goods: goodsReport(viewed), money: moneyReport(viewed), living: livingSigns(viewed),
+			army: armyReport(viewed), people: whoLives(viewed)};
 		for(let type of TRADES)
 			records.trades[type] = tradeReport(viewed, type);
 	}
 	$('#village-note').html('Written up in ' + dateOf(records.tick) + ', and again every ' + RECORDS_EVERY + ' ticks.');
 	drawHealth();
 	drawLives();
+	drawArmy();
+	drawWho();
 	drawWeb();
 	if(seesEverything() )
 		drawTestingTables();
