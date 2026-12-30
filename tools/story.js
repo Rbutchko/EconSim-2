@@ -15,7 +15,7 @@ const vm = require('vm');
 
 const ROOT = path.join(__dirname, '..');
 const FILES = ['main', 'villages', 'ways', 'needs', 'firms', 'nobles', 'masters', 'pricing', 'trade', 'buy', 'market', 'events', 'descriptions',
-	'village-report', 'scenes', 'later-years', 'trips', 'letters', 'road', 'people', 'disasters', 'hall', 'player', 'story'];
+	'village-report', 'happenings', 'scenes', 'later-years', 'trips', 'letters', 'road', 'people', 'disasters', 'hall', 'player', 'story'];
 // every story file there is, by name: the game reads only those in STORY_FILES (js/story.js)
 const storySources = {};
 for(const file of fs.readdirSync(path.join(ROOT, 'story') ).filter(file => file.endsWith('.txt') ) )
