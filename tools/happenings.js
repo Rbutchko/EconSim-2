@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// Checks the system for what happens to a player (js/happenings.js): when, how often, to whom, and what their answers do. A few seconds:
+// Checks the system for what happens to a player (js/happenings.js): when, how often, to whom, and what their answers do. About a quarter of a minute:
 //
 //   npm run happenings
 //
@@ -15,9 +15,9 @@ let wrong = 0;
 const expect = (what, right)=> { if(!right) wrong++; console.log( (right ? '  ok     ' : '  WRONG  ') + what); };
 
 // a small world with the story on, and as many players in Riverside
-function world(players=1) {
+function world(players=1, size=8) {
 	const run = vm.runInNewContext('(function(){"use strict";' + code + '\nreturn c=>eval(c)})()', {console});
-	run('verbose = false; seedRandom(1); start(8, THREE_VILLAGES)');
+	run('verbose = false; seedRandom(1); start(' + size + ', THREE_VILLAGES)');
 	const make = ()=> {
 		const player = run('new Player(villages[0])');
 		Object.assign(player, {begun: true, lettersSent: [], scenesSeen: [], told: [], newTabs: [], unread: [], quietUntil: Infinity,
@@ -112,6 +112,49 @@ console.log('By chance');
 	const times = (w)=> w.player.happened.map(({tick})=> tick).join();
 	expect('the same dice give the same trip: ' + times(one), times(one) == times(same) && one.player.happened.length > 0);
 	expect('other dice another trip, in the same world', times(one) != times(other) && prices(one) == prices(other) );
+}
+
+console.log('The first two');
+{
+	const w = world(), {player, villages: [riverside, crestwood, redRock]} = w;
+	delete w.moments.traveler;
+	const go = (place)=> { player.travelTo(place); on(w); return nameOf(player.happening); };
+	expect('nobody in the waste from Riverside', !go(redRock) && player.village == redRock && !go(riverside) );
+	go(redRock);
+	expect('but on the way to Crestwood, in the red waste', go(crestwood) == 'figure' && player.hexagon.join() == '-5,4' && w.run('landAt')(player.hexagon).name == 'The red waste');
+	w.finish(player);
+	on(w);
+	expect('once', player.village == crestwood && !go(redRock) && player.village == redRock);
+}
+{
+	const w = world(1, 100), {player, villages, step, ticks} = w; // big enough to last: a small world dies out, and then there are no prices to tell
+	delete w.moments.figure;
+	w.run('seeDisaster = ()=> {}'); // its words aren't loaded here
+	for(let i = 0; i < 30; i++) step();
+	let trips = 0, stopped = 0, wrongs = 0;
+	const told = [];
+	while(trips < 40) {
+		if(!player.destination) {
+			trips++;
+			player.travelTo(villages.filter(village => village != player.village)[trips % 2]);
+		}
+		const heading = player.destination;
+		step();
+		if(player.happening || player.stuck) stopped++;
+		for(const {line} of player.finished.splice(0) ) {
+			if(!line) continue;
+			told.push(line);
+			const village = villages.find(({name})=> name == line.news.village), then = village.priceLog.filter(({tick})=> tick <= line.news.left).pop();
+			if(village != heading || then.prices[line.news.good] != line.news.price || line.tick - line.news.left < 10) wrongs++;
+		}
+	}
+	expect('a traveler on ' + told.length + ' of 40 trips', told.length > 8 && told.length < 32);
+	expect('with a real price from where the player is going, as old as the road', !wrongs);
+	expect('and the cart never stops for it', !stopped);
+	player.travelTo(villages.find(village => village != player.village) );
+	step();
+	player.news[player.destination.name] = {tick: ticks(), prices: {}};
+	expect('nobody tells what they know already', !w.run('newsAhead')(player) );
 }
 
 console.log('What the world starts');

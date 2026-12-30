@@ -41,7 +41,7 @@ for(const letter of LETTERS) {
 }
 for(const scene of SCENES) need('scenes.txt: # ' + scene.id, scene.text);
 for(const name in MOMENTS) {
-	need('road.txt: # ' + name + ', its title', MOMENTS[name].title);
+	if(!MOMENTS[name].line) need('road.txt: # ' + name + ', its title', MOMENTS[name].title); // a line has none
 	need('road.txt: # ' + name + ', its text', MOMENTS[name].text);
 	(MOMENTS[name].choices || []).forEach( (choice, i)=> need('road.txt: # ' + name + ', choice ' + (i + 1), choice.say) );
 }

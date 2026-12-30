@@ -7,6 +7,7 @@
 // when: for one that happens on a certain hexagon or kind of land, as the cart gets into it. With chance and again, see happenings.js.
 //   Without it, only something else starts it: a letter, a place (PLACES in villages.js) or another moment
 // art: like a scene in scenes.js
+// line: true for a small one: a note at the bottom of the page, while the cart rolls on. Nothing else here works with it but when, chance and again
 // choices: what the player can do. Without any there's only a button to go on. What each button says is in story/road.txt
 //   needs: only there if this is in the cart or on the player, like {bread: 2}. has: only if they have it on them (SLOTS in player.js),
 //   like {armor: 1}. lacks: only if they don't
@@ -106,6 +107,21 @@ const MOMENTS = {
 	hideoutLimping: {
 		art: 'hideout-WIP.svg',
 		slows: 6,
+	},
+
+	// Somebody out in the red waste, the first time from Red Rock to Crestwood or back (the author's idea: "where you think you see
+	// someone (it still needs to be peaceful; who it is isn't known yet)"). The road from Riverside goes through here too, but has the wheel
+	figure: {
+		when: {hexagon: [-5, 4], between: ['Red Rock', 'Crestwood']},
+		art: 'red-waste-WIP.svg',
+	},
+
+	// Travelers with news and prices from where they came from (the author, 2026-12-19), on about every other trip. How often is Claude's guess
+	traveler: {
+		when: {onRoad: true, newsAhead: true},
+		chance: 0.08,
+		again: 30,
+		line: true,
 	}
 };
 

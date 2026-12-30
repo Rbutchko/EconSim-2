@@ -5,7 +5,7 @@ function tellFinished() {
 	if(reading) return;
 	let idle = !player.busy() && player.village; // so the player knows nothing more will happen by itself
 	for(let trade of player.finished.splice(0) ) {
-		let note = $('<div class="trade-toast trade-toast-' + (trade.side || 'note') + (trade.hall ? ' hall-note' : '') + '" role="status">').html(trade.note ? trade.note : '<i class="fas fa-check"></i> ' +
+		let note = $('<div class="trade-toast trade-toast-' + (trade.side || 'note') + (trade.hall ? ' hall-note' : '') + '" role="status">').html(trade.note ? trade.note : trade.line ? lineInWords(trade.line) : '<i class="fas fa-check"></i> ' +
 			(trade.side == 'sell' ? 'Sold ' : 'Bought ') + trade.amount + ' ' + trade.good + ' for ' + coins(trade.money, 2) +
 			(trade.trip ? tripInWords(trade.trip) : '') +
 			(idle ? '<br><small>No other trades are planned or going on.</small>' : '') )
@@ -19,9 +19,16 @@ function tellFinished() {
 				setTimeout( ()=> document.getElementById('last-trip').scrollIntoView({behavior: 'smooth'}), 200);
 			});
 		if(trade.trip || trade.letters || trade.holdings) note.attr('title', trade.letters ? 'Click to open the Letters tab' : trade.holdings ? 'Click to open the Holdings tab' : 'Click for the whole report').append('<small class="toast-more"> &rsaquo;</small>');
-		setTimeout( ()=> note.fadeOut(600, ()=> note.remove() ), trade.letters || trade.holdings ? 15000 : trade.plan || trade.trip ? 10000 : 6000); // what the plans did, and a trip's result, stay longer
+		setTimeout( ()=> note.fadeOut(600, ()=> note.remove() ), trade.letters || trade.holdings || trade.line ? 15000 : trade.plan || trade.trip ? 10000 : 6000); // what the plans did, and a trip's result, stay longer
 		if(trade.plan) flashPlan(trade.plan);
 	}
+}
+
+// a small thing on the road (tellLine in happenings.js), in the words of story/road.txt
+function lineInWords({name, tick, news}) {
+	let words = shortText(MOMENTS[name].text);
+	if(news) words = words.replace('{good}', news.good).replace('{village}', news.village).replace('{price}', coins(news.price) ).replace('{ago}', tick - news.left + ' ticks ago');
+	return '<i class="fas fa-route"></i> ' + words;
 }
 
 // A gentle chime when a series of trades has finished and nothing is left pending: the player is in a village with no trade
