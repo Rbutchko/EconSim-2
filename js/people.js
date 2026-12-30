@@ -19,7 +19,7 @@
 // spots: helps a player who has almost no money left with some of what they make, once a year at most. It comes out of
 //   the village's real stock. {good, amount}, and under '## spots' in story/people.txt offer: what they say then, take: the button
 // tells: what they have to tell the player once, in the story, at the start of a visit. {name: {ifSeen: [moments, see
-//   road.js: after one of these], or ifDone: the name of a letter's quest, opens: like a letter's (leave it out for nothing)}}.
+//   road.js: after one of these], or ifDone: the name of a letter's quest, or when: as in happenings.js, opens: like a letter's (leave it out for nothing)}}.
 //   The words are under '## tells' and its name in story/people.txt. With an 'intro' there, the visit starts with that instead of the text
 //   A letter's quest can ask the player to come and hear it: {talk, tells}. ifSent: the id of a letter, once that has gone out. ifBack: true
 //   for once they're home again (lends)
@@ -75,6 +75,7 @@ const PEOPLE = [
 				{id: 'bread', when: {trading: 'bread'}, goods: ['bread'], firms: ['baker'] },
 				{id: 'ore', when: {trading: 'ore'}, goods: ['ore'] },
 				{id: 'metal', when: {trading: 'metal'}, goods: ['metal'] },
+				{id: 'wolves', when: {trading: 'meat'} }, // a warning: see wolves in road.js
 				{id: 'coins', topics: ['coins'] },
 				{id: 'winter', when: {season: 'winter', before: 20, after: 45} },
 				{id: 'spring', when: {season: 'spring', before: 20, after: 40} },
@@ -151,6 +152,7 @@ const PEOPLE = [
 	{
 		name: 'Mr. Sheep', village: 'Crestwood', trade: 'ranch', // the same sheep, with the rancher
 		after: 'Mysterious sheep: rancher',
+		tells: {wolves: {when: {trading: 'meat'}}}, // a warning, before there are any: see wolves in road.js
 		sellsFeed: true // the rancher's own supplier (the author, 2026-12-24)
 	}
 ];
@@ -225,7 +227,7 @@ const peopleIn = (player, village)=> PEOPLE.filter(person => person.village == v
 	&& (!person.after || player.visitScenes.includes(person.after) ) && !player.visitScenes.includes(person.until) );
 
 // something to tell, that the player has seen the moment for and not heard yet
-const mayTell = (player, tells)=> !player.told || (tells.ifSeen ? holds(player, {ifSeen: tells.ifSeen}) : tells.ifSent ? LETTERS.findIndex(letter => letter.id == tells.ifSent) < player.lettersSent.length : !tells.ifBack && questDone(player, tells.ifDone) );
+const mayTell = (player, tells)=> !player.told || (tells.when ? holds(player, tells.when) : tells.ifSeen ? holds(player, {ifSeen: tells.ifSeen}) : tells.ifSent ? LETTERS.findIndex(letter => letter.id == tells.ifSent) < player.lettersSent.length : !tells.ifBack && questDone(player, tells.ifDone) );
 function toTell(player, person) {
 	if(isAway(player, person) ) return []; // it waits until they're home
 	return Object.keys(person.tells || {}).filter(name => player.told && !player.told.includes(name) && (person.tells[name].ifBack ? !!loanOf(player, person) : mayTell(player, person.tells[name]) ) );
