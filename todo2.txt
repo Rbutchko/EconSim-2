@@ -32,6 +32,10 @@ a map with places you pass through
     > open: should setting out take you to the map screen if you're not already there? or maybe only to a special scene, when there's an event
     > still true: places are written by hand and kept light, never procedural (PLACES in js/villages.js)
 
+better mills, and baking at home. done 2026-12-29, see notes/home-baking.md
+    > the author, 2026-12-28 and 29: households can mill and bake their own wheat and flour, wasting some and spending work on it, and mills make more
+    > why: a hamlet can live without a mill, and someone who builds one there has something to sell
+
 hiring labor for the trips you take. it might be too expensive, to be tested
     > you hire people when you set out, and they expect to be paid and fed as they go: you provide the food (as much as you eat yourself) and the wage, for a period of time or for the round trip (at a premium?). out of work miners could be hired too
     > open: do the people you hire really leave their village and travel with you?
@@ -59,6 +63,7 @@ envision a web of in and outs between firms, and an out to an internal storage, 
 market, where we can set the same automated buy sell system that we use in the )
 
     > carts in the web (the author, 2026-12-19, adding to the above): a cart of the player's own as one more firm in the web. it's set, much as the map lets the cart go once everything here is done, to take goods to a village, sell them by a plan on that village's chart, and come back. so the player's firms, storage and markets are joined by roads too, not only within one village. see also the hired carter below
+    > provisional, for when we add webs of carts (the author, 2026-12-29): "10 carts running automatically or personally seems like a good max amount for a player to manage- along with some firms in your holding"
 
 player firms must share a pool of resources, player resources. extend firm class and add functionality for pooled resources... oh boy...
 
@@ -127,6 +132,16 @@ the aim: the player gets better at something real (predicting, understanding a m
 getting by should be easy and relaxing, with an open sky above that for anyone who wants to optimize
 
 - trip report after selling: what you paid, what you hoped for, what you got, and why (done, js/trips.js)
+    > how did *you* impact the world, and how good was your trading (the author, 2026-12-29). built (WIP, claude's words): 'your mark' on the report (js/mark.js), and what the other town paid that day, once they've been there since. it leaves room for how they helped or hurt another player
+    > so what? (the author, 2026-12-29: "this is a big step in the right direction, and I want to keep it going"). built (WIP, claude's words): what the sale meant for families' food, savings, clothes and spending, and for the men at arms. estimated from watching the one market day, not from holding a second one, since "cpu resources are at a premium, and this game will be multiplayer"
+    > what we know (npm run mark, and tests of 2026-12-29 that followed the same village with and without the sale): a cart of bread saves the poorest almost nothing, but with bread cheaper a few more families feel safe enough to spend. a month later, with five carts, 3 or 4 fewer families of about 185 lack clothes. no number of men at arms changed from bread
+    > leave out what a trip didn't change, and tell of population, which "is something people can understand the value of" (the author, 2026-12-29). built (WIP): new families because of the player on the report, and a running total for each town on the Character tab, calibrate later. ten carts of bread at once bring 1 or 2 new families of about 185, and the estimate agrees with following the village for two months
+    > not right yet: buying. five carts of bread bought in a village cost it about 1 family of 185 within two months, but only later, as the bakers run low, so the running total misses it
+    > town statistics that "mean something and provide useful context to a government's decisions" (the author, 2026-12-29): gdp, the gini coefficient, poverty rate, education rate, population growth, military strength. you're "the equivalent of a big multinational company". implementation tbd, and maybe a place for them is the village screen
+    > gdp (the author, 2026-12-29) is built (WIP): the finished goods bought in a village in a year (gdpOf in js/market.js), on the Village tab, and the player's part of it on the Character tab. in 144 test years, more of it for each family goes with less poverty, and a little with growth the next year. the army goes its own way. not on the trip report: one trip changes it too little to tell
+    > maybe more men at arms, so it's easier to have an impact on them (the author, 2026-12-29, "just thinking")
+    > not graded: whether waiting would have paid more. in tests that's a coin flip, while the other town's price tells a good trader from a random one 77% of the time over 10 trips
+    > no buying or selling part of a cart (the author): several carts solve that
 - delivery contracts: "bring 100 wheat in 40 ticks and i'll pay 9 each", so the player has to predict the price
     > a good option for the next new kind of play (2026-12-18): it fits the aim of getting better at predicting. needs a story introduction from the author, so plan it together first
     > decided (the author): this will be added at some point. it has to pay well, clearly better than ordinary trading over the same time, or nobody will take a contract
@@ -446,6 +461,7 @@ first test: one shared world with a few friends, on a simple server without acco
     > trips: raw animal goods pay much better now ranches are capped (wool 100 -> 470 bread a trip, meat 130 -> 490, skins and leather about 200), tools about 700. finished goods still don't: clothes 300, shoes 140, armor 110, books lost money
     > why: every village makes its own fine goods, at cost + 5%, so their prices hardly differ between villages. demand alone won't fix that. the gap has to come from villages that can't make something, or make it much cheaper (what each village is good at: output bonuses for finished trades, or trades only some villages have)
     > the author: don't hurt riverside too much. it's the really good village, and should stay top dog. so riverside's caps are 48 farms, 16 mines and 14 ranches. measured (4 worlds, years 3 to 8): riverside about 256 households (245 before any of this), crestwood 99 (98), red rock 95 (78)
+    > riverside's caps are 50 farms and 10 mines since 2026-12-28 (the author: "try riverside with 10 mines. have its limitation bite. maybe increase farms by another 2. make some real opportunities for trade"). see notes/riverside-mines.md
 - a town (the author's idea, agreed): a place with a bonus to making finished goods, so they cost much less there than in the villages, and carrying them out pays. unlocked later in the story, a new trade route. a toll to get in, which also eats into cheap heavy goods
     > why: doubling the nobles' demand didn't make finished goods worth carrying, because every village makes its own at about the same price. a trade route needs a real difference in what things cost
     > smaller versions of the same: one village's smiths or armorers are better (an output bonus, like riverside's farms). the town is the bigger, story version of that
@@ -521,6 +537,9 @@ first test: one shared world with a few friends, on a simple server without acco
     > done, exact (the same seed gives byte-for-byte the same results, checked on npm test and a 3-village run): a firm no longer prices its inputs a second time before anything has changed (buyInputs), and priceOf is a plain loop. about 8-10% faster (3-village run 23.1 -> 20.9 s, npm test 83 -> 76 s)
     > looked for cheap checks to put first: the order is already cheap first (overstock, then stock, then prices). nothing worth changing
     > rule for speedups: they must not change a single number. compare npm test before and after with the same seed
+    > done, exact (2026-12-29, the author: "Any way to adjust the cpu cost?"): 28% less for each tick, about 4.1 -> 3.0 ms with three villages of 1,100 to 1,500 firms in all. trades that are only a recipe are all made as plain Firms (makeFirm in main.js), which is most of it. keep it that way: a new field that only some firms have goes in Firm's constructor too. checked on 16 worlds of 10 to 30 years, every number of every firm
+    > the test tools took twice as long as the game itself, because of how they loaded it. now they don't: a 3-village test takes a third of the time
+    > ideas that would change the economy, tried in 4 worlds of 9 years and not built: one household standing for two saves another 33%, with about as many families and nothing missing, but men at arms, masters and families then come in twos. families shopping every other market day saves 13% and changes little. a market every 4 ticks saves 37%, but there were a quarter fewer families and trades went missing
 - ARCHITECTURE, for persistent multiplayer (the author)
     > rule, now: keep villages separate. no code reaches from one village into another, except through travelers (players) and the news they carry. that's what lets each village run on its own core or server later
     > when building the server: give each village its own thread (worker), its own random stream and its own firm counter. villages can run ahead of each other by up to the shortest travel time, since a traveler can't arrive sooner (the author's idea). the browser becomes a window onto the server, so the interface no longer reads villages directly. not before: the random stream per village changes every seed's results, and identical results are how speedups are checked now
@@ -624,6 +643,7 @@ the author's notes from three files, sorted on 2026-12-25: the entries from here
     > reputation with the king's men, tracked as a faction of its own. does enough reputation with a city unlock meeting the noble?
     > armorers making swords as well as armor? (goes with the quest about weapons, under quests and gifts)
     > your own village: in designated places, with enough resources, you could make one, but you need to be able to defend it. long before that: construction, noble houses, seeing the nobles' fortifications
+    > provisional: a noble's wealth "will allow for certain investments in defense once we add them (not buying armor for men at arms, they still have to have their own- maybe a kind of direct hire of militia i have a provisional idea for)" (the author, 2026-12-29). "but too high a percent of wealth owned is bad". implementation tbd. the Village tab shows both (WIP): what the nobles have, and their share of everyone's savings
     > today a community needs nearly every type of firm. other ways to make things would allow little runt villages
     > names for places: Westfield, Arcadia (trees), and Signal Hill or Beacon Station for the city
 

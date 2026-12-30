@@ -33,33 +33,48 @@ class Pop extends Firm {
 		this.lacking = Object.keys(this.comfortCost); // what it went without this period
 
 		this.isSoldier = false; // a man at arms, see nobles.js: paid by the noble, so it does no other work
-		this.workshop = null;   // the workshop it's master of, see masters.js: it works there, so not for wages
+		this.workshop = null;   // the workshop it's master of, see masters.js: it works there first
+		this.masterSince = 0;   // upkeeps it had paid when it became that
+		this.forShop = 0;       // the work it keeps back for the shop at this market
 		this.earned = 0;        // from work since the last upkeep, less the food that work took, and from its grain
 		this.able = 0;          // the work it offered at the last market
+		this.chores = 0;        // the work of milling and baking what it ate, not yet done (HOME_WORK in needs.js)
+		this.busy = 0;          // and what it does of it before the next market
 		this.grain = 0;         // grown on its strip, not yet a whole bushel
 		this.upkeepsPaid = 0;
 		this.usualEarnings = null; // running average of that, null until the first upkeep
+		this.familyPoints = 0;     // towards its next child, see FAMILY_POINTS
 	}
 	doProduction() { // it works when hired, see below
 		return false;
 	}
-	works() { // for wages: a man at arms is paid by the noble, and a master works in their shop
-		return !this.isSoldier && !this.workshop;
+	works() { // a man at arms is paid by the noble
+		return !this.isSoldier;
 	}
 	// what it can do before the next market: a run a tick, as far as its food goes
 	toMarket() {
-		this.inventory.labor = this.able = 0;
+		this.inventory.labor = this.able = this.forShop = 0;
 		this.sell.wheat = this.village.priceOf('wheat');
-		if(!this.works() ) return;
+		if(!this.works() ) {
+			this.chores = 0;
+			return;
+		}
 		let food = this.produceCost.food, spare = this.stock('food') - this.reserve('food');
-		let runs = Math.max(0, Math.min(TRADE_INTERVAL, Math.floor(spare / food) ) );
+		let all = TRADE_INTERVAL * expectedOutput(this, 'labor');
+		this.busy = Math.min(this.chores, all); // milling and baking come first
+		this.chores -= this.busy;
+		let runs = Math.max(0, Math.min(TRADE_INTERVAL * (1 - this.busy / all), Math.floor(spare / food) ) );
 		this.inventory.labor = this.able = Math.round(runs * expectedOutput(this, 'labor') );
+		if(!this.workshop) return;
+		this.forShop = workForShop(this);
+		// the rest at the going wage: it isn't out for hire often enough to find its own. Not less than its food costs, or it wouldn't buy any to work on
+		this.sell.labor = Math.max(this.village.priceOf('labor'), costPrice(this, 'labor') );
 	}
-	// it eats for the work it was hired for, and the time nobody hired goes into its strip
+	// it eats for the work it was hired for, or did in its own shop, and the time nobody hired goes into its strip
 	fromMarket() {
 		if(!this.works() ) return;
 		let all = TRADE_INTERVAL * expectedOutput(this, 'labor'), unhired = this.inventory.labor, done = this.able - unhired;
-		this.grain += growsOnStrip(this) * Math.max(0, all - done) / all; // hired a little past its time, by rounding: none
+		this.grain += growsOnStrip(this) * Math.max(0, all - this.busy - done) / all; // hired a little past its time, by rounding: none
 		let whole = Math.floor(this.grain);
 		this.get('wheat', whole);
 		this.grain -= whole;
@@ -67,6 +82,17 @@ class Pop extends Firm {
 		this.pay('food', food);
 		this.earned -= food * this.village.priceOf('food');
 		this.inventory.labor = 0;
+	}
+	// what it eats as flour or wheat it has to mill and bake first
+	pay(resource, amount) {
+		let {flour, wheat} = this.inventory;
+		super.pay(resource, amount);
+		if(resource == 'food' && flour + wheat > 0)
+			this.chores += (flour - this.inventory.flour) * NEEDS.food.flour * HOME_WORK.flour + (wheat - this.inventory.wheat) * NEEDS.food.wheat * HOME_WORK.wheat;
+	}
+	// the grain from its strip, unless that's the cheapest food there is: then it eats it itself
+	forSale(resource) {
+		return resource == 'wheat' && this.village.eatsWheat ? 0 : super.forSale(resource) - (resource == 'labor' ? this.forShop : 0);
 	}
 	adjust() {
 		this.earned += (this.sold.labor || 0) * this.sell.labor + (this.sold.wheat || 0) * this.sell.wheat;
@@ -79,13 +105,14 @@ class Pop extends Firm {
 		if(this.wantsBook() )
 			buyResources(this, purchaseCosts, {'books': 1});
 	}
-	// a master's family only grows once it's truly wealthy, see masters.js
+	// Only after living well enough for a while (FAMILY_POINTS), and a master's family only once it's truly wealthy, see masters.js
 	mayGrow() {
-		return !this.workshop || isWealthyMaster(this);
+		return this.familyPoints >= FAMILY_POINTS && (!this.workshop || isWealthyMaster(this) );
 	}
 	// and a child of a master may open a workshop of its own
 	expand() {
 		let child = super.expand();
+		if(child) this.familyPoints = 0; // as the child's are
 		if(child && this.workshop)
 			foundWorkshop(this, child);
 		return child;
@@ -115,6 +142,8 @@ class Pop extends Firm {
 			this.usualEarnings = this.usualEarnings === null ? this.earned
 				: this.usualEarnings + EARNINGS_MEMORY * (this.earned - this.usualEarnings);
 		this.earned = 0;
+		if(this.workshop && earnsTooLittle(this) )
+			giveUpShop(this);
 		// arms kept at home last for years; men at arms go through them much faster, see SOLDIER_UPKEEP
 		this.upkeepsPaid++;
 		if(!this.isSoldier)
@@ -125,6 +154,9 @@ class Pop extends Firm {
 			if(!wearOut(this, resource, this.comfortCost[resource], COMFORT_LASTS) )
 				this.lacking.push(resource);
 		}
+		this.familyPoints++; // it has eaten
+		for(let good of FAMILY_GOODS)
+			if(!this.lacking.includes(good) ) this.familyPoints++;
 		this.comfortCost = comfortsIn(this.village); // for the next one
 	}
 }
@@ -141,6 +173,12 @@ function wearOut(firm, good, amount, lasts) {
 }
 // what a household uses up every upkeep period, when it can
 const COMFORTS = {'clothes': 5, 'shoes': 2, 'treat': 4};
+// Families grow slowly (the author, 2026-12-29), while firms come and go as fast as the market does, so looking after a village's people
+// matters for years. Every upkeep period a household gets a point for having eaten and one for each of FAMILY_GOODS it had. With this
+// many it may have a child, if it can also afford one, and then both start again from 0. With clothes and shoes all the time that takes
+// nearly two years, on food alone over five. See notes/slow-families.md
+const FAMILY_POINTS = 120;
+const FAMILY_GOODS = ['clothes', 'shoes'];
 // share of its work a household doesn't get done for lack of each comfort
 const WORK_LOST_WITHOUT = {'clothes': 0.2, 'shoes': 0.1};
 // Upkeeps of food a household keeps the money for. More makes villages safer in hard times, but smaller, because families wait
@@ -149,14 +187,12 @@ const RAINY_DAY_UPKEEPS = 50;
 const ARMOR_LASTS = 14; // upkeep periods (about a year) before one piece of a household's armor needs replacing
 const COMFORT_LASTS = 1; // upkeep periods a household's clothes, shoes and treats (comfortCost) last: they're used up every period
 const EARNINGS_MEMORY = 0.1; // how fast a household's idea of its usual earnings changes, per upkeep period
-// A household's strip (the author, 2026-12-20): with all its time there, it would grow this share of what it eats, in wheat.
-// Under half, so it can't live on its strip alone and still has to work for wages. A bigger upkeep means a bigger strip.
-const GARDEN = 0.5;
+// A household's strip (the author, 2026-12-20): with all its time there, it would grow this much wheat for each food it eats, so it can't
+// live on its strip alone and still has to work for wages. A bigger upkeep means a bigger strip.
+const GARDEN = 2 / 3;
 // what a strip grows between markets with all the household's time: it grows with the seasons, and a blight hits it too
 function growsOnStrip(pop) {
-	let mill = RECIPES.mill, baker = RECIPES.baker;
-	let wheatPerBread = mill.produceCost.wheat / mill.producedGoods.flour * baker.produceCost.flour / baker.producedGoods.bread; // 4 wheat make 3 bread
-	return GARDEN * pop.upkeepCost.food * TRADE_INTERVAL / UPKEEP_PERIOD * wheatPerBread * seasonal(pop, 'wheat') * luckOf(pop.village, 'wheat');
+	return GARDEN * pop.upkeepCost.food * TRADE_INTERVAL / UPKEEP_PERIOD * seasonal(pop, 'wheat') * luckOf(pop.village, 'wheat');
 }
 const BOOK_SAVINGS = 20;  // a household buys a book once it has the money for this many
 const BOOK_LASTS = 14;    // upkeep periods (about a year) before it needs a new one
@@ -416,6 +452,8 @@ class Farm extends Firm {
 	}
 }
 
+// A third more flour than before 2026-12-29 (the author: "maybe baking and milling should be buffed?"), to keep mills well ahead of baking
+// at home. 4 wheat make 4 flour, and a baker makes 4 bread of it. See notes/home-baking.md
 class Mill extends Firm {
 	constructor(sellPrice) {
 		super({'money': 3750, 'labor': 120, 'wheat': 1200, 'tools': 15});
@@ -426,8 +464,8 @@ class Mill extends Firm {
 		this.upkeepInterval = random(0, UPKEEP_PERIOD-1);
 
 		this.produceCost = {'wheat': 400, 'labor': 20};
-		this.producedGoods = {'flour': 300};
-		this.variance = 50;
+		this.producedGoods = {'flour': 400};
+		this.variance = 66;
 
 		this.expandReady = {'labor': 200, 'wheat': 2400, 'tools': 50, 'lumber': 30};
 		this.expandCost = {'wheat': 1200, 'labor': 120, 'tools': 25, 'lumber': 30};

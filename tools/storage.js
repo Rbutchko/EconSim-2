@@ -44,8 +44,8 @@ const NULLS = [['arrows', 'sell'], ['ore', 'sell'], ['tools', 'buy'], ['lumber',
 // variant: settings tried in tools/lean.js, patched into the loaded copy (job.variant). Without one, the game as it is
 function loadSim(variant) {
 	const code = variant ? require('./lean').patched(variant) : CORE_FILES.map(file => fs.readFileSync(path.join(ROOT, 'js', file), 'utf8') ).join('\n');
-	return vm.runInNewContext('(function() { "use strict";' + code + '\nreturn code => eval(code); })()',
-		{console: {log() {}, error() {} }}, {filename: 'econsim-core'});
+	return vm.runInThisContext('(function(console) { "use strict";' + code + '\nreturn code => eval(code); })',
+		{filename: 'econsim-core'})({log() {}, error() {} });
 }
 
 const inWindow = (t, [a, b]) => { const y = t % YEAR; return a < b ? y >= a && y < b : y >= a || y < b; };

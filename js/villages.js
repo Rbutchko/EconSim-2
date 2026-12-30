@@ -28,14 +28,18 @@ class Village {
 		this.likes = likes;
 
 		this.marketPrices = {}; // resource -> average price paid in the last round it was traded
+		this.foodPrice = null;  // what food costs, worked out once for each market day, see priceOf. Whatever changes marketPrices sets it to null
+		this.eatsWheat = false; // is wheat, milled and baked at home, the cheapest food here today? See doTrades
 		this.lastSold = {};     // resource -> the tick of that round, so a price nobody has paid for a while can be told from today's (market.js)
 		this.usualPrices = {};  // resource -> what it has usually sold for over about the last year, see logPrices
 		this.roundTrades = {};  // this round: resource -> {amount, cost}
 		this.ledger = {};       // this round: what was offered and what ran short, see market.js
 		this.priceLog = [];     // [{tick, prices, sold}], oldest first, see market.js
+		this.livesLog = [];     // [{tick, poor, settled, rich}], how its families live, oldest first, see market.js
 		this.rentsCollected = {}; // firm type -> rent collected so far, see nobles.js
 		this.paidToKing = 0;    // the part of it that left the village
 		this.nobles = [];       // the noble houses, set by start()
+		this.typicalEarnings = 0; // what the middle one of its working households usually earns an upkeep period, kept up to date by the nobles
 		this.founded = {};      // firm type -> the tick a noble last founded one here, see nobles.js
 		this.goneSince = {};    // firm type -> when the noble first saw none of it left here
 		this.marketDay = 0;     // trades when ticks % TRADE_INTERVAL is this, set by start()
@@ -73,7 +77,9 @@ class Village {
 	}
 	// what a good last sold for here. For a need, what it costs to cover one unit of it the cheapest way
 	priceOf(resource) {
-		return cheapestIn(this.marketPrices, resource);
+		if(resource != 'food') return cheapestIn(this.marketPrices, resource);
+		if(this.foodPrice === null) this.foodPrice = cheapestIn(this.marketPrices, 'food'); // every household asks, several times a market
+		return this.foodPrice;
 	}
 	// the same, at what goods have usually sold for over about the last year
 	usualPriceOf(resource) {
@@ -155,6 +161,8 @@ const SPECIALTY = 1.5;
 // Crestwood's first ranches start with three carts of grain each: wheat triples in price in the first winter there, and without
 // it nearly all of them had gone hungry and closed before the player arrived. It has 3 hunters, not 5: they sell the same
 // meat and skins but need no grain, so in dear winters they stayed and the ranches went
+// Riverside has room for 10 mines and 50 farms (the author, 2026-12-28: "Have its limitation bite", to make room for trade). It was 16
+// and 48. See notes/riverside-mines.md
 const PLACES = [
 	{
 		name: 'Riverside', hexagon: [0, 0],
@@ -162,7 +170,7 @@ const PLACES = [
 		market: {
 			knownFor: 'wheat',
 			output: {'farm': 1.4, 'forester': 0.8, 'mine': 0.7},
-			caps: {'farm': 48, 'mine': 16, 'ranch': 14, 'mint': 20},
+			caps: {'farm': 50, 'mine': 10, 'ranch': 14, 'mint': 20},
 			nobles: 3
 		}
 	},
@@ -207,10 +215,12 @@ let villages = [];
 
 // what one unit of a resource costs at these prices, the cheapest way to get it. 0 if none of its goods has a price
 function cheapestIn(prices, resource) {
+	if(!isNeed(resource) ) return prices[resource] || 0;
 	let lowest = 0, found = false; // a plain loop: this is asked for very often
-	for(let [good, worth] of waysToGet(resource) ) {
+	for(let [good, worth, work] of waysToGet(resource) ) {
 		if(!(good in prices) ) continue;
 		let price = prices[good] / worth;
+		if(work) price += work * (prices.labor || 0);
 		lowest = found ? Math.min(lowest, price) : price;
 		found = true;
 	}

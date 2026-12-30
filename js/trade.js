@@ -24,11 +24,15 @@ const PRICE_BATCHES = 3;
 const PRICE_BELOW = 0.05; // the first batch, this much under the firm's price
 const PRICE_ABOVE = 0.2;  // the last, this much over it
 
+// someone who watches a market day, and changes nothing: {opens(offers), asks(firm, resource, amount, maxPrice), trades(seller, buyer, resource, amount, price)}. See mark.js
+let watcher = null;
+
 // one trading round in one village
 function doTrades(village) {
 	let firms = village.firms().concat(village.visitors, ...village.holdings.map(holding => holding.traders() ) );
 	village.roundTrades = {};
 	openLedger(village);
+	village.eatsWheat = homeBakingPays(village);
 	village.prevActivity = village.activity;
 	village.activity = 0;
 	// create purchase costs object
@@ -56,12 +60,9 @@ function doTrades(village) {
 			for(let i = 0, left = available; i < batches; i++) {
 				let amount = i == batches - 1 ? left : Math.floor(available / batches);
 				if(amount <= 0) continue;
-				let tmp = [];
-				tmp[PRICE] = batches == 1 ? firm.sell[resource]
+				let price = batches == 1 ? firm.sell[resource]
 					: firm.sell[resource] * (1 - PRICE_BELOW + (PRICE_BELOW + PRICE_ABOVE) * i / (batches - 1) );
-				tmp[AVAILABLE] = amount;
-				tmp[SELLER] = firm;
-				purchaseCosts[resource].push(tmp);
+				purchaseCosts[resource].push([price, amount, firm]); // PRICE, AVAILABLE, SELLER
 				left -= amount;
 			}
 		}
@@ -76,6 +77,9 @@ function doTrades(village) {
 			return a[PRICE]-b[PRICE];
 		});
 	}
+	if(watcher) watcher.opens(purchaseCosts);
+
+	purchaseCosts.wage = village.marketPrices.labor || 0; // what an hour at home is worth to a household, see bestOffer
 
 	// loop through buyers in random order
 	let buyerIdxs = [...Array(firms.length).keys()]; // list of nums 0 to n-1
@@ -91,6 +95,7 @@ function doTrades(village) {
 		village.marketPrices[resource] = traded.cost / traded.amount;
 		village.lastSold[resource] = ticks;
 	}
+	village.foodPrice = null;
 	logPrices(village);
 }
 
@@ -103,10 +108,9 @@ function doTrade(seller, buyer, resource, amount, price=seller.sell[resource]) {
 	}
 
 	seller.give(buyer, resource, amount);
-	buyer.give(seller, 'money', cost);
-	// avoid floating point drift
-	seller.inventory.money = roundMoney(seller.inventory.money);
-	buyer.inventory.money = roundMoney(buyer.inventory.money);
+	// rounded to avoid floating point drift
+	seller.inventory.money = roundMoney(seller.inventory.money + cost);
+	buyer.inventory.money = roundMoney(buyer.inventory.money - cost);
 
 	let roundTrades = seller.village.roundTrades;
 	let traded = roundTrades[resource] = roundTrades[resource] || {amount: 0, cost: 0};
@@ -115,6 +119,7 @@ function doTrade(seller, buyer, resource, amount, price=seller.sell[resource]) {
 
 	seller.sold[resource] = (seller.sold[resource] || 0) + amount;
 	seller.village.activity += amount;
+	if(watcher) watcher.trades(seller, buyer, resource, amount, price);
 
 	return true;
 }

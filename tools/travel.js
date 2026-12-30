@@ -16,7 +16,7 @@ const expect = (what, right)=> { if(!right) wrong++; console.log( (right ? '  ok
 
 // a small world. story: only what's told is known, as in the game. Otherwise the player knows all of it
 function world(story) {
-	const run = vm.runInNewContext('(function(){"use strict";' + code + '\nreturn c=>eval(c)})()', {console});
+	const run = vm.runInThisContext('(function(){"use strict";' + code + '\nreturn c=>eval(c)})()');
 	run('verbose = false; seedRandom(1); start(10, THREE_VILLAGES); player = new Player(villages[0])');
 	const player = run('player');
 	if(story)

@@ -456,7 +456,7 @@ function load(edits=[]) {
 		}
 		return text;
 	}).join('\n');
-	return vm.runInNewContext('(function(){"use strict";' + code + '\nreturn c=>eval(c)})()', {console: {log(){}, error(){}}});
+	return vm.runInThisContext('(function(console){"use strict";' + code + '\nreturn c=>eval(c)})')({log(){}, error(){}});
 }
 const patch = (r, name, wrap)=> r('(w)=> { const f = ' + name + '; ' + name + ' = w(f); }')(wrap);
 

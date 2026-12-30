@@ -48,6 +48,7 @@
 	<script src="js/market-ui.js"></script>
 	<script src="js/later-years.js"></script>
 	<script src="js/trips.js"></script>
+	<script src="js/mark.js"></script>
 	<script src="js/letters.js"></script>
 	<script src="js/letters-ui.js"></script>
 	<script src="js/road.js"></script>
@@ -240,6 +241,7 @@
 			<p id="village-note" class="small mb-2"></p>
 			<div id="village-records">
 				<div id="village-health"></div>
+				<div id="village-lives"></div>
 				<ul id="village-news"></ul>
 				<div id="web-frame"><div id="trade-web"></div></div>
 				<p id="web-key" class="small">Lines lead from a trade to those who need what it makes. How much is left to sell:
@@ -274,6 +276,10 @@
 			<div class="character-card">
 				<h5>Trip reports</h5>
 				<div id="character-trips"></div>
+			</div>
+			<div class="character-card" id="character-impact-card" style="display: none">
+				<h5>The difference you've made (WIP)</h5>
+				<div id="character-impact" class="trip-mark"></div>
 			</div>
 			<div class="character-card">
 				<h5>Accolades</h5>

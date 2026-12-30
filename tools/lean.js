@@ -98,8 +98,8 @@ function patched(variant) {
 	return code;
 }
 function loadSim(variant) {
-	return vm.runInNewContext('(function() { "use strict";' + patched(variant) + '\nreturn code => eval(code); })()',
-		{console: {log() {}, error() {} }}, {filename: 'econsim-core'});
+	return vm.runInThisContext('(function(console) { "use strict";' + patched(variant) + '\nreturn code => eval(code); })',
+		{filename: 'econsim-core'})({log() {}, error() {} });
 }
 
 const median = a => { const s = a.slice().sort( (x, y)=> x - y); return s.length ? s[s.length >> 1] : 0; };

@@ -38,7 +38,7 @@ trading are comfortable to use
 
 ## Running it headless
 
-The simulation core (`js/main.js`, `villages.js`, `ways.js`, `needs.js`, `nobles.js`, `events.js`, `firms.js`, `pricing.js`, `trade.js`, `buy.js`, `market.js`, `village-report.js`, `trips.js`, `happenings.js`, `scenes.js`, `disasters.js`, `letters.js`, `road.js`, `people.js`, `bank.js`, `player.js`) has no browser
+The simulation core (`js/main.js`, `villages.js`, `ways.js`, `needs.js`, `nobles.js`, `events.js`, `firms.js`, `pricing.js`, `trade.js`, `buy.js`, `market.js`, `village-report.js`, `trips.js`, `mark.js`, `happenings.js`, `scenes.js`, `disasters.js`, `letters.js`, `road.js`, `people.js`, `bank.js`, `player.js`) has no browser
 code in it, so it also runs in Node (no install needed):
 
 ```
@@ -92,7 +92,8 @@ Every firm, households included, follows the same few rules. A *batch* is one pr
 4. Except when it is too broke for its upkeep: then it cuts the price until something sells.
 
 **Then decide whether to expand:** start another firm of the same type if a batch earns at least 20% and the firm has
-twice what the new one costs. It pays for the new firm's goods and starting cash.
+twice what the new one costs. It pays for the new firm's goods and starting cash. Households also have to have lived well enough for a while,
+so they grow more slowly than firms (`FAMILY_POINTS` in `js/firms.js`, and `notes/slow-families.md`).
 
 Rules 2 to 4 of pricing look fussy, but each one prevents a collapse. Without rule 3, for example, wages fall to
 zero and everyone starves.
@@ -108,16 +109,19 @@ settles at (`STARTING_PRICES` and `START_MIX` in `js/main.js`). Otherwise the fi
 
 ## Substitute goods
 
-A recipe can ask for a *need* instead of a good. Pops eat `food`, which is bread or meat, whichever is cheaper that
-day, pops buy a `treat`, a mix of meat, ale and wool to spin at home, and nobles buy `finery`, a mix of books, shoes, clothes and ale. Needs are listed in `js/needs.js`, along with how much of the need each good covers:
+A recipe can ask for a *need* instead of a good. Pops eat `food`, which is bread, meat, or flour and wheat that they mill and bake at home, whichever is cheapest that
+day. Pops buy a `treat`, a mix of meat, ale and wool to spin at home, and nobles buy `finery`, a mix of books, shoes, clothes and ale. Needs are listed in `js/needs.js`, along with how much of the need each good covers:
 
 ```js
 const NEEDS = {
-	'food': {'bread': 1, 'meat': 1},
+	'food': {'bread': 1, 'meat': 1, 'flour': 0.8, 'wheat': 0.6},
 	'treat': {'ale': 1, 'meat': 1, 'wool': 1},
 	'finery': {'ale': 0.5, 'clothes': 1, 'shoes': 2, 'books': 10}
 };
 ```
+
+Milling and baking at home wastes some of the grain, and takes work the household can't sell (`HOME_WORK`). It reckons that work at the day's wage when it
+chooses, so in a town with bakers nearly everyone buys bread. See `notes/home-baking.md`.
 
 To give another firm a choice, add a line there and use its name in the recipe. Nothing else has to change.
 
@@ -230,6 +234,9 @@ to the page's address.
 - **Trip reports** (`js/trips.js`). On the road the status line says what to expect from the last prices you heard. After
   selling, the sale's note at the bottom says what the trip made, and fades out like the others. Clicking it opens the whole report
   on the Character tab, which keeps them all, in folds: the last ten, the top and bottom five, and every one by year (until it opens, the Letters tab has the latest): what you paid, what you really got, the profit or loss, and how the price changed since your last visit.
+  It also says what the other town paid that day, once you've been there since, and **your mark** (`js/mark.js`): what your sale changed for the village that day, and what that
+  meant: new families, work, savings, clothes, spending and men at arms, and nothing of what didn't change. The Character tab adds it all up for each town. It's only what shows on the same day, so it misses what buying does later, when sellers run low. It's an estimate, worked out from watching the one market day: only the buyers of
+  what you traded go through the offers again, without you. `npm run mark` checks that this changes nothing in the economy, and compares it with holding the whole market day a second time.
 - **The Holdings tab** is there from the start, with only the fallow field by the canal in Riverside, which the Howards might lease one day. The third
   letter first notices the field; the steward explains it in the fifth. The third letter also gives two small warehouses there with money of their own (`openWarehouses` in `js/holdings.js`; the page is `holdings-ui.js`), and asks for a trade
   between them: one set to buy wheat, a line to the other, and that one selling some of it (`tradeSetUp`). It has to be a real sale, so the holding needs money too. The first firm is Jones's farm, after the eighth letter: he visits his family for a year, and the player pays him a little to run it (`lends` in `js/people.js`, `lendFirm` in `js/holdings.js`). It takes no rent, the ticks left always show on the Holdings tab, and when he's back it's his again (`giveBack`). Other firms still only come from the testing buttons.
@@ -246,7 +253,7 @@ to the page's address.
   starts. It stays night where the player arrives next (Red Rock, usually), and turns to day when they set out from there. While it's
   night, pictures with a night version (`nightArt` in `PLACES`) show it everywhere: the scene, the page behind, the banner and the Map tab.
 - **The Village tab** (`js/village-report.js` works it out, `village-ui.js` draws it) shows the trades as a web of who supplies whom, with
-  the few things that stand out above it. Click a trade for its details. It's written up every 15 ticks (`RECORDS_EVERY`), so there's time to read it. The story opens it for Riverside only, and only while you're there. When testing it also shows where all goods and money are.
+  the few things that stand out above it. Click a trade for its details. It's written up every 15 ticks (`RECORDS_EVERY`), so there's time to read it. How the village is doing also counts what a typical family earns, the food in store and the nobles' share of the savings (`livingSigns`, `notes/town-numbers.md`). Below it, a graph shows how many families were poor, getting by and rich over the last three years (`drawLives`). The story opens it for Riverside only, and only while you're there. When testing it also shows where all goods and money are.
 - **Testing.** The buttons at the bottom of the page unlock everything and let the story go on, give you 5 gold, and unlock your own firms with four warehouses. `?skipstory` starts without the story.
 - **Messages** (`js/messages-ui.js`). Letters you've sent, and scenes (`js/scenes.js`, with their words in `story/scenes.txt`) about what you see the first time you
   arrive somewhere. They wait at the top of the page until you open them, with an arrow to the next one. A scene
@@ -334,14 +341,16 @@ and the `chart-band` styles, in commit 2459d6f.
 ## Who feeds whom
 
 Land is the limit: a village can have at most 40 farms, 8 mines and 8 ranches, with more of each where the land suits it
-(Riverside, the best land, 48 farms, 16 mines, 14 ranches and 20 mints; Crestwood 37 farms and 14 ranches; Red Rock 14 mines).
+(Riverside, the best land, 50 farms, 10 mines, 14 ranches and 20 mints; Crestwood 37 farms and 14 ranches; Red Rock 14 mines).
 Each village also has a specialty: Riverside the best farmland, so it exports grain; Crestwood's tailors and cobblers,
 and Red Rock's armorers, make half again as much (`SPECIALTY` in `js/villages.js`), and Red Rock's smiths twice as much, so those goods
 are cheaper there. Only Riverside has bookmakers: a trade whose cap is 0 never opens in that village. A good that nobody there makes has no price,
 shown as a dash, until someone sells some: a player who brings the first books picks the price on the graph. Tailors, cobblers, bookmakers and armorers each have a master: a household that
 gets what the workshop earns beyond what it needs, and whose family opens a new workshop only once it is truly wealthy
 (savings, the cost of a new shop and a full set of arms; `js/masters.js`). Their guilds set a living: they sell for at least
-25% more than their inputs cost (`GUILD_MARGIN` in `js/pricing.js`), where other firms take 5%. A master may leave the
+25% more than their inputs cost (`GUILD_MARGIN` in `js/pricing.js`), where other firms take 5%. A master
+works in the shop first, for nothing, and hires out only the time that's left. One who earns less than a typical worker closes the shop
+and works for wages, unless it's the last of its trade in the village (`notes/artisan-rules.md`). A master may leave the
 shop to serve as a man at arms if that pays better; the shop then passes to the richest free household. Mints are limited to 10 by royal licence
 (`FIRM_CAPS` in `js/villages.js`). Their excess profits go to the nobles as rent. Farms are small and many,
 mills are big and few, and bakers sit in between. Wood is fuel for refineries and an input for smiths and bakers.

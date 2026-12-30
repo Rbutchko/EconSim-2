@@ -9,27 +9,38 @@ function spendableMoney(firm) {
 	return Math.max(firm.inventory['money'] - firm.moneyToSave, 0);
 }
 
-// Where to buy `resource` most cheaply right now: {good, worth, seller}, or null if nobody sells any.
+// Where to buy `resource` most cheaply right now: {good, worth, seller, price}, or null if nobody sells any. price is for one unit of
+// `resource`, with the work it takes at home counted at the day's wage (HOME_WORK in needs.js).
 // `skip` (good -> number of sellers to pass over) is for looking further down the lists.
-function bestOffer(purchaseCosts, resource, skip={}) {
-	let best = null, bestPrice = Infinity;
-	for(let [good, worth] of waysToGet(resource) ) {
-		let seller = (purchaseCosts[good] || [])[skip[good] || 0];
-		if(seller && seller[PRICE] / worth < bestPrice) {
-			bestPrice = seller[PRICE] / worth;
-			best = {good, worth, seller};
+function bestOffer(purchaseCosts, resource, skip=null) {
+	let ways = waysToGet(resource), best = null, bestSeller = null, bestPrice = Infinity;
+	for(let i = 0; i < ways.length; i++) { // a plain loop, and nothing made until the end: this is asked for very often
+		let way = ways[i], good = way[0], offers = purchaseCosts[good];
+		let seller = offers && offers[skip ? skip[good] || 0 : 0];
+		if(!seller) continue;
+		let price = seller[PRICE] / way[1];
+		if(way[2]) price += way[2] * purchaseCosts.wage;
+		if(price < bestPrice) {
+			bestPrice = price;
+			best = way;
+			bestSeller = seller;
 		}
 	}
-	return best;
+	return best && {good: best[0], worth: best[1], seller: bestSeller, price: bestPrice};
 }
 
 // Buy up to `amount` of `resource` (a good or a need), cheapest first, limited by what the firm can spend,
-// and pays at most `maxPrice` each. Updates the sellers' lists for the next buyer.
+// and pays at most `maxPrice` for each unit of `resource`. Updates the sellers' lists for the next buyer.
 function buyFromSellers(firm, purchaseCosts, resource, amount, maxPrice=Infinity) {
+	if(watcher) watcher.asks(firm, resource, amount, maxPrice);
 	let offer;
 	while(amount > 0 && (offer = bestOffer(purchaseCosts, resource) ) ) {
-		let {good, worth, seller} = offer;
-		if(seller[PRICE] > maxPrice) break;
+		let {good, worth, seller, price} = offer;
+		if(price > maxPrice) break;
+		if(seller[SELLER] == firm) { // a household that wants its own wheat after all keeps it
+			purchaseCosts[good].shift();
+			continue;
+		}
 		let canAfford = Math.floor(spendableMoney(firm) / seller[PRICE]);
 		let toBuy = Math.min(Math.ceil(amount / worth), seller[AVAILABLE], canAfford);
 		if(toBuy <= 0) break; // out of money
@@ -104,22 +115,22 @@ function quote(purchaseCosts, resource, amount) {
 
 // buys as many of resources as possible, topping the firm's inventory up to the given amounts
 function buyResources(firm, purchaseCosts, resources) {
-	for(let resource in resources) {
-		if(resource=='money')
-			continue;
-		if(resource in MIXES)
-			buyMix(firm, purchaseCosts, resource, resources[resource]);
-		else
-			buyFromSellers(firm, purchaseCosts, resource, resources[resource] - firm.stock(resource) );
-	}
+	for(let resource in resources)
+		buyUpTo(firm, purchaseCosts, resource, resources[resource]);
+}
+function buyUpTo(firm, purchaseCosts, resource, amount) {
+	if(resource=='money')
+		return;
+	if(resource in MIXES)
+		buyMix(firm, purchaseCosts, resource, amount);
+	else
+		buyFromSellers(firm, purchaseCosts, resource, amount - firm.stock(resource) );
 }
 
 function doBuy(firm, purchaseCosts) {
 	firm.moneyToSave = 0;
-	let upkeep = {};
 	for(let resource in firm.upkeepCost)
-		upkeep[resource] = firm.upkeepCost[resource] * UPKEEP_PAYMENTS_HELD;
-	buyResources(firm, purchaseCosts, upkeep);
+		buyUpTo(firm, purchaseCosts, resource, firm.upkeepCost[resource] * UPKEEP_PAYMENTS_HELD);
 	for(let good in firm.wear) {
 		let missing = firm.wear[good] * UPKEEP_PAYMENTS_HELD - firm.stock(good);
 		if(missing > 0) buyFromSellers(firm, purchaseCosts, good, missing, WEAR_MAX_PRICE * firm.village.usualPriceOf(good) );
@@ -170,12 +181,16 @@ function noteBought(firm, good, amount, cost) {
 // enough in store for a lot? Then it's reckoned at what the store cost
 const fromStore = (firm, input, amount)=> firm.store && firm.storeCost[input] && firm.has(input, amount);
 
+// how much of an input it has to pay for in a lot: all of it, but for the work a master does in their own shop (masters.js)
+const paidInput = (firm, input)=> firm.produceCost[input] - (input == 'labor' ? ownWork(firm) : 0);
+
 // cost of the inputs for one lot, or null if not enough is for sale (unless it's in store). One that isn't for sale, but that the firm
 // has for this many lots, counts at what it last sold for: a mine with plenty of tools goes on when the market has none
 function quoteLot(firm, purchaseCosts, lots=1) {
-	let lotCost = 0;
+	let lotCost = unpaidWork(firm); // a master's own, 0 without one
 	for(let input in firm.produceCost) {
-		let amount = firm.produceCost[input];
+		let amount = paidInput(firm, input);
+		if(amount <= 0) continue;
 		let cost = fromStore(firm, input, amount) ? amount * firm.storeCost[input] : quote(purchaseCosts, input, amount);
 		if(cost === null && firm.has(input, (firm.upkeepCost[input] || 0) + lots * amount) )
 			cost = amount * firm.village.priceOf(input);
@@ -199,29 +214,28 @@ function buyInputs(firm, purchaseCosts) {
 	if(firm.lotCost !== null) firm.lastLotCost = firm.lotCost;
 	let lotCost = firm.lotCost, known = true; // known: nothing has been bought since, so the quote still holds
 	firm.heldUp = null;
+	if(firm.master && isOverstocked(firm) ) return; // a workshop with plenty unsold won't work, so it hires nobody either
 	for(let lot = 1; lot <= INPUT_STOCK_LOTS; lot++) {
 		if(hasLots(firm, lot) ) continue; // already in stock
-		let needed = {};
-		for(let input in firm.produceCost)
-			needed[input] = firm.reserve(input) + lot * firm.produceCost[input];
-
 		if(!known)
 			lotCost = quoteLot(firm, purchaseCosts, lot);
 		known = true;
 		if(lotCost === null) {
 			for(let input in firm.produceCost) {
-				if(quote(purchaseCosts, input, firm.produceCost[input]) === null) {
-					noteShortage(firm.village, input, firm.produceCost[input]);
+				let amount = paidInput(firm, input);
+				if(amount > 0 && quote(purchaseCosts, input, amount) === null) {
+					noteShortage(firm.village, input, amount);
 					if(lot == 1) firm.heldUp = {why: 'none', input};
 				}
 			}
 		}
 		let pays = isProfitable(firm, lotCost, marginOf(firm) );
-		if(!pays || lotCost > spendableMoney(firm) ) {
+		if(!pays || lotCost - unpaidWork(firm) > spendableMoney(firm) ) {
 			if(lot == 1 && lotCost !== null) firm.heldUp = {why: pays ? 'poor' : 'dear'}; // for whatStops in market.js
 			return;
 		}
-		buyResources(firm, purchaseCosts, needed);
+		for(let input in firm.produceCost)
+			buyUpTo(firm, purchaseCosts, input, firm.reserve(input) + lot * firm.produceCost[input]);
 		known = false; // prices may have changed
 	}
 }

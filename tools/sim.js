@@ -42,16 +42,14 @@ function parseArgs(argv) {
 // a fresh, isolated copy of the simulation
 function loadSim(opts) {
 	const errors = [];
-	const sandbox = {
-		console: {
-			log: (...a) => { if(opts.verbose) console.log(...a); },
-			error: (...a) => errors.push(a.join(' ')),
-		},
+	const quiet = {
+		log: (...a) => { if(opts.verbose) console.log(...a); },
+		error: (...a) => errors.push(a.join(' ')),
 	};
-	// all the files go inside one function: that runs several times faster than loading them as globals.
-	// It returns run(code), which can see everything in them
+	// all the files go inside one function, so each copy keeps to itself. It returns run(code), which can see everything in them.
+	// Not in a context of its own (vm.runInNewContext): there every Math.min has to be looked up outside, which took half the time
 	const code = CORE_FILES.map(file => fs.readFileSync(path.join(__dirname, '..', 'js', file), 'utf8') ).join('\n');
-	const run = vm.runInNewContext('(function() { "use strict";' + code + '\nreturn code => eval(code); })()', sandbox, { filename: 'econsim-core' });
+	const run = vm.runInThisContext('(function(console) { "use strict";' + code + '\nreturn code => eval(code); })', { filename: 'econsim-core' })(quiet);
 	const get = run('(() => ({ AIs, ticks, numBankrupt, currentSeason }))');
 	run('verbose = ' + opts.verbose);
 	return { get, run, errors };

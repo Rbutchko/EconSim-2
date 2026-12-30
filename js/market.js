@@ -35,9 +35,43 @@ function logPrices(village) {
 		let usual = village.usualPrices[good], price = village.marketPrices[good];
 		village.usualPrices[good] = usual === undefined ? price : usual + (price - usual) / days;
 	}
-	village.priceLog.push({tick: ticks, prices: Object.assign({}, village.marketPrices), sold: Object.assign({}, village.lastSold), households: village.count('pop')}); // sold: when each good last was, the prices are from then. households: how it's grown, see the Village tab
+	village.priceLog.push({tick: ticks, prices: Object.assign({}, village.marketPrices), sold: Object.assign({}, village.lastSold), households: village.count('pop'), gdp: finishedSales(village)}); // sold: when each good last was, the prices are from then. households: how it's grown, see the Village tab. gdp: see gdpOf
 	while(village.priceLog[0].tick < ticks - PRICE_LOG_TICKS)
 		village.priceLog.shift();
+	let last = village.livesLog[village.livesLog.length-1];
+	if(!last || ticks - last.tick >= LIVES_EVERY) village.livesLog.push(Object.assign({tick: ticks}, livesOf(village) ) );
+	while(village.livesLog[0].tick < ticks - LIVES_LOG_TICKS)
+		village.livesLog.shift();
+}
+
+// ---- how the families live ----
+// How many families are {poor, settled, rich} today, by the game's own rules for what they spend on: a poor one keeps all it has for food, a
+// settled one has enough put by to buy clothes, shoes and treats, and a rich one could pay for arms (Pop.wantsToArm) or for a new family
+// (hasMoneyToInvest). The author, 2026-12-29: "That should matter, as rich pops buy armor, and pops that are too poor dont reproduce fast"
+const LIVES_EVERY = 15;       // ticks between two counts: every family is looked at, and their lives change slowly
+const LIVES_LOG_TICKS = 900;  // three years of them
+function livesOf(village) {
+	let lives = {poor: 0, settled: 0, rich: 0};
+	for(let firm of village.firms() ) {
+		if(firm.type() != 'pop' || firm.bankrupt) continue;
+		let spare = firm.inventory.money - firm.rainyDay();
+		lives[spare <= 0 ? 'poor' : spare >= EXPAND_SAVINGS * expansionCost(firm) || firm.wantsToArm() ? 'rich' : 'settled']++;
+	}
+	return lives;
+}
+
+// ---- the size of the economy ----
+// A village's gdp (the author, 2026-12-29): the finished goods bought there in a year, by families, nobles and men at arms, at their usual prices.
+// Not what trades buy of each other, or a loaf would count as wheat and flour too. It's a sum over what the market already counts. In tests it
+// came within 7% of adding up what every firm really makes, and years when it's higher for each family are years with fewer poor ones
+const FINISHED_GOODS = ['bread', 'meat', 'ale', 'clothes', 'shoes', 'arrows', 'armor', 'books'];
+function finishedSales(village) { // on one market day
+	return FINISHED_GOODS.reduce( (sum, good)=> sum + (village.roundTrades[good] ? village.roundTrades[good].amount * village.usualPrices[good] : 0), 0);
+}
+// over the past year. null until there has been one
+function gdpOf(village) {
+	if(ticks < YEAR_LENGTH) return null;
+	return village.priceLog.reduce( (sum, {tick, gdp})=> sum + (tick > ticks - YEAR_LENGTH ? gdp : 0), 0);
 }
 
 // ---- reports ----
@@ -92,7 +126,7 @@ function whatStops(firm) {
 }
 // the input a firm spends most on, out of all of them or only these
 function mainInput(firm, inputs=Object.keys(firm.produceCost) ) {
-	let costOf = (input)=> firm.produceCost[input] * firm.village.priceOf(input);
+	let costOf = (input)=> paidInput(firm, input) * firm.village.priceOf(input);
 	return inputs.slice().sort( (a, b)=> costOf(b) - costOf(a))[0];
 }
 
@@ -124,7 +158,7 @@ function whyPrice(village, good) {
 		// the input that changed their costs the most
 		let changes = Object.keys(firms[0].produceCost).map(input => {
 			let {price, change} = priceReport(village, input) || {price: 0, change: 0};
-			return {input, change, effect: Math.abs(firms[0].produceCost[input] * price * change / (1 + change) )};
+			return {input, change, effect: Math.abs(paidInput(firms[0], input) * price * change / (1 + change) )};
 		}).sort( (a, b)=> b.effect - a.effect);
 		if(Math.abs(changes[0].change) >= TREND_SIZE)
 			why.push(capitalizeFirst(changes[0].input) + ' has gone ' + (changes[0].change > 0 ? 'up ' : 'down ') + Math.round(Math.abs(changes[0].change)*100) + '% lately, and they need it.');

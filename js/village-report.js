@@ -77,3 +77,34 @@ function moneyReport(village) {
 	let total = Object.values(groups).reduce( (sum, group)=> sum + group.money, 0);
 	return Object.values(groups).map(group => Object.assign(group, {share: group.money / total}) ).sort( (a, b)=> b.money - a.money);
 }
+
+// ---- how people live ----
+// Three numbers historians use to tell how a town was doing before there were statistics (the author, 2026-12-29: "maybe some other obscure
+// measures of wealth and productivity that are good for modeling pre modern societies?"). In tests each of them told something about the year
+// after, in all three towns, see notes/town-numbers.md
+const middleOf = (numbers)=> numbers.sort( (a, b)=> a - b)[Math.floor(numbers.length / 2)];
+
+// What a typical family earns, as a share of a decent living: its own food, clothes, shoes and treats, at their usual prices. Historians call
+// it the welfare ratio. Only families that work for wages, and after the food that work takes. null while nobody has earned anything yet
+function livingEarned(village) {
+	let earnings = village.firms().filter(firm => firm.type() == 'pop' && firm.works() && firm.usualEarnings !== null).map(pop => pop.usualEarnings);
+	let needs = Object.assign({}, RECIPES.pop.upkeepCost, COMFORTS);
+	let living = Object.keys(needs).reduce( (sum, good)=> sum + needs[good] * village.usualPriceOf(good), 0);
+	return earnings.length && living > 0 ? middleOf(earnings) / living : null;
+}
+
+// How many seasons all the food in the village would last its households, whoever has it, with the grain and flour made into bread.
+// They eat what they like to have at home in a season (Pop.store). In a bad year they eat less, so this isn't how long until it's gone
+function foodLasts(village) {
+	let {mill, baker} = RECIPES, held = holdings(village.firms() ), households = village.count('pop');
+	let flour = held.flour + held.wheat * mill.producedGoods.flour / mill.produceCost.wheat;
+	let food = held.bread + held.meat + flour * baker.producedGoods.bread / baker.produceCost.flour;
+	return households ? food / households / RECIPES.pop.store.food : null;
+}
+
+// What the nobles have, and what share that is of everyone's savings, the households' and theirs. Not what the trades have to work with
+function nobleWealth(village) {
+	let moneyOf = (type)=> village.firms().reduce( (sum, firm)=> sum + (firm.type() == type ? firm.inventory.money : 0), 0);
+	let money = moneyOf('noble'), all = money + moneyOf('pop');
+	return {money, share: all > 0 ? money / all : 0};
+}

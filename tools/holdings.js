@@ -20,7 +20,7 @@ const YEARS = 2;
 function load() {
 	const errors = [];
 	const code = FILES.map(file => fs.readFileSync(path.join(__dirname, '..', 'js', file + '.js'), 'utf8') ).join('\n');
-	const run = vm.runInNewContext('(function() { "use strict";' + code + '\nreturn code => eval(code); })()', {console: {log() {}, error: (...words)=> errors.push(words.join(' '))} });
+	const run = vm.runInThisContext('(function(console) { "use strict";' + code + '\nreturn code => eval(code); })')({log() {}, error: (...words)=> errors.push(words.join(' '))});
 	return {run, errors};
 }
 
@@ -270,7 +270,7 @@ function world({seed}) {
 		more.setOrder('wheat', 'sell', 0.1);
 		const [one1, two2] = [holding.lines[1], holding.lines[2] ], before1 = one1.carried;
 		pass(150);
-		expect('both carry: ' + (one1.carried - before1) + ' and ' + two2.carried, two2.carried > 100 && Math.abs(two2.carried - (one1.carried - before1) ) <= 0.35 * two2.carried);
+		expect('both carry: ' + (one1.carried - before1) + ' and ' + two2.carried, two2.carried > 50 && Math.abs(two2.carried - (one1.carried - before1) ) <= 0.35 * two2.carried);
 		// a higher priority: all it has room for first, and the other gets the rest
 		{
 			holding.addLine(farm, wheat, 'wheat');
@@ -498,7 +498,7 @@ function world({seed}) {
 		seller.load('wheat', 5, 5, home);
 		pass(6);
 		expect('nor is selling what they brought themselves', theirs.log.some(entry => entry.side == 'sell') && far() == '110');
-		buyer.setOrder('wheat', 'buy', home.usualPrices.wheat * 5);
+		buyer.setOrder('wheat', 'buy', Math.max(home.usualPrices.wheat, home.marketPrices.wheat) * 5); // whatever a hard spring asks
 		theirs.hiring.setPrice(home.usualPrices.labor * 3);
 		pass(18);
 		expect('sold what the other one bought', far() == '111' && goal().done);

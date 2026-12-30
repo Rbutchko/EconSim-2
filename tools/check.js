@@ -74,9 +74,9 @@ function parseArgs(argv) {
 function runWorld(seed) {
 	const MISSING = new Set(); // trades missing at some point, for the report
 	const errors = [];
-	const sandbox = {console: {log() {}, error: (...a)=> errors.push(a.join(' ') )}};
+	const quiet = {log() {}, error: (...a)=> errors.push(a.join(' ') )};
 	const code = FILES.map(file => fs.readFileSync(path.join(__dirname, '..', 'js', file + '.js'), 'utf8') ).join('\n');
-	const run = vm.runInNewContext('(function() { "use strict";' + code + '\nreturn code => eval(code); })()', sandbox, {filename: 'econsim-core'});
+	const run = vm.runInThisContext('(function(console) { "use strict";' + code + '\nreturn code => eval(code); })', {filename: 'econsim-core'})(quiet);
 	run('verbose = false; seedRandom(' + seed + '); start(undefined, THREE_VILLAGES)');
 	const step = run('step'), villages = run('villages'), KIT = run('SOLDIER_KIT'), hasMaster = run('hasMaster');
 	const startTypes = villages.map(v => new Set(v.firms().map(f => f.type() ) ) );

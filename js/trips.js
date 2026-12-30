@@ -49,6 +49,7 @@ function recordSale(player, good, amount, money) {
 			newsAge: visit.tick - cargo.heardAt,
 			onArrival: visit.prices[good],
 			quick: !!player.orders[good].startPrice, // sold with the one-click button
+			elsewhere: {}, // village -> what it went for there on the day they arrived here, once they've been there since (hearElsewhere)
 			why: whyPrice(visit.village, good)[0]
 		};
 	}
@@ -62,6 +63,10 @@ function recordSale(player, good, amount, money) {
 	sale.amount += amount;
 	sale.cost += cost;
 	sale.revenue += money;
+	if(player.marks) { // what it changed here, and what that meant (mark.js)
+		sale.mark = addMark(sale.mark, player.marks[good]);
+		visit.meant = addMeaning(visit.meant, player.meant);
+	}
 	// the same cargo sold over several market days in one village is one trade
 	let trade = cargo.trade;
 	if(!trade || trade.village != visit.village) {
@@ -75,6 +80,22 @@ function recordSale(player, good, amount, money) {
 	cargo.cost -= cost;
 	if(cargo.amount <= 0)
 		delete player.cargo[good];
+}
+
+// In a village, they see what its prices have been, as on the chart: so also what it would have paid for what they sold elsewhere. What a good
+// goes for in the other town at the time says how well they chose. Whether waiting would have paid more doesn't: that's mostly luck
+// (tests of 2026-12-29: over 10 trips the first tells a trader who picks the best looking deal from one who picks any good one 77% of the time,
+// the second 49%)
+function hearElsewhere(player, village) {
+	for(let trip of player.trips) {
+		if(trip.held || trip.village == village || village.priceLog.length == 0 || trip.tick < village.priceLog[0].tick) continue;
+		let day = village.priceLog.filter(entry => entry.tick <= trip.tick).pop();
+		for(let good in trip.sales) {
+			let {from, elsewhere} = trip.sales[good];
+			if(from != village && good in day.prices && !notSoldLately(day, good) )
+				elsewhere[village.name] = day.prices[good];
+		}
+	}
 }
 
 // ---- records ----
