@@ -667,6 +667,9 @@ the author's notes from three files, sorted on 2026-12-25: the entries from here
     > each warehouse keeps its own record: how much it's up or down, last year and in all
     > find out what strategy earns a firm the most, maybe with some simple machine learning (a perceptron, back propagation). then which simple rule makes good decisions, and which rules of the game lead to the outcome we want
 
+- THE VILLAGE SCREEN (the author's notes, 2026-12-28)
+    > show the town's trade: what it brings in and what it sends out. to do for sure, along with trade between towns by others than the player
+
 - NEWS, THE ROAD AND BAD YEARS (the author's notes, 2026-12-25)
     > paying for news from other towns, at the tavern: it shows recent prices on the graph, as if you'd just come from there. you could hear of a blight there too, to help or take advantage of
     > bad events when you run out of food or horse feed on the road. today you only go slower

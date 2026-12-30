@@ -38,7 +38,7 @@ trading are comfortable to use
 
 ## Running it headless
 
-The simulation core (`js/main.js`, `villages.js`, `ways.js`, `needs.js`, `nobles.js`, `events.js`, `firms.js`, `pricing.js`, `trade.js`, `buy.js`, `market.js`, `village-report.js`, `trips.js`, `mark.js`, `scenes.js`, `disasters.js`, `letters.js`, `road.js`, `people.js`, `bank.js`, `player.js`) has no browser
+The simulation core (`js/main.js`, `villages.js`, `ways.js`, `needs.js`, `nobles.js`, `events.js`, `firms.js`, `pricing.js`, `trade.js`, `buy.js`, `market.js`, `village-report.js`, `trips.js`, `mark.js`, `happenings.js`, `scenes.js`, `disasters.js`, `letters.js`, `road.js`, `people.js`, `bank.js`, `player.js`) has no browser
 code in it, so it also runs in Node (no install needed):
 
 ```
@@ -264,6 +264,10 @@ to the page's address.
 - **The next step.** The card at the top shows one thing at a time: first a new letter waits to be read, then its quest shows, and when that's done the next letter.
 - **On the road** (`js/road.js`, with the words in `story/road.txt`). A letter can make something happen on the way to a village. The cart stands still, time goes on,
   and what's in the cart, or on you, decides what you can do. The first is a broken wheel.
+- **What happens to you** (`js/happenings.js`) is one system for all of it: when something can happen (`TRIGGERS`), how often, to whom, and what the answer
+  does. Scenes and the road use it. The merchant hall, the inn, the quests, the yearly events and the disasters are to move there too, one at a time. The game looks for something that fits,
+  as the cart gets into a hexagon say, or something in the world starts it (`begin`), for one player or several. Most happen once; `again` lets one come back.
+  Everything that has happened is kept as a plain record (`player.happened`), and chance has dice of its own, so it never changes the economy. `npm run happenings` checks it.
 - **The Character tab** (`js/character-ui.js`, with the rules under `SLOTS` in `js/player.js`), opened by letter 6, just before the trouble on the Red Rock road. It shows
   what you have on you, what's in each cart, your trip reports, your accolades, and your reputation in each town you've been to (nothing earns it yet).
   You have a bag, a backpack and a hand, each with one kind of thing up to 10 weight (5 in the hand), and up to five pieces of armor on. You start with nothing.

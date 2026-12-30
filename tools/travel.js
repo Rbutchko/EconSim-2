@@ -8,7 +8,7 @@
 'use strict';
 const fs = require('fs'), path = require('path'), vm = require('vm');
 const ROOT = path.join(__dirname, '..');
-const FILES = ['main', 'villages', 'ways', 'needs', 'events', 'firms', 'nobles', 'masters', 'pricing', 'trade', 'buy', 'market', 'village-report', 'trips', 'scenes', 'disasters', 'letters', 'road', 'people', 'player'];
+const FILES = ['main', 'villages', 'ways', 'needs', 'events', 'firms', 'nobles', 'masters', 'pricing', 'trade', 'buy', 'market', 'village-report', 'trips', 'happenings', 'scenes', 'disasters', 'letters', 'road', 'people', 'player'];
 const code = FILES.map(file => fs.readFileSync(path.join(ROOT, 'js', file + '.js'), 'utf8') ).join('\n');
 
 let wrong = 0;
@@ -33,6 +33,7 @@ function go({player, step, ticks}, limit=Infinity) {
 // how long the roads are, by hexagons: the ticks for one are still being tried (ROAD_TICKS in ways.js)
 const ROAD = world().run('ROAD_TICKS'), roadTicks = (from, to)=> (world().run('hexagonsBetween')(from, to).length - 1) * ROAD;
 const TO_RED_ROCK = roadTicks('Riverside', 'Red Rock');
+const nameOf = (record)=> record && record.name; // of what's happening
 const same = (one, other)=> JSON.stringify(one) == JSON.stringify(other);
 
 console.log('The map');
@@ -165,13 +166,13 @@ console.log('What they know of the land');
 	expect('once they\'re told, there\'s the old road: ' + player.timeToTravel(w.run('SPOTS')[0]), player.timeToTravel(w.run('SPOTS')[0]) == roadTicks('Riverside', 'The hideout') );
 	player.travelTo(w.run('SPOTS')[0]);
 	go(w);
-	expect('and what happens there', player.happening == 'hideout' && !player.travelTo(riverside) );
+	expect('and what happens there', nameOf(player.happening) == 'hideout' && !player.travelTo(riverside) );
 }
 
 console.log('The broken wheel');
 {
 	const letter = w => { w.run('player.lettersSent = LETTERS.slice(0, LETTERS.findIndex(letter => letter.onRoad) + 1).map( ()=> 0)'); };
-	const ride = w => { go(w); const {player} = w; const first = player.happening; let guard = 0; while( (player.stuck || player.happening) && guard++ < 200) { if(player.happening) w.run('finishMoment(player, choicesOf(player, MOMENTS[player.happening]).pop() )'); if(player.stuck && !player.happening) w.step(); } return first; };
+	const ride = w => { go(w); const {player} = w; const first = nameOf(player.happening); let guard = 0; while( (player.stuck || player.happening) && guard++ < 200) { if(player.happening) w.run('finishMoment(player, choicesOf(player, momentNow(player)).pop() )'); if(player.stuck && !player.happening) w.step(); } return first; };
 	const AFTER = world().run('AFTER_WHEEL');
 	{
 		const w = world(true), {player, villages: [riverside, crestwood, redRock]} = w;
@@ -179,7 +180,7 @@ console.log('The broken wheel');
 		player.travelTo(redRock);
 		expect('it breaks on the way to Red Rock', ride(w) == 'wheel');
 		go(w);
-		expect('and the foreman is there', player.village == redRock && player.momentsSeen.concat(player.happening).some(name => AFTER.includes(name) ) );
+		expect('and the foreman is there', player.village == redRock && player.happened.concat(player.happening || []).some(({name})=> AFTER.includes(name) ) );
 	}
 	{
 		const w = world(true), {player, villages: [riverside, crestwood, redRock], wild} = w;
@@ -189,7 +190,7 @@ console.log('The broken wheel');
 		player.travelTo(redRock);
 		expect('but in the last one', ride(w) == 'wheel' && !player.village);
 		go(w);
-		expect('and then the foreman', player.village == redRock && player.momentsSeen.concat(player.happening).some(name => AFTER.includes(name) ) );
+		expect('and then the foreman', player.village == redRock && player.happened.concat(player.happening || []).some(({name})=> AFTER.includes(name) ) );
 	}
 	{
 		const w = world(true), {player, villages: [riverside, crestwood, redRock]} = w;
@@ -198,7 +199,7 @@ console.log('The broken wheel');
 		go(w, 3);
 		player.travelTo(crestwood);
 		go(w);
-		expect('it doesn\'t break if they go to Crestwood after all', player.village == crestwood && !player.momentsSeen.length && !player.happening);
+		expect('it doesn\'t break if they go to Crestwood after all', player.village == crestwood && !player.happened.length && !player.happening);
 		player.travelTo(redRock);
 		expect('but it does on the way from there', ride(w) == 'wheel');
 		player.travelTo(crestwood);
@@ -206,7 +207,7 @@ console.log('The broken wheel');
 		expect('no foreman in Crestwood if they turn around then', player.village == crestwood && !player.happening);
 		player.travelTo(redRock);
 		go(w);
-		expect('he\'s in Red Rock, when they get there', player.village == redRock && AFTER.includes(player.happening) );
+		expect('he\'s in Red Rock, when they get there', player.village == redRock && AFTER.includes(nameOf(player.happening) ) );
 	}
 }
 console.log('The pictures of the land');

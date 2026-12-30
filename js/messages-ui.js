@@ -25,19 +25,18 @@ function setupMessages() {
 		if(isHappening(lastOpened) )
 			finishMoment(player);
 		closeLetter(lastOpened);
+		lookForScenes(player);
 		drawAll();
 	});
 }
 
 // is this what the player has to deal with right now?
-const isHappening = (message)=> !!message && !!player.happening && message == MOMENTS[player.happening];
+const isHappening = (message)=> !!message && !!player.happening && message == momentNow(player);
 
 function drawMessages() {
 	if(!player.open || reading) return; // not without the story
 	if(player.happening)
-		return openMessage(MOMENTS[player.happening]);
-	if(player.begun) // the opening comes before anything else
-		noticeScenes(player);
+		return openMessage(momentNow(player) );
 
 	let urgent = player.unread.find(message => message.now);
 	if(urgent) openMessage(urgent);
@@ -215,7 +214,7 @@ function drawChoices(message) {
 		add(choice.say, ()=> {
 			finishMoment(player, choice);
 			if(player.happening)
-				return openMessage(MOMENTS[player.happening]);
+				return openMessage(momentNow(player) );
 			lastOpened = null; // it's dealt with
 			$('#message-reader').modal('hide');
 		});

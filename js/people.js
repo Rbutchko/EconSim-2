@@ -33,7 +33,7 @@
 // goods, firms: the descriptions to read on with. Leave out what there isn't
 // idle: for a visit when they have nothing particular to tell (nothing above, and no rumors): an opening ('## idle' in story/people.txt),
 //   and then one of the sayings that fits now, or nothing. A saying not heard yet comes first; after that any that fits, at random.
-//   {id, when, goods, firms, topics}, and its words under '## saying' and its id. topics are more to ask about, from TOPIC_DESCRIPTIONS in descriptions.js. when as in scenes.js, like {has: 'wheat'} or {season: 'fall', before: 20, after: 40}.
+//   {id, when, goods, firms, topics}, and its words under '## saying' and its id. topics are more to ask about, from TOPIC_DESCRIPTIONS in descriptions.js. when as in happenings.js, like {trading: 'wheat'} or {season: 'fall', before: 20, after: 40}.
 //   Their stock and season lines above are idle talk too
 //
 // For a visit that's more than talk, like the inn and the mysterious sheep (the author, 2026-12-22):
@@ -70,11 +70,11 @@ const PEOPLE = [
 		firms: ['farm'],
 		idle: {
 			sayings: [
-				{id: 'wheat', when: {has: 'wheat'}, goods: ['wheat'] },
-				{id: 'flour', when: {has: 'flour'}, goods: ['flour'], firms: ['mill'] },
-				{id: 'bread', when: {has: 'bread'}, goods: ['bread'], firms: ['baker'] },
-				{id: 'ore', when: {has: 'ore'}, goods: ['ore'] },
-				{id: 'metal', when: {has: 'metal'}, goods: ['metal'] },
+				{id: 'wheat', when: {trading: 'wheat'}, goods: ['wheat'] },
+				{id: 'flour', when: {trading: 'flour'}, goods: ['flour'], firms: ['mill'] },
+				{id: 'bread', when: {trading: 'bread'}, goods: ['bread'], firms: ['baker'] },
+				{id: 'ore', when: {trading: 'ore'}, goods: ['ore'] },
+				{id: 'metal', when: {trading: 'metal'}, goods: ['metal'] },
 				{id: 'coins', topics: ['coins'] },
 				{id: 'winter', when: {season: 'winter', before: 20, after: 45} },
 				{id: 'spring', when: {season: 'spring', before: 20, after: 40} },
@@ -225,7 +225,7 @@ const peopleIn = (player, village)=> PEOPLE.filter(person => person.village == v
 	&& (!person.after || player.visitScenes.includes(person.after) ) && !player.visitScenes.includes(person.until) );
 
 // something to tell, that the player has seen the moment for and not heard yet
-const mayTell = (player, tells)=> !player.momentsSeen || (tells.ifSeen ? tells.ifSeen.some(moment => player.momentsSeen.includes(moment) ) : tells.ifSent ? LETTERS.findIndex(letter => letter.id == tells.ifSent) < player.lettersSent.length : !tells.ifBack && questDone(player, tells.ifDone) );
+const mayTell = (player, tells)=> !player.told || (tells.ifSeen ? holds(player, {ifSeen: tells.ifSeen}) : tells.ifSent ? LETTERS.findIndex(letter => letter.id == tells.ifSent) < player.lettersSent.length : !tells.ifBack && questDone(player, tells.ifDone) );
 function toTell(player, person) {
 	if(isAway(player, person) ) return []; // it waits until they're home
 	return Object.keys(person.tells || {}).filter(name => player.told && !player.told.includes(name) && (person.tells[name].ifBack ? !!loanOf(player, person) : mayTell(player, person.tells[name]) ) );
@@ -319,7 +319,7 @@ function visitOf(player, person, village) {
 // one of their sayings that fits now, or of the lines given, or nothing: one not heard yet first, then any at random
 function idleSaying(player, person, lines) {
 	player.sayingsHeard = player.sayingsHeard || [];
-	let fits = person.idle.sayings.filter(saying => fitsNow(player, saying.when) && (saying.goods || []).every(good => isOpen(player, 'goods', good) ) );
+	let fits = person.idle.sayings.filter(saying => holds(player, saying.when) && (saying.goods || []).every(good => isOpen(player, 'goods', good) ) );
 	let fresh = fits.find(saying => !player.sayingsHeard.includes(saying) );
 	if(fresh) {
 		player.sayingsHeard.push(fresh);

@@ -8,8 +8,8 @@
 // Reading should stay a reward, so scenes are spread out: only one waits at a time, and after each message it's quiet for a while.
 // A scene that misses its moment isn't saved up. It comes the next time it fits. If several fit at once, the first one here wins.
 //
-// when: {arrive: 'Red Rock'}, {leave: 'Riverside'} (on the road from there), {buy: 'flour'} (just bought), {has: 'wheat'} (in the cart, or an order or a plan for it), or
-//   {season: 'spring', before: 20}, from so many ticks before it begins. With after: 40, it still fits until so many ticks after
+// when: see TRIGGERS in happenings.js, like {arrive: 'Red Rock'}, {leave: 'Riverside'} (on the road from there) or {buy: 'flour'} (just bought).
+//   Each comes once, unless it has again: the ticks until it can come again
 // now: true opens it right away, also when it should be quiet, because the player has to face it. Without it, it waits at the top of the page until they click it
 // music: true starts the music (music.js) when it's first read, unless the player has turned the music off
 // night: true makes it night, see "day and night" below. '## night' in story/scenes.txt: what it says instead if the player sees it at night
@@ -21,7 +21,6 @@
 
 const QUIET_AT_START = 15;  // ticks after the opening until the first scene can come
 const QUIET_TICKS = 150;    // and after every other message: half a year, so they stay a treat
-const JUST_BOUGHT = 20;     // how long something still counts as just bought
 
 const SCENES = [
 	{
@@ -52,24 +51,6 @@ const SCENES = [
 ];
 
 // ---- how it works. No DOM in here; messages-ui.js shows them ----
-// does a when (see above) fit now? Also for Jones' sayings in people.js. No when always fits
-function fitsNow(player, when) {
-	if(!when) return true;
-	if(when.season) {
-		let gone = ticks % SEASON_LENGTH;
-		return (getSeasonName(currentSeason % 4 + 1) == when.season && SEASON_LENGTH - gone <= when.before)
-			|| (getSeasonName(currentSeason) == when.season && gone < (when.after || 0) );
-	}
-	if(when.arrive)
-		return player.village !== null && player.village.name == when.arrive;
-	if(when.leave) // on the road, from there
-		return player.village === null && !player.at && !!player.from && player.from.name == when.leave;
-	if(when.has)
-		return player.inventory[when.has] > 0 || !!player.orders[when.has] || !!player.plans[when.has];
-	return player.log.some(entry => entry.side == 'buy' && entry.good == when.buy && ticks - entry.tick <= JUST_BOUGHT);
-}
-const isDue = (player, scene)=> fitsNow(player, scene.when);
-
 // nothing new for a while, so the player can trade in peace
 function keepQuiet(player, length=QUIET_TICKS) {
 	player.quietUntil = ticks + length;
@@ -97,15 +78,18 @@ function updateNight(player) {
 	}
 }
 
-// adds a scene that's happening now to the player's messages, if there's room for one. Each one only once
-function noticeScenes(player) {
+// adds a scene that's happening now to the player's messages, if there's room for one. Every tick, as they set out, and as they finish
+// reading something. Not while they're in the middle of something: it comes after that, if it still fits
+function lookForScenes(player) {
+	if(!player.begun || player.happening || player.reading) return; // the opening comes before anything else
 	updateNight(player);
 	let roomForOne = player.unread.length == 0 && ticks >= player.quietUntil;
-	let scene = SCENES.find(scene => (scene.now || roomForOne) && !player.scenesSeen.includes(scene) && isDue(player, scene) );
+	let scene = SCENES.find(scene => (scene.now || roomForOne) && mayComeAgain(player, scene.id, scene) && holds(player, scene.when) );
 	if(!scene) return;
 	if(scene.night) player.night = true;
 	if(player.night) (player.nightScenes = player.nightScenes || []).push(scene); // its night picture and words, also when read again by day
-	player.scenesSeen.push(scene);
+	player.happened.push(newRecord(scene.id, [player]) );
+	if(!player.scenesSeen.includes(scene) ) player.scenesSeen.push(scene); // to read again
 	player.unread.push(scene);
 	if(scene.opens) openUp(player, scene.opens);
 	keepQuiet(player);
