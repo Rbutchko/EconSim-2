@@ -8,7 +8,8 @@ They're in "How Riverside is doing" on the Village tab. They only read the simul
 
 - **Wages** (`livingEarned`): what a typical family earns, as a share of its own food, clothes, shoes and treats at their usual prices.
   Historians call it the welfare ratio.
-- **Food in store** (`foodLasts`): all the bread, meat, flour and grain in the town, whoever has it, in ticks of what households eat.
+- **Food in store** (`foodLasts`): all the bread, meat, flour and grain in the town, whoever has it, in seasons of what households eat (75 ticks
+  each; the author, 2026-12-29: "best expressed as a number of seasons or years, not ticks right?").
 - **The nobles' wealth** (`nobleWealth`): what they have, which counts neither way, and their share of everyone's savings, which is bad when high.
 
 ## Measured
@@ -25,7 +26,7 @@ following year, from -1 to 1:
 It doesn't show that one causes the other. A growing town also has young families with little saved and nobles who aren't rich yet.
 
 **What counts as good or bad** (the numbers above `villageHealth` in `js/village-ui.js`) comes from those worlds. Wages: good from all of a decent
-living, bad under half. Food: good from 110 ticks, bad under 50. The nobles' share: bad from 30%.
+living, bad under half. Food: good from 1.5 seasons, bad under 0.7. The nobles' share: bad from 30%.
 
 **The word above the list** ("Doing well") now says something about the year to come. In 6 other worlds, not the ones the limits
 came from, with the signs from before it went slightly the wrong way with growth (-0.21) and not at all with families going without (-0.09). With these it's 0.24 and -0.40.
@@ -34,3 +35,16 @@ came from, with the signs from before it went slightly the wrong way with growth
 of the time, from 8 or 9%.
 
 **Cost:** about half a millisecond, once every 15 ticks, only for the town you look at.
+
+## The graph of how the families live
+
+From the mockup of the village screen (2026-12-28), and the author, 2026-12-29: "That should matter, as rich pops buy armor, and pops that are too
+poor dont reproduce fast". It counts every family every 15 ticks and keeps three years (`livesOf` in `js/market.js`, `drawLives` in `js/village-ui.js`).
+The three groups are the game's own rules for what a family spends on, at the day's prices, so a dear spring makes many of them poor for a while:
+
+- **Poor:** less put by than it keeps for hard times (`rainyDay`), so it buys only food.
+- **Getting by:** more than that, so it buys clothes, shoes and treats.
+- **Rich:** enough to pay for a set of arms (`wantsToArm`) or for a child to start a family (`hasMoneyToInvest`).
+
+In 3 worlds of 9 years, with all the drafts of 2026-12-29 in: from 2 to 82% of families are rich and 0 to 95% poor. A town with more poor families grows less
+the year after (-0.17 to -0.47), and one with more rich ones a bit more (0.12 to 0.27).

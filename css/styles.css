@@ -1189,6 +1189,39 @@ hr {
 }
 #village-health .sign-good::marker { color: #28a745; }
 #village-health .sign-bad::marker { color: #c0392b; }
+#village-lives { /* how the families live, drawn by drawLives in village-ui.js */
+	background: rgba(255, 255, 255, 0.96);
+	border-radius: 10px;
+	margin-bottom: 12px;
+	padding: 10px 16px 2px;
+}
+#village-lives svg {
+	display: block;
+	margin-top: 6px;
+	touch-action: pan-y; /* a finger along it reads it, and up or down still scrolls the page */
+}
+#village-lives text {
+	fill: #555;
+	font-size: 12px;
+}
+#village-lives .grid { stroke: #e4e4e4; }
+#village-lives .year { stroke: rgba(0, 0, 0, 0.35); stroke-dasharray: 2 3; }
+#village-lives .cross { stroke: #222; }
+#village-lives path { stroke: #fff; stroke-width: 1; }
+#village-lives ul {
+	list-style: none;
+	margin: 4px 0 8px;
+	padding: 0;
+}
+#village-lives li i {
+	border-radius: 3px;
+	display: inline-block;
+	height: 12px;
+	width: 12px;
+}
+.lives-poor { background: #d9b06a; fill: #d9b06a; }
+.lives-settled { background: #a8702a; fill: #a8702a; }
+.lives-rich { background: #5f3a12; fill: #5f3a12; }
 
 /* something to read again on the Letters tab: the whole row opens it, which is easier on a phone than a small button */
 .read-row {

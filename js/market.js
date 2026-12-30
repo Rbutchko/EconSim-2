@@ -38,6 +38,26 @@ function logPrices(village) {
 	village.priceLog.push({tick: ticks, prices: Object.assign({}, village.marketPrices), sold: Object.assign({}, village.lastSold), households: village.count('pop'), gdp: finishedSales(village)}); // sold: when each good last was, the prices are from then. households: how it's grown, see the Village tab. gdp: see gdpOf
 	while(village.priceLog[0].tick < ticks - PRICE_LOG_TICKS)
 		village.priceLog.shift();
+	let last = village.livesLog[village.livesLog.length-1];
+	if(!last || ticks - last.tick >= LIVES_EVERY) village.livesLog.push(Object.assign({tick: ticks}, livesOf(village) ) );
+	while(village.livesLog[0].tick < ticks - LIVES_LOG_TICKS)
+		village.livesLog.shift();
+}
+
+// ---- how the families live ----
+// How many families are {poor, settled, rich} today, by the game's own rules for what they spend on: a poor one keeps all it has for food, a
+// settled one has enough put by to buy clothes, shoes and treats, and a rich one could pay for arms (Pop.wantsToArm) or for a new family
+// (hasMoneyToInvest). The author, 2026-12-29: "That should matter, as rich pops buy armor, and pops that are too poor dont reproduce fast"
+const LIVES_EVERY = 15;       // ticks between two counts: every family is looked at, and their lives change slowly
+const LIVES_LOG_TICKS = 900;  // three years of them
+function livesOf(village) {
+	let lives = {poor: 0, settled: 0, rich: 0};
+	for(let firm of village.firms() ) {
+		if(firm.type() != 'pop' || firm.bankrupt) continue;
+		let spare = firm.inventory.money - firm.rainyDay();
+		lives[spare <= 0 ? 'poor' : spare >= EXPAND_SAVINGS * expansionCost(firm) || firm.wantsToArm() ? 'rich' : 'settled']++;
+	}
+	return lives;
 }
 
 // ---- the size of the economy ----

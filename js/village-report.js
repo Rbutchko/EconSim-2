@@ -93,13 +93,13 @@ function livingEarned(village) {
 	return earnings.length && living > 0 ? middleOf(earnings) / living : null;
 }
 
-// How many ticks all the food in the village would last its households, whoever has it, with the grain and flour made into bread.
+// How many seasons all the food in the village would last its households, whoever has it, with the grain and flour made into bread.
 // They eat what they like to have at home in a season (Pop.store). In a bad year they eat less, so this isn't how long until it's gone
 function foodLasts(village) {
 	let {mill, baker} = RECIPES, held = holdings(village.firms() ), households = village.count('pop');
 	let flour = held.flour + held.wheat * mill.producedGoods.flour / mill.produceCost.wheat;
 	let food = held.bread + held.meat + flour * baker.producedGoods.bread / baker.produceCost.flour;
-	return households ? food / households / (RECIPES.pop.store.food / SEASON_LENGTH) : null;
+	return households ? food / households / RECIPES.pop.store.food : null;
 }
 
 // What the nobles have, and what share that is of everyone's savings, the households' and theirs. Not what the trades have to work with

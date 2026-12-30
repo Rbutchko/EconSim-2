@@ -56,7 +56,7 @@ const GROWTH = 0.05;        // households up or down this much in a year counts
 const WELL_GUARDED = 0.05;  // men at arms for each household, to count as well guarded
 // from the years in notes/town-numbers.md: the best and the worst fifth or so, and what tended to follow them
 const POOR_WAGES = 0.5;     // of a decent living, earned by a typical family. All of it counts as good
-const FOOD_LOW = 50, FOOD_PLENTY = 110; // ticks the food in the village lasts
+const FOOD_LOW = 0.7, FOOD_PLENTY = 1.5; // seasons the food in the village lasts
 const NOBLES_TOO_RICH = 0.3; // the nobles' share of everyone's savings, when it leaves too little for the rest
 
 function villageHealth(village, living=livingSigns(village) ) {
@@ -97,7 +97,7 @@ function livingSigns(village) {
 		signs.push({score: wages >= 1 ? 1 : wages < POOR_WAGES ? -1 : 0, text});
 	}
 	if(food !== null)
-		signs.push({score: food >= FOOD_PLENTY ? 1 : food < FOOD_LOW ? -1 : 0, text: 'The food in store would last everyone about ' + Math.round(food) + ' ticks'});
+		signs.push({score: food >= FOOD_PLENTY ? 1 : food < FOOD_LOW ? -1 : 0, text: 'The food in store would last everyone about ' + (food.toFixed(1) == '1.0' ? 'a season' : food.toFixed(1) + ' seasons')});
 	signs.push({score: 0, text: 'The nobles have ' + coins(nobles.money, 1) + ', which pays for the men at arms'});
 	let share = Math.round(nobles.share*100) + '% of everyone\'s savings here';
 	signs.push(nobles.share >= NOBLES_TOO_RICH ? {score: -1, text: 'The nobles hold ' + share + ', so there\'s less for families to live and grow on'}
@@ -109,6 +109,56 @@ function drawHealth() {
 	let health = villageHealth(viewed, records.living);
 	$('#village-health').html('<b>How ' + viewed.name + ' is doing: ' + health.level + '</b> (WIP)<ul>' +
 		health.signs.map(sign => '<li class="sign-' + (sign.score > 0 ? 'good' : sign.score < 0 ? 'bad' : 'even') + '">' + sign.text + '</li>').join('') + '</ul>');
+}
+
+// ---- how the families live, over the last years ----
+// Drawn here and not by Google's charts, so it's there right away. Darker is richer
+const LIVES = [ // from the bottom of the graph up
+	{kind: 'poor', name: 'Poor', about: 'all their money goes to food'},
+	{kind: 'settled', name: 'Getting by', about: 'they can buy clothes and shoes'},
+	{kind: 'rich', name: 'Rich', about: 'they could pay for armor, or for a child to start a family'}
+];
+const LIVES_HEIGHT = 200;
+let livesDrawn = null; // {tick, village, width}: what's on the page now
+
+function drawLives() {
+	let log = viewed.livesLog.filter(entry => entry.tick <= records.tick), width = Math.round($('#village-lives').width() );
+	$('#village-lives').toggle(log.length > 1);
+	if(log.length < 2 || width < 50 || livesDrawn && livesDrawn.tick == records.tick && livesDrawn.village == viewed && livesDrawn.width == width) return;
+	livesDrawn = {tick: records.tick, village: viewed, width};
+
+	let area = {left: 34, right: width - 4, top: 8, bottom: LIVES_HEIGHT - 24};
+	let first = log[0].tick, now = log[log.length-1], all = (entry)=> entry.poor + entry.settled + entry.rich;
+	let most = Math.max(...log.map(all), 1), step = [10, 20, 50, 100, 200, 500, 1000].find(size => most / size <= 5) || 2000, top = Math.ceil(most / step) * step;
+	let x = (tick)=> area.left + (tick - first) / (now.tick - first) * (area.right - area.left), y = (count)=> area.bottom - count / top * (area.bottom - area.top);
+	let svg = '';
+	for(let count = 0; count <= top; count += step)
+		svg += '<line class="grid" x1="' + area.left + '" x2="' + area.right + '" y1="' + y(count) + '" y2="' + y(count) + '"/><text x="' + (area.left - 6) + '" y="' + (y(count) + 4) + '" text-anchor="end">' + count + '</text>';
+	let under = log.map(()=> 0);
+	for(let {kind} of LIVES) {
+		let over = under.map( (count, i)=> count + log[i][kind]);
+		let line = (counts)=> counts.map( (count, i)=> round(x(log[i].tick), 1) + ' ' + round(y(count), 1) );
+		svg += '<path class="lives-' + kind + '" d="M' + line(over).concat(line(under).reverse() ).join('L') + 'Z"/>';
+		under = over;
+	}
+	for(let tick = Math.ceil(first / YEAR_LENGTH) * YEAR_LENGTH; tick <= now.tick; tick += YEAR_LENGTH)
+		if(x(tick) < area.right - 20)
+			svg += '<line class="year" x1="' + x(tick) + '" x2="' + x(tick) + '" y1="' + area.top + '" y2="' + (area.bottom + 5) + '"/><text x="' + (x(tick) + 4) + '" y="' + (LIVES_HEIGHT - 6) + '">Year ' + yearOf(tick) + '</text>';
+	let key = (entry)=> LIVES.slice().reverse().map( ({kind, name, about})=> '<li><i class="lives-' + kind + '"></i> <b>' + entry[kind] + ' ' + name.toLowerCase() + '</b>: ' + about + '</li>').join('');
+	let title = (entry)=> 'How the ' + all(entry) + ' families live' + (entry == now ? '' : 'd in ' + dateOf(entry.tick) );
+	$('#village-lives').html('<b class="lives-title">' + title(now) + '</b> (WIP)<svg width="' + width + '" height="' + LIVES_HEIGHT + '" role="img" aria-label="' + title(now) + '">' + svg +
+		'<line class="cross" y1="' + area.top + '" y2="' + area.bottom + '" visibility="hidden"/></svg><ul>' + key(now) + '</ul>');
+
+	// a finger or the mouse on the graph: the words tell of that time instead
+	let tell = (entry, there)=> {
+		$('#village-lives .lives-title').html(title(entry) );
+		$('#village-lives ul').html(key(entry) );
+		$('#village-lives .cross').attr({x1: x(entry.tick), x2: x(entry.tick), visibility: there ? 'visible' : 'hidden'});
+	};
+	$('#village-lives svg').on('pointerdown pointermove', (evt)=> {
+		let at = evt.clientX - evt.currentTarget.getBoundingClientRect().left;
+		tell(log.reduce( (near, entry)=> Math.abs(x(entry.tick) - at) < Math.abs(x(near.tick) - at) ? entry : near), true);
+	}).on('pointerleave', (evt)=> evt.pointerType == 'mouse' && tell(now, false) ); // what a finger pointed at stays, until the next write-up
 }
 
 function canSeeRecords() {
@@ -135,6 +185,7 @@ function drawVillageTab() {
 	}
 	$('#village-note').html('Written up in ' + dateOf(records.tick) + ', and again every ' + RECORDS_EVERY + ' ticks.');
 	drawHealth();
+	drawLives();
 	drawWeb();
 	if(seesEverything() )
 		drawTestingTables();
