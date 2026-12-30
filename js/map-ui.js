@@ -6,7 +6,7 @@
 // Every place, with where it's drawn, is in PLACES in villages.js. The ones that aren't villages (SPOTS) are on the map once
 // the story opens them. One with a moment (road.js) is gone again once the player has been and gone on to somewhere else
 const spotsOpen = ()=> SPOTS.filter(spot => isOpen(player, 'places', spot.name)
-	&& (!player.momentsSeen.includes(spot.moment) || player.at == spot || (!!player.destination && player.from == spot) ) );
+	&& (!hasHappened(player, spot.moment) || player.at == spot || (!!player.destination && player.from == spot) ) );
 
 let chosenPlace;  // the place described next to the map: a village, one of SPOTS, or just a hexagon (wildPlace in ways.js)
 let lastHeaded;   // where they were going when it was last drawn: setting out for somewhere, by themselves or not, shows that place
@@ -232,7 +232,7 @@ function drawMap() {
 			$('#road-' + j + '-' + i).toggle(open && isOpen(player, 'villages', villages[j].name) ).toggleClass('taken', hasTaken(village, villages[j]) || seesEverything() );
 	});
 	SPOTS.forEach( (spot, i)=> {
-		$('#spot-' + i).toggle(spotsOpen().includes(spot) ).toggleClass('chosen', chosenPlace == spot).toggleClass('found', player.at == spot || player.momentsSeen.includes(spot.moment) || seesEverything() );
+		$('#spot-' + i).toggle(spotsOpen().includes(spot) ).toggleClass('chosen', chosenPlace == spot).toggleClass('found', player.at == spot || hasHappened(player, spot.moment) || seesEverything() );
 		$('.spot-road-' + i).toggle(spotsOpen().includes(spot) );
 	});
 	drawMapNeeds();
@@ -247,7 +247,7 @@ function artOf(place) {
 		let {art, nightArt} = isOnRoad(player, place.hexagon) ? land : land.offRoad;
 		return player.night ? nightArt : art;
 	}
-	let seen = place.spot ? player.at == place || player.momentsSeen.includes(place.moment) : hasSeen(place);
+	let seen = place.spot ? player.at == place || hasHappened(player, place.moment) : hasSeen(place);
 	return seen ? byNight(placeCalled(place.name).art, player.night) : null;
 }
 const artImage = (art)=> art ? 'url("' + loadArt(art) + '")' : '';

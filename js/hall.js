@@ -67,8 +67,8 @@ const HALL_ASKS = [
 	// only once the player has come back from that trouble: what Jones calls strange (people.js) needs the same moments.
 	// He needs the money now, so it's yes or no with what the player has on them; with nothing, it has to be no
 	{id: 'steward', name: 'The steward', trade: 'noble', kind: 'debt', good: 'money', ofMoney: 0.5, window: true, atOnce: true, after: 'metal', due: YEAR_LENGTH,
-		closes: (player)=> (player.momentsSeen || []).includes('wheel'),
-		paysWhen: (player)=> AFTER_WHEEL.some(moment => (player.momentsSeen || []).includes(moment) )},
+		closes: (player)=> hasHappened(player, 'wheel'),
+		paysWhen: (player)=> holds(player, {ifSeen: AFTER_WHEEL})},
 	// a raven's nest in the hall's little steeple (the author, 2026-12-22). It only turns up in spring, and then waits.
 	// Reaching for the glint brings a little money now (small, in wheat at Riverside's usual price), and the raven leaves.
 	// Letting it be, the coins under the nest are found at the next start of fall (found, the same way), a year later if need be (the author)
