@@ -25,6 +25,8 @@ const TRIGGERS = {
 	hexagon: (player, hexagon)=> sameHex(player.hexagon, hexagon),                                              // [row, column], see ways.js
 	land: (player, name)=> landAt(player.hexagon).name == name,                                                 // in LANDS in ways.js
 	onRoad: (player, yes)=> isOnRoad(player, player.hexagon) == yes,
+	between: (player, names)=> !!player.destination && !!player.from && [player.from, player.destination].every(place => names.includes(place.name) ), // on the way from one of these two to the other
+	newsAhead: (player, yes)=> !!newsAhead(player) == yes, // could somebody from where they're going tell them something new?
 	// the time of year: {season: 'spring', before: 20}, from so many ticks before it begins. With after: 40, it still fits until so many ticks after
 	season: (player, name, {before=0, after=0})=> {
 		let gone = ticks % SEASON_LENGTH;
@@ -77,6 +79,7 @@ function roll(player) {
 function begin(name, players) {
 	if(!MOMENTS[name]) throw new Error('There is no moment called "' + name + '" in js/road.js');
 	let record = newRecord(name, players);
+	if(MOMENTS[name].line) return tellLine(record, players);
 	for(let player of players) {
 		if(player.happening) player.waiting.push(record);
 		else face(player, record);
@@ -88,18 +91,49 @@ function face(player, record) {
 	if(player.destination) player.stuck = true; // the cart stands still. Time goes on
 }
 
+// ---- a line on the way ----
+// A small one (line: true in road.js) is only a note at the bottom of the page: the cart rolls on, and there's nothing to answer
+function tellLine(record, players) {
+	record.news = newsAhead(players[0]);
+	for(let player of players) {
+		player.happened.push(record);
+		player.finished.push({line: record}); // the page puts it in words, see lineInWords in player-ui.js
+	}
+	return record;
+}
+
+// What somebody coming the other way knows: the price in the village the player is going to, from when they left it. So it's as old as
+// their road is long, and news still only moves with travelers. {village (its name), good, price, left: tick}, or null if they know nothing new.
+// Of what's in the cart, the good that takes most of it. With an empty cart, the one that's furthest from its usual price there
+const NEWS_FROM = 10; // ticks of road: any closer, and the player will see for themselves soon enough
+function newsAhead(player) {
+	let village = player.destination, road = villages.includes(village) ? roadLength(village, wildPlace(player.hexagon) ) : Infinity, left = ticks - road;
+	if(road == Infinity || road < NEWS_FROM || left <= (player.news[village.name] || {tick: -1}).tick) return null;
+	let most = null, load = (good)=> player.inventory[good] * weightOf(good);
+	let loaded = player.goods().filter(good => player.inventory[good] > 0), goods = loaded.length ? loaded : player.goods().filter(good => isOpen(player, 'goods', good) );
+	for(let good of goods) {
+		let report = priceReport(village, good, left);
+		if(!report || report.stale) continue;
+		let weight = loaded.length ? load(good) : Math.abs(Math.log(report.price / report.usual) );
+		if(!most || weight > most.weight) most = {weight, news: {village: village.name, good, price: report.price, left}};
+	}
+	return most && most.news;
+}
+
+// ---- looking for one ----
 // as the cart gets into a hexagon: the one for this very hexagon, or by chance one of those that fit here
 function lookOnHex(player) {
 	if(!player.begun || player.happening || player.nextMoment) return; // without the story nothing happens
+	if(player.roadStory && player.destination && player.destination.name == player.roadStory.to) return; // a letter's trip has enough going on
 	let fitting = Object.keys(MOMENTS).filter(name => MOMENTS[name].when && mayComeAgain(player, name, MOMENTS[name]) && holds(player, MOMENTS[name].when) );
 	let certain = fitting.find(name => MOMENTS[name].chance === undefined);
 	if(certain) return begin(certain, [player]);
 
 	let luck = roll(player); // once for each hexagon, however many fit
-	let name = fitting.filter(name => name != player.lastByChance && (!MOMENTS[name].choices || roomForChoice(player) ) ) // never the same one twice in a row
+	let name = fitting.filter(name => MOMENTS[name].line || (name != player.lastByChance && (!MOMENTS[name].choices || roomForChoice(player) ) ) ) // never the same one twice in a row, except a line
 		.find(name => (luck -= MOMENTS[name].chance) < 0);
 	if(!name) return;
-	player.lastByChance = name;
+	if(!MOMENTS[name].line) player.lastByChance = name;
 	if(MOMENTS[name].choices) player.lastChoice = {tick: ticks, journey: player.journeys};
 	begin(name, [player]);
 }

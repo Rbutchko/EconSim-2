@@ -162,3 +162,18 @@ A split board, two cracked spokes, a wheel knocked out of true. Nothing a set of
 title: Limping Home
 
 Without tools there's only so much you can do. You lash the split board with rope and coax the wheel back on. The cart will get you to a village, slowly, if you don't ask too much of it. (WIP)
+
+# figure
+[once, in the middle of the red waste, the first time from Red Rock to Crestwood or back. Who it is stays open]
+title: Someone in the Waste (WIP)
+
+The road runs straight here, with nothing on either side of it but red ground and white stones. You have been counting the stones for a while when you notice that one of them is standing up. (WIP)
+
+Somebody is out there, between two boulders taller than they are. It's too far to make out a face, or whether they're looking at you. You raise a hand. After a moment they raise one too, or perhaps the light only shifted. (WIP)
+
+The horse isn't worried, so you decide not to be either. A little dust blows across, and when it has gone by there are only stones again. You count them once more. There's one fewer than before. (WIP)
+
+# traveler
+[a line at the bottom of the page, about every other trip on a road. The cart rolls on. {good}, {price}, {village} and {ago}, like "12 ticks ago", are filled in]
+
+A traveler coming the other way tells you {good} went for {price} in {village} when they left, {ago}. (WIP)
