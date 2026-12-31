@@ -130,6 +130,21 @@ function useFor(warehouse, good, how=()=> warehouse.keepFor(good) ) {
 	changedNote = 'It\'s for ' + good + ' now.' + (lines ? ' ' + (lines > 1 ? 'Its lines' : 'Its line') + ' with ' + was + (lines > 1 ? ' are' : ' is') + ' gone.' : '') + (ordered ? ' Its price was for ' + was + ', so set a new one.' : '') + ' (WIP)';
 }
 
+// a box tapped: the one to see in the panel, or where a line goes
+function tapBox(box) {
+	let choosing = !joining;
+	if(joining) join(box);
+	else chooseBox(box);
+	drawHoldings();
+	if(choosing) showPanel();
+}
+// The board is taller than what's left of a phone under the panel, so a tap may be on a box while the panel's top, with the box's name and price, is
+// out of view. Then the page goes up to it, once. It doesn't follow along after that (the author, 2026-12-25)
+function showPanel() {
+	let {top} = $('#box-panel')[0].getBoundingClientRect();
+	if(top < 0) scrollBy({top: top - 8, behavior: 'smooth'});
+}
+
 function setupBoard() {
 	let board = $('#board'), wrapper = board[0];
 	board.on('pointerdown', '.box-head', (evt)=> {
@@ -146,6 +161,7 @@ function setupBoard() {
 			if(Math.abs(evt.clientX - drag.x) + Math.abs(evt.clientY - drag.y) < DRAG_AFTER) return;
 			drag.moved = true;
 			drag.element.addClass('dragged');
+			$('#board-boxes').data('drawn', ''); // so once it's let go it's drawn anew, also in the same place
 			let scroll = ()=> { // while it's held at the edge, as far as there's more of the board
 				if(boardDrag !== drag) return;
 				let y = drag.at.clientY, side = wrapper.getBoundingClientRect();
@@ -164,9 +180,9 @@ function setupBoard() {
 		let drag = boardDrag;
 		if(!drag || drag.pointer !== evt.originalEvent.pointerId) return;
 		boardDrag = null;
-		if(drag.moved) player.holdings[0].moveBox(drag.box, drag.place.col, drag.place.row);
-		else if(joining) join(drag.box);
-		else chooseBox(drag.box);
+		let {col, row} = drag.box.at;
+		if(!drag.moved || (drag.place.col == col && drag.place.row == row) ) return tapBox(drag.box); // back in its own place it's a tap too: a finger rarely holds quite still
+		player.holdings[0].moveBox(drag.box, drag.place.col, drag.place.row);
 		drawHoldings();
 	});
 	board.on('pointercancel', (evt)=> {
@@ -176,9 +192,7 @@ function setupBoard() {
 	});
 	board.on('click', '.box-head', (evt)=> {
 		if(!evt.originalEvent || evt.originalEvent.detail !== 0) return; // only from the keyboard: a press has done it already
-		if(joining) join(boxOf(evt) );
-		else chooseBox(boxOf(evt) );
-		drawHoldings();
+		tapBox(boxOf(evt) );
 	});
 	$(window).on('resize', ()=> { if(player.holdings.length) drawHoldings(); });
 }
@@ -650,7 +664,7 @@ function stopWords({box, why, good, calm}) {
 	return ({
 		order: name + (sells ? ' is full and has no price to sell at' : ' has no order to buy ' + good),
 		time: name + (sells ? ' is full, and sells in ' : ' buys ' + good + ' in ') + (order && order.times ? timeOfYear(order.times[0]) : ''),
-		low: sells ? name + ' is full. It asks ' + coins(order.price) + ', and ' + good + ' ' + at : name + ' pays ' + (order ? coins(order.price) : '') + ' for ' + good + ', and it ' + at,
+		low: !order ? '' : sells ? name + ' is full. It asks ' + coins(order.price) + ', and ' + good + ' ' + at : name + ' pays ' + coins(order.price) + ' for ' + good + ', and it ' + at, // all of these are put in words, whichever it is, so without an order too
 		buyers: sells ? name + ' is full, and waits for buyers' : 'nobody sells ' + good + ' to ' + name + ' now',
 		rent: 'The rent for the land has run out', off: name + ' is switched off', noline: name + ' needs a line that brings it ' + good, loop: name + ' needs ' + good + ', and that\'s made with what it makes itself. Bring in the first ' + good + ' from a warehouse', full: name + '\'s ' + good + ' has no line to go along',
 		price: name + ' needs workers: set what you\'ll pay', money: 'the holding can\'t pay for workers', hands: 'nobody works for what you pay now',
@@ -690,14 +704,16 @@ function noOrderWords(warehouse) {
 // its orders, and what can be done with it
 function warehouseMore(warehouse) {
 	let {buy, sell} = warehouse.orders, off = warehouse.holding.isHere() ? '' : ' disabled';
-	let side = warehouse.side(), order = buy || sell, stop = (words, at)=> '<div><span>' + words + '</span><button class="btn btn-sm btn-outline-dark warehouse-stop" data-side="' + side + '"' + (at ? ' data-at="' + at + '"' : '') + off + '>Stop</button></div>';
-	let lines = !order ? [] : order.times ? order.times.map( (at, i)=> stop(timeWords(side, at, warehouse.good) + (i == 0 && order.until ? ' <small>(now)</small>' : ''), at) ) : [stop(priceWords(side, order.price, warehouse.good) )];
+	let side = warehouse.side(), order = buy || sell, stop = (words, at)=> '<div>' + words + '<button class="btn btn-sm btn-outline-dark warehouse-stop" data-side="' + side + '"' + (at ? ' data-at="' + at + '"' : '') + off + '>Stop</button></div>';
+	let toPrices = (words, look)=> '<button class="btn btn-sm warehouse-prices ' + look + '" title="Change it on the Market tab"' + off + '>' + words + '</button>'; // the price itself, if it has one
+	let lines = !order ? [] : order.times ? order.times.map( (at, i)=> stop('<span>' + timeWords(side, at, warehouse.good) + (i == 0 && order.until ? ' <small>(now)</small>' : '') + '</span>', at) ) : [stop(toPrices('<i class="fas fa-pen"></i> ' + priceWords(side, order.price, warehouse.good), 'btn-outline-dark') )];
 	if(buy && warehouse.room() > 0 && warehouse.waitsFor() != 'money' && warehouse.holding.money < buy.price) lines.push('<div class="loss">The holding doesn\'t have the money to buy more. (WIP)</div>');
 	let waits = warehouse.waitsFor();
 	if(waits) lines.push('<div><span class="loss">' + {price: 'It needs workers to carry in what it buys.', money: 'The holding can\'t pay for workers.', hands: 'Nobody carries for what you pay.'}[waits] + ' (WIP)</span>' +
 		'</div>');
 	let sends = warehouse.good ? [warehouse.good] : [...new Set(warehouse.holding.firms.reduce( (all, firm)=> all.concat(firm.inputs() ), []) )];
-	return '<div class="panel-more"><div class="warehouse-orders">' + (lines.join('') || (changedNote ? '<span class="loss">' + changedNote + '</span>' : noOrderWords(warehouse) ) ) + '</div>' + warehouseGoodWords(warehouse, off) + uptimeWords(warehouse) + outlookWords(warehouse) + priorityButtons(warehouse, off) + '</div>' +
-		'<div class="box-buttons"><button class="btn btn-sm warehouse-prices ' + (order ? 'btn-outline-dark' : 'btn-dark') + '"' + off + '>' + (!order ? 'Set a price' : order.times ? 'Add a time or change it' : 'Change its order') + '</button> ' +
-		sendButtons(warehouse, sends, off) + (buy || outlookOf(warehouse) ? ' ' + hireButton(warehouse, !!buy) : '') + ' ' + onButton(warehouse, off) + '</div>';
+	return '<div class="panel-more"><div class="warehouse-orders">' + (lines.join('') || (changedNote ? '<span class="loss">' + changedNote + '</span>' : noOrderWords(warehouse) ) ) + '</div>' +
+		(order && !order.times ? '' : '<div class="set-price">' + toPrices(order ? 'Add a time or change it' : 'Set a price', order ? 'btn-outline-dark' : 'btn-dark') + '</div>') +
+		(off ? '<div><small>You have to be in ' + warehouse.village.name + ' to change its price. (WIP)</small></div>' : '') + warehouseGoodWords(warehouse, off) + uptimeWords(warehouse) + outlookWords(warehouse) + priorityButtons(warehouse, off) + '</div>' +
+		'<div class="box-buttons">' + sendButtons(warehouse, sends, off) + (buy || outlookOf(warehouse) ? ' ' + hireButton(warehouse, !!buy) : '') + ' ' + onButton(warehouse, off) + '</div>';
 }
