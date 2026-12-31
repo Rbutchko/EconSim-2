@@ -156,6 +156,16 @@ function doBuy(firm, purchaseCosts) {
 	}
 }
 
+// Steel tools, up to a full set and some to wear out (firms.js), while the work they save is worth it, and with money to spare after its inputs
+const STEEL_SAVINGS = 2; // times what the inputs it holds cost
+function buySteel(firm, purchaseCosts) {
+	let type = firm.type(), wear = steelWearOf(type), missing = steelSetOf(type) + Math.ceil(INPUT_STOCK_LOTS * wear) + 1 - firm.inventory.steel;
+	if(missing <= 0 || firm.lastLotCost === null) return;
+	firm.moneyToSave = STEEL_SAVINGS * INPUT_STOCK_LOTS * firm.lastLotCost;
+	buyFromSellers(firm, purchaseCosts, 'steel', missing, STEEL_SAVES[type] * firm.village.priceOf('labor') / (STEEL_PAYS * wear) );
+	firm.moneyToSave = 0;
+}
+
 // ---- stores (households' food) ----
 // Laid in while no dearer than usual, from what's left after a few lots of work, and before comforts.
 // What's in store is reckoned at what it cost, so a household that laid in food in fall needn't charge
@@ -197,6 +207,7 @@ function quoteLot(firm, purchaseCosts, lots=1) {
 		if(cost === null) return null;
 		lotCost += cost;
 	}
+	if(firm.hasSteel) lotCost += steelWearOf(firm.type() ) * firm.village.priceOf('steel'); // what wears out counts too
 	return lotCost;
 }
 

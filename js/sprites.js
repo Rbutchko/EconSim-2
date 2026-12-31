@@ -22,6 +22,8 @@ const icons = {
 	'arrows': 'SGI_14',
 	'armor' : 'SGI_12',
 	'books' : 'SGI_22',
+	'coal'  : 'coal.png', // SGI_168's rocks made black
+	'steel' : 'SGI_16.PNG', // steel tools: an axe
 
 	'mine'	  : 'SGI_89',
 	'smith'	  : 'SGI_70',
@@ -40,6 +42,8 @@ const icons = {
 	'brewer'  : 'SGI_72',
 	'armorer' : 'SGI_174',
 	'bookmaker': 'SGI_91',
+	'collier' : 'SGI_90',
+	'steelsmith': 'SGI_120.PNG',
 	'noble'   : 'SGI_35',
 	'hall'	  : 'SGI_137', // the merchant hall's scales
 	'soldier' : 'SGI_63.PNG',

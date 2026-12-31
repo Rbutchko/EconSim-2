@@ -21,8 +21,8 @@ const CORE_FILES = ['main.js', 'villages.js', 'ways.js', 'needs.js', 'events.js'
 // in the order the page loads them, so that a file using something before the page has it fails here too
 const PAGE_ORDER = fs.readFileSync(path.join(__dirname, '..', 'index.html'), 'utf8').match(/js\/[\w-]+\.js/g);
 CORE_FILES.sort( (a, b)=> PAGE_ORDER.indexOf('js/' + a) - PAGE_ORDER.indexOf('js/' + b) );
-const RESOURCES = ['bread', 'ore', 'lumber', 'metal', 'wheat', 'flour', 'tools', 'labor', 'wool', 'clothes', 'skins', 'leather', 'shoes', 'meat', 'arrows', 'armor', 'books'];
-const FIRM_TYPES = ['mine', 'smith', 'forester', 'farm', 'mill', 'baker', 'refinery', 'mint', 'ranch', 'tailor', 'tanner', 'cobbler', 'hunter', 'fletcher', 'armorer', 'pop', 'noble'];
+const RESOURCES = ['bread', 'ore', 'lumber', 'metal', 'wheat', 'flour', 'tools', 'labor', 'wool', 'clothes', 'skins', 'leather', 'shoes', 'meat', 'arrows', 'armor', 'books', 'coal', 'steel'];
+const FIRM_TYPES = ['mine', 'smith', 'forester', 'farm', 'mill', 'baker', 'refinery', 'mint', 'ranch', 'tailor', 'tanner', 'cobbler', 'hunter', 'fletcher', 'armorer', 'collier', 'steelsmith', 'pop', 'noble'];
 
 function parseArgs(argv) {
 	const opts = { ticks: 2000, seed: 1, runs: 1, firms: 100, every: 250, check: false, json: false, verbose: false, villages: false };
@@ -98,7 +98,7 @@ function problems(sim) {
 }
 
 const pad = (s, n) => String(s).padStart(n);
-const abbrev = { mine: 'mine', smith: 'smth', forester: 'frst', farm: 'farm', mill: 'mill', baker: 'bakr', refinery: 'refn', mint: 'mint', ranch: 'rnch', tailor: 'tail', tanner: 'tann', cobbler: 'cobb', hunter: 'hunt', fletcher: 'flet', armorer: 'armr', pop: 'pop', noble: 'nobl' };
+const abbrev = { mine: 'mine', smith: 'smth', forester: 'frst', farm: 'farm', mill: 'mill', baker: 'bakr', refinery: 'refn', mint: 'mint', ranch: 'rnch', tailor: 'tail', tanner: 'tann', cobbler: 'cobb', hunter: 'hunt', fletcher: 'flet', armorer: 'armr', collier: 'coll', steelsmith: 'stsm', pop: 'pop', noble: 'nobl' };
 
 function printHeader() {
 	console.log(

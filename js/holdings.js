@@ -732,6 +732,10 @@ const ownFirmOf = (Trade)=> class extends Trade {
 		this.owner = holding.owner;
 		this.village = holding.village;
 		this.efficiency = 0.5;
+		if('fuel' in this.produceCost) { // the lines carry goods and not needs, so theirs burn lumber only, for now
+			this.produceCost.lumber = this.produceCost.fuel;
+			delete this.produceCost.fuel;
+		}
 		let size = OWN_SIZE[type] || 1, sized = (goods)=> { for(let good in goods) goods[good] *= size; return goods; };
 		sized(this.produceCost);
 		sized(this.producedGoods);

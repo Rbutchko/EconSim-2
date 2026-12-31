@@ -3,7 +3,7 @@
 
 // in the order goods move: food, wood and metal, clothing, arms and books, then the households that work for all of them
 const TRADES = ['farm', 'mill', 'baker', 'brewer', 'ranch', 'hunter', 'forester', 'mine', 'refinery', 'smith', 'tailor', 'tanner', 'cobbler',
-	'fletcher', 'armorer', 'bookmaker', 'mint', 'pop'];
+	'fletcher', 'armorer', 'bookmaker', 'collier', 'steelsmith', 'mint', 'pop'];
 
 // adds up what firms hold: good -> amount, money included
 function holdings(firms) {
@@ -21,7 +21,8 @@ function stockLevel(amount, comfortable) {
 	return ratio < 0.15 ? 'almost none' : ratio < 0.6 ? 'running low' : ratio <= 1.2 ? 'enough' : 'plenty';
 }
 
-// one trade: {type, count, cap, makes: [{good, amount, level}], waiting, stopped, reason, holds}
+// one trade: {type, count, cap, steel, makes: [{good, amount, level}], waiting, stopped, reason, holds}
+// steel: how many have a full set of steel tools, null for a trade that has no use for them
 // waiting: how many make nothing because they have plenty unsold. stopped: how many can't work, and reason is the commonest why
 function tradeReport(village, type) {
 	let firms = village.firms().filter(firm => firm.type() == type && !firm.isSoldier); // men at arms don't work
@@ -36,6 +37,7 @@ function tradeReport(village, type) {
 		type, waiting,
 		count: firms.length,
 		cap: village.caps[type],
+		steel: type in STEEL_SAVES ? firms.filter(firm => firm.hasSteel).length : null,
 		makes: goods.map(good => {
 			// work doesn't keep between markets: what was left of it is what nobody hired at the last one
 			let left = (firm)=> good == 'labor' ? (firm.offered.labor || 0) - (firm.sold.labor || 0) : firm.forSale(good);
@@ -100,6 +102,12 @@ function foodLasts(village) {
 	let flour = held.flour + held.wheat * mill.producedGoods.flour / mill.produceCost.wheat;
 	let food = held.bread + held.meat + flour * baker.producedGoods.bread / baker.produceCost.flour;
 	return households ? food / households / RECIPES.pop.store.food : null;
+}
+
+// How far a village is industrialized: of the firms that would work faster with steel tools (STEEL_SAVES in firms.js), the share that have a full set
+function steelShare(village) {
+	let firms = village.firms().filter(firm => firm.type() in STEEL_SAVES);
+	return firms.length ? firms.filter(firm => firm.hasSteel).length / firms.length : 0;
 }
 
 // What the nobles have, and what share that is of everyone's savings, the households' and theirs. Not what the trades have to work with

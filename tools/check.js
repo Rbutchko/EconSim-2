@@ -40,7 +40,7 @@ const EXPECTED = [
 	{what: 'firm types missing from a village (rarely any)', range: [0, 0.3]},
 	{what: 'farms, share of the cap', range: [0.7, 1]},
 	{what: 'smiths a village', range: [3, 20]},
-	{what: 'masters a village (tailors, cobblers, bookmakers, armorers)', range: [10, 60]},
+	{what: 'masters a village (tailors, cobblers, bookmakers, armorers, brewers, steelsmiths)', range: [10, 60]},
 	// masters are better off than other households
 	{what: 'masters\' savings over other households\'', range: [1.2, null]},
 	{what: 'masters with a full set of arms', range: [0.08, null]},
@@ -103,7 +103,7 @@ function runWorld(seed) {
 			missing += gone.length;
 			add('farms, share of the cap', firms.filter(f => f.type() == 'farm').length / v.caps.farm);
 			add('smiths a village', firms.filter(f => f.type() == 'smith').length);
-			add('masters a village (tailors, cobblers, bookmakers, armorers)', firms.filter(hasMaster).length);
+			add('masters a village (tailors, cobblers, bookmakers, armorers, brewers, steelsmiths)', firms.filter(hasMaster).length);
 			masters = masters.concat(pops.filter(p => p.workshop).map(p => ({p, bread})) );
 			others = others.concat(pops.filter(p => !p.workshop && !p.isSoldier).map(p => ({p, bread})) );
 			for(const [good] of PRICE_GAPS) if(v.marketPrices[good] > 0) add('price of ' + good + ' in ' + v.name, v.marketPrices[good]);

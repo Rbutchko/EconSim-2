@@ -3,7 +3,7 @@
 // The records are only written up now and then, so there's time to read them. For testing, it also shows where all goods and money are.
 
 const NAMES = {'pop': 'Households', 'noble': 'The nobles', 'soldier': 'Men at arms', 'all': 'Every trade'};
-const tradeName = (type)=> NAMES[type] || capitalize(plural(type) );
+const tradeName = (type)=> NAMES[type] || capitalize(tradesCalled(type, viewed) );
 const whole = (amount)=> Math.round(amount).toLocaleString('en-US');
 
 // for testing: the whole page works in every village at once
@@ -17,13 +17,13 @@ const WEB = {
 	'farm': [0, 1], 'ranch': [1, 1], 'tailor': [3, 1], 'pop': [4, 1],
 	'hunter': [1, 2], 'tanner': [2, 2], 'cobbler': [3, 2],
 	'forester': [0, 3], 'fletcher': [1, 3], 'bookmaker': [3, 3], 'noble': [4, 3],
-	'mine': [0, 4], 'refinery': [1, 4], 'smith': [2, 4], 'all': [4, 4],
-	'mint': [2, 5], 'armorer': [3, 5]
+	'mine': [0, 4], 'refinery': [1, 4], 'smith': [2, 4], 'steelsmith': [3, 4], 'all': [4, 4],
+	'collier': [0, 5], 'mint': [2, 5], 'armorer': [3, 5]
 };
 const WEB_COLUMNS = 5, ROW_HEIGHT = 134, CARD_WIDTH = 168, CARD_HEIGHT = 110; // the card's size is also in styles.css
 
 // who uses a good, besides the trades that make something out of it
-const OTHER_USERS = {'bread': 'pop', 'meat': 'pop', 'ale': 'pop', 'wool': 'pop', 'clothes': 'pop', 'shoes': 'pop', 'books': 'noble', 'armor': 'noble', 'tools': 'all'};
+const OTHER_USERS = {'bread': 'pop', 'meat': 'pop', 'ale': 'pop', 'wool': 'pop', 'clothes': 'pop', 'shoes': 'pop', 'books': 'noble', 'armor': 'noble', 'tools': 'all', 'steel': 'all'};
 
 let records = null;     // the write-up on the page: {village, tick, trades: type -> tradeReport, goods, money, living: livingSigns, army: armyReport, people: whoLives}
 let chosenTrade = null; // the one described below the web
@@ -33,7 +33,7 @@ function setupVillageTab() {
 	for(let type of TRADES) {
 		let firm = villages.reduce( (found, village)=> found || village.firms().find(firm => firm.type() == type), undefined);
 		if(!firm) continue; // died out everywhere
-		recipes[type] = {uses: Object.keys(firm.produceCost).filter(good => !['labor', 'tools', 'food'].includes(good) ), makes: Object.keys(firm.producedGoods)};
+		recipes[type] = {uses: type == 'pop' ? [] : goodsIn(firm.produceCost).filter(good => good != 'labor' && (good != 'tools' || type == 'steelsmith') ), makes: Object.keys(firm.producedGoods)};
 	}
 	$('#trade-web').on('click', '.trade-card', (evt)=> {
 		let type = $(evt.currentTarget).data('trade');
@@ -79,6 +79,8 @@ function villageHealth(village, living=livingSigns(village) ) {
 	signs.push(soldiers == 0 ? {score: -1, text: 'No men at arms: the noble can\'t afford any'}
 		: soldiers >= households * WELL_GUARDED ? {score: 1, text: soldiers + ' men at arms: the noble has money to spare'}
 		: {score: 0, text: soldiers + (soldiers == 1 ? ' man' : ' men') + ' at arms'});
+	if(knowsGood('steel') )
+		signs.push({score: 0, text: 'Steel tools: ' + Math.round(steelShare(village)*100) + '% of the firms that would work faster with them have a set'});
 	let missing = village.missingTrades();
 	signs.push(missing.length == 0 ? {score: 0, text: 'Every trade is still working'}
 		: {score: -Math.min(2, missing.length), text: 'No ' + missing.join(' or ') + ' left'});
@@ -339,18 +341,21 @@ function whatStandsOut(trades) {
 	return news.length ? news.slice(0, 3).map(item => item.text) : ['Nothing stands out. Everyone has work, and there is enough of everything.'];
 }
 
+// the labor a run takes without steel tools
+const laborIn = (type)=> { let {plainCost, produceCost} = RECIPES[type]; return (plainCost || produceCost).labor; };
+
 // one trade in full
 function describeTrade(type) {
 	let report = records.trades[type];
 	if(!report)
-		return type == 'all' ? '<b>Every trade</b> wears out tools, so when they get dear, everything does.' : '<b>The nobles</b> live on rents, and buy fine clothes, books and armor with them.';
+		return type == 'all' ? '<b>Every trade</b> wears out tools, so when they get dear, everything does. Steel tools save many of them work, most of all the refineries, the armorers and the mines. (WIP)' : '<b>The nobles</b> live on rents, and buy fine clothes, books and armor with them.';
 	let goods = Object.keys(report.holds).filter(good => report.holds[good] >= 1);
 	let states = [];
 	if(report.stopped) states.push(report.stopped + ' stopped' + (report.reason ? ' (mostly because ' + report.reason + ')' : '') );
 	if(report.waiting) states.push(report.waiting + ' waiting to sell what they have');
 	let working = report.count - report.stopped - report.waiting;
 	if(working > 0) states.unshift(working + ' working');
-	return '<b>' + tradeName(type) + ':</b> ' + report.count + (report.cap ? ', and there is only room for ' + report.cap : '') + '. ' + states.join(', ') + '.<br>' +
+	return '<b>' + tradeName(type) + ':</b> ' + report.count + (report.cap ? ', and there is only room for ' + report.cap : '') + '. ' + states.join(', ') + '.' + (report.steel === null || !report.count || !knowsGood('steel') ? '' : ' ' + report.steel + ' of them ' + (report.steel == 1 ? 'has' : 'have') + ' steel tools, which save ' + STEEL_SAVES[type] + ' of the ' + laborIn(type) + ' labor a run takes. (WIP)') + '<br>' +
 		report.makes.filter(made => knowsGood(made.good) ).map(made => 'Left to sell: ' + whole(made.amount) + ' ' + made.good + '. ').join('') +
 		'They hold ' + (goods.map(good => '<span class="held">' + getSprite(good, 'xs') + ' ' + whole(report.holds[good]) + ' ' + good + '</span>').join(' ') || 'nothing') + '.';
 }

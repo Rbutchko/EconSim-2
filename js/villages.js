@@ -4,10 +4,10 @@
 
 // most firms of a type a village can have: farms are limited by land, mints by royal licence
 // (few enough that a licence is worth having: with free entry mints multiply until none has any profit to pay as rent),
-// hunters by how much game there is (few enough that most meat still comes from ranches), and mines and ranches by land too.
+// hunters by how much game there is (few enough that most meat still comes from ranches), and mines, colliers and ranches by land too.
 // Every capped trade pays rent to the nobles, see nobles.js. Mints were 12, and 24 in Riverside, until 2026-12-26 (the author: slightly
 // fewer that each make more, see notes/money-supply.md)
-const FIRM_CAPS = {'farm': 40, 'mint': 10, 'hunter': 5, 'mine': 8, 'ranch': 8};
+const FIRM_CAPS = {'farm': 40, 'mint': 10, 'hunter': 5, 'mine': 8, 'ranch': 8, 'collier': 8};
 const NOBLE_HOUSES = 1; // noble houses in a village, unless its setup says otherwise. Riverside has three, competing for the same
                         // fine goods. The smaller villages can't support two: two households to keep left too little for men at arms
 
@@ -17,8 +17,9 @@ class Village {
 	// nobles: how many noble houses, if not NOBLE_HOUSES
 	// gifts: goods its first firms start with on top of the usual, e.g. {'ranch': {'wheat': 600}}
 	// likes: what people there like more than others do, e.g. {'ale': 3}: three times its usual share of the mix (MIXES in needs.js)
+	// called: what a trade is called there, if not by its usual name, e.g. {'collier': 'coal mine'}
 	// knownFor: what the player is told about it
-	constructor({name, output={}, caps={}, nobles=NOBLE_HOUSES, gifts={}, likes={}, knownFor=''}) {
+	constructor({name, output={}, caps={}, nobles=NOBLE_HOUSES, gifts={}, likes={}, called={}, knownFor=''}) {
 		this.name = name;
 		this.houses = nobles;
 		this.knownFor = knownFor;
@@ -26,6 +27,7 @@ class Village {
 		this.caps = Object.assign({}, FIRM_CAPS, caps);
 		this.gifts = gifts;
 		this.likes = likes;
+		this.called = called;
 
 		this.marketPrices = {}; // resource -> average price paid in the last round it was traded
 		this.foodPrice = null;  // what food costs, worked out once for each market day, see priceOf. Whatever changes marketPrices sets it to null
@@ -133,6 +135,7 @@ const VILLAGE_SETUP = [
 //   gifts: goods its first firms start with on top of the usual, by firm type
 //   likes: goods people there like more than others do, and how many times their usual share of the mix (MIXES in needs.js). Under 1 is less.
 //     Red Rock likes its ale (the author, 2026-12-26). Books are prized where nobody makes them, see notes/fine-goods.md
+//   called: what a trade is called there, if not by its usual name
 //
 // moment, about: for a place without a market
 //   moment: what happens when the player gets there, see road.js. Once they've been and gone on, the place is gone from the map.
@@ -163,6 +166,8 @@ const SPECIALTY = 1.5;
 // meat and skins but need no grain, so in dear winters they stayed and the ranches went
 // Riverside has room for 10 mines and 50 farms (the author, 2026-12-28: "Have its limitation bite", to make room for trade). It was 16
 // and 48. See notes/riverside-mines.md
+// Coal is what the land gives too (the author, 2026-12-30): Red Rock has a very good coal mine, and Riverside little coal, so room for 2 colliers.
+// No town gets an advantage or a handicap in a craft for steel tools, and the author means to take out the ones in output below some day
 const PLACES = [
 	{
 		name: 'Riverside', hexagon: [0, 0],
@@ -170,7 +175,7 @@ const PLACES = [
 		market: {
 			knownFor: 'wheat',
 			output: {'farm': 1.4, 'forester': 0.8, 'mine': 0.7},
-			caps: {'farm': 50, 'mine': 10, 'ranch': 14, 'mint': 20},
+			caps: {'farm': 50, 'mine': 10, 'ranch': 14, 'mint': 20, 'collier': 2},
 			nobles: 3
 		}
 	},
@@ -191,7 +196,8 @@ const PLACES = [
 		market: {
 			knownFor: 'ore, and its tools and armor (WIP)',
 			likes: {'ale': 3, 'books': 6},
-			output: {'farm': 0.8, 'forester': 0.9, 'mine': 1.5, 'smith': 2, 'armorer': SPECIALTY},
+			output: {'farm': 0.8, 'forester': 0.9, 'mine': 1.5, 'smith': 2, 'armorer': SPECIALTY, 'collier': 3},
+			called: {'collier': 'coal mine'},
 			caps: {'farm': 27, 'mine': 14, 'bookmaker': 0}
 		}
 	},

@@ -296,7 +296,7 @@ class Hunter extends Firm {
 	}
 }
 
-// Ale from grain (the author, 2026-12-24)
+// Ale from grain (the author, 2026-12-24). An artisan, see masters.js, so that what's spent on ale makes room for more of them (2026-12-30)
 class Brewer extends Firm {
 	constructor(sellPrice) {
 		super({'money': 2500, 'labor': 40, 'wheat': 80, 'tools': 10});
@@ -345,7 +345,7 @@ class Armorer extends Firm {
 		this.upkeepCost = {'tools': 1};
 		this.upkeepInterval = random(0, UPKEEP_PERIOD-1);
 
-		this.produceCost = {'metal': 60, 'leather': 2, 'labor': 12};
+		this.produceCost = {'metal': 60, 'leather': 2, 'labor': 45}; // steel tools save half the work, and none of the metal
 		this.producedGoods = {'armor': 1};
 		this.variance = 1;
 
@@ -402,10 +402,10 @@ class Smith extends Firm {
 
 		this.sell = {'tools': sellPrice};
 
-		this.upkeepCost = {'lumber': 1};
+		this.upkeepCost = {'fuel': 1};
 		this.upkeepInterval = random(0, UPKEEP_PERIOD-1);
 
-		this.produceCost = {'metal': 15, 'lumber': 10, 'labor': 5};
+		this.produceCost = {'metal': 15, 'labor': 5, 'fuel': 10};
 		this.producedGoods = {'tools': 20};
 		this.variance = 10;
 		
@@ -478,10 +478,10 @@ class Baker extends Firm {
 
 		this.sell = {'bread': sellPrice};
 
-		this.upkeepCost = {'lumber': 1, 'tools':1};
+		this.upkeepCost = {'tools': 1, 'fuel': 1};
 		this.upkeepInterval = random(0, UPKEEP_PERIOD-1);
 
-		this.produceCost = {'flour': 100, 'lumber': 2, 'labor': 10};
+		this.produceCost = {'flour': 100, 'labor': 10, 'fuel': 2};
 		this.producedGoods = {'bread': 100};
 		this.variance = 20;
 
@@ -496,16 +496,88 @@ class Refinery extends Firm {
 
 		this.sell = {'metal': sellPrice};
 
-		this.upkeepCost = {'lumber': 2, 'tools':1};
+		this.upkeepCost = {'tools': 1, 'fuel': 2};
 		this.upkeepInterval = random(0, UPKEEP_PERIOD-1);
 		
-		this.produceCost = {'labor': 10, 'ore': 40, 'lumber': 5};
+		this.produceCost = {'labor': 30, 'ore': 40, 'fuel': 5}; // a lot of work, unless it has steel tools
 		this.producedGoods = {'metal': 30};
 		this.variance = 5;
 
 		this.expandReady = {'labor': 140, 'ore': 480, 'tools': 50, 'lumber': 70};
 		this.expandCost = {'labor': 80, 'ore': 240, 'tools': 30, 'lumber': 50};
 	}
+}
+
+// Digs coal, which burns like twice as much lumber (NEEDS in needs.js). Red Rock's is a coal mine, three times as good as any other's
+class Collier extends Firm {
+	constructor(sellPrice) {
+		super({'money': 3750, 'labor': 60, 'tools': 20, 'lumber': 10});
+
+		this.sell = {'coal': sellPrice};
+
+		this.upkeepCost = {'lumber': 2, 'tools': 1}; // the lumber props up the tunnels
+		this.upkeepInterval = random(0, UPKEEP_PERIOD-1);
+
+		this.produceCost = {'labor': 20, 'tools': 2};
+		this.producedGoods = {'coal': 30};
+		this.variance = 5;
+
+		this.expandReady = {'labor': 200, 'tools': 60, 'lumber': 40};
+		this.expandCost = {'labor': 100, 'tools': 30, 'lumber': 40};
+	}
+}
+
+// Makes ordinary tools into steel ones (the author, 2026-12-30: "turning tools, coal, and leather into steel tools"). An artisan, see masters.js
+class Steelsmith extends Firm {
+	constructor(sellPrice) {
+		super({'money': 3750, 'labor': 50, 'tools': 60, 'leather': 4, 'lumber': 10, 'coal': 30});
+
+		this.sell = {'steel': sellPrice};
+
+		this.upkeepCost = {'lumber': 1};
+		this.upkeepInterval = random(0, UPKEEP_PERIOD-1);
+
+		this.produceCost = {'tools': 20, 'coal': 10, 'leather': 1, 'labor': 12};
+		this.producedGoods = {'steel': 10};
+		this.variance = 2;
+
+		this.expandReady = {'tools': 100, 'coal': 60, 'leather': 6, 'labor': 120, 'lumber': 20};
+		this.expandCost = {'tools': 60, 'coal': 30, 'leather': 4, 'labor': 60, 'lumber': 20};
+	}
+}
+
+// ---- steel tools (the author, 2026-12-30: "I want industrialization to really mean something") ----
+// A shop with a full set of steel tools needs less work for a lot. It doesn't need them to open or to work, so any town can go without, and any
+// town can industrialize. They wear out with every lot, the faster the more work they save, so a busy armorer goes through them quickly.
+// They save the most where the work is heavy, very little in clothing, and nothing on farms, so a town that lives off its land has little use for them.
+// Measured in 12 worlds, see notes/steel-tools.md
+const STEEL_SAVES = { // labor saved in a lot
+	'refinery': 21, 'armorer': 22, 'mine': 9, 'collier': 6,
+	'bookmaker': 3, 'mill': 2, 'tailor': 2, 'cobbler': 1, 'baker': 1, 'forester': 1
+};
+const STEEL_WEAR = 0.1;    // steel worn out for each labor it saves
+const STEEL_SET_LOTS = 15; // a full set is what would wear out in this many lots,
+const STEEL_SET_LEAST = 2, STEEL_SET_MOST = 11; // but not less or more than this
+const STEEL_PAYS = 1.25;   // a shop buys it while the work it saves is worth this many times what wears out
+const steelWearOf = (type)=> STEEL_SAVES[type] * STEEL_WEAR; // in a lot
+const steelSetOf = (type)=> Math.min(STEEL_SET_MOST, Math.max(STEEL_SET_LEAST, Math.ceil(STEEL_SET_LOTS * steelWearOf(type) - 1e-9) ) );
+
+// before a market day: has it a full set? Then a lot takes less work from now on
+function takeUpSteel(firm) {
+	let type = firm.type();
+	if(!firm.plainCost) {
+		firm.plainCost = firm.usualCost || firm.produceCost;
+		firm.steelCost = Object.assign({}, firm.plainCost, {'labor': firm.plainCost.labor - STEEL_SAVES[type]});
+	}
+	firm.hasSteel = firm.inventory.steel >= steelSetOf(type);
+	firm.produceCost = firm.hasSteel ? firm.steelCost : firm.plainCost;
+}
+// after a lot
+function wearSteel(firm) {
+	firm.steelWorn += steelWearOf(firm.type() );
+	let pieces = Math.min(firm.inventory.steel, Math.floor(firm.steelWorn + 1e-9) );
+	firm.inventory.steel -= pieces;
+	firm.steelWorn -= pieces;
 }
 
 // The mint class actually isn't special. It will just not sell anything
@@ -535,5 +607,6 @@ class Mint extends Firm {
 const FIRM_CLASSES = {
 	'mine': Mine, 'smith': Smith, 'forester': Forester, 'farm': Farm, 'mill': Mill, 'baker': Baker,
 	'refinery': Refinery, 'mint': Mint, 'ranch': Ranch, 'tailor': Tailor, 'tanner': Tanner, 'cobbler': Cobbler,
-	'hunter': Hunter, 'fletcher': Fletcher, 'brewer': Brewer, 'armorer': Armorer, 'bookmaker': Bookmaker, 'pop': Pop
+	'hunter': Hunter, 'fletcher': Fletcher, 'brewer': Brewer, 'armorer': Armorer, 'bookmaker': Bookmaker,
+	'collier': Collier, 'steelsmith': Steelsmith, 'pop': Pop
 };

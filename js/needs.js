@@ -3,9 +3,8 @@
 // expandReady, expandCost, comfortCost) it can name a need instead, and then it buys whichever of those goods
 // is the best value that day, or a mix of them (MIXES below).
 //
-// To add one, list its goods here and use its name in a recipe. For example, once there are colliers:
-//     'fuel': {'lumber': 1, 'coal': 2}        with  this.produceCost = {'ore': 40, 'fuel': 5}
-// The number is how much of the need one unit of that good covers: here one coal does the work of two lumber.
+// To add one, list its goods here and use its name in a recipe, like the refinery's  this.produceCost = {'labor': 30, 'ore': 40, 'fuel': 5}
+// The number is how much of the need one unit of that good covers: one coal does the work of two lumber.
 // Goods are used up in the order they're listed, or in the mix people like. Firms sell goods, never needs.
 const NEEDS = {
 	// flour and wheat are milled and baked at home (the author, 2026-12-28), which wastes some: 4 wheat make 4 bread through a mill and a
@@ -17,7 +16,9 @@ const NEEDS = {
 	'treat': {'ale': 1, 'meat': 1, 'wool': 1},
 	// what a noble lives in style with (the author, 2026-12-26), each worth about what it costs next to the others: a book as much as ten
 	// sets of clothes. Ale and not meat, which is food too
-	'finery': {'ale': 0.5, 'clothes': 1, 'shoes': 2, 'books': 10}
+	'finery': {'ale': 0.5, 'clothes': 1, 'shoes': 2, 'books': 10},
+	// what smiths, refineries and bakers burn (the author, 2026-12-30). See notes/steel-tools.md
+	'fuel': {'lumber': 1, 'coal': 2}
 };
 // Work a household does for each unit of food it gets out of a good, for what it mills and bakes at home (the author, 2026-12-29:
 // "home milling and baking reduce the amount of labor they produced"). One that lives on wheat alone loses about a fifth of its working time.
@@ -47,6 +48,11 @@ function waysToGet(resource) {
 		waysToGetCache[resource] = Object.entries(NEEDS[resource] || {[resource]: 1}).map( ([good, worth])=> [good, worth, resource == 'food' && HOME_WORK[good] || 0]);
 	return waysToGetCache[resource];
 }
+
+// how much of a good is in these amounts, {good or need: amount}, if it's what covers the need: 10 fuel is 10 lumber, or 5 coal
+const amountOf = (amounts, good)=> amounts[good] || Object.keys(amounts).filter(isNeed).reduce( (sum, need)=> sum + (NEEDS[need][good] ? amounts[need] / NEEDS[need][good] : 0), 0);
+// the goods in these amounts, with each need as the goods that will do for it
+const goodsIn = (amounts)=> [...new Set(Object.keys(amounts).flatMap(thing => waysToGet(thing).map( ([good])=> good) ) )];
 
 const NEED_NAMES = new Set(Object.keys(NEEDS) );
 const isNeed = (resource)=> NEED_NAMES.has(resource); // asked very often. Most of what a firm uses is an ordinary good

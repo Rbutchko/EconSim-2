@@ -346,7 +346,7 @@ Land is the limit: a village can have at most 40 farms, 8 mines and 8 ranches, w
 Each village also has a specialty: Riverside the best farmland, so it exports grain; Crestwood's tailors and cobblers,
 and Red Rock's armorers, make half again as much (`SPECIALTY` in `js/villages.js`), and Red Rock's smiths twice as much, so those goods
 are cheaper there. Only Riverside has bookmakers: a trade whose cap is 0 never opens in that village. A good that nobody there makes has no price,
-shown as a dash, until someone sells some: a player who brings the first books picks the price on the graph. Tailors, cobblers, bookmakers and armorers each have a master: a household that
+shown as a dash, until someone sells some: a player who brings the first books picks the price on the graph. Tailors, cobblers, bookmakers, armorers, brewers and steelsmiths each have a master: a household that
 gets what the workshop earns beyond what it needs, and whose family opens a new workshop only once it is truly wealthy
 (savings, the cost of a new shop and a full set of arms; `js/masters.js`). Their guilds set a living: they sell for at least
 25% more than their inputs cost (`GUILD_MARGIN` in `js/pricing.js`), where other firms take 5%. A master
@@ -354,7 +354,13 @@ works in the shop first, for nothing, and hires out only the time that's left. O
 and works for wages, unless it's the last of its trade in the village (`notes/artisan-rules.md`). A master may leave the
 shop to serve as a man at arms if that pays better; the shop then passes to the richest free household. Mints are limited to 10 by royal licence
 (`FIRM_CAPS` in `js/villages.js`). Their excess profits go to the nobles as rent. Farms are small and many,
-mills are big and few, and bakers sit in between. Wood is fuel for refineries and an input for smiths and bakers.
+mills are big and few, and bakers sit in between. Smiths, refineries and bakers burn lumber or coal, whichever
+is cheaper: one coal does the work of two lumber (`fuel` in `js/needs.js`). Colliers dig the coal, at most 8 in a village and 2 in Riverside, and Red Rock's, its coal mines, make three times as much.
+
+**Steel tools** (the author, 2026-12-30: "I want industrialization to really mean something"). Steelsmiths make them from tools, coal and a little leather. A shop with a full
+set needs less work for every lot, and the set wears out as it's used, faster the more work it saves (`STEEL_SAVES` in `js/firms.js`). They save 21 of a refinery's 30 labor and 22 of an
+armorer's 45, some at mines and colliers, very little in clothing, and nothing on farms. No shop needs them to open or to work, and no town is better or worse at them than another, so any
+town can industrialize. The Village tab tells what share of the firms that could use a set have one. See `notes/steel-tools.md`.
 
 Pops are households, and they work like any other firm: food in, labor out.
 They eat a little even without work, grow when wages buy plenty of food, and die out when they can't afford any.
