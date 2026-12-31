@@ -27,9 +27,12 @@ function tellFinished() {
 // a small thing on the road (tellLine in happenings.js), in the words of story/road.txt
 function lineInWords({name, tick, news}) {
 	let words = shortText(MOMENTS[name].text);
-	if(news) words = words.replace('{good}', news.good).replace('{village}', news.village).replace('{price}', coins(news.price) ).replace('{ago}', tick - news.left + ' ticks ago');
+	if(news) words = fillHall(words, {good: news.good, village: news.village, price: coins(news.price), ago: tick - news.left + ' ticks ago'});
 	return '<i class="fas fa-route"></i> ' + words;
 }
+
+// what a merchant on the road offers, filled in. Plain text, since a message shows that
+const withOffer = (text, {offer})=> offer ? fillHall(text, {good: offer.good, amount: offer.amount, village: offer.village, price: coinsText(offer.price), money: coinsText(offer.price * offer.amount, 2)}) : text;
 
 // A gentle chime when a series of trades has finished and nothing is left pending: the player is in a village with no trade
 // going on or planned, so nothing more will happen by itself. Not for a single order that filled (the author): the player
@@ -247,7 +250,7 @@ function describeTrades(trades, none, numbered=true) {
 	return '<tr><th></th><th>Trade</th><th>Paid</th><th>Got</th><th>Profit</th><th>When</th></tr>' + trades.map( (trade, i)=>
 		'<tr><td>' + (numbered ? i+1 : '') + '</td>' +
 		(trade.hall ? // a deal at the merchant hall (hall.js): what was put in and got back, in all
-			'<td>' + getSprite(trade.good, 'xs') + ' ' + trade.hall + '<br><small>at the merchant hall (WIP)</small></td>' +
+			'<td>' + getSprite(trade.good, 'xs') + ' ' + trade.hall + '<br><small>' + (trade.onRoad ? 'on the way to ' + trade.village.name : 'at the merchant hall') + ' (WIP)</small></td>' +
 			'<td>' + coins(trade.cost) + '<br><small>in all</small></td><td>' + coins(trade.revenue) + '<br><small>in all</small></td>'
 		:	'<td>' + getSprite(trade.good, 'xs') + ' ' + trade.amount + ' ' + trade.good + '<br><small>' +
 			(trade.from == trade.village ? 'in ' + trade.village.name : trade.from.name + ' to ' + trade.village.name) + '</small></td>' +

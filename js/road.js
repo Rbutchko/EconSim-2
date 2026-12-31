@@ -13,7 +13,9 @@
 //   like {armor: 1}. lacks: only if they don't
 // takes: goods it uses up, like {bread: 2}: what the player has on them first, then the cart's. For a choice, or for a moment that has
 //   none. takesAll: true takes everything in the cart, and nothing they have on them.
+//   takesShare: a share of what's in the cart, like {meat: 0.2}. By chance, nothing takes more than a fifth of one good (Claude's rule in the design, 2026-12-28)
 //   takesMoney: the share of the player's money it takes. uses: what it uses up of what they have on them, like {tools: 1}
+// buys: true for a merchant who wants part of the load (offerAhead in happenings.js), and sells: true for the choice that takes the offer
 // slows: ticks the next trip takes longer, until the player reaches a village
 // gives: something to have on them, like {bread: 2, tools: 1}. feed: wheat for the horses
 // opens: what the player can do from now on, like in a letter. 'unlocks' in story/road.txt tells them
@@ -122,6 +124,49 @@ const MOMENTS = {
 		chance: 0.08,
 		again: 30,
 		line: true,
+	},
+
+	// ---- by chance, with a choice: one a season at most (Claude's numbers, 2026-12-30) ----
+	// Wolves in the dark forest smell the meat. Only once somebody has warned the player: the rancher, or Jones (people.js)
+	wolves: {
+		when: {land: 'The dark forest', needs: {meat: 20}, heard: 'wolves'},
+		chance: 0.1,
+		again: 2 * YEAR_LENGTH,
+		choices: [
+			{takesShare: {meat: 0.2}, then: [{to: 'wolvesFed'}]},
+			{needs: {lumber: 5}, takes: {lumber: 5}, then: [{to: 'wolvesFire'}]},
+			{has: {armor: 1}, then: [{to: 'wolvesWalked', after: 5}]}
+		]
+	},
+	wolvesFed: {},
+	wolvesFire: {},
+	wolvesWalked: {},
+
+	merchant: {
+		when: {onRoad: true, buyerAhead: true},
+		chance: 0.08,
+		again: 2 * SEASON_LENGTH,
+		buys: true,
+		choices: [{sells: true}, {}]
+	},
+
+	// Somebody else's trouble, once. If the player helped, they turn up again a year later
+	ditch: {
+		when: {onRoad: true},
+		chance: 0.03,
+		choices: [
+			{needs: {tools: 1}, takes: {tools: 1}, then: [{to: 'ditchMended'}]},
+			{then: [{to: 'ditchPulled', after: 4}]},
+			{}
+		]
+	},
+	ditchMended: {},
+	ditchPulled: {},
+	ditchThanks: {
+		when: {onRoad: true, ifSeen: ['ditchMended', 'ditchPulled'], ago: YEAR_LENGTH},
+		chance: 0.15,
+		gives: {bread: 4},
+		feed: 9,
 	}
 };
 

@@ -101,6 +101,10 @@ He picks a lump of ore out of your cart and turns it over. "Looks like any other
 ## saying metal
 He tries to lift one of your bars, and puts it straight back. "Heavier than it looks! Your axle will feel that. Nobody throws metal away, you know. Old hinges, broken blades, it all goes back in the fire and comes out as something else." (WIP)
 
+## saying wolves
+[also a warning: once the player has heard it, wolves may come for the meat in their cart in the dark forest]
+He lifts the cover off your meat, and puts it back rather quickly. "Mind the dark forest with that. The wolves up there can smell a cart like yours from the river. They don't want you, only your supper. Give them a bit of it, or show them a good fire." (WIP)
+
 ## saying coins
 He is sorting coins on the table into little towers: copper, silver, and one lonely gold. "Twelve dozen coppers make a silver, and twelve dozen silver make a gold. Some king decided that long ago, and nobody's dared change it since." He knocks the gold tower over. "You'll see a lot of copper and silver, and not much of this." (WIP)
 
@@ -327,6 +331,10 @@ The rancher has a handful of grain ready for you at the barn door. Mr. Sheep com
 
 > "Hello Mr. Sheep. How are you?"
 > "Baaaaah"
+
+## tells wolves
+[a warning, on the first visit with meat in the cart, or an order or a plan for some. After it wolves may come for the meat in the dark forest]
+"You're carrying meat now?" says the rancher, and he isn't smiling. "Then watch yourself in the dark forest. The wolves won't trouble a cart full of wheat, but they'll follow meat for miles. Throw them a share and they'll leave you be. They don't like fire, either, and they won't try their teeth on armor." Mr. Sheep has stopped chewing. (WIP)
 
 ## answers
 "Baaaah" says Mr. Sheep.
