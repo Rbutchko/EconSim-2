@@ -52,6 +52,11 @@ const FOUND_EVERY_YEARS = 1;
 const VITAL_TRADES = ['farm', 'mill', 'baker', 'forester', 'mine', 'refinery', 'smith'];
 const PAY_IN_RESERVE = 10;     // take on another only with this many upkeep periods' pay for all of them in the purse
 
+// would this household serve for this pay? It needs a full set of arms, and a master has to earn less in the shop, see masters.js
+function wouldServe(pop, pay) {
+	return !pop.isSoldier && !pop.bankrupt && pop.hasAll(SOLDIER_KIT) && (!pop.workshop || leavesShopFor(pop, pay) );
+}
+
 class Noble extends Firm {
 	constructor() {
 		super({'money': 75000}); // to live on until the rents come in
@@ -70,6 +75,7 @@ class Noble extends Firm {
 		this.ticks++;
 		if(this.ticks % UPKEEP_PERIOD == 0) {
 			this.runHousehold();
+			this.village.typicalEarnings = this.typicalEarnings();
 			let pay = this.soldierPay();
 			this.payArmy(pay);
 			this.sizeArmy(pay);
@@ -108,12 +114,15 @@ class Noble extends Firm {
 			return sets;
 		});
 	}
-	// what a man at arms is paid each upkeep period: the gear they wear out, plus the living they expect.
-	// Never less than food, however little others earn
-	soldierPay() {
+	// what the middle one of the working households usually earns
+	typicalEarnings() {
 		let earnings = this.workers().map(pop => pop.usualEarnings || 0).sort( (a, b)=> a-b);
-		let typical = this.village.typicalEarnings = earnings[Math.floor(earnings.length/2)] || 0;
-		let living = Math.max(SOLDIER_STATUS * typical, this.village.costOf({'food': 10}) );
+		return earnings[Math.floor(earnings.length/2)] || 0;
+	}
+	// what a man at arms is paid each upkeep period: the gear they wear out, plus the living they expect.
+	// Never less than food, however little others earn. Only works it out, so the reports can ask too
+	soldierPay() {
+		let living = Math.max(SOLDIER_STATUS * this.typicalEarnings(), this.village.costOf({'food': 10}) );
 		return roundMoney(living + this.village.costOf(SOLDIER_UPKEEP) );
 	}
 	workers() {
@@ -138,9 +147,7 @@ class Noble extends Firm {
 		if(this.soldiers.length > 0 && !this.has('money', reserve * this.soldiers.length / 2) )
 			this.dismiss(this.soldiers[this.soldiers.length-1]);
 
-		// masters too, if serving pays them better than their shop, see masters.js
-		let volunteers = this.village.firms().filter(pop => pop.type()=='pop' && !pop.isSoldier && !pop.bankrupt
-			&& pop.hasAll(SOLDIER_KIT) && (!pop.workshop || leavesShopFor(pop, pay) ) );
+		let volunteers = this.village.firms().filter(pop => pop.type()=='pop' && wouldServe(pop, pay) );
 		volunteers.sort( (a, b)=> b.inventory.money - a.inventory.money); // the richest first
 		for(let volunteer of volunteers.slice(0, RECRUITS) ) {
 			if(this.has('money', reserve * (this.soldiers.length+1) ) )
