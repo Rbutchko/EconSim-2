@@ -27,7 +27,7 @@
 //   arrival: what comes when they get there, the first one that fits}. Leave it out for nothing
 //
 // What to do next. It's shown at the bottom of the letter, and at the top of the Letters tab until the next letter goes out (above the tabs, only a slim bar once it can be sent):
-// quests: what has to be done before the next letter can be sent. Leave it out for none. The kinds there are:
+// quests: what has to be done before the next letter can be sent. Leave it out for none. How each kind works is in QUESTS below. The kinds there are:
 //   {visit: 'Red Rock'}   done if they've ever been there
 //   {travel: 'Red Rock'}   they have to go there after this letter is sent
 //   {planned: 'buy', good: 'wheat', in: 'Riverside'}   a trade planned on the chart went through there (in part is enough), after this letter. good and in can be left out
@@ -161,65 +161,109 @@ function fillIn(player, letter) {
 }
 
 // ---- how it works. No DOM in here; letters-ui.js shows the letters ----
-// What a quest asks, and whether the player has done it: {text, done}. since: the tick the letter with the quest was sent
-// before: how the quests above it in the letter stand, for stopBy
-function checkQuest(player, quest, since, before=[]) {
-	if(quest.visit)
-		return {text: 'Visit ' + quest.visit, done: player.visited.has(quest.visit)};
-	if(quest.stopBy) {
-		let after = before.every(other => other.done) ? Math.max(since, ...before.map(other => other.doneAt || since) ) : Infinity, name = quest.stopBy;
-		let there = after < Infinity && ( (player.village && player.village.name == name) || player.arrivals[name] >= after || player.left[name] >= after);
-		return {text: (before.length ? 'Then stop by ' : 'Stop by ') + name + ' (WIP)', done: !!there};
+// The kinds of quests, each by the word that names it (what they ask is at the top). More of them only need another one here.
+// check(player, quest, since, before): how far the player is: {done}, and what else its words or its goal need. since: the tick the letter with the quest was
+//   sent. before: how the quests above it in the letter stand, for stopBy. doneAt: when it was done. hidden: true while the player can't know of it yet
+// say(quest, state): it in words. state is what check found
+// goal(quest, state): what the player is after now, as names and numbers, so the game can compare two players' goals: {place, person, good, amount, from, side}, with only
+//   what counts. amount is what's left to do, and side is 'buy' or 'sell'. Leave it out for what they do in their own holding, where nobody else comes in
+const personCalled = (name)=> PEOPLE.find(person => person.name == name);
+const QUESTS = {
+	visit: {
+		check: (player, {visit})=> ({done: player.visited.has(visit)}),
+		say: ({visit})=> 'Visit ' + visit,
+		goal: ({visit})=> ({place: visit})
+	},
+	stopBy: {
+		check(player, {stopBy}, since, before) {
+			let ready = before.every(other => other.done), after = Math.max(since, ...before.map(other => other.doneAt || since) );
+			let there = ready && ( (player.village && player.village.name == stopBy) || player.arrivals[stopBy] >= after || player.left[stopBy] >= after);
+			return {done: !!there, ready, first: !before.length};
+		},
+		say: ({stopBy}, {first})=> (first ? 'Stop by ' : 'Then stop by ') + stopBy + ' (WIP)',
+		goal: ({stopBy}, {ready})=> ready ? {place: stopBy} : null
+	},
+	warehouse: {
+		check(player, {warehouse, good}) {
+			let done = player.holdings.some(holding => tradeSetUp(holding, good)[warehouse]);
+			// what stands in the way of a sale, if the player might not see it: the rent (the author, 2026-12-26: they shouldn't get stuck here), or no money to buy with
+			let [holding] = player.holdings, stuck = null;
+			if(!done && holding && warehouse == 'sell') {
+				let empty = !holding.boxes().some(box => box.amountOf(good) > 0) && !holding.lines.some(line => line.moving.length);
+				stuck = holding.ranOut() ? 'rent' : empty && holding.money < holding.village.priceOf(good) ? 'money' : null;
+			}
+			return {done, stuck};
+		},
+		say: ({warehouse, good}, {stuck})=> ({buy: 'Set a warehouse to buy ' + good, line: 'Send its ' + good + ' to your other warehouse', sell: 'Sell some of it from there'})[warehouse] +
+			(stuck ? {rent: ': pay the rent on the Holdings tab first', money: ': put some money in your holding first'}[stuck] : '') + ' (WIP)'
+	},
+	lent: {
+		check: (player, {lent})=> ({done: !!loanOf(player, personCalled(lent) )}),
+		say: ({lent})=> 'Take on ' + lent + '\'s ' + personCalled(lent).lends.type + ' for a year (WIP)',
+		goal: ({lent})=> ({place: personCalled(lent).village, person: lent})
+	},
+	firm: {
+		check: (player, {firm, side})=> ({done: PEOPLE.some(person => person.lends && person.lends.type == firm && isBackHome(player, person.name) ) // too late now, so it doesn't stand in the way
+			|| player.holdings.some(holding => firmSetUp(holding, firm)[side])}),
+		say: ({firm, side})=> ({buy: 'Have a warehouse buy what the ' + firm + ' needs, and send it there', sell: 'Send what the ' + firm + ' makes to a warehouse that sells it'})[side] + ' (WIP)'
+	},
+	planned: {
+		check: (player, quest, since)=> ({done: player.plansDone.some(plan => plan.tick >= since && plan.side == quest.planned && (!quest.good || plan.good == quest.good) && (!quest.in || plan.village == quest.in) )}),
+		say: (quest)=> (quest.planned == 'sell' ? 'Sell ' : 'Buy ') + (quest.good || 'goods') + (quest.in ? ' in ' + quest.in : '') + ' with a planned trade',
+		goal: (quest)=> Object.assign({side: quest.planned}, quest.good && {good: quest.good}, quest.in && {place: quest.in})
+	},
+	cart: {
+		check: (player, {cart})=> ({done: (player.cartsBought || []).includes(cart)}),
+		say: ({cart})=> 'Buy the old cart from ' + cart.replace('The ', 'the ') + ' in ' + personCalled(cart).village + ' (WIP)',
+		goal: ({cart})=> ({place: personCalled(cart).village, person: cart})
+	},
+	travel: {
+		check: (player, {travel}, since)=> ({done: player.arrivals[travel] > since}),
+		say: ({travel})=> 'Travel to ' + travel,
+		goal: ({travel})=> ({place: travel})
+	},
+	talk: {
+		check(player, {talk, tells, wait=0}, since) {
+			let person = personCalled(talk), done = hasHappened(player, onVisit(person, tells) );
+			return {done, hidden: !done && (!holds(player, person.tells[tells].when) || ticks - since < wait)};
+		},
+		say: ({talk})=> 'Talk to ' + talk + ' in ' + personCalled(talk).village + ' (WIP)',
+		goal: ({talk})=> ({place: personCalled(talk).village, person: talk})
+	},
+	bring: {
+		check: (player, quest, since)=> countSales(player, quest, since, quest.bring, (trade)=> trade.from != trade.village),
+		say: ({bring, good, to}, {sold})=> 'Bring ' + bring + ' ' + (good || 'goods') + ' from elsewhere and sell ' + (good ? 'it' : 'them') + ' in ' + to + soFar(sold, bring),
+		goal: (quest, {sold})=> saleGoal(quest, quest.bring - sold)
+	},
+	sell: {
+		check: (player, quest, since)=> countSales(player, quest, since, quest.sell, (trade)=> !quest.from || trade.from.name == quest.from),
+		say({sell, good, from, to}, {sold}) {
+			let what = sell + ' ' + (good || 'goods'), where = to == from ? 'there too' : to || 'in another village';
+			return (from ? 'Buy ' + what + ' in ' + from + ' and sell ' + (good ? 'it' : 'them') + ' ' + (to && to != from ? 'in ' : '') : 'Sell ' + what + ' in ') + where + soFar(sold, sell);
+		},
+		goal: (quest, {sold})=> saleGoal(quest, quest.sell - sold)
 	}
-	if(quest.warehouse) {
-		let {good} = quest, done = player.holdings.some(holding => tradeSetUp(holding, good)[quest.warehouse]);
-		// what stands in the way of a sale, if the player might not see it: the rent (the author, 2026-12-26: they shouldn't get stuck here), or no money to buy with
-		let [holding] = player.holdings, stuck = '';
-		if(!done && holding && quest.warehouse == 'sell') {
-			let empty = !holding.boxes().some(box => box.amountOf(good) > 0) && !holding.lines.some(line => line.moving.length);
-			stuck = holding.ranOut() ? ': pay the rent on the Holdings tab first' : empty && holding.money < holding.village.priceOf(good) ? ': put some money in your holding first' : '';
-		}
-		return {text: {buy: 'Set a warehouse to buy ' + good, line: 'Send its ' + good + ' to your other warehouse', sell: 'Sell some of it from there'}[quest.warehouse] + stuck + ' (WIP)', done};
-	}
-	if(quest.lent) {
-		let person = PEOPLE.find(person => person.name == quest.lent);
-		return {text: 'Take on ' + person.name + '\'s ' + person.lends.type + ' for a year (WIP)', done: !!loanOf(player, person)};
-	}
-	if(quest.firm) {
-		let {firm, side} = quest, lent = PEOPLE.some(person => person.lends && person.lends.type == firm && loanOf(player, person) && !isAway(player, person) ); // too late now, so it doesn't stand in the way
-		return {text: {buy: 'Have a warehouse buy what the ' + firm + ' needs, and send it there', sell: 'Send what the ' + firm + ' makes to a warehouse that sells it'}[side] + ' (WIP)',
-			done: lent || player.holdings.some(holding => firmSetUp(holding, firm)[side])};
-	}
-	if(quest.planned) {
-		let done = player.plansDone.some(plan => plan.tick >= since && plan.side == quest.planned && (!quest.good || plan.good == quest.good) && (!quest.in || plan.village == quest.in) );
-		return {text: (quest.planned == 'sell' ? 'Sell ' : 'Buy ') + (quest.good || 'goods') + (quest.in ? ' in ' + quest.in : '') + ' with a planned trade', done};
-	}
-	if(quest.cart) {
-		let person = PEOPLE.find(person => person.name == quest.cart);
-		return {text: 'Buy the old cart from ' + person.name.replace('The ', 'the ') + ' in ' + person.village + ' (WIP)', done: (player.cartsBought || []).includes(person.name)};
-	}
-	if(quest.travel)
-		return {text: 'Travel to ' + quest.travel, done: player.arrivals[quest.travel] > since};
-	if(quest.talk) {
-		let person = PEOPLE.find(person => person.name == quest.talk), tells = person.tells[quest.tells], done = player.told.includes(quest.tells);
-		return {text: 'Talk to ' + person.name + ' in ' + person.village + ' (WIP)', done,
-			hidden: !done && (!mayTell(player, tells) || ticks - since < (quest.wait || 0) )};
-	}
-
-	let amount = quest.bring || quest.sell, sold = 0, doneAt;
-	for(let trade of player.trades) // oldest first. Not a deal at the merchant hall (hall.js): nothing was carried
-		if(!trade.hall && (!quest.good || trade.good == quest.good) && (quest.to ? trade.village.name == quest.to : trade.village.name != quest.from) && trade.tick >= since
-			&& (quest.bring ? trade.from != trade.village : !quest.from || trade.from.name == quest.from) ) {
+};
+// how much has been sold for a quest, since it was given. Not a deal at the merchant hall (hall.js): nothing was carried
+function countSales(player, {good, from, to}, since, amount, counts) {
+	let sold = 0, doneAt;
+	for(let trade of player.trades) // oldest first
+		if(!trade.hall && (!good || trade.good == good) && (to ? trade.village.name == to : trade.village.name != from) && trade.tick >= since && counts(trade) ) {
 			sold += trade.amount;
 			if(sold >= amount && doneAt === undefined) doneAt = trade.tick; // when the last of it went
 		}
-	let good = quest.good || 'goods', it = quest.good ? 'it' : 'them';
-	return {
-		text: (quest.bring ? 'Bring ' + amount + ' ' + good + ' from elsewhere and sell ' + it + ' in ' : quest.from ? 'Buy ' + quest.sell + ' ' + good + ' in ' + quest.from + ' and sell ' + it + ' ' + (quest.to == quest.from ? '' : quest.to ? 'in ' : '') : 'Sell ' + quest.sell + ' ' + good + ' in ') + (quest.to == quest.from ? 'there too' : quest.to || 'in another village') +
-			(sold > 0 && sold < amount ? ' (' + sold + ' so far)' : ''),
-		done: sold >= amount, doneAt
-	};
+	return {done: sold >= amount, doneAt, sold};
 }
+const soFar = (sold, amount)=> sold > 0 && sold < amount ? ' (' + sold + ' so far)' : '';
+const saleGoal = ({good, from, to}, amount)=> Object.assign({side: 'sell', amount}, good && {good}, from && {from}, to && {place: to});
+
+// What a quest asks, and whether the player has done it: {text, done, doneAt, hidden, goal}. goal: only while there's something left to do that they know of
+function checkQuest(player, quest, since, before=[]) {
+	let kind = QUESTS[Object.keys(QUESTS).find(name => name in quest)], state = kind.check(player, quest, since, before), {done, doneAt, hidden=false} = state;
+	return {text: kind.say(quest, state), done, doneAt, hidden, goal: !done && !hidden && kind.goal ? kind.goal(quest, state) : null};
+}
+// what the player is after now, for the last letter they sent. Names and numbers only, so a server can compare two players' goals, like 200 metal wanted in Riverside
+const goalsOf = (player)=> player.lettersSent ? questsOf(player, player.lettersSent.length - 1).map(({goal})=> goal).filter(goal => goal) : [];
 
 // has the player done the quest with this name, in a letter they've sent?
 function questDone(player, name) {
@@ -246,7 +290,6 @@ function beginStory(player) {
 	player.lettersSent = []; // the tick each letter went out
 	player.letterCosts = []; // what each letter costs, worked out when the one before it went out
 	player.scenesSeen = [];  // see scenes.js
-	player.told = [];        // what people have told the player, see tells in people.js
 	player.quietUntil = 0;   // no new scenes before this tick, see scenes.js
 	player.newTabs = [];     // opened, but not looked at yet
 	player.unread = [];      // letters and scenes the player hasn't opened yet, oldest first

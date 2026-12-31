@@ -738,12 +738,12 @@ function world({seed}) {
 // Jones's farm, which the player runs for a year (the eighth letter): it costs no rent, goes back when he's home, and nothing is lost by that
 function lentFarm(seed) {
 	const {run, errors} = load(), wrong = [], expect = (what, fine)=> { if(!fine) wrong.push('the lent farm: ' + what); };
-	run('verbose = false; seedRandom(' + seed + '); start(undefined, THREE_VILLAGES); while(ticks < PLAYER_ARRIVES) step(); player = new Player(villages[0]); player.told = []; player.lettersSent = LETTERS.map( ()=> ticks)');
+	run('verbose = false; seedRandom(' + seed + '); start(undefined, THREE_VILLAGES); while(ticks < PLAYER_ARRIVES) step(); player = new Player(villages[0]); player.lettersSent = LETTERS.map( ()=> ticks)');
 	const player = run('player'), jones = run('PEOPLE').find(person => person.lends), step = run('step'), home = player.village;
 	const letter = run('LETTERS').find(letter => letter.id == '8'), quests = ()=> letter.quests.map(quest => run('checkQuest')(player, quest, 0).done);
 	player.inventory.money = 30000;
 	expect('nothing on offer yet', !run('lendOffer')(player, jones) && !run('takeLoan')(player, jones) );
-	player.told.push(jones.lends.tells);
+	run('remember')(player, 'visit', run('onVisit')(jones, jones.lends.tells) );
 	run('openWarehouses')(player, 4);
 	const [holding] = player.holdings, rent = holding.rent(), {price} = run('lendOffer')(player, jones);
 	const total = (good)=> home.firms().concat(player, holding.warehouses, holding.firms).reduce( (sum, one)=> sum + (good == 'money' && one.owner ? 0 : one.inventory[good] || 0), 0) +

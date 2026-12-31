@@ -6,7 +6,7 @@
 //
 // It reads the story files the way the game does (js/story.js), and lists every piece the game doesn't know yet (a letter
 // or moment still being written, or a name that's spelled differently), and everything the game has that still has no words.
-// The browser's console shows the first list too. Exits 1 if anything in the game has no words, or a hall step's name clashes.
+// The browser's console shows the first list too. Exits 1 if anything in the game has no words, or names clash.
 
 'use strict';
 const fs = require('fs');
@@ -71,6 +71,11 @@ for(const name in YEAR_EVENTS)
 		need('events.txt: # ' + name + ', its ' + field + ': line', YEAR_EVENTS[name][field]);
 const clashes = [];
 const ASK_FIELDS = new Set(['id', 'name', 'trade', 'kind', 'random', 'needs', 'questions', 'steps', 'does', 'buttons', 'gift', 'handOver', 'letterName', 'offer', 'hear', 'countdown', 'later', 'letter', 'returns', 'terms', 'recalls', 'words']);
+// what a person tells, says and shows is remembered under their name and its own (onVisit in happenings.js), so no two can be called the same
+for(const person of PEOPLE) {
+	const names = Object.keys(person.tells || {}).concat(Object.keys(person.scenes || {}), ( (person.idle || {}).sayings || []).map(({id})=> id), 'first visit', 'helped out');
+	for(const name of new Set(names.filter( (name, i)=> names.indexOf(name) != i) ) ) clashes.push(person.name + ' has two things called "' + name + '": rename one in js/people.js and story/people.txt');
+}
 need('hall.txt: # hall', HALL.text);
 for(const id in THINGS) need('hall.txt: # things, ' + THINGS[id].name.toLowerCase(), THING_WORDS[id]);
 for(const key of HALL_LINE_KEYS) need('hall.txt: # lines, ' + key, HALL_LINES[key]);
