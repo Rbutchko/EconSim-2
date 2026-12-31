@@ -31,4 +31,7 @@ neccessity", and "I dont want to add in craft benefits or handicaps in general a
 - With ordinary trade between the towns, Riverside sells wheat and ale, and buys tools, ore, coal and steel, mostly from Red Rock.
 - **Tried and not taken:** steel that saves armorers metal, 30% more labor for every trade, armor at 60 labor (out of reach of more artisans), weaker crafts in Riverside (17 men at arms), and a better
   forge in Red Rock. Farms that make a fifth more made Crestwood and Red Rock a sixth bigger, but their people stayed as poor.
-- **A simple trader** (`tools/trader.js`, 6 worlds, only the goods the letters open): 366, 763 and 1,093 gold after 1, 2 and 3 years, against 320, 584 and 574. Letters 3 to 6 cost 10 to 17% more.
+- **A simple trader** (`tools/trader.js`, 16 worlds, only the goods the letters open) makes more: 2.8, 6.5 and 9.1 gold in all after 1, 2 and 3 years, with what it paid for letters counted, against 2.2, 4.3 and 6.4. Letters 3 to 6 cost 10 to 17% more.
+  - Nearly all of it is tools from Red Rock to Riverside. Over those three years a tool costs 64 copper in Red Rock (69 before) and 176 in Riverside (156 before).
+  - Metal is dearer everywhere, because refining takes three times the labor. Red Rock's smiths make that up with cheap coal, 35 copper there against 99 in Riverside.
+  - The gap in grain, flour and bread between the two is a little smaller than before.
