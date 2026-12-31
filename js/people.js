@@ -310,7 +310,7 @@ function visitOf(player, person, village) {
 	let away = isAway(player, person) && person.away;
 	let opening = [none && person.pitch ? '' : away ? away.text : person.text, isFirstVisit(player, person) && person.firstVisit];
 	let stock = none || (made && person.stock && person.stock[made.level]), season = person.season && person.season[getSeasonName(currentSeason)];
-	let particular = [lendOffer(player, person) && person.lends.offer, person.news && tradeNews(player), person.ranches && ranchNews(village, person.ranches), askFrom(player, person) && textFor(DISASTERS[askFrom(player, person).kind].asks.offer, askFrom(player, person) ), spotOffer(player, person) > 0 && person.spots.offer]
+	let particular = [lendOffer(player, person) && person.lends.offer, person.news && tradeNews(player), person.ranches && ranchNews(village, person.ranches), askFrom(player, person) && textFor(DISASTERS[askFrom(player, person).name].asks.offer, askFrom(player, person) ), spotOffer(player, person) > 0 && person.spots.offer]
 		.concat(person.rumors ? hearRumors(player, village).concat(hearOfEvents(player, village) ) : []).filter(part => part);
 	if(particular.length || !person.idle || away)
 		return {text: opening.concat(particular, stock, season, hasFeedFor(player, person) && person.feed).filter(part => part).join('\n\n'), goods: person.goods, firms: person.firms};

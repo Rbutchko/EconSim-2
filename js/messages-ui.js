@@ -156,13 +156,13 @@ function drawChoices(message) {
 		});
 	if(talk && message.person.rumors)
 		for(let disaster of canHelpWith(player) )
-			add('Say you\'ll help ' + disaster.village.name + ' (WIP)', ()=> {
+			add('Say you\'ll help ' + disaster.village + ' (WIP)', ()=> {
 				takeOnRelief(player, disaster);
 				openMessage(visitTo(message.person) );
 			});
 	let asked = talk && askFrom(player, message.person);
 	if(asked)
-		add(textFor(DISASTERS[asked.kind].asks.take, asked), ()=> {
+		add(textFor(DISASTERS[asked.name].asks.take, asked), ()=> {
 			takeAsk(player, asked);
 			openMessage(visitTo(message.person) );
 		});
@@ -251,4 +251,4 @@ function addSupplies(message, add) {
 
 // a visit to someone, as a message
 const asVisit = (person, visit)=> Object.assign({person}, visit, {title: getSprite(person.trade, 'md') + ' ' + (visit.title || person.name)});
-const visitTo = (person)=> asVisit(person, person.families ? {text: DISASTERS[familiesIn(player, player.village).kind].help} : visitOf(player, person, player.village) );
+const visitTo = (person)=> asVisit(person, person.families ? {text: DISASTERS[familiesIn(player, player.village).name].help} : visitOf(player, person, player.village) );

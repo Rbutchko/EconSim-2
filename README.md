@@ -265,7 +265,8 @@ to the page's address.
 - **On the road** (`js/road.js`, with the words in `story/road.txt`). A letter can make something happen on the way to a village. The cart stands still, time goes on,
   and what's in the cart, or on you, decides what you can do. The first is a broken wheel.
 - **What happens to you** (`js/happenings.js`) is one system for all of it: when something can happen (`TRIGGERS`), how often, to whom, and what the answer
-  does. Scenes, the road, the merchant hall, the inn and what people tell on a visit use it. The yearly events and the disasters are to move there too. What a letter
+  does. Scenes, the road, the merchant hall, the inn, what people tell on a visit, the weather and the disasters all use it. What comes to a village or to everyone is in one list (`worldEvents`),
+  and still comes by the economy's own dice, so a seed gives the same weather. What a letter
   asks is data as well (`QUESTS` in `js/letters.js`), and `goalsOf` gives what a player is still after, like 80 metal in Riverside, so two players' goals can be compared one day. The game looks for something that fits,
   as the cart gets into a hexagon say, or something in the world starts it (`begin`), for one player or several. Most happen once; `again` lets one come back.
   The first two that aren't part of a letter: somebody in the red waste, once, between Red Rock and Crestwood, and travelers who tell a price from where you're going

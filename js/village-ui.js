@@ -86,7 +86,7 @@ function villageHealth(village, living=livingSigns(village) ) {
 		: {score: -Math.min(2, missing.length), text: 'No ' + missing.map(type => village.called[type] || type).join(' or ') + ' left'});
 	let disaster = disasterIn(village);
 	if(disaster && phaseOf(disaster) == 'now')
-		signs.push({score: -2, text: 'Struck by a ' + DISASTERS[disaster.kind].name.toLowerCase()});
+		signs.push({score: -2, text: 'Struck by a ' + DISASTERS[disaster.name].name.toLowerCase()});
 	let bread = priceReport(village, 'bread');
 	if(bread && bread.level != 'normal')
 		signs.push(bread.level == 'cheap' ? {score: 1, text: 'Bread is cheap, so families eat well'} : {score: -1, text: 'Bread is dear, so families go short'});

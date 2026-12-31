@@ -173,13 +173,11 @@ const EVENT_CHANCE = 0.25;     // of one in each season, so one a year
 const EVENT_FIRST = 2 * YEAR_LENGTH + SEASON_LENGTH; // spring of year 3: a new player's first fall and winter are ordinary ones
 const EVENTS_APART = 4;        // one that has come doesn't come again until this many others have
 
-let yearEvents = []; // every one so far, coming ones too, the latest last: {kind, village (null: everywhere), starts, ends}
-const eventPhase = (event)=> ticks < event.starts ? 'coming' : ticks < event.ends ? 'now' : 'over';
-const isIn = (event, village)=> !event.village || event.village == village;
+const yearEvents = ()=> worldEvents.filter(({name})=> name in YEAR_EVENTS); // every one so far, coming ones too, the latest last: see "in the world" in happenings.js
 
 // every tick. What comes next season is settled as this one begins, so there's time for signs
 function updateEvents() {
-	if(yearEvents.some(event => event.starts == ticks || event.ends == ticks) )
+	if(worldEvents.some(event => event.starts == ticks || event.ends == ticks) )
 		noteEvents();
 	if(ticks % SEASON_LENGTH == 0 && ticks + SEASON_LENGTH >= EVENT_FIRST && rng() < EVENT_CHANCE)
 		planEvent(ticks + SEASON_LENGTH);
@@ -187,22 +185,21 @@ function updateEvents() {
 // each village keeps a list of what's going on there, since it's asked for very often
 function noteEvents() {
 	for(let village of villages)
-		village.events = yearEvents.filter(event => eventPhase(event) == 'now' && isIn(event, village) );
+		village.events = yearEvents().filter(event => phaseOf(event) == 'now' && isAt(event, village) );
 }
 function planEvent(starts) {
-	if(disasters.some(disaster => disaster.starts >= starts && disaster.starts < starts + SEASON_LENGTH) ) return; // trouble enough
-	let season = Math.floor(starts % YEAR_LENGTH / SEASON_LENGTH) + 1, latest = yearEvents.slice(-EVENTS_APART).map(event => event.kind);
+	if(disasters().some(disaster => disaster.starts >= starts && disaster.starts < starts + SEASON_LENGTH) ) return; // trouble enough
+	let season = Math.floor(starts % YEAR_LENGTH / SEASON_LENGTH) + 1, latest = yearEvents().slice(-EVENTS_APART).map(event => event.name);
 	let kinds = Object.keys(YEAR_EVENTS).filter(kind => (YEAR_EVENTS[kind].season || season) == season && !latest.includes(kind) );
 	let pick = rng() * kinds.reduce( (sum, kind)=> sum + YEAR_EVENTS[kind].frequency, 0);
 	let kind = kinds.find(kind => (pick -= YEAR_EVENTS[kind].frequency) < 0), type = YEAR_EVENTS[kind];
-	let places = villages.filter(village => !type.villages || type.villages.includes(village.name) );
+	let places = villages.filter(village => mayComeTo(type, village) );
 	if(!places.length) return;
 	startEvent(kind, type.place ? places[random(0, places.length - 1)] : null, starts + (type.signs ? 0 : random(0, SEASON_LENGTH - 1) ) );
 }
 // also for testing: startEvent('snow') starts it now, and startEvent('mill accident', villages[2]) in Red Rock
 function startEvent(kind, village=null, starts=ticks) {
-	let event = {kind, village, starts, ends: starts + (YEAR_EVENTS[kind].lasts || SEASON_LENGTH)};
-	yearEvents.push(event);
+	let event = bringToWorld(kind, village, starts, YEAR_EVENTS[kind].lasts || SEASON_LENGTH);
 	noteEvents();
 	return event;
 }
@@ -219,29 +216,29 @@ function seasonIn(village, resource, season=currentSeason) {
 		for(let event of village.events) season = likeSeason(event, resource) || season;
 	return season;
 }
-function likeSeason({kind}, resource) {
-	let {like} = YEAR_EVENTS[kind];
+function likeSeason({name}, resource) {
+	let {like} = YEAR_EVENTS[name];
 	return like instanceof Object ? like[resource] : like;
 }
 function eventsOn(firm, resource, season=currentSeason) {
 	let share = 1;
 	if(season != currentSeason) return share; // nobody counts on one beforehand
 	for(let event of firm.village.events) {
-		let {goods, trades, accident} = YEAR_EVENTS[event.kind];
+		let {goods, trades, accident} = YEAR_EVENTS[event.name];
 		if(goods && resource in goods) share *= goods[resource];
 		if(trades && firm.type() in trades && !(accident && firm.owner) ) share *= trades[firm.type()];
 	}
 	return share;
 }
 function lostWithout(village, comfort) {
-	let event = village.events.find(event => comfort in (YEAR_EVENTS[event.kind].lostWithout || {}) );
-	return event ? YEAR_EVENTS[event.kind].lostWithout[comfort] : WORK_LOST_WITHOUT[comfort] || 0;
+	let event = village.events.find(event => comfort in (YEAR_EVENTS[event.name].lostWithout || {}) );
+	return event ? YEAR_EVENTS[event.name].lostWithout[comfort] : WORK_LOST_WITHOUT[comfort] || 0;
 }
 // what a household there uses up each upkeep period
-const comfortsIn = (village)=> Object.assign({}, COMFORTS, ...village.events.map(event => YEAR_EVENTS[event.kind].comforts) );
+const comfortsIn = (village)=> Object.assign({}, COMFORTS, ...village.events.map(event => YEAR_EVENTS[event.name].comforts) );
 // the goods there's more or less of, for the page: [[good, share]]. Guests and cold households take more, so there's less left
 function changedGoods(event) {
-	let {goods={}, trades={}, guests={}, comforts={}, season=currentSeason} = YEAR_EVENTS[event.kind], changed = {};
+	let {goods={}, trades={}, guests={}, comforts={}, season=currentSeason} = YEAR_EVENTS[event.name], changed = {};
 	for(let good in SEASONS[season]) changed[good] = (goods[good] || 1) * SEASONS[likeSeason(event, good) || season][good] / SEASONS[season][good];
 	for(let trade in trades)
 		for(let good in RECIPES[trade].producedGoods) changed[good] = trades[trade];
@@ -252,23 +249,22 @@ function changedGoods(event) {
 
 // ---- what the player knows ----
 // Weather, anyone can see. What's in one village they see while they're there. And whatever Jones has told them of, coming or going on
-const eventsKnown = (player)=> yearEvents.filter(event => eventPhase(event) != 'over' && (player.heard.includes(event)
-	|| (eventPhase(event) == 'now' && (!event.village || event.village == player.village) ) ) );
+const eventsKnown = (player)=> yearEvents().filter(event => phaseOf(event) != 'over' && (knowsOf(player, event)
+	|| (phaseOf(event) == 'now' && (!event.village || (!!player.village && isAt(event, player.village) ) ) ) ) );
 // what Jones tells of them, each thing only once: what's coming, and what's going on in another village, once a cart can have
 // brought the news from there
 function hearOfEvents(player, village) {
 	let lines = [];
-	for(let event of yearEvents) {
-		let phase = eventPhase(event), {signs, coming, elsewhere} = YEAR_EVENTS[event.kind];
-		if(phase == 'coming' && signs && !player.heard.includes(event) ) {
-			player.heard.push(event);
-			lines.push(eventText(coming, event) );
+	for(let event of yearEvents().filter(event => !knowsOf(player, event) ) ) {
+		let phase = phaseOf(event), {signs, coming, elsewhere} = YEAR_EVENTS[event.name];
+		if(phase == 'coming' && signs) {
+			learnOf(player, event);
+			lines.push(textFor(coming, event) );
 		}
-		else if(phase == 'now' && event.village && event.village != village && !player.heard.includes(event) && ticks - event.starts >= roadLength(event.village, village) ) {
-			player.heard.push(event);
-			lines.push(eventText(elsewhere, event) );
+		else if(phase == 'now' && event.village && !isAt(event, village) && ticks - event.starts >= roadLength(villages.find(({name})=> name == event.village), village) ) {
+			learnOf(player, event);
+			lines.push(textFor(elsewhere, event) );
 		}
 	}
 	return lines;
 }
-const eventText = (text, event)=> (text || '').replace(/\{village\}/g, event.village ? event.village.name : '');

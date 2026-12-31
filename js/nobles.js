@@ -90,8 +90,8 @@ class Noble extends Firm {
 	}
 	// what guests use up, while there's a wedding in the first house, see events.js
 	guests() {
-		let event = this == this.village.nobles[0] && this.village.events.find(event => YEAR_EVENTS[event.kind].guests);
-		return event ? YEAR_EVENTS[event.kind].guests : null;
+		let event = this == this.village.nobles[0] && this.village.events.find(event => YEAR_EVENTS[event.name].guests);
+		return event ? YEAR_EVENTS[event.name].guests : null;
 	}
 	householdNeeds() {
 		let needs = Object.assign({}, this.guests() );

@@ -39,7 +39,7 @@ function run({seed}) {
 		if(T() % W == 0) for(const v of V) for(const g of goods) { price[v.name][g].push(sum[v.name][g] / W); sum[v.name][g] = 0; }
 	}
 	return {seed, goods, villages: V.map(v => v.name), price, weight: r('WEIGHT'), cart: r('CART_SIZE'), easySell: r('EASY_SELL'),
-		disasters: r('disasters').map(d => ({village: d.village.name, starts: d.starts, ends: d.ends}) )};
+		disasters: r('disasters')().map(d => ({village: d.village, starts: d.starts, ends: d.ends}) )};
 }
 
 const mean = (a)=> a.reduce( (s, x)=> s + x, 0) / a.length;

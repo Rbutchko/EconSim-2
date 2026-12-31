@@ -1,7 +1,8 @@
 // The one system for what happens to a player: when something can happen, how often, to whom, and what their answer does. No DOM in
 // here, so it also runs in Node; messages-ui.js shows it. What happens is written elsewhere, as plain data: SCENES in scenes.js and
 // MOMENTS in road.js, HALL_ASKS in hall.js, and what people tell and show on a visit in people.js, with the words in the story folder. What the letters
-// ask for is data too (LETTERS and QUESTS in letters.js). The yearly events and the disasters still have ways of their own, and move here next.
+// ask for is data too (LETTERS and QUESTS in letters.js). What comes to a village or to everyone, the weather and the disasters, is YEAR_EVENTS in events.js and
+// DISASTERS in disasters.js: see "in the world" below.
 //
 // Something starts in one of two ways (the author, 2026-12-28):
 //   the game looks for one that fits: a scene with lookForScenes, and one on the road with lookOnHex, as the cart gets into a hexagon
@@ -34,6 +35,7 @@ const TRIGGERS = {
 		return (getSeasonName(currentSeason % 4 + 1) == name && SEASON_LENGTH - gone <= before) || (getSeasonName(currentSeason) == name && gone < after);
 	},
 	night: (player, yes)=> !!player.night == yes, // the story's night, see scenes.js
+	goingOn: (player, name)=> worldEvents.some(event => event.name == name && phaseOf(event) == 'now' && (!event.village || (!!player.village && isAt(event, player.village) ) ) ), // a disaster or one of the year's events, everywhere or in the village they're in
 	// what they have. Goods with amounts, like {bread: 2}
 	needs: hasAll,                                                // in the cart or on them
 	has: hasOnThem,                                               // on them (SLOTS in player.js)
@@ -91,6 +93,25 @@ function giveAnswer(player, name, answer) {
 	let record = unanswered(player, name);
 	if(record) myPart(player, record).answer = answer;
 }
+
+// ---- in the world ----
+// Some things come to a village, or everywhere at once, and every player shares them. They're part of the world, so when they come is up to its own dice (rng),
+// and the same seed still gives the same weather. Each is a record of names and numbers too: {id, name, village (its name, or null for everywhere), told: the tick
+// it was settled, starts, ends}. How likely each is, and what it does, is in events.js and disasters.js
+let worldEvents = []; // every one so far, coming ones too, the latest last. A record's id is its place in here
+function bringToWorld(name, village, starts, lasts) {
+	let event = {id: worldEvents.length, name, village: village && village.name, told: ticks, starts, ends: starts + lasts};
+	worldEvents.push(event);
+	return event;
+}
+const phaseOf = (event)=> ticks < event.starts ? 'coming' : ticks < event.ends ? 'now' : 'over';
+const isAt = (event, village)=> !event.village || event.village == village.name;
+const mayComeTo = (type, village)=> !type.villages || type.villages.includes(village.name); // villages: only these
+const textFor = (text, event)=> (text || '').replace(/\{village\}/g, event.village || '');
+// What a player knows of one is with everything else that has happened to them: 'heard of snow' once somebody told them, 'saw blight' if they were there. Its place is
+// 'world', and event is the id. Helping is one as well, see disasters.js
+const learnOf = (player, event, how='heard of')=> remember(player, 'world', how + ' ' + event.name, {event: event.id});
+const knowsOf = (player, event)=> player.happened.some(record => record.event === event.id);
 
 // ---- how often ----
 function mayComeAgain(player, name, {again}) {
