@@ -42,7 +42,8 @@ const icons = {
 	'brewer'  : 'SGI_72',
 	'armorer' : 'SGI_174',
 	'bookmaker': 'SGI_91',
-	'collier' : 'SGI_90',
+	'collier' : 'SGI_175', // the fire they burn wood in
+	'coalmine': 'SGI_90',
 	'steelsmith': 'SGI_120.PNG',
 	'noble'   : 'SGI_35',
 	'hall'	  : 'SGI_137', // the merchant hall's scales

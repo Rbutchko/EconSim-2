@@ -111,7 +111,7 @@ function salesOf(village, good, from, to) {
 
 const plural = (type)=> type.endsWith('y') ? type.slice(0, -1) + 'ies' : type + (type.endsWith('ch') ? 'es' : 's');
 
-// what the firms of a trade are called in a village: Red Rock's colliers are its coal mines (villages.js)
+// what the firms of a trade are called in a village: Red Rock's coalmines are 'coal mines' (villages.js)
 const tradesCalled = (type, village)=> plural(village.called[type] || type);
 
 // what keeps a firm from working, or null if it isn't held up (having plenty unsold isn't being held up).

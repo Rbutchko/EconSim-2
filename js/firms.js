@@ -508,8 +508,29 @@ class Refinery extends Firm {
 	}
 }
 
-// Digs coal, which burns like twice as much lumber (NEEDS in needs.js). Red Rock's is a coal mine, three times as good as any other's
+// Burns wood into charcoal (the author, 2026-12-30: "colliers are charcoalers. I thought they were burning wood to make coal, and just red rock
+// was mining it"). A lot's 45 lumber comes out as coal worth about 65 as fuel (NEEDS in needs.js), but with the work it hardly ever pays only to keep
+// warm: it's for steel, and for refineries' coal furnaces. Not limited by land: what limits it is lumber
 class Collier extends Firm {
+	constructor(sellPrice) {
+		super({'money': 3750, 'labor': 60, 'tools': 10, 'lumber': 120});
+
+		this.sell = {'coal': sellPrice};
+
+		this.upkeepCost = {'tools': 1};
+		this.upkeepInterval = random(0, UPKEEP_PERIOD-1);
+
+		this.produceCost = {'lumber': 45, 'labor': 10};
+		this.producedGoods = {'coal': 30};
+		this.variance = 5;
+
+		this.expandReady = {'labor': 100, 'tools': 25, 'lumber': 150};
+		this.expandCost = {'labor': 50, 'tools': 12, 'lumber': 80};
+	}
+}
+
+// Digs the same coal out of the ground, where there is any: only in Red Rock (caps in villages.js), and its mine is a very good one
+class CoalMine extends Firm {
 	constructor(sellPrice) {
 		super({'money': 3750, 'labor': 60, 'tools': 20, 'lumber': 10});
 
@@ -552,8 +573,8 @@ class Steelsmith extends Firm {
 // They save the most where the work is heavy, very little in clothing, and nothing on farms, so a town that lives off its land has little use for them.
 // Measured in 12 worlds, see notes/steel-tools.md
 const STEEL_SAVES = { // labor saved in a lot
-	'refinery': 21, 'armorer': 22, 'mine': 9, 'collier': 6,
-	'bookmaker': 3, 'mill': 2, 'tailor': 2, 'cobbler': 1, 'baker': 1, 'forester': 1
+	'refinery': 21, 'armorer': 22, 'mine': 9, 'coalmine': 6,
+	'bookmaker': 3, 'mill': 2, 'tailor': 2, 'collier': 2, 'cobbler': 1, 'baker': 1, 'forester': 1
 };
 const STEEL_WEAR = 0.1;    // steel worn out for each labor it saves
 const STEEL_SET_LOTS = 15; // a full set is what would wear out in this many lots,
@@ -571,6 +592,7 @@ function takeUpSteel(firm) {
 	}
 	firm.hasSteel = firm.inventory.steel >= steelSetOf(type);
 	firm.produceCost = firm.hasSteel ? firm.steelCost : firm.plainCost;
+	if(COAL_FURNACES[type]) chooseFurnace(firm);
 }
 // after a lot
 function wearSteel(firm) {
@@ -578,6 +600,28 @@ function wearSteel(firm) {
 	let pieces = Math.min(firm.inventory.steel, Math.floor(firm.steelWorn + 1e-9) );
 	firm.inventory.steel -= pieces;
 	firm.steelWorn -= pieces;
+}
+
+// ---- coal furnaces (the author, 2026-12-30: "Should we have refineries also have coal for an advantage in productivity over wood?") ----
+// A refinery can burn this much coal instead of its usual fuel, and then gets this much more out of the same ore and work. It takes whichever
+// pays, every market day, like a farm with its harvest. Any town can: it only takes the coal. Measured, see notes/steel-tools.md
+const COAL_FURNACES = {'refinery': {coal: 10, more: {'metal': 6}}};
+// after takeUpSteel, which says what else a lot takes
+function chooseFurnace(firm) {
+	let {village, plainCost} = firm, furnace = COAL_FURNACES[firm.type()], price = village.priceOf('coal'), worth = 0;
+	for(let good in furnace.more)
+		worth += furnace.more[good] * village.priceOf(good);
+	let isSold = village.count('collier') + village.count('coalmine') > 0 || (village.ledger.coal && village.ledger.coal.offered > 0) || firm.stock('coal') > furnace.coal;
+	firm.burnsCoal = isSold && price > 0 && worth > furnace.coal * price - plainCost.fuel * village.priceOf('fuel');
+	if(!firm.plainGoods) {
+		firm.plainGoods = firm.producedGoods;
+		firm.furnaceGoods = Object.assign({}, firm.plainGoods);
+		for(let good in furnace.more) firm.furnaceGoods[good] += furnace.more[good];
+	}
+	firm.producedGoods = firm.burnsCoal ? firm.furnaceGoods : firm.plainGoods;
+	if(!firm.burnsCoal) return;
+	let {fuel, ...rest} = firm.produceCost;
+	firm.produceCost = Object.assign(rest, {'coal': furnace.coal});
 }
 
 // The mint class actually isn't special. It will just not sell anything
@@ -608,5 +652,5 @@ const FIRM_CLASSES = {
 	'mine': Mine, 'smith': Smith, 'forester': Forester, 'farm': Farm, 'mill': Mill, 'baker': Baker,
 	'refinery': Refinery, 'mint': Mint, 'ranch': Ranch, 'tailor': Tailor, 'tanner': Tanner, 'cobbler': Cobbler,
 	'hunter': Hunter, 'fletcher': Fletcher, 'brewer': Brewer, 'armorer': Armorer, 'bookmaker': Bookmaker,
-	'collier': Collier, 'steelsmith': Steelsmith, 'pop': Pop
+	'collier': Collier, 'coalmine': CoalMine, 'steelsmith': Steelsmith, 'pop': Pop
 };

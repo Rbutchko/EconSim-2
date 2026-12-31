@@ -357,11 +357,13 @@ and works for wages, unless it's the last of its trade in the village (`notes/ar
 shop to serve as a man at arms if that pays better; the shop then passes to the richest free household. Mints are limited to 10 by royal licence
 (`FIRM_CAPS` in `js/villages.js`). Their excess profits go to the nobles as rent. Farms are small and many,
 mills are big and few, and bakers sit in between. Smiths, refineries and bakers burn lumber or coal, whichever
-is cheaper: one coal does the work of two lumber (`fuel` in `js/needs.js`). Colliers dig the coal, at most 8 in a village and 2 in Riverside, and Red Rock's, its coal mines, make three times as much.
+is cheaper: one coal does the work of two lumber (`fuel` in `js/needs.js`). Colliers burn wood into it, 45 lumber for about 32 coal, which hardly ever pays only to keep warm. Red Rock
+has no colliers but coal mines (`coalmine`, at most 8), which dig it out of the ground. Refineries can also have a **coal furnace**: 10 coal in place of 5 lumber, for a fifth more metal out of the same ore and work.
+They take whichever way pays that day (`COAL_FURNACES` in `js/firms.js`).
 
 **Steel tools** (the author, 2026-12-30: "I want industrialization to really mean something"). Steelsmiths make them from tools, coal and a little leather. A shop with a full
 set needs less work for every lot, and the set wears out as it's used, faster the more work it saves (`STEEL_SAVES` in `js/firms.js`). They save 21 of a refinery's 30 labor and 22 of an
-armorer's 45, some at mines and colliers, very little in clothing, and nothing on farms. No shop needs them to open or to work, and no town is better or worse at them than another, so any
+armorer's 45, some at mines, very little in clothing, and nothing on farms. No shop needs them to open or to work, and no town is better or worse at them than another, so any
 town can industrialize. The Village tab tells what share of the firms that could use a set have one. See `notes/steel-tools.md`.
 
 Pops are households, and they work like any other firm: food in, labor out.

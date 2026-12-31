@@ -18,7 +18,7 @@ const WEB = {
 	'hunter': [1, 2], 'tanner': [2, 2], 'cobbler': [3, 2],
 	'forester': [0, 3], 'fletcher': [1, 3], 'bookmaker': [3, 3], 'noble': [4, 3],
 	'mine': [0, 4], 'refinery': [1, 4], 'smith': [2, 4], 'steelsmith': [3, 4], 'all': [4, 4],
-	'collier': [0, 5], 'mint': [2, 5], 'armorer': [3, 5]
+	'coalmine': [0, 5], 'collier': [1, 5], 'mint': [2, 5], 'armorer': [3, 5]
 };
 const WEB_COLUMNS = 5, ROW_HEIGHT = 134, CARD_WIDTH = 168, CARD_HEIGHT = 110; // the card's size is also in styles.css
 
@@ -33,7 +33,7 @@ function setupVillageTab() {
 	for(let type of TRADES) {
 		let firm = villages.reduce( (found, village)=> found || village.firms().find(firm => firm.type() == type), undefined);
 		if(!firm) continue; // died out everywhere
-		recipes[type] = {uses: type == 'pop' ? [] : goodsIn(firm.produceCost).filter(good => good != 'labor' && (good != 'tools' || type == 'steelsmith') ), makes: Object.keys(firm.producedGoods)};
+		recipes[type] = {uses: type == 'pop' ? [] : goodsIn(firm.plainCost || firm.produceCost).filter(good => good != 'labor' && (good != 'tools' || type == 'steelsmith') ), makes: Object.keys(firm.producedGoods)};
 	}
 	$('#trade-web').on('click', '.trade-card', (evt)=> {
 		let type = $(evt.currentTarget).data('trade');
@@ -83,7 +83,7 @@ function villageHealth(village, living=livingSigns(village) ) {
 		signs.push({score: 0, text: 'Steel tools: ' + Math.round(steelShare(village)*100) + '% of the firms that would work faster with them have a set'});
 	let missing = village.missingTrades();
 	signs.push(missing.length == 0 ? {score: 0, text: 'Every trade is still working'}
-		: {score: -Math.min(2, missing.length), text: 'No ' + missing.join(' or ') + ' left'});
+		: {score: -Math.min(2, missing.length), text: 'No ' + missing.map(type => village.called[type] || type).join(' or ') + ' left'});
 	let disaster = disasterIn(village);
 	if(disaster && phaseOf(disaster) == 'now')
 		signs.push({score: -2, text: 'Struck by a ' + DISASTERS[disaster.kind].name.toLowerCase()});

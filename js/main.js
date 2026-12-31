@@ -61,6 +61,8 @@ class Firm {
 		this.harvesting = false;
 		this.hasSteel = false;    // a full set of steel tools, see STEEL_SAVES in firms.js
 		this.plainCost = this.steelCost = null; // what a lot takes without them and with them
+		this.burnsCoal = false;   // in a coal furnace, see COAL_FURNACES in firms.js
+		this.plainGoods = this.furnaceGoods = null; // what a lot makes without it and with it
 		this.steelWorn = 0;       // of them, not yet a whole piece
 		this.store = this.storeCost = null; // see buyStore in buy.js
 		this.comfortCost = null; // a household's, see Pop
@@ -267,7 +269,7 @@ let currentFirmNum = 0;
 const START_MIX = {
 	'farm': 35, 'mill': 10, 'baker': 22, 'forester': 9, 'mine': 7, 'refinery': 16, 'smith': 8, 'mint': 9,
 	'ranch': 8, 'tailor': 7, 'tanner': 7, 'cobbler': 7, 'hunter': 4, 'fletcher': 3, 'brewer': 4, 'armorer': 5, 'bookmaker': 5,
-	'collier': 4, 'steelsmith': 4,
+	'collier': 4, 'coalmine': 4, 'steelsmith': 4,
 	'pop': 100
 };
 const startFirms = 100;
