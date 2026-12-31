@@ -31,7 +31,7 @@ function run({seed}) {
 		step();
 		for(const ask of waiting(p) ) agree(p, ask);
 		for(const {deal, ask} of collect(p) ) {
-			delete hall(p).answered[ask.id]; // in the game each asks once; here they come back each year, to measure many
+			p.happened.filter(record => record.name == 'hall ' + ask.id).forEach(record => { record.again = true; }); // in the game each asks once; here they come back each year, to measure many
 			deals.push({id: ask.id, stake: deal.stake, payout: deal.payout, amount: deal.amount, start: deal.startPrice, end: deal.endPrice, usual: usual(ask.good), why: deal.why});
 		}
 		if(hall(p).missed.length) hall(p).missed = [];

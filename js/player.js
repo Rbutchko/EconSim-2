@@ -94,7 +94,6 @@ class Player extends Firm {
 		this.debt = null;       // what they owe the bank: {to, loan, owed, since}, see bank.js
 		this.spotted = {};      // person's name -> the tick they last helped out with goods, see people.js
 		this.visitScenes = [];  // the scenes and stories seen on visits, like 'Mysterious sheep: runs', see people.js
-		this.innTurns = {met: {}, random: null}; // the inn's stories: name -> the tick they heard it, and the one waiting now, see innLater in people.js
 
 		this.name = '';         // signs their letters
 		this.unlocked = false;  // everything opened by the button for testing, see village-ui.js
@@ -108,6 +107,7 @@ class Player extends Firm {
 
 		this.happened = [];     // a record of everything that has happened to them, see happenings.js
 		this.dice = Math.floor(Math.random() * 4294967296) | 0; // for what happens to them by chance, see roll there
+		this.turnedUp = {};     // place -> the name of the one waiting there now, picked by chance: 'hall' and 'inn', see keepOne there
 		this.lastByChance = null; // the name of the last one by chance
 		this.lastChoice = null; // the last one by chance with a choice: {tick, journey}
 		this.deliveries = [];   // what merchants on the road bought from them and haven't sold yet: {village (its name), good, amount, at: tick}

@@ -52,10 +52,9 @@ const hallLine = (key, values={})=> fillHall(HALL_LINES[key] || '', values);
 //   (none): the top of the hall otherwise, in this list's order: Jones and the miller, and story beats to come
 //   random: a random encounter, once nobody above is waiting. Which one comes is picked at random, and kept until it's
 //           answered or gone, so the hall doesn't change its mind between two looks
-//   needs: only when this holds (the ravens by the door wait for the Character tab)
+//   when: only when this holds, as in happenings.js (the ravens by the door wait for the Character tab). Once they've turned up, they stay
 //   atOnce: they need a yes or no there and then: no asking them to wait. With no money, the player can only say no
-//   after: heard only once the letter quest with this name is done. closes: once this holds, it's gone for good if the
-//         player hasn't heard it
+//   paysWhen: the same, for when a debt is paid back
 const HALL_ASKS = [
 	{id: 'jones', name: 'Jones', trade: 'farm', kind: 'short', good: 'wheat', amount: 20,
 		opens: yearTick(SUMMER, 0), starts: yearTick(SPRING, 0), ends: yearTick(SUMMER, 1) + 5}, // wheat is dearest in early spring and cheapest in mid summer
@@ -66,9 +65,9 @@ const HALL_ASKS = [
 	// on the Red Rock road (the cut pin, 'wheel' in road.js), and only for a player who comes to the hall then. He pays back
 	// only once the player has come back from that trouble: what Jones calls strange (people.js) needs the same moments.
 	// He needs the money now, so it's yes or no with what the player has on them; with nothing, it has to be no
-	{id: 'steward', name: 'The steward', trade: 'noble', kind: 'debt', good: 'money', ofMoney: 0.5, window: true, atOnce: true, after: 'metal', due: YEAR_LENGTH,
-		closes: (player)=> hasHappened(player, 'wheel'),
-		paysWhen: (player)=> holds(player, {ifSeen: AFTER_WHEEL})},
+	{id: 'steward', name: 'The steward', trade: 'noble', kind: 'debt', good: 'money', ofMoney: 0.5, window: true, atOnce: true, due: YEAR_LENGTH,
+		when: {quest: 'metal', notSeen: 'wheel'}, // once the wheel has come off he's gone for good, if the player hasn't heard him
+		paysWhen: {ifSeen: AFTER_WHEEL}},
 	// a raven's nest in the hall's little steeple (the author, 2026-12-22). It only turns up in spring, and then waits.
 	// Reaching for the glint brings a little money now (small, in wheat at Riverside's usual price), and the raven leaves.
 	// Letting it be, the coins under the nest are found at the next start of fall (found, the same way), a year later if need be (the author)
@@ -77,7 +76,7 @@ const HALL_ASKS = [
 	// a gang of ravens by the hall's door (the author, 2026-12-22), once the player can have bread on them (the Character tab).
 	// Giving them a loaf makes the player a patron of the ravens of Riverside, for the story to use later (hall.badges)
 	{id: 'ravens', name: 'The ravens by the door', trade: 'noble', kind: 'gift', good: 'bread', random: true,
-		badge: 'Patron of the ravens of Riverside', needs: (player)=> isOpen(player, 'tabs', 'character')},
+		badge: 'Patron of the ravens of Riverside', when: {opened: {tabs: 'character'}}},
 	// A dispute: two people arguing at the hall, and time for one question (the author, 2026-12-22). steps: what each step
 	// leads to, the questions first: a step with nothing after it settles the dispute, with what it does under does
 	// (letter: the letter of introduction; handOver: ore from the cart; sued, reward: a trip's worth, see tripWorth).
@@ -123,7 +122,7 @@ const HALL_ASKS = [
 	// Offering to do it for a gold piece (propose), he holds the player to the whole building. Standing by their word takes tools from
 	// the cart (uses: the button waits until there are enough), and the other merchants raise money: the tools' worth at
 	// Riverside's usual price back (refund) and a trip's worth. Only once tools are open in the story
-	{id: 'doors', name: 'The rotting doors', trade: 'noble', kind: 'dispute', random: true, needs: (player)=> isOpen(player, 'goods', 'tools'),
+	{id: 'doors', name: 'The rotting doors', trade: 'noble', kind: 'dispute', random: true, when: {opened: {goods: 'tools'}},
 		questions: ['propose', 'auction'], steps: {propose: ['stand', 'backout']},
 		does: {stand: {uses: {good: 'tools', amount: 200}, refund: true, reward: true} }, buttons: {} }, // a load is a full cart (the author): CART_SIZE in player.js, and tools weigh 1
 	// The glassblower (the author, 2026-12-23): one story over five visits, a year apart. The first is a random encounter. After
@@ -137,14 +136,14 @@ const HALL_ASKS = [
 		questions: ['trying'], steps: {trying: ['run', 'talkdown', 'encourage'], run: ['talkdown', 'encourage']},
 		terms: (player)=> ({price: Math.max(player.inventory.money * 2, tripsWorth(player, 20) )}), // twice what they have, twenty trips' worth at least (the author)
 		does: {encourage: {next: 'glasstools'} }, buttons: {} },
-	{id: 'glasstools', name: 'The glassblower\'s tools', trade: 'refinery', kind: 'dispute', returns: true, needs: (player)=> isOpen(player, 'goods', 'tools'),
+	{id: 'glasstools', name: 'The glassblower\'s tools', trade: 'refinery', kind: 'dispute', returns: true, when: {opened: {goods: 'tools'}},
 		questions: ['sell', 'refuse'], steps: {},
 		terms: ()=> ({price: roundMoney( (hallVillage().usualPrices.tools || marketPrice(hallVillage(), 'tools') ) * 0.75), amount: 200}), // a full cart, at a quarter off
 		does: {sell: {uses: {good: 'tools', amount: 200}, sells: 'price', next: 'glassletter'}, refuse: {no: true, next: 'glassletter'} }, buttons: {} },
-	{id: 'glassletter', name: 'The glassblower\'s letter', trade: 'refinery', kind: 'dispute', returns: true, needs: (player)=> isOpen(player, 'goods', 'ore'), // from letter 4, with the miners
+	{id: 'glassletter', name: 'The glassblower\'s letter', trade: 'refinery', kind: 'dispute', returns: true, when: {opened: {goods: 'ore'}}, // from letter 4, with the miners
 		questions: ['write', 'refuse'], steps: {}, recalls: {id: 'glasstools', step: 'sell'}, words: ['lastyearyes', 'lastyearno', 'refusetwice'],
 		does: {write: {next: 'glassloan'}, refuse: {no: true, next: 'glassloan'} }, buttons: {} },
-	{id: 'glassloan', name: 'The glassblower\'s loan', trade: 'refinery', kind: 'dispute', returns: true, needs: (player)=> player.inventory.money >= 1,
+	{id: 'glassloan', name: 'The glassblower\'s loan', trade: 'refinery', kind: 'dispute', returns: true, when: {money: 1},
 		questions: ['lend', 'refuse'], steps: {}, recalls: {id: 'glassletter', step: 'write'}, words: ['lastyearyes', 'lastyearno', 'underway', 'refusetwice'],
 		terms: (player)=> ({loan: Math.min(tripsWorth(player, 2), roundMoney(player.inventory.money / 2) )}),
 		does: {lend: {price: 'loan', lends: true, next: 'glassthanks'}, refuse: {no: true, next: 'glassthanks'} }, buttons: {} },
@@ -172,17 +171,21 @@ const hallSprite = (player)=> player && player.hall && player.hall.past.some(dea
 const atHall = (player)=> !!player.village && player.village.name == HALL_VILLAGE;
 
 // the player's dealings at the hall, made the first time they're needed
-//   heard: id -> {start, stake}, an offer they've heard and not answered, with its terms, which hold until it starts
-//   answered: id -> the start of the offer they said yes or no to. Then it's over: they don't ask again
+// Who they've heard, and what they answered, is with everything else that has happened to them (player.happened, see happenings.js). The record of
+// one at the hall is called 'hall ' and the id, and also has start and stake: the terms, which hold until it starts. No start: no hurry.
+// The answer is 'yes', 'no', or for one with choices of its own the last step. Then it's over: they don't ask again
 //   deals: those they said yes to, until the result is collected
 //   missed: ids of offers they were still thinking about when the window closed, for the next visit
 //   said: what the last person said as they left, for the top of the hall
 //   paid: id -> {tick, stake}, money given to someone like Merick, which came to nothing. For meeting them again later
-//   random: the id of the random encounter waiting now. badges: what the player is known for, like the ravens' patron
-//   met: id -> the tick when they were heard, for the year's slots (slotFree)
+//   badges: what the player is known for, like the ravens' patron
 function hallOf(player) {
-	return player.hall = player.hall || {heard: {}, answered: {}, deals: [], missed: [], said: '', past: []};
+	return player.hall = player.hall || {deals: [], missed: [], said: '', past: []};
 }
+
+const hallName = (ask)=> 'hall ' + ask.id;
+const heardOffer = (player, ask)=> unanswered(player, hallName(ask) ); // its record, while they haven't answered
+const startOf = (record)=> record.start === undefined ? ANY_TIME : record.start;
 
 // ---- when ----
 const windowLength = (ask)=> (ask.starts - ask.opens + YEAR_LENGTH) % YEAR_LENGTH;
@@ -201,33 +204,21 @@ const hallTimeAhead = (tick)=> hallTime(tick) + (yearOf(tick) == yearOf(ticks) ?
 // yes or a no is final (the author, 2026-12-21). If time runs out while the player thinks, they ask again the next year.
 // Without a deadline, one they've seen stays open until it's answered, whatever the season or their money
 function openOffer(player, ask) {
-	let hall = hallOf(player);
-	if(hall.answered[ask.id] !== undefined) return null;
-	if(!hasDeadline(ask) && (hall.heard[ask.id] || hall.random == ask.id) ) return ANY_TIME; // random: its button has been on the page
-	if(ask.after) return questOffer(player, ask);
+	let heard = heardOffer(player, ask);
+	if(answerTo(player, hallName(ask) ) !== null) return null;
+	if(!hasDeadline(ask) && (heard || player.turnedUp.hall == ask.id) ) return ANY_TIME; // turned up: its button has been on the page
 	if(ask.returns) return isBack(player, ask) ? ANY_TIME : null; // a later visit of the glassblower's
-	if(ask.needs && !ask.needs(player) || askAway(player, ask) ) return null;
-	if(ask.starts === undefined) return ask.ofMoney && player.inventory.money < 1 ? null : ANY_TIME; // nothing to ask a share of
+	if(!holds(player, ask.when) || askAway(player, ask) ) return null;
+	if(ask.starts === undefined) return ask.ofMoney && !ask.atOnce && player.inventory.money < 1 ? null : ANY_TIME; // nothing to ask a share of. One who needs it at once asks all the same
 	let start = nextStart(ask);
 	if(ticks < start - windowLength(ask) ) return null;
 	if(!hasDeadline(ask) ) return ANY_TIME;
-	let heard = hall.heard[ask.id] && hall.heard[ask.id].start == start;
-	return heard || ticks < start - TIME_TO_DECIDE ? start : null;
+	return (heard && heard.start == start) || ticks < start - TIME_TO_DECIDE ? start : null;
 }
 // An offer with a deadline can't turn up at the last moment: it's first heard at least this long before it (the author,
 // 2026-12-23, who left the length open; a season is about two roads long). One already heard stays open until the deadline.
 // Too late to hear it, they come the next year
 const TIME_TO_DECIDE = SEASON_LENGTH;
-// an offer that follows the story: from when its quest is done until it closes. Then it's gone for good, unheard
-function questOffer(player, ask) {
-	let hall = hallOf(player);
-	if(!player.lettersSent || !questDone(player, ask.after) ) return null; // not without the story
-	if(ask.closes(player) ) {
-		hall.answered[ask.id] = 'gone';
-		return null;
-	}
-	return ANY_TIME;
-}
 
 // the people waiting to be heard now, in order. Whoever the player has heard and not answered comes alone: they're settled
 // before anyone new is heard (the author, 2026-12-22). Otherwise a window's first, then the top of the hall, and only when
@@ -242,29 +233,14 @@ function waitingAsks(player) {
 	return pick ? [pick] : [];
 }
 // one they've heard, and haven't answered or settled yet
-const leftForNow = (player, ask)=> !!hallOf(player).heard[ask.id];
-// the random encounter waiting now: picked at random from those open, and kept while it's open.
-// Math.random, not the simulation's rng, so it doesn't change the world
+const leftForNow = (player, ask)=> !!heardOffer(player, ask);
+// The random encounter waiting now, picked from those open. Everyone heard at the hall takes one of the year's slots (slotFree in happenings.js),
+// the special ones too: the story's (the steward) and those with a limited time (Jones, the miller, the raven's nest in spring). But those come
+// when they come, even past two. A random encounter only comes while one of the open slots is free
 function randomPick(player, open) {
-	let hall = hallOf(player), free = slotFree(hall) ? open : open.filter(ask => ask.starts !== undefined); // only those with a time of their own
-	let pick = keepOne(hall, open.map(ask => ask.id), free.map(ask => ask.id) );
+	let free = slotFree(player, 'hall') ? open : open.filter(ask => ask.starts !== undefined); // only those with a time of their own
+	let pick = keepOne(player, 'hall', open.map(ask => ask.id), free.map(ask => ask.id) );
 	return open.find(ask => ask.id == pick) || null;
-}
-// the one waiting now, by its name, in keeper.random: the one picked before while it's still open, or else a new one from those
-// free to come, or null. The stories at the inn are picked this way too (innLater in people.js)
-function keepOne(keeper, open, free) {
-	if(!open.includes(keeper.random) ) keeper.random = free.length ? free[Math.floor(Math.random() * free.length)] : null;
-	return keeper.random;
-}
-// A year has two slots, and one opens each half (the author, 2026-12-23: three random encounters a year went by too fast).
-// Everyone heard at the hall takes one, the special ones too: the story's (the steward) and those with a limited time (Jones,
-// the miller, the raven's nest in spring). But those come when they come, even past two. A random encounter only comes while
-// one of the open slots is free. What a year leaves unused, or goes over, isn't carried into the next
-const YEAR_SLOTS = 2;
-// is there a slot free now? hall.met: when each one was heard (hearOffer)
-function slotFree(hall) {
-	let open = Math.floor(ticks % YEAR_LENGTH / (YEAR_LENGTH / YEAR_SLOTS) ) + 1;
-	return Object.values(hall.met || {}).filter(tick => yearOf(tick) == yearOf(ticks) ).length < open;
 }
 
 // a gift, like bread for the ravens: one the player has on them, and a badge to remember it by. Without one it waits
@@ -274,8 +250,7 @@ function giveTo(player, ask) {
 	if(!canGift(player, ask) ) return;
 	player.useOwn(ask.good, 1);
 	(hall.badges = hall.badges || []).push(ask.badge);
-	hall.answered[ask.id] = openOffer(player, ask);
-	delete hall.heard[ask.id];
+	giveAnswer(player, hallName(ask), 'yes');
 	hall.said = ask.yes || '';
 }
 
@@ -288,18 +263,21 @@ function stakeFor(ask, player) {
 }
 // the offer as the player hears it: {ask, start, end, stake}. Hearing it fixes its terms
 function hearOffer(player, ask) {
-	let start = openOffer(player, ask), hall = hallOf(player);
+	let start = openOffer(player, ask), heard = heardOffer(player, ask);
 	if(start === null) return null;
-	if(!hall.heard[ask.id] || hall.heard[ask.id].start != start) {
-		hall.heard[ask.id] = {start, stake: stakeFor(ask, player)};
-		(hall.met = hall.met || {})[ask.id] = ticks; // it takes one of the year's slots (slotFree)
-	}
-	return {ask, start, end: start == ANY_TIME ? ANY_TIME : endOf(ask, start), stake: hall.heard[ask.id].stake};
+	if(!heard || startOf(heard) != start)
+		heard = hearOut(player, 'hall', ask.id, Object.assign({stake: stakeFor(ask, player)}, start == ANY_TIME ? {} : {start}) );
+	return {ask, start, end: start == ANY_TIME ? ANY_TIME : endOf(ask, start), stake: heard.stake};
+}
+// for terms that don't hold any more: the next time they're heard, they're worked out anew
+function forgetTerms(player, ask) {
+	let heard = heardOffer(player, ask);
+	if(heard) heard.over = true;
 }
 // is someone still waiting for the player's answer, after they asked for time to think?
 const thinkingAbout = (player)=> HALL_ASKS.filter(ask => {
-	let heard = hallOf(player).heard[ask.id];
-	return heard && openOffer(player, ask) == heard.start;
+	let heard = heardOffer(player, ask);
+	return heard && openOffer(player, ask) == startOf(heard);
 });
 
 // has the player the money for it? With nothing on them, there's no share of it to give
@@ -317,16 +295,14 @@ function agreeTo(player, ask) {
 	else if(ask.kind == 'debt') // lent now, due in a while
 		hall.deals.push({id: ask.id, start: ticks, end: ticks + ask.due, stake: offer.stake, phase: 'lent', good: 'money'});
 	else hall.deals.push({id: ask.id, start: offer.start, end: offer.end, stake: offer.stake, phase: 'waiting'});
-	hall.answered[ask.id] = offer.start;
-	delete hall.heard[ask.id];
+	giveAnswer(player, hallName(ask), 'yes');
 	hall.said = ask.yes || '';
 	return true;
 }
 function turnDown(player, ask) {
 	let offer = hearOffer(player, ask), hall = hallOf(player);
 	if(!offer) return;
-	hall.answered[ask.id] = offer.start;
-	delete hall.heard[ask.id];
+	giveAnswer(player, hallName(ask), 'no');
 	hall.said = ask.no || '';
 }
 
@@ -336,8 +312,7 @@ const wheatWorth = (amount)=> roundMoney(amount * (hallVillage().usualPrices.whe
 function reachForIt(player, ask) {
 	let hall = hallOf(player), got = wheatWorth(ask.small);
 	player.inventory.money = roundMoney(player.inventory.money + got);
-	hall.answered[ask.id] = openOffer(player, ask);
-	delete hall.heard[ask.id];
+	giveAnswer(player, hallName(ask), 'reach');
 	hall.said = ask.reach || '';
 	return got;
 }
@@ -346,8 +321,7 @@ function letItBe(player, ask) {
 	let hall = hallOf(player), fall = ticks - ticks % YEAR_LENGTH + ask.foundAt;
 	if(fall <= ticks) fall += YEAR_LENGTH;
 	hall.deals.push({id: ask.id, start: ticks, end: fall, stake: 0, phase: 'nesting', good: 'money'});
-	hall.answered[ask.id] = openOffer(player, ask);
-	delete hall.heard[ask.id];
+	giveAnswer(player, hallName(ask), 'down');
 	hall.said = ask.down || '';
 }
 
@@ -381,9 +355,8 @@ function handOverOffer(player, ask) {
 }
 // a last step: what it does, and back to the hall. Returns the numbers for its words: {amount, money}, {cost} or {reward}
 function settle(player, ask, end) {
-	let hall = hallOf(player), values = doStep(player, ask, end);
-	if(!values.later) hall.answered[ask.id] = end;
-	delete hall.heard[ask.id];
+	let values = doStep(player, ask, end);
+	giveAnswer(player, hallName(ask), end);
 	if( ( (ask.does || {})[end] || {}).next == ask.id) askAgain(player, ask); // it leads back to the same visit
 	return values;
 }
@@ -420,7 +393,7 @@ function doStep(player, ask, end) {
 	}
 	if(does.later) { // it comes back later, under Check on your decisions
 		hall.deals.push({id: ask.id, step: end, start: ticks, end: ticks + does.later, stake: 0, phase: 'later', good: 'money'});
-		hall.answered[ask.id] = end;
+		giveAnswer(player, hallName(ask), end);
 		values.later = true;
 	}
 	else if(does.reward) { // a trip's worth
@@ -442,8 +415,8 @@ const NOES_TO_END = 2; // one no raises the price, two are fatal (the author)
 const tripsWorth = (player, trips)=> roundMoney(trips * (tripWorth(player) || wheatWorth(REWARD_BEFORE_TRIPS) ) );
 // has the year gone by, and is the story far enough for what he asks?
 function isBack(player, ask) {
-	let next = player.hall.tale && player.hall.tale.next;
-	return !!next && next.id == ask.id && ticks >= next.from && (!ask.needs || ask.needs(player) );
+	let {tale} = hallOf(player), next = tale && tale.next;
+	return !!next && next.id == ask.id && ticks >= next.from && holds(player, ask.when);
 }
 // the amounts he names, fixed the first time the player hears them, however long they think it over
 function termsOf(player, ask) {
@@ -462,7 +435,7 @@ function taleText(player, ask) {
 		payBack(player, askById(ask.recalls.id) );
 	} else if(tale.terms.glassloan) terms.loan = tale.terms.glassloan.loan; // on hearing him again
 	let coins = coinTerms(terms), part = (name)=> fillHall(ask[name], coins).trim();
-	let did = ask.recalls && hallOf(player).answered[ask.recalls.id] == ask.recalls.step;
+	let did = ask.recalls && answerTo(player, hallName(askById(ask.recalls.id) ) ) == ask.recalls.step;
 	return fillHall(tale.again && ask.again ? ask.again : ask.offer, Object.assign(coins, {
 		'last year': ask.recalls ? part(did ? 'lastyearyes' : 'lastyearno') : '',
 		'his price': ask.hisprice ? part(tale.noes ? 'hispriceafterano' : 'hisprice') : ''}) );
@@ -493,7 +466,7 @@ function tellOn(player, ask, does, values) {
 function askAgain(player, ask) {
 	let hall = hallOf(player);
 	taleOf(player).again = true;
-	delete hall.answered[ask.id];
+	allHappened(player, hallName(ask) ).pop().again = true;
 	delete hall.asked[ask.id];
 	for(let step of disputeSteps(ask) ) delete hall.stepValues[ask.id + ':' + step];
 }
@@ -580,11 +553,12 @@ function tickHall(player) {
 	if(!player.hall) return;
 	let hall = player.hall, village = hallVillage();
 	// offers they were thinking about that closed before they answered
-	for(let id in hall.heard)
-		if(ticks >= hall.heard[id].start) {
-			if(hall.answered[id] != hall.heard[id].start) hall.missed.push(id);
-			delete hall.heard[id];
-		}
+	for(let ask of HALL_ASKS.filter(hasDeadline) ) {
+		let heard = heardOffer(player, ask);
+		if(!heard || ticks < heard.start) continue;
+		hall.missed.push(ask.id);
+		heard.over = true;
+	}
 	for(let deal of hall.deals) {
 		if(deal.phase == 'nesting' && ticks >= deal.end) { // the young have flown: the coins under the nest
 			Object.assign(deal, {phase: 'over', payout: wheatWorth(askById(deal.id).found), found: true, amount: 1});
@@ -669,7 +643,7 @@ function collectResults(player) {
 	let hall = hallOf(player), village = hallVillage(), stalled = [];
 	for(let deal of hall.deals.filter(deal => deal.phase == 'due') ) {
 		let ask = askById(deal.id);
-		if(ask.paysWhen(player) ) Object.assign(deal, {phase: 'over', payout: deal.stake, repaid: true, amount: 1});
+		if(holds(player, ask.paysWhen) ) Object.assign(deal, {phase: 'over', payout: deal.stake, repaid: true, amount: 1});
 		else stalled.push({deal, ask});
 	}
 	let done = resultsWaiting(player).filter(deal => deal.phase == 'over');

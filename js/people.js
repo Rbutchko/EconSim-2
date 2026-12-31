@@ -249,7 +249,7 @@ function sceneVisit(player, person, name) {
 	let text = scene.again && player.visitScenes.includes(id) ? scene.again : scene.text;
 	if(name && !player.visitScenes.includes(id) ) {
 		player.visitScenes.push(id);
-		if(scene.story || scene.later) player.innTurns.met[name] = ticks;
+		if(scene.story || scene.later) hearOut(player, 'inn', name);
 		if(scene.opens && player.open) { // without the story it's all open
 			let extra = (scene.opens.goods || []).filter(good => !isOpen(player, 'goods', good) );
 			openUp(player, scene.opens);
@@ -271,15 +271,15 @@ function innOffers(player, person) {
 }
 // What comes later at the inn (the author, 2026-12-24): once the player has heard every first story, one new thing half a year after
 // the last of them, picked at random from what's left, and another half a year after they've heard that one. It waits until they
-// have. The half year and the pick are the merchant hall's (YEAR_SLOTS and keepOne in hall.js)
+// have. The half year and the pick are as at the merchant hall (isRested and keepOne in happenings.js)
 function innLater(player, person, unseen) {
-	let turns = player.innTurns, scenes = person.scenes, left = unseen.filter(name => scenes[name].later);
-	let due = !unseen.some(name => isFirstStory(scenes[name]) ) && ticks - Math.max(...Object.values(turns.met) ) >= YEAR_LENGTH / YEAR_SLOTS;
-	return keepOne(turns, left, due ? left : []);
+	let scenes = person.scenes, left = unseen.filter(name => scenes[name].later);
+	let due = !unseen.some(name => isFirstStory(scenes[name]) ) && isRested(player, 'inn');
+	return keepOne(player, 'inn', left, due ? left : []);
 }
 const isFirstStory = (scene)=> scene.story && !scene.later;
 // did the player get the wine merchant taken away, at the merchant hall? Only that answer settles it as 'drink' (hall.js)
-const wineCaught = (player)=> !!player.hall && player.hall.answered.wine == 'drink';
+const wineCaught = (player)=> answerTo(player, 'hall wine') == 'drink';
 
 // How a village's ranches are doing, in one of a rancher's lines. True: from the ranches there really are, whether they can work,
 // and what grain costs

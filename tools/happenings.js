@@ -8,7 +8,7 @@
 'use strict';
 const fs = require('fs'), path = require('path'), vm = require('vm');
 const ROOT = path.join(__dirname, '..');
-const FILES = ['main', 'villages', 'ways', 'needs', 'events', 'firms', 'nobles', 'masters', 'pricing', 'trade', 'buy', 'market', 'village-report', 'trips', 'happenings', 'scenes', 'disasters', 'letters', 'road', 'people', 'player'];
+const FILES = ['main', 'villages', 'ways', 'needs', 'events', 'firms', 'nobles', 'masters', 'pricing', 'trade', 'buy', 'market', 'village-report', 'trips', 'happenings', 'scenes', 'disasters', 'letters', 'road', 'people', 'hall', 'player'];
 const code = FILES.map(file => fs.readFileSync(path.join(ROOT, 'js', file + '.js'), 'utf8') ).join('\n');
 
 let wrong = 0;
@@ -38,7 +38,7 @@ console.log('When');
 {
 	const w = world(), {player, holds, villages: [riverside, crestwood, redRock]} = w;
 	const known = Object.keys(w.run('TRIGGERS') ).concat('before', 'after', 'ago');
-	const whens = Object.values(w.moments).concat(w.scenes, ...w.run('PEOPLE').map(person => (person.idle || {}).sayings || []) ).map(({when})=> when).filter(when => when);
+	const whens = Object.values(w.moments).concat(w.scenes, w.run('HALL_ASKS'), w.run('HALL_ASKS').map(({paysWhen})=> ({when: paysWhen}) ), ...w.run('PEOPLE').map(person => (person.idle || {}).sayings || []) ).map(({when})=> when).filter(when => when);
 	expect('every when in the game uses names there are: ' + whens.length, whens.length > 5 && whens.every(when => Object.keys(when).every(name => known.includes(name) ) ) );
 	expect('nothing always holds', holds(player, undefined) && holds(player, {}) );
 	expect('in Riverside, on the plains', holds(player, {arrive: 'Riverside', land: 'The open plains', hexagon: [0, 0]}) && !holds(player, {arrive: 'Red Rock'}) );
@@ -273,6 +273,42 @@ console.log('What the world starts');
 	finish(player);
 	on(w);
 	expect('and they get there', player.village == redRock);
+}
+
+console.log('At the hall and the inn');
+{
+	const w = world(), {player, run} = w, [waiting, hear, answer, free, askById, open] = ['waitingAsks', 'hearOffer', 'turnDown', 'slotFree', 'askById', 'openOffer'].map(name => run(name) );
+	const at = (tick)=> run('ticks = ' + tick), year = run('YEAR_LENGTH'), random = ()=> waiting(player).filter(ask => ask.random);
+	at(2 * year);
+	const [first] = random();
+	expect('one turns up, and is still there on another look', first && Array.from({length: 20}, ()=> random()[0]).every(ask => ask == first) );
+	hear(player, first);
+	const record = player.happened[player.happened.length - 1];
+	expect('heard out, it\'s remembered as waiting for an answer', record.name == 'hall ' + first.id && record.place == 'hall' && record.people[0].answer === null && waiting(player)[0] == first);
+	answer(player, first);
+	expect('answered, it\'s over', record.people[0].answer == 'no' && open(player, first) === null && player.happened.length == 1);
+	expect('and nobody else by chance in this half of the year', !free(player, 'hall') && !random().length);
+	at(2.5 * year);
+	expect('but in the next there\'s room, after Jones, who always goes first', free(player, 'hall') && waiting(player)[0].id == 'jones' && !random().length);
+	for(const id of ['jones', 'miller']) player.happened.push({name: 'hall ' + id, tick: 0, people: [{who: 0, answer: 'no'}]}); // answered long ago
+	expect('and then somebody by chance again', random().length == 1);
+	player.happened.splice(-2);
+	expect('all of it can be saved', JSON.stringify(JSON.parse(JSON.stringify(player.happened) ) ) == JSON.stringify(player.happened) && record.start === undefined);
+	const jones = askById('jones');
+	at(3 * year - 80);
+	hear(player, jones);
+	const {start} = player.happened[player.happened.length - 1];
+	at(start);
+	run('hallOf')(player);
+	run('tickHall')(player);
+	expect('a deadline goes by: Jones says so, and can ask again', player.hall.missed.join() == 'jones' && run('answerTo')(player, 'hall jones') === null && run('unanswered')(player, 'hall jones') === null);
+}
+{
+	const w = world(), {player, run} = w, year = run('YEAR_LENGTH'), rested = run('isRested'), keep = run('keepOne');
+	run('hearOut')(player, 'inn', 'a story');
+	expect('at the inn, half a year after the last', !rested(player, 'inn') && (run('ticks += ' + (year / 2 - 1) ), !rested(player, 'inn') ) && (run('ticks++'), rested(player, 'inn') ) );
+	const pick = keep(player, 'inn', ['b', 'c'], ['b', 'c']);
+	expect('one waits until it\'s gone, and each place has its own', keep(player, 'inn', ['b', 'c'], []) == pick && keep(player, 'hall', ['d'], ['d']) == 'd' && keep(player, 'inn', ['d'], []) === null);
 }
 
 console.log('Scenes');

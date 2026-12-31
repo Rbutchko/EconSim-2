@@ -1,7 +1,7 @@
 // The one system for what happens to a player: when something can happen, how often, to whom, and what their answer does. No DOM in
 // here, so it also runs in Node; messages-ui.js shows it. What happens is written elsewhere, as plain data: SCENES in scenes.js and
-// MOMENTS in road.js, with the words in the story folder. The other kinds (the merchant hall, the inn, the letters' quests, the yearly
-// events and the disasters) still have ways of their own, and move here one at a time.
+// MOMENTS in road.js, HALL_ASKS in hall.js and the inn's stories in people.js, with the words in the story folder. The other kinds (the letters'
+// quests, the yearly events and the disasters) still have ways of their own, and move here one at a time.
 //
 // Something starts in one of two ways (the author, 2026-12-28):
 //   the game looks for one that fits: a scene with lookForScenes, and one on the road with lookOnHex, as the cart gets into a hexagon
@@ -41,8 +41,13 @@ const TRIGGERS = {
 	ifCargo: (player, yes)=> player.load() > 0 == yes,
 	trading: (player, good)=> player.inventory[good] > 0 || !!player.orders[good] || !!player.plans[good], // in the cart, or an order or a plan for it
 	buy: (player, good)=> player.log.some(entry => entry.side == 'buy' && entry.good == good && ticks - entry.tick <= JUST_BOUGHT),
+	money: (player, amount)=> player.inventory.money >= amount,
+	// how far they are in the story: what's open to them, like {tabs: 'character'} or {goods: 'tools'}, and a letter's quest that's done, by its name
+	opened: (player, kinds)=> Object.keys(kinds).every(kind => isOpen(player, kind, kinds[kind]) ),
+	quest: (player, name)=> !!player.lettersSent && questDone(player, name),
 	// what has happened to them before: a name, or some of which any will do. With ago: 300, at least so many ticks ago
 	ifSeen: (player, names, {ago=0})=> player.happened.some(record => [].concat(names).includes(record.name) && ticks - record.tick >= ago),
+	notSeen: (player, name)=> !hasHappened(player, name),
 	// has anybody told them of this? What a person tells, or one of their sayings, by its name (people.js)
 	heard: (player, name)=> (player.told || []).includes(name) || (player.sayingsHeard || []).some(saying => saying.id == name)
 };
@@ -58,6 +63,29 @@ const hasHappened = (player, name)=> player.happened.some(record => record.name 
 const myPart = (player, record)=> record.people.find(({who})=> travelers[who] == player);
 const newRecord = (name, players)=> ({name, tick: ticks, hexagon: players[0].hexagon, people: players.map(player => ({who: travelers.indexOf(player), answer: null}) )});
 
+// Some things turn up somewhere, and wait there until the player comes to them: people with a plan at the merchant hall (hall.js), stories at the
+// inn (people.js). Those have a place in their record, 'hall' or 'inn', and begin their name with it. It's made when the player hears them out, and
+// the answer comes when it comes. over: it went by without one. again: the answer wasn't the last word, so they ask again
+function hearOut(player, place, name, more={}) {
+	let record = Object.assign(newRecord(place + ' ' + name, [player]), {place}, more);
+	player.happened.push(record);
+	return record;
+}
+// the one they've heard and not answered yet, or null
+function unanswered(player, name) {
+	let last = allHappened(player, name).pop();
+	return last && !last.over && myPart(player, last).answer === null ? last : null;
+}
+// what they answered, or null
+function answerTo(player, name) {
+	let last = allHappened(player, name).pop();
+	return last && !last.again ? myPart(player, last).answer : null;
+}
+function giveAnswer(player, name, answer) {
+	let record = unanswered(player, name);
+	if(record) myPart(player, record).answer = answer;
+}
+
 // ---- how often ----
 function mayComeAgain(player, name, {again}) {
 	let last = allHappened(player, name).pop();
@@ -68,6 +96,23 @@ function mayComeAgain(player, name, {again}) {
 // comes as often as it likes. What the world starts (begin) never waits for this
 const CHOICE_EVERY = SEASON_LENGTH;
 const roomForChoice = ({lastChoice, journeys})=> !lastChoice || (lastChoice.journey != journeys && ticks - lastChoice.tick >= CHOICE_EVERY);
+
+// Where things turn up, a year has two slots, and one opens each half (the author, 2026-12-23: three random encounters a year at the hall went by too
+// fast). Each that's been heard there this year takes one. What a year leaves unused, or goes over, isn't carried into the next
+const YEAR_SLOTS = 2;
+const heardAt = (player, place)=> player.happened.filter(record => record.place == place);
+function slotFree(player, place) {
+	let open = Math.floor(ticks % YEAR_LENGTH / (YEAR_LENGTH / YEAR_SLOTS) ) + 1;
+	return new Set(heardAt(player, place).filter(({tick})=> yearOf(tick) == yearOf(ticks) ).map(({name})=> name) ).size < open;
+}
+// or one a slot's length after the last, whatever the time of year, as at the inn
+const isRested = (player, place)=> heardAt(player, place).every(({tick})=> ticks - tick >= YEAR_LENGTH / YEAR_SLOTS);
+// The one waiting there now, by its name: the one picked before while it's still open, so the place doesn't change its mind between two looks.
+// Or else a new one at random from those free to come, or null
+function keepOne(player, place, open, free) {
+	if(!open.includes(player.turnedUp[place]) ) player.turnedUp[place] = free.length ? free[Math.floor(roll(player) * free.length)] : null;
+	return player.turnedUp[place];
+}
 
 // The player's own dice, from 0 to 1: not the simulation's rng, so what happens to them doesn't change the world. One number, to save with them
 function roll(player) {

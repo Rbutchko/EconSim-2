@@ -198,7 +198,7 @@ function drawHallChoices(message, add) {
 				if(!agreeTo(player, ask) ) {
 					if(openOffer(player, ask) === null) return again(timedOut(player, ask) ); // just too late
 					if(ask.atOnce) { // they've spent some since the page opened: he asks again, for a share of what's left
-						delete hallOf(player).heard[ask.id];
+						forgetTerms(player, ask);
 						return again(offerMessage(player, ask) );
 					}
 				}
