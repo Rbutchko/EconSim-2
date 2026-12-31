@@ -348,7 +348,7 @@ const laborIn = (type)=> { let {plainCost, produceCost} = RECIPES[type]; return 
 function describeTrade(type) {
 	let report = records.trades[type];
 	if(!report)
-		return type == 'all' ? '<b>Every trade</b> wears out tools, so when they get dear, everything does. Steel tools save many of them work, most of all the refineries, the armorers and the mines. (WIP)' : '<b>The nobles</b> live on rents, and buy fine clothes, books and armor with them.';
+		return type == 'all' ? '<b>Every trade</b> wears out tools, so when they get dear, everything does. Steel tools save many of them work, most of all the refineries and the armorers, then the tailors and the cobblers. (WIP)' : '<b>The nobles</b> live on rents, and buy fine clothes, books and armor with them.';
 	let goods = Object.keys(report.holds).filter(good => report.holds[good] >= 1);
 	let states = [];
 	if(report.stopped) states.push(report.stopped + ' stopped' + (report.reason ? ' (mostly because ' + report.reason + ')' : '') );

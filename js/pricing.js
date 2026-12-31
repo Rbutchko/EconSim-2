@@ -17,6 +17,10 @@ const EXPAND_MARGIN = 0.2;    // profit margin needed before investing in a new 
 // The guilds: tailors, cobblers, bookmakers, armorers, brewers and steelsmiths (the trades with masters, see masters.js) won't sell for less than
 // a living. Not smiths: every trade uses tools
 const GUILD_MARGIN = 0.25;
+// and what a workshop has to make over what a lot costs before its master's family opens another (the author, 2026-12-31: "lets just increase the
+// profit required to 30% or even higher to open a new store"). At the guild's lowest price nobody does: prices have to rise above it first, which
+// they do when buyers want more than the shops make. Its usual profit counts, and not the day's, see noteProfit in masters.js
+const GUILD_OPENS = 0.3;
 
 // the least a firm sells for, over what its inputs cost
 function marginOf(firm) {

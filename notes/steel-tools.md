@@ -1,5 +1,7 @@
 # Steel tools and coal (2026-12-30)
 
+What steel is made from, who uses it and how many make it changed on 2026-12-31: see `artisans-and-steel.md`. The numbers below are from before.
+
 The author: "I want industrialization to really mean something", won "on the economic level" with more artisans, more men at arms and cheaper labor, and later: steel tools should
 "focus on reducing labor costs, rather than other forms of efficiency", "reducing the metal cost of armor is the wrong move, because metal should be a major industrializing
 neccessity", and "I dont want to add in craft benefits or handicaps in general as i want each town to be able to industrialize".

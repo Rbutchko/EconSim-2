@@ -67,6 +67,7 @@ class Firm {
 		this.store = this.storeCost = null; // see buyStore in buy.js
 		this.comfortCost = null; // a household's, see Pop
 		this.master = null;      // a workshop's, see masters.js
+		this.usualProfit = null; // a workshop's, see noteProfit in masters.js
 	}
 	tick() {
 		if(this.bankrupt) return;
@@ -118,6 +119,7 @@ class Firm {
 		if(rises)
 			for(let resource in this.recipeUpkeep)
 				this.upkeepCost[resource] = Math.round(this.recipeUpkeep[resource] * upkeepRise(ticks + UPKEEP_PERIOD) );
+		if(this.master) noteProfit(this);
 		if(ticks + UPKEEP_PERIOD >= UPKEEP_RISE_FROM + UPKEEP_RISE_OVER / 2)
 			this.wear = WEAR[this.type()];
 	}
@@ -269,7 +271,7 @@ let currentFirmNum = 0;
 const START_MIX = {
 	'farm': 35, 'mill': 10, 'baker': 22, 'forester': 9, 'mine': 7, 'refinery': 16, 'smith': 8, 'mint': 9,
 	'ranch': 8, 'tailor': 7, 'tanner': 7, 'cobbler': 7, 'hunter': 4, 'fletcher': 3, 'brewer': 4, 'armorer': 5, 'bookmaker': 5,
-	'collier': 4, 'coalmine': 4, 'steelsmith': 4,
+	'collier': 4, 'coalmine': 4, 'steelsmith': 1,
 	'pop': 100
 };
 const startFirms = 100;
@@ -287,9 +289,12 @@ const UPKEEP_RISE_OVER = 600;
 // Workshops also use up other goods, when they can get them (the author, 2026-12-24): it keeps them as busy as upkeep at 3 times did,
 // without needing more tools. Going without never closes one, or a shortage of leather would do what a shortage of tools did.
 // The trades that make food, tools and lumber are left out: made leaner like this, they had too few firms left in a bad year.
+// Steelsmiths use up far more, in the ale and shoes of other artisans (the author, 2026-12-31: "hard to keep around, requiring being very profitable"):
+// about half of what a busy one earns. One with too few buyers can't pay for it and closes, and a noble founds another once buyers ask for steel
 const WEAR = {
 	tanner: {clothes: 1}, cobbler: {clothes: 1}, mint: {clothes: 1},
-	tailor: {leather: 1}, armorer: {leather: 1}, bookmaker: {leather: 1}
+	tailor: {leather: 1}, armorer: {leather: 1}, bookmaker: {leather: 1},
+	steelsmith: {ale: 15, shoes: 5}
 };
 const WEAR_MAX_PRICE = 1.5; // they buy it at up to this many times its usual price
 const NO_UPKEEP_RISE = ['pop', 'noble', 'player'];
@@ -354,6 +359,7 @@ function newFirm(firmType, village, sellPrice=10) {
 	let idx = currentFirmNum;
 	AIs[idx] = makeFirm(firmType, sellPrice);
 	AIs[idx].village = village;
+	Object.assign(AIs[idx], village.recipes[firmType]); // a trade that works another way here, see villages.js
 	RECIPES[firmType] = RECIPES[firmType] || AIs[idx]; // one of each, to read what the trade needs and makes, see nobles.js
 	village.counts[firmType] = village.count(firmType) + 1;
 	village.firmList.push(AIs[idx]);

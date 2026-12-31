@@ -211,6 +211,14 @@ function quoteLot(firm, purchaseCosts, lots=1) {
 	return lotCost;
 }
 
+// how many lots until it has so much unsold that it stops (isOverstocked). The mint never does
+function lotsToFull(firm) {
+	let most = 0;
+	for(let good in firm.producedGoods)
+		most = Math.max(most, good == 'money' ? Infinity : Math.ceil(MAX_STOCK_LOTS - firm.inventory[good] / expectedOutput(firm, good) ) );
+	return most;
+}
+
 // has it the inputs for this many lots, besides what it keeps aside?
 function hasLots(firm, lots) {
 	for(let input in firm.produceCost)
@@ -225,8 +233,11 @@ function buyInputs(firm, purchaseCosts) {
 	if(firm.lotCost !== null) firm.lastLotCost = firm.lotCost;
 	let lotCost = firm.lotCost, known = true; // known: nothing has been bought since, so the quote still holds
 	firm.heldUp = null;
-	if(firm.master && isOverstocked(firm) ) return; // a workshop with plenty unsold won't work, so it hires nobody either
-	for(let lot = 1; lot <= INPUT_STOCK_LOTS; lot++) {
+	// a firm with plenty unsold won't work, so it hires nobody either, and one that nearly has only hires for the lots it still has room for
+	// (the author, 2026-12-31). Not households: what they make is work
+	if(firm.type() != 'pop' && isOverstocked(firm) ) return;
+	let most = firm.type() == 'pop' ? INPUT_STOCK_LOTS : Math.min(INPUT_STOCK_LOTS, lotsToFull(firm) );
+	for(let lot = 1; lot <= most; lot++) {
 		if(hasLots(firm, lot) ) continue; // already in stock
 		if(!known)
 			lotCost = quoteLot(firm, purchaseCosts, lot);

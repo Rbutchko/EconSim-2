@@ -109,12 +109,12 @@ class Pop extends Firm {
 	mayGrow() {
 		return this.familyPoints >= FAMILY_POINTS && (!this.workshop || isWealthyMaster(this) );
 	}
-	// and a child of a master may open a workshop of its own
+	// and a child of a master may open a workshop of its own, or serve the noble
 	expand() {
 		let child = super.expand();
 		if(child) this.familyPoints = 0; // as the child's are
-		if(child && this.workshop)
-			foundWorkshop(this, child);
+		if(child && this.workshop && !foundWorkshop(this, child) )
+			sendToServe(this, child);
 		return child;
 	}
 	// well off enough to own arms? Only the richer households are, so the better a village does, the more it has
@@ -549,32 +549,36 @@ class CoalMine extends Firm {
 }
 
 // Makes ordinary tools into steel ones (the author, 2026-12-30: "turning tools, coal, and leather into steel tools"). An artisan, see masters.js
+// Steel is what a town of artisans can afford (the author, 2026-12-31: steelsmiths "should probably not require a lot of labor, but require a lot of
+// artisan and craftsman goods"): little work, a lot of tools and leather, and few pieces from each. They live well too, see WEAR in main.js.
+// Not clothes: then a town that sells its clothes away made its own steel dearer. Leather can come in as a raw good. See notes/artisans-and-steel.md
 class Steelsmith extends Firm {
 	constructor(sellPrice) {
-		super({'money': 3750, 'labor': 50, 'tools': 60, 'leather': 4, 'lumber': 10, 'coal': 30});
+		super({'money': 3750, 'labor': 20, 'tools': 36, 'leather': 18, 'lumber': 10, 'coal': 18});
 
 		this.sell = {'steel': sellPrice};
 
 		this.upkeepCost = {'lumber': 1};
 		this.upkeepInterval = random(0, UPKEEP_PERIOD-1);
 
-		this.produceCost = {'tools': 20, 'coal': 10, 'leather': 1, 'labor': 12};
-		this.producedGoods = {'steel': 10};
+		this.produceCost = {'tools': 12, 'coal': 6, 'leather': 6, 'labor': 4};
+		this.producedGoods = {'steel': 5};
 		this.variance = 2;
 
-		this.expandReady = {'tools': 100, 'coal': 60, 'leather': 6, 'labor': 120, 'lumber': 20};
-		this.expandCost = {'tools': 60, 'coal': 30, 'leather': 4, 'labor': 60, 'lumber': 20};
+		this.expandReady = {'tools': 60, 'coal': 36, 'leather': 30, 'labor': 60, 'lumber': 20};
+		this.expandCost = {'tools': 36, 'coal': 18, 'leather': 18, 'labor': 40, 'lumber': 20};
 	}
 }
 
 // ---- steel tools (the author, 2026-12-30: "I want industrialization to really mean something") ----
 // A shop with a full set of steel tools needs less work for a lot. It doesn't need them to open or to work, so any town can go without, and any
 // town can industrialize. They wear out with every lot, the faster the more work they save, so a busy armorer goes through them quickly.
-// They save the most where the work is heavy, very little in clothing, and nothing on farms, so a town that lives off its land has little use for them.
-// Measured in 12 worlds, see notes/steel-tools.md
+// They save the most where artisans and refineries work: half of an armorer's work, a tailor's and a cobbler's, and hardly anything for those who
+// live off the land (the author, 2026-12-31), so a town of farms has little use for them. Mines have none for now: the town's politics is to decide
+// when they get them, see todo2.txt. Measured, see notes/artisans-and-steel.md
 const STEEL_SAVES = { // labor saved in a lot
-	'refinery': 21, 'armorer': 22, 'mine': 9, 'coalmine': 6,
-	'bookmaker': 3, 'mill': 2, 'tailor': 2, 'collier': 2, 'cobbler': 1, 'baker': 1, 'forester': 1
+	'refinery': 21, 'armorer': 22, 'tailor': 7, 'cobbler': 4,
+	'bookmaker': 3, 'mill': 2, 'collier': 2, 'baker': 1, 'forester': 1
 };
 const STEEL_WEAR = 0.1;    // steel worn out for each labor it saves
 const STEEL_SET_LOTS = 15; // a full set is what would wear out in this many lots,
