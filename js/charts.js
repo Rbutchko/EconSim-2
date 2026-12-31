@@ -22,7 +22,9 @@ const RESOURCE_TYPES = [
 	'ale',
 	'arrows',
 	'armor',
-	'books'
+	'books',
+	'coal',
+	'steel'
 ];
 
 const RESOURCE_COLORS = [
@@ -42,7 +44,10 @@ const RESOURCE_COLORS = [
 	'#D62828',
 	'#111111',
 	'#5DA5DA',
-	'#00A88F'
+	'#00A88F',
+	'#7F8C2E',
+	'#B85CFF',
+	'#FF7F50'
 ];
 // note: when a resource isn't drawn, its color isn't skipped. meaning the next resource uses that color, and so on
 

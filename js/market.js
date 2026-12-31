@@ -12,7 +12,7 @@ const SOLD_LATELY = 25;       // ticks: a good that hasn't been sold for longer 
 // for showing the goods in an order that makes sense
 const GOOD_GROUPS = {
 	'Food': ['wheat', 'flour', 'bread', 'meat', 'ale'],
-	'Wood and metal': ['lumber', 'ore', 'metal', 'tools'],
+	'Wood and metal': ['lumber', 'coal', 'ore', 'metal', 'tools', 'steel'],
 	'Clothing': ['wool', 'skins', 'leather', 'clothes', 'shoes'],
 	'Arms and books': ['arrows', 'armor', 'books'],
 	'Workers': ['labor'] // only for a player with firms of their own here, who can hire (holdings-ui.js)
@@ -111,6 +111,9 @@ function salesOf(village, good, from, to) {
 
 const plural = (type)=> type.endsWith('y') ? type.slice(0, -1) + 'ies' : type + (type.endsWith('ch') ? 'es' : 's');
 
+// what the firms of a trade are called in a village: Red Rock's coalmines are 'coal mines' (villages.js)
+const tradesCalled = (type, village)=> plural(village.called[type] || type);
+
 // what keeps a firm from working, or null if it isn't held up (having plenty unsold isn't being held up).
 // A working firm uses up what it bought before the next market, so an empty shelf says nothing by itself. It's held up if it
 // has made nothing for STOPPED_AFTER, and why is what kept it from buying at the last market: its price has changed since
@@ -186,7 +189,7 @@ function whyPrice(village, good) {
 	let main = Object.keys(reasons).sort( (a, b)=> reasons[b] - reasons[a])[0];
 	let total = makers[type].length;
 	if(main && reasons[main] >= total*0.25)
-		why.push(reasons[main] + ' of the ' + total + ' ' + plural(type) + ' have stopped work: ' + main + '.');
+		why.push(reasons[main] + ' of the ' + total + ' ' + tradesCalled(type, village) + ' have stopped work: ' + main + '.');
 	if(village.events.length) { // the weather, or something else: then it's not like every year's season (events.js)
 		let made = seasonal(makers[type][0], good), season = getSeasonName(currentSeason);
 		return why.concat(made <= 0.8 ? 'Less of it is made this ' + season + '.' : made >= 1.2 ? 'More of it is made this ' + season + '.' : []);

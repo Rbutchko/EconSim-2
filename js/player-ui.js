@@ -156,7 +156,7 @@ const MARK_NOTED = 0.02; // money that comes to less than this share of the sale
 const MORE_NOTED = 0.1;  // nor is it that someone got more, if that's less than this share of what the player sold
 const SHARE_NOTED = 0.01; // nor paying less, or saving, by less than this share
 const sidesWords = {pop: 'households', soldier: 'men at arms'};
-const sideWords = (who)=> sidesWords[who] || plural(who);
+const sideWords = (who, village)=> sidesWords[who] || tradesCalled(who, village);
 const manyWords = (count, one, many=one + 's')=> count.toLocaleString('en-US') + ' ' + (count == 1 ? one : many);
 const about = (amount)=> 'about ' + (amount < 20 ? Math.round(amount) : Number(amount.toPrecision(2) ) ).toLocaleString('en-US');
 function markInWords(trip) {
@@ -167,7 +167,7 @@ function markInWords(trip) {
 		let share = mark.sold / mark.all, words = [];
 		words.push('You sold ' + (share > 0.99 ? 'all' : share < 0.01 ? 'less than 1%' : Math.round(share * 100) + '%') + ' of the ' + good + ' bought on the days you were selling.');
 		// a trade that buys more than this at a time: then it hangs on one of them buying or not, and the estimate can't tell (npm run mark, for wheat)
-		let lotOf = (who)=> who != 'pop' && RECIPES[who] && RECIPES[who].produceCost[good] || 0;
+		let lotOf = (who)=> who != 'pop' && RECIPES[who] && amountOf(RECIPES[who].produceCost, good);
 		// the two who bought the most, and the armorers if it lets them make more
 		let everyone = Object.keys(mark.buyers).filter(who => who != 'poor' && who != 'player').sort( (a, b)=> mark.buyers[b].units - mark.buyers[a].units);
 		let buyers = everyone.filter( (who, i)=> i < 2 || (who == 'armorer' && mark.buyers[who].more >= lotOf(who) ) ), big = buyers.find(who => lotOf(who) > mark.sold);
@@ -175,13 +175,13 @@ function markInWords(trip) {
 			let {more, saved, paid} = mark.buyers[who], cheaper = saved / (paid + saved);
 			let gotMore = !big && more >= Math.max(1, who == 'armorer' ? lotOf(who) : mark.sold * MORE_NOTED), noted = cheaper >= SHARE_NOTED;
 			if(!gotMore && !noted) continue;
-			words.push('The ' + sideWords(who) + (gotMore ? ' got ' + about(more) + ' more ' + good + ' than they would have' : '') + (gotMore && noted ? ', and' : '') +
+			words.push('The ' + sideWords(who, trip.village) + (gotMore ? ' got ' + about(more) + ' more ' + good + ' than they would have' : '') + (gotMore && noted ? ', and' : '') +
 				(noted ? ' paid ' + about(cheaper * 100) + '% less for ' + (good.endsWith('s') ? 'them' : 'it') : '') + '.' + (gotMore ? madeFrom(good, who, more) : '') );
 		}
 		let hurt = Object.keys(mark.lost).sort( (a, b)=> mark.lost[b] - mark.lost[a])[0];
-		if(big) words.push('The ' + sideWords(big) + ' buy ' + lotOf(big) + ' ' + good + ' at a time, so it\'s hard to tell what a load this small changed.');
+		if(big) words.push('The ' + sideWords(big, trip.village) + ' buy ' + lotOf(big) + ' ' + good + ' at a time, so it\'s hard to tell what a load this small changed.');
 		else if(hurt && mark.lost[hurt] > revenue * MARK_NOTED && mark.lost[hurt] >= mark.usual[hurt] * SHARE_NOTED)
-			words.push('The ' + sideWords(hurt) + ' ' + (mark.lost[hurt] >= mark.usual[hurt] * 0.99 ? 'sold none of theirs, because of you.' : 'took in ' + about(mark.lost[hurt] / mark.usual[hurt] * 100) + '% less than they would have.') );
+			words.push('The ' + sideWords(hurt, trip.village) + ' ' + (mark.lost[hurt] >= mark.usual[hurt] * 0.99 ? 'sold none of theirs, because of you.' : 'took in ' + about(mark.lost[hurt] / mark.usual[hurt] * 100) + '% less than they would have.') );
 		for(let {player: rival, lost} of mark.rivals)
 			if(lost > revenue * MARK_NOTED) words.push( (rival.name || 'Another merchant') + ' took in about ' + coins(lost, 2) + ' less.');
 		lines += '<p>' + words.join(' ') + '</p>';
@@ -191,8 +191,9 @@ function markInWords(trip) {
 // what a trade can make from that much more of what it works with
 function madeFrom(good, who, more) {
 	let recipe = RECIPES[who], made = recipe && Object.keys(recipe.producedGoods)[0];
-	if(!made || made == 'labor' || made == 'money' || !recipe.produceCost[good]) return '';
-	return ' That\'s enough to make ' + about(more / recipe.produceCost[good] * recipe.producedGoods[made]) + ' ' + made + '.';
+	let each = made && amountOf(recipe.produceCost, good);
+	if(!made || made == 'labor' || made == 'money' || !each) return '';
+	return ' That\'s enough to make ' + about(more / each * recipe.producedGoods[made]) + ' ' + made + '.';
 }
 
 // so what (the author, 2026-12-29): the population first, since everyone knows what that's worth. Only the lines for what changed

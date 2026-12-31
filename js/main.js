@@ -26,7 +26,9 @@ class Firm {
 			'arrows':  startInventory.arrows || 0,
 			'armor' :  startInventory.armor  || 0,
 			'books' :  startInventory.books  || 0,
-			'ale'   :  startInventory.ale    || 0
+			'ale'   :  startInventory.ale    || 0,
+			'coal'  :  startInventory.coal   || 0,
+			'steel' :  startInventory.steel  || 0
 		};
 		this.firmNum = currentFirmNum++;
 		this.village = null;     // set by newFirm()
@@ -57,6 +59,11 @@ class Firm {
 		this.wear = null;         // WEAR below
 		this.harvest = this.usualCost = this.harvestCost = null; // see chooseHarvest in pricing.js
 		this.harvesting = false;
+		this.hasSteel = false;    // a full set of steel tools, see STEEL_SAVES in firms.js
+		this.plainCost = this.steelCost = null; // what a lot takes without them and with them
+		this.burnsCoal = false;   // in a coal furnace, see COAL_FURNACES in firms.js
+		this.plainGoods = this.furnaceGoods = null; // what a lot makes without it and with it
+		this.steelWorn = 0;       // of them, not yet a whole piece
 		this.store = this.storeCost = null; // see buyStore in buy.js
 		this.comfortCost = null; // a household's, see Pop
 		this.master = null;      // a workshop's, see masters.js
@@ -138,6 +145,7 @@ class Firm {
 			this.get(resource, Math.round(amountProduced) );
 		}
 		throwOutExcess(this);
+		if(this.hasSteel) wearSteel(this);
 		this.lastMade = ticks;
 		return true;
 	}
@@ -169,9 +177,12 @@ class Firm {
 	fromMarket() {} // see Pop
 	// a trading round: spend money on what it needs (see buy.js)
 	buy(purchaseCosts) {
+		let steel = STEEL_SAVES[this.type()];
+		if(steel) takeUpSteel(this);
 		if(this.harvest) chooseHarvest(this);
 		if(this.master) buyWithMaster(this, purchaseCosts); // see masters.js
 		else doBuy(this, purchaseCosts);
+		if(steel) buySteel(this, purchaseCosts);
 	}
 	// how much of a product the firm is willing to sell right now
 	forSale(resource) {
@@ -258,6 +269,7 @@ let currentFirmNum = 0;
 const START_MIX = {
 	'farm': 35, 'mill': 10, 'baker': 22, 'forester': 9, 'mine': 7, 'refinery': 16, 'smith': 8, 'mint': 9,
 	'ranch': 8, 'tailor': 7, 'tanner': 7, 'cobbler': 7, 'hunter': 4, 'fletcher': 3, 'brewer': 4, 'armorer': 5, 'bookmaker': 5,
+	'collier': 4, 'coalmine': 4, 'steelsmith': 4,
 	'pop': 100
 };
 const startFirms = 100;
@@ -290,7 +302,7 @@ const STARTING_PRICES = {
 	'wheat': 12.5, 'flour': 17.5, 'bread': 17.5, 'meat': 21.25, 'labor': 16.25,
 	'lumber': 5, 'ore': 5, 'metal': 12.5, 'tools': 12.5,
 	'wool': 12.5, 'skins': 37.5, 'leather': 46.25, 'clothes': 40, 'shoes': 81.25,
-	'arrows': 4.375, 'armor': 700, 'books': 375, 'ale': 22.5
+	'arrows': 4.375, 'armor': 700, 'books': 375, 'ale': 22.5, 'coal': 10, 'steel': 75
 };
 
 // numFirms is per village

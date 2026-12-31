@@ -21,8 +21,8 @@ const CORE_FILES = ['main.js', 'villages.js', 'ways.js', 'needs.js', 'events.js'
 // in the order the page loads them, so that a file using something before the page has it fails here too
 const PAGE_ORDER = fs.readFileSync(path.join(__dirname, '..', 'index.html'), 'utf8').match(/js\/[\w-]+\.js/g);
 CORE_FILES.sort( (a, b)=> PAGE_ORDER.indexOf('js/' + a) - PAGE_ORDER.indexOf('js/' + b) );
-const RESOURCES = ['bread', 'ore', 'lumber', 'metal', 'wheat', 'flour', 'tools', 'labor', 'wool', 'clothes', 'skins', 'leather', 'shoes', 'meat', 'arrows', 'armor', 'books'];
-const FIRM_TYPES = ['mine', 'smith', 'forester', 'farm', 'mill', 'baker', 'refinery', 'mint', 'ranch', 'tailor', 'tanner', 'cobbler', 'hunter', 'fletcher', 'armorer', 'pop', 'noble'];
+const RESOURCES = ['bread', 'ore', 'lumber', 'metal', 'wheat', 'flour', 'tools', 'labor', 'wool', 'clothes', 'skins', 'leather', 'shoes', 'meat', 'arrows', 'armor', 'books', 'coal', 'steel'];
+const FIRM_TYPES = ['mine', 'smith', 'forester', 'farm', 'mill', 'baker', 'refinery', 'mint', 'ranch', 'tailor', 'tanner', 'cobbler', 'hunter', 'fletcher', 'armorer', 'collier', 'coalmine', 'steelsmith', 'pop', 'noble'];
 
 function parseArgs(argv) {
 	const opts = { ticks: 2000, seed: 1, runs: 1, firms: 100, every: 250, check: false, json: false, verbose: false, villages: false };
@@ -98,7 +98,7 @@ function problems(sim) {
 }
 
 const pad = (s, n) => String(s).padStart(n);
-const abbrev = { mine: 'mine', smith: 'smth', forester: 'frst', farm: 'farm', mill: 'mill', baker: 'bakr', refinery: 'refn', mint: 'mint', ranch: 'rnch', tailor: 'tail', tanner: 'tann', cobbler: 'cobb', hunter: 'hunt', fletcher: 'flet', armorer: 'armr', pop: 'pop', noble: 'nobl' };
+const abbrev = { mine: 'mine', smith: 'smth', forester: 'frst', farm: 'farm', mill: 'mill', baker: 'bakr', refinery: 'refn', mint: 'mint', ranch: 'rnch', tailor: 'tail', tanner: 'tann', cobbler: 'cobb', hunter: 'hunt', fletcher: 'flet', armorer: 'armr', collier: 'coll', coalmine: 'cmin', steelsmith: 'stsm', pop: 'pop', noble: 'nobl' };
 
 function printHeader() {
 	console.log(
@@ -133,12 +133,13 @@ function runOne(opts, seed, printRows) {
 		'\nmen at arms: ' + snapshot(sim).soldiers);
 	if(printRows && extinctAt != null) console.log('\nevery firm is gone by tick ' + extinctAt);
 	const final = snapshot(sim);
-	let missing = FIRM_TYPES.filter(t => !final.counts[t]);
+	const gone = v => FIRM_TYPES.filter(t => !v.count(t) && v.caps[t] !== 0); // not a trade there never is, like a coal mine where there's no coal
+	let missing = gone(villages[0]);
 	if(villages.length > 1) {
 		// bankruptcies aren't counted per village, so that column stays empty
 		final.villages = {};
 		for(const v of villages) final.villages[v.name] = Object.assign(snapshot(sim, v), { bankrupt: null });
-		missing = [].concat(...villages.map(v => FIRM_TYPES.filter(t => !v.count(t)).map(t => v.name + ':' + t)));
+		missing = [].concat(...villages.map(v => gone(v).map(t => v.name + ':' + t)));
 		if(printRows) {
 			for(const v of villages) {
 				console.log('\n' + v.name);

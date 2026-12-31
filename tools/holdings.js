@@ -424,7 +424,8 @@ function world({seed}) {
 		expect('sold at its time: ' + timed.amount(), timed.amount() == 0 && timed.orders.sell.times.join() == String(sellAt + YEAR) );
 		timed.clearOrder('sell');
 		expect('free then', timed.good === null);
-		// again every year
+		// again every year. Work can get very dear for a while, and then a warehouse that pays less finds nobody to carry
+		holding.hiring.setPrice(home.usualPrices.labor * 20);
 		const first = now() + 5, again = now() + 40;
 		other.setOrder('wheat', 'sell', undefined, first); // empty then, so it waits a year
 		timed.setOrder('wheat', 'buy', undefined, again);
@@ -438,7 +439,6 @@ function world({seed}) {
 		for(const warehouse of [timed, other]) warehouse.callOff();
 		// several times a year for one warehouse, which still only buys or only sells. Both are full first
 		run('moveGoods')(player, {warehouse: 2}, {warehouse: 3});
-		holding.hiring.setPrice(home.marketPrices.labor * 2.5); // work is dear in some springs
 		timed.setOrder('wheat', 'buy', undefined, now() + 1);
 		pass(LASTS + 6);
 		expect('there was money left for it: ' + holding.money, holding.money > 1000);

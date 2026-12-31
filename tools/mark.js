@@ -19,7 +19,7 @@ const FILES = ['main', 'villages', 'ways', 'needs', 'events', 'firms', 'nobles',
 const PAGE_ORDER = fs.readFileSync(path.join(__dirname, '..', 'index.html'), 'utf8').match(/js\/[\w-]+\.js/g);
 const LASTS = 450;
 const ROUNDS = 6; // carts of each good to compare, in each world
-const GOODS = ['bread', 'meat', 'wheat', 'flour', 'ale', 'clothes', 'shoes', 'wool', 'leather', 'tools', 'ore', 'metal', 'lumber', 'arrows', 'armor', 'books'];
+const GOODS = ['bread', 'meat', 'wheat', 'flour', 'ale', 'clothes', 'shoes', 'wool', 'leather', 'tools', 'ore', 'metal', 'lumber', 'arrows', 'armor', 'books', 'coal', 'steel'];
 
 function load(marked, extra='') {
 	const files = FILES.concat(marked ? ['mark'] : []).sort( (a, b)=> PAGE_ORDER.indexOf('js/' + a + '.js') - PAGE_ORDER.indexOf('js/' + b + '.js') );

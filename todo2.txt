@@ -481,6 +481,11 @@ first test: one shared world with a few friends, on a simple server without acco
     > so the next limit is how much there is to buy and to sell. ideas: workshops keep more stock to sell, ordering ahead (the noble or a workshop), selling bit by bit, the town with its big market
     > knownFor on the map now names the specialties (WIP)
     > still looking for a larger market for these goods: villages buy too few of them for a cart to pay. the town could be it
+- steel tools and coal (the author, 2026-12-30, built): see notes/steel-tools.md. balance comes later
+    > the author wants to take out the craft benefits and handicaps some day, the ones in output in js/villages.js: crestwood's tailors and cobblers, red rock's smiths and armorers. "i want each town to be able to industrialize"
+    > not in yet: a letter that opens coal and steel (until then they show with everything unlocked), the player's own colliers and steelsmiths, steel tools and coal for the player's own firms (theirs burn lumber only), and militia, which cheap labor is for
+    > crestwood is poor for want of food, not of lumber: food costs over twice what it does in riverside. the author wants it to have the most well off families, for its clothes and shoes. open, see the notes
+    > red rock is the poorest town with or without steel, and not of medium prosperity as the author wants. richer farms only made it bigger. open
 - guild margins (tried in the simulation, not in the game): tailors, cobblers, bookmakers and armorers sell for at least 25% (or 50%) more than their inputs cost, instead of 5%. not smiths: tools are used by every trade (the author). they only open a new workshop with 15% on top of that
     > it backfired. the higher margin draws in more workshops, not richer ones: riverside went from 16 cobblers to 41 (82 at 50%), and every craft stood idle 75 to 88% of the time. each workshop sold less, so they were no richer (still 5 to 17% of what opening a new one takes)
     > prices rose only a little (books 32 -> 35 in riverside), and the specialty gaps got smaller, so trips paid less. households fell: 432 -> 401 (380 at 50%), because clothes and shoes got dearer and households without them work less

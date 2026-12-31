@@ -837,7 +837,7 @@ function canGo(player, to) {
 	return !!player.wayTo(to);
 }
 
-const FIRMS = 'mine smith forester farm mill baker refinery mint ranch tailor tanner cobbler hunter fletcher armorer bookmaker brewer'.split(' ');
+const FIRMS = 'mine smith forester farm mill baker refinery mint ranch tailor tanner cobbler hunter fletcher armorer bookmaker brewer collier coalmine steelsmith'.split(' ');
 
 let player;
 

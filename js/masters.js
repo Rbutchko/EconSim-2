@@ -12,7 +12,7 @@
 // A master who earns less than a typical worker gives the shop up and works for wages (the author, 2026-12-28), unless it's the last
 // of its trade in the village. Before, a shop closed only when it couldn't pay its upkeep, so too many of them shared too few buyers.
 
-const MASTER_TRADES = ['tailor', 'cobbler', 'bookmaker', 'armorer'];
+const MASTER_TRADES = ['tailor', 'cobbler', 'bookmaker', 'armorer', 'brewer', 'steelsmith'];
 
 const hasMaster = (firm)=> MASTER_TRADES.includes(firm.type() );
 
