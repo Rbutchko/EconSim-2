@@ -156,14 +156,19 @@ function doBuy(firm, purchaseCosts) {
 	}
 }
 
-// Steel tools, up to a full set and some to wear out (firms.js), while the work they save is worth it, and with money to spare after its inputs
-const STEEL_SAVINGS = 2; // times what the inputs it holds cost
-function buySteel(firm, purchaseCosts) {
-	let type = firm.type(), wear = steelWearOf(type), missing = steelSetOf(type) + Math.ceil(INPUT_STOCK_LOTS * wear) + 1 - firm.inventory.steel;
-	if(missing <= 0 || firm.lastLotCost === null) return;
-	firm.moneyToSave = STEEL_SAVINGS * INPUT_STOCK_LOTS * firm.lastLotCost;
-	buyFromSellers(firm, purchaseCosts, 'steel', missing, STEEL_SAVES[type] * firm.village.priceOf('labor') / (STEEL_PAYS * wear) );
-	firm.moneyToSave = 0;
+// Steel tools: the family buys the shop a set, when it would earn its price back (wantsSteel, masters.js) and they have the money for all of it.
+// What they don't spend goes home again
+function buySteel(shop, purchaseCosts) {
+	let family = shop.master;
+	if(!family || family.bankrupt || !wantsSteel(shop) ) return;
+	let missing = STEEL_SET - shop.inventory.steel, spare = family.inventory.money - family.rainyDay();
+	if(spare < missing * shop.village.priceOf('steel') ) return;
+	let money = shop.inventory.money;
+	family.give(shop, 'money', roundMoney(spare) );
+	shop.moneyToSave = money;
+	buyFromSellers(shop, purchaseCosts, 'steel', missing, steelWorth(shop) / (STEEL_PAYS * STEEL_SET) );
+	shop.moneyToSave = 0;
+	shop.give(family, 'money', roundMoney(Math.max(0, shop.inventory.money - money) ) );
 }
 
 // ---- stores (households' food) ----
@@ -207,7 +212,6 @@ function quoteLot(firm, purchaseCosts, lots=1) {
 		if(cost === null) return null;
 		lotCost += cost;
 	}
-	if(firm.hasSteel) lotCost += steelWearOf(firm.type() ) * firm.village.priceOf('steel'); // what wears out counts too
 	return lotCost;
 }
 

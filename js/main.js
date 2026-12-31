@@ -59,7 +59,7 @@ class Firm {
 		this.wear = null;         // WEAR below
 		this.harvest = this.usualCost = this.harvestCost = null; // see chooseHarvest in pricing.js
 		this.harvesting = false;
-		this.hasSteel = false;    // a full set of steel tools, see STEEL_SAVES in firms.js
+		this.hasSteel = false;    // a full set of steel tools, see STEEL_SHOPS in firms.js
 		this.plainCost = this.steelCost = null; // what a lot takes without them and with them
 		this.burnsCoal = false;   // in a coal furnace, see COAL_FURNACES in firms.js
 		this.plainGoods = this.furnaceGoods = null; // what a lot makes without it and with it
@@ -67,7 +67,10 @@ class Firm {
 		this.store = this.storeCost = null; // see buyStore in buy.js
 		this.comfortCost = null; // a household's, see Pop
 		this.master = null;      // a workshop's, see masters.js
-		this.usualProfit = null; // a workshop's, see noteProfit in masters.js
+		this.lots = 0;           // made since the last upkeep, and a workshop's usual number, see noteWork in masters.js
+		this.shortDays = 0;      // since then, that it stood still because something it needs wasn't for sale
+		this.year = [];          // both, for each upkeep period of the last year, see noteWork in masters.js
+		this.usualLots = null;
 	}
 	tick() {
 		if(this.bankrupt) return;
@@ -119,13 +122,16 @@ class Firm {
 		if(rises)
 			for(let resource in this.recipeUpkeep)
 				this.upkeepCost[resource] = Math.round(this.recipeUpkeep[resource] * upkeepRise(ticks + UPKEEP_PERIOD) );
-		if(this.master) noteProfit(this);
+		if(this.master) noteWork(this);
+		if(this.hasSteel) wearSteel(this);
+		this.lots = this.shortDays = 0;
 		if(ticks + UPKEEP_PERIOD >= UPKEEP_RISE_FROM + UPKEEP_RISE_OVER / 2)
 			this.wear = WEAR[this.type()];
 	}
 	doProduction() {
 		if(isOverstocked(this) )
 			return false;
+		if(this.heldUp && this.heldUp.why == 'none') this.shortDays++; // taken off again below, if it works anyway
 		// keep the upkeep reserve: never use up what the next payment needs
 		for(let resource in this.produceCost) {
 			if(this.stock(resource) < this.produceCost[resource] + (this.upkeepCost[resource] || 0) )
@@ -147,7 +153,8 @@ class Firm {
 			this.get(resource, Math.round(amountProduced) );
 		}
 		throwOutExcess(this);
-		if(this.hasSteel) wearSteel(this);
+		this.lots++;
+		if(this.heldUp && this.heldUp.why == 'none') this.shortDays--;
 		this.lastMade = ticks;
 		return true;
 	}
@@ -179,7 +186,8 @@ class Firm {
 	fromMarket() {} // see Pop
 	// a trading round: spend money on what it needs (see buy.js)
 	buy(purchaseCosts) {
-		let steel = STEEL_SAVES[this.type()];
+		let steel = STEEL_SHOPS[this.type()];
+		if(COAL_FURNACES[this.type()]) chooseFurnace(this);
 		if(steel) takeUpSteel(this);
 		if(this.harvest) chooseHarvest(this);
 		if(this.master) buyWithMaster(this, purchaseCosts); // see masters.js
@@ -290,7 +298,7 @@ const UPKEEP_RISE_OVER = 600;
 // without needing more tools. Going without never closes one, or a shortage of leather would do what a shortage of tools did.
 // The trades that make food, tools and lumber are left out: made leaner like this, they had too few firms left in a bad year.
 // Steelsmiths use up far more, in the ale and shoes of other artisans (the author, 2026-12-31: "hard to keep around, requiring being very profitable"):
-// about half of what a busy one earns. One with too few buyers can't pay for it and closes, and a noble founds another once buyers ask for steel
+// so one lives on the sets of about ten shops. One with too few buyers can't pay for it and closes, and a noble founds another once buyers ask for steel
 const WEAR = {
 	tanner: {clothes: 1}, cobbler: {clothes: 1}, mint: {clothes: 1},
 	tailor: {leather: 1}, armorer: {leather: 1}, bookmaker: {leather: 1},
@@ -307,7 +315,7 @@ const STARTING_PRICES = {
 	'wheat': 12.5, 'flour': 17.5, 'bread': 17.5, 'meat': 21.25, 'labor': 16.25,
 	'lumber': 5, 'ore': 5, 'metal': 12.5, 'tools': 12.5,
 	'wool': 12.5, 'skins': 37.5, 'leather': 46.25, 'clothes': 40, 'shoes': 81.25,
-	'arrows': 4.375, 'armor': 700, 'books': 375, 'ale': 22.5, 'coal': 10, 'steel': 75
+	'arrows': 4.375, 'armor': 700, 'books': 375, 'ale': 22.5, 'coal': 10, 'steel': 600
 };
 
 // numFirms is per village

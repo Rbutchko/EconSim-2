@@ -37,7 +37,7 @@ function tradeReport(village, type) {
 		type, waiting,
 		count: firms.length,
 		cap: village.caps[type],
-		steel: type in STEEL_SAVES ? firms.filter(firm => firm.hasSteel).length : null,
+		steel: type in STEEL_SHOPS ? firms.filter(firm => firm.hasSteel).length : null,
 		makes: goods.map(good => {
 			// work doesn't keep between markets: what was left of it is what nobody hired at the last one
 			let left = (firm)=> good == 'labor' ? (firm.offered.labor || 0) - (firm.sold.labor || 0) : firm.forSale(good);
@@ -104,9 +104,9 @@ function foodLasts(village) {
 	return households ? food / households / RECIPES.pop.store.food : null;
 }
 
-// How far a village is industrialized: of the firms that would work faster with steel tools (STEEL_SAVES in firms.js), the share that have a full set
+// How far a village is industrialized: of the shops that could use steel tools (STEEL_SHOPS in firms.js), the share that have a full set
 function steelShare(village) {
-	let firms = village.firms().filter(firm => firm.type() in STEEL_SAVES);
+	let firms = village.firms().filter(firm => firm.type() in STEEL_SHOPS);
 	return firms.length ? firms.filter(firm => firm.hasSteel).length / firms.length : 0;
 }
 

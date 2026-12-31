@@ -345,7 +345,7 @@ class Armorer extends Firm {
 		this.upkeepCost = {'tools': 1};
 		this.upkeepInterval = random(0, UPKEEP_PERIOD-1);
 
-		this.produceCost = {'metal': 60, 'leather': 2, 'labor': 45}; // steel tools save half the work, and none of the metal
+		this.produceCost = {'metal': 60, 'leather': 2, 'labor': 45}; // steel tools save some of the work, and none of the metal
 		this.producedGoods = {'armor': 1};
 		this.variance = 1;
 
@@ -499,7 +499,7 @@ class Refinery extends Firm {
 		this.upkeepCost = {'tools': 1, 'fuel': 2};
 		this.upkeepInterval = random(0, UPKEEP_PERIOD-1);
 		
-		this.produceCost = {'labor': 30, 'ore': 40, 'fuel': 5}; // a lot of work, unless it has steel tools
+		this.produceCost = {'labor': 30, 'ore': 40, 'fuel': 5}; // a lot of work
 		this.producedGoods = {'metal': 30};
 		this.variance = 5;
 
@@ -549,8 +549,8 @@ class CoalMine extends Firm {
 }
 
 // Makes ordinary tools into steel ones (the author, 2026-12-30: "turning tools, coal, and leather into steel tools"). An artisan, see masters.js
-// Steel is what a town of artisans can afford (the author, 2026-12-31: steelsmiths "should probably not require a lot of labor, but require a lot of
-// artisan and craftsman goods"): little work, a lot of tools and leather, and few pieces from each. They live well too, see WEAR in main.js.
+// Steel is what a town of well off artisans can afford (the author, 2026-12-31: steelsmiths "should probably not require a lot of labor, but require a lot of
+// artisan and craftsman goods"): little work, a lot of tools and leather, and one piece from each. They live well too, see WEAR in main.js.
 // Not clothes: then a town that sells its clothes away made its own steel dearer. Leather can come in as a raw good. See notes/artisans-and-steel.md
 class Steelsmith extends Firm {
 	constructor(sellPrice) {
@@ -562,8 +562,8 @@ class Steelsmith extends Firm {
 		this.upkeepInterval = random(0, UPKEEP_PERIOD-1);
 
 		this.produceCost = {'tools': 12, 'coal': 6, 'leather': 6, 'labor': 4};
-		this.producedGoods = {'steel': 5};
-		this.variance = 2;
+		this.producedGoods = {'steel': 1};
+		this.variance = 0;
 
 		this.expandReady = {'tools': 60, 'coal': 36, 'leather': 30, 'labor': 60, 'lumber': 20};
 		this.expandCost = {'tools': 36, 'coal': 18, 'leather': 18, 'labor': 40, 'lumber': 20};
@@ -571,37 +571,35 @@ class Steelsmith extends Firm {
 }
 
 // ---- steel tools (the author, 2026-12-30: "I want industrialization to really mean something") ----
-// A shop with a full set of steel tools needs less work for a lot. It doesn't need them to open or to work, so any town can go without, and any
-// town can industrialize. They wear out with every lot, the faster the more work they save, so a busy armorer goes through them quickly.
-// They save the most where artisans and refineries work: half of an armorer's work, a tailor's and a cobbler's, and hardly anything for those who
-// live off the land (the author, 2026-12-31), so a town of farms has little use for them. Mines have none for now: the town's politics is to decide
-// when they get them, see todo2.txt. Measured, see notes/artisans-and-steel.md
-const STEEL_SAVES = { // labor saved in a lot
-	'refinery': 21, 'armorer': 22, 'tailor': 7, 'cobbler': 4,
-	'bookmaker': 3, 'mill': 2, 'collier': 2, 'baker': 1, 'forester': 1
-};
-const STEEL_WEAR = 0.1;    // steel worn out for each labor it saves
-const STEEL_SET_LOTS = 15; // a full set is what would wear out in this many lots,
-const STEEL_SET_LEAST = 2, STEEL_SET_MOST = 11; // but not less or more than this
-const STEEL_PAYS = 1.25;   // a shop buys it while the work it saves is worth this many times what wears out
-const steelWearOf = (type)=> STEEL_SAVES[type] * STEEL_WEAR; // in a lot
-const steelSetOf = (type)=> Math.min(STEEL_SET_MOST, Math.max(STEEL_SET_LEAST, Math.ceil(STEEL_SET_LOTS * steelWearOf(type) - 1e-9) ) );
+// A set of steel tools is a big purchase for an artisan's shop, bought from the family's savings (wantsSteel in masters.js). With one, the same work goes
+// through a third more material and makes a third more goods. It wears with time and not with work, so it only pays in a busy shop: no shop needs one
+// to open or to work.
+const STEEL_SHOPS = {armorer: 1, tailor: 1, cobbler: 1, bookmaker: 1};
+const STEEL_MORE = 1/3;   // more material and goods in a lot
+const STEEL_SET = 10;     // pieces in a set: the fewer, the more shops can pay for one. See notes/artisans-and-steel.md
+const STEEL_LASTS = 43;   // upkeep periods, about two years
+const STEEL_PAYS = 1.25;  // a family buys one when it would bring in this many times its price before it's worn out
 
-// before a market day: has it a full set? Then a lot takes less work from now on
+// before a market day: has it a set? It works until the last piece is worn out
 function takeUpSteel(firm) {
-	let type = firm.type();
 	if(!firm.plainCost) {
-		firm.plainCost = firm.usualCost || firm.produceCost;
-		firm.steelCost = Object.assign({}, firm.plainCost, {'labor': firm.plainCost.labor - STEEL_SAVES[type]});
+		firm.plainCost = firm.produceCost;
+		firm.plainGoods = firm.producedGoods;
+		firm.steelCost = Object.assign({}, firm.plainCost);
+		for(let good in firm.steelCost)
+			if(good != 'labor') firm.steelCost[good] = Math.round(firm.plainCost[good] * (1 + STEEL_MORE) );
+		firm.steelGoods = {};
+		for(let good in firm.plainGoods)
+			firm.steelGoods[good] = firm.plainGoods[good] + STEEL_MORE * (firm.plainGoods[good] + firm.variance/2);
 	}
-	firm.hasSteel = firm.inventory.steel >= steelSetOf(type);
+	firm.hasSteel = firm.inventory.steel >= (firm.hasSteel ? 1 : STEEL_SET);
 	firm.produceCost = firm.hasSteel ? firm.steelCost : firm.plainCost;
-	if(COAL_FURNACES[type]) chooseFurnace(firm);
+	firm.producedGoods = firm.hasSteel ? firm.steelGoods : firm.plainGoods;
 }
-// after a lot
+// every upkeep period
 function wearSteel(firm) {
-	firm.steelWorn += steelWearOf(firm.type() );
-	let pieces = Math.min(firm.inventory.steel, Math.floor(firm.steelWorn + 1e-9) );
+	firm.steelWorn += STEEL_SET / STEEL_LASTS;
+	let pieces = Math.min(firm.inventory.steel, Math.floor(firm.steelWorn) );
 	firm.inventory.steel -= pieces;
 	firm.steelWorn -= pieces;
 }
@@ -612,6 +610,8 @@ function wearSteel(firm) {
 const COAL_FURNACES = {'refinery': {coal: 10, more: {'metal': 6}}};
 // after takeUpSteel, which says what else a lot takes
 function chooseFurnace(firm) {
+	if(!firm.plainCost) firm.plainCost = firm.produceCost;
+	firm.produceCost = firm.plainCost;
 	let {village, plainCost} = firm, furnace = COAL_FURNACES[firm.type()], price = village.priceOf('coal'), worth = 0;
 	for(let good in furnace.more)
 		worth += furnace.more[good] * village.priceOf(good);

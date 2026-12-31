@@ -352,7 +352,7 @@ graze, so a ranch there takes 4 wheat and 10 labor for a run and not 16 and 5 (`
 The other bonuses for crafts are gone (the author wants every town to be able to industrialize). Only Riverside has bookmakers: a trade whose cap is 0 never opens in that village. A good that nobody there makes has no price,
 shown as a dash, until someone sells some: a player who brings the first books picks the price on the graph. Tailors, cobblers, bookmakers, armorers, brewers and steelsmiths each have a master: a household that
 gets what the workshop earns beyond what it needs, and whose family opens a new workshop only once it is truly wealthy
-(savings, the cost of a new shop and a full set of arms; `js/masters.js`), and only when the shop usually makes 30% over what a lot costs (`GUILD_OPENS`). Otherwise the child takes the family's arms and serves a noble who has a place. Their guilds set a living: they sell for at least
+(savings, the cost of a new shop and a full set of arms; `js/masters.js`), and only when its own shop is busy (see below). Their guilds set a living: they sell for at least
 25% more than their inputs cost (`GUILD_MARGIN` in `js/pricing.js`), where other firms take 5%. A master
 works in the shop first, for the going wage, and hires out only the time that's left. One who earns less than a typical worker closes the shop
 and works for wages, unless it's the last of its trade in the village (`notes/artisan-rules.md`). A master may leave the
@@ -363,11 +363,14 @@ is cheaper: one coal does the work of two lumber (`fuel` in `js/needs.js`). Coll
 has no colliers but coal mines (`coalmine`, at most 8), which dig it out of the ground. Refineries can also have a **coal furnace**: 10 coal in place of 5 lumber, for a fifth more metal out of the same ore and work.
 They take whichever way pays that day (`COAL_FURNACES` in `js/firms.js`).
 
-**Steel tools** (the author, 2026-12-30: "I want industrialization to really mean something"). Steelsmiths make them from tools, coal and leather, about 6 from 12 tools, with little work. They use up ale and shoes too (`WEAR` in `js/main.js`), so a
-town needs enough shops buying from one to keep it. A shop with a full
-set needs less work for every lot, and the set wears out as it's used, faster the more work it saves (`STEEL_SAVES` in `js/firms.js`). They save 21 of a refinery's 30 labor, 22 of an
-armorer's 45, 7 of a tailor's 15 and 4 of a cobbler's 8, hardly anything for foresters and colliers, and nothing on farms or, for now, in mines. No shop needs them to open or to work, and no town is better or worse at them than another, so any
-town can industrialize. The Village tab tells what share of the firms that could use a set have one. See `notes/steel-tools.md` and `notes/artisans-and-steel.md`.
+**Steel tools** (the author, 2026-12-30: "I want industrialization to really mean something"). An artisan's shop with a set makes a third more from a third more material, with the same work
+(`STEEL_MORE` in `js/firms.js`). Only armorers, tailors, cobblers and bookmakers use them. A set is ten pieces, a big purchase that the family pays for out of its savings, and it wears out in about two years whether the
+shop works or not. So a family buys one only when its shop works enough days a year to earn the price back (`wantsSteel` in `js/masters.js`). Steelsmiths make one piece from 12 tools, 6 coal, 6 leather and a little work, and use up ale and
+shoes too (`WEAR` in `js/main.js`), so one needs the sets of about ten shops to live on. No shop needs steel to open or to work, and no town is better or worse at it than another, so any town can industrialize. A merchant who
+brings raw goods in and takes finished goods out makes it happen (`notes/artisans-and-steel.md`). The Village tab tells what share of the shops that could use a set have one.
+
+**What an artisan's family does with its money** (`modeOf` in `js/masters.js`): with nothing to spare it gets by. If steel tools would pay, it buys those first. If the shop worked at least half the days of the last year (`GUILD_BUSY`), it
+sets up a child in another one. Otherwise the child takes the family's arms and serves a noble who has a place.
 
 Pops are households, and they work like any other firm: food in, labor out.
 They eat a little even without work, grow when wages buy plenty of food, and die out when they can't afford any.

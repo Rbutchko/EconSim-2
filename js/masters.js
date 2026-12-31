@@ -5,7 +5,7 @@
 // Whatever the workshop doesn't need to keep running goes home to the master's family, so artisans are really richer:
 // they buy books and arms, and save.
 // A workshop doesn't open new ones on its own. A new one opens when a master's family grows: the son or daughter sets up
-// their own shop, if the trade is doing well (GUILD_OPENS, pricing.js). And a master's family only grows once it's truly wealthy: its savings, the
+// their own shop, if the parents' shop is busy (GUILD_BUSY). Before that, the family buys steel tools if they'd pay (wantsSteel). And a master's family only grows once it's truly wealthy: its savings, the
 // cost of a new workshop, and a full set of arms, the mark of a family that has made it.
 // When the trade isn't, the child takes up those arms and serves a noble who has a place (the author, 2026-12-31). So a town with many
 // artisans and little room for more shops has a strong army. Such a family needs a new set of arms put by, and not the price of a workshop.
@@ -119,22 +119,63 @@ function leaveShop(pop) {
 	findMaster(workshop);
 }
 
-// What a workshop usually makes over what a lot costs: a running average over about half a year, like a household's usual earnings, once an upkeep
-// period (the author, 2026-12-31: "the trade profit on the day deciding is a problem"). So a lucky week opens no shop, and a short dip sends no son away
-function noteProfit(shop) {
-	if(!(shop.lotCost > 0) ) return; // it doesn't know today
-	let profit = lotRevenue(shop) / shop.lotCost - 1;
-	shop.usualProfit = shop.usualProfit === null ? profit : shop.usualProfit + EARNINGS_MEMORY * (profit - shop.usualProfit);
+// How much a workshop worked in the last year, noted once an upkeep period. Not its profit on the day (the author, 2026-12-31: "the trade profit on the
+// day deciding is a problem", and "consistent uptime seems a better measure"): so a price that jumps for a week opens no shop, and a season's rest
+// doesn't count much. Days when something it needs wasn't for sale are left out: those aren't for want of customers
+const YEAR_OF_UPKEEPS = 21;
+const GUILD_BUSY = 0.5; // it has to have worked this share of the year before the family opens another
+function noteWork(shop) {
+	shop.year.push([shop.lots, shop.shortDays]);
+	if(shop.year.length > YEAR_OF_UPKEEPS) shop.year.shift();
+	shop.usualLots = shop.year.length < YEAR_OF_UPKEEPS / 2 ? null : shop.year.reduce( (sum, [lots])=> sum + lots, 0) / shop.year.length;
 }
-// does the trade pay enough for another workshop, and is there room for one?
+// the share of the year's days that it worked
+function daysWorked(shop) {
+	let days = 0, worked = 0;
+	for(let [lots, short] of shop.year) {
+		days += UPKEEP_PERIOD - short;
+		worked += lots;
+	}
+	return shop.year.length < YEAR_OF_UPKEEPS / 2 ? 0 : worked / Math.max(1, days);
+}
+// does the trade have the work for another workshop, and is there room for one?
 function hasRoomForAnother(shop) {
-	return !shop.village.isAtCap(shop.type() ) && shop.usualProfit !== null && shop.usualProfit >= GUILD_OPENS;
+	return !shop.village.isAtCap(shop.type() ) && daysWorked(shop) >= GUILD_BUSY;
+}
+
+// What a set of steel tools would bring a shop before it's worn out. The more days it usually works, the more: each lot makes a third more for the
+// same work. A shop that's busy every day sells the extra goods. One that isn't makes the same goods in fewer days, and saves that work
+function steelWorth(shop) {
+	let {village} = shop, cost = shop.plainCost, wage = village.priceOf('labor'), busy = Math.min(1, shop.usualLots / UPKEEP_PERIOD), sales = 0, materials = 0;
+	for(let good in shop.plainGoods)
+		sales += expectedOutput(shop, good) * shop.sell[good];
+	for(let good in cost)
+		if(good != 'labor') materials += cost[good] * village.priceOf(good);
+	let extra = STEEL_MORE * Math.max(0, sales - materials), saved = STEEL_MORE / (1 + STEEL_MORE) * cost.labor * wage;
+	return shop.usualLots * STEEL_LASTS * (busy * extra + (1 - busy) * saved);
+}
+function wantsSteel(shop) {
+	if(!STEEL_SHOPS[shop.type()] || shop.hasSteel || !shop.plainCost || shop.usualLots === null) return false;
+	let price = shop.village.priceOf('steel');
+	return price > 0 && steelWorth(shop) >= STEEL_PAYS * STEEL_SET * price;
+}
+
+// What a master's family does with its money (the author, 2026-12-31: "a craftsman and artisan have four modes"):
+//   getting by: it has nothing to spare
+//   investing: it saves for steel tools, as the shop has the work for them
+//   expanding: the trade has the work for one more shop (hasRoomForAnother), and steel tools aren't worth it or it has them
+//   arming: it has savings, but the shop has too little work for either. So it sets up a son as a man at arms
+function modeOf(pop) {
+	let {workshop, village} = pop;
+	if(pop.inventory.money - pop.rainyDay() < village.costOf(SOLDIER_KIT) ) return 'getting by';
+	if(village.count('steelsmith') > 0 && wantsSteel(workshop) ) return 'investing';
+	return hasRoomForAnother(workshop) ? 'expanding' : 'arming';
 }
 
 // can the master's family grow? Only once it's truly wealthy. When the trade has no room for another workshop but a noble has a place, a new set
 // of arms is enough: the child takes the family's
 function isWealthyMaster(pop) {
-	if(!pop.hasAll(SOLDIER_KIT) ) return false;
+	if(!pop.hasAll(SOLDIER_KIT) || modeOf(pop) == 'investing') return false;
 	let {workshop, village} = pop, spare = pop.inventory.money - pop.rainyDay() - expansionCost(pop);
 	return spare >= expansionCost(workshop) || (spare >= village.costOf(SOLDIER_KIT) && !hasRoomForAnother(workshop) && !!nobleWithPlace(village) );
 }

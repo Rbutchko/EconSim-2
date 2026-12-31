@@ -178,7 +178,7 @@ const SPECIALTY = 1.5;
 // No town gets an advantage or a handicap in a craft for steel tools, and the author is taking out the ones in output below: Crestwood's tailors and
 // cobblers and Red Rock's smiths went on 2026-12-31. Red Rock's armorers are left, or its army shrinks, see notes/artisans-and-steel.md
 // What suits Crestwood to clothes is its land instead: its sheep graze, so they take little wheat and more work (the author, 2026-12-31: a ranch
-// "that takes more labor and less wheat"), and steel tools save tailors and cobblers half their work everywhere
+// "that takes more labor and less wheat")
 const PLACES = [
 	{
 		name: 'Riverside', hexagon: [0, 0],
