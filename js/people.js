@@ -18,11 +18,11 @@
 //   '## sold' in story/people.txt, and the few words under their name are the about: line there
 // spots: helps a player who has almost no money left with some of what they make, once a year at most. It comes out of
 //   the village's real stock. {good, amount}, and under '## spots' in story/people.txt offer: what they say then, take: the button
-// tells: what they have to tell the player once, in the story, at the start of a visit. {name: {ifSeen: [moments, see
-//   road.js: after one of these], or ifDone: the name of a letter's quest, or when: as in happenings.js, opens: like a letter's (leave it out for nothing)}}.
+// tells: what they have to tell the player once, in the story, at the start of a visit. {name: {when: as in happenings.js, like
+//   {ifSeen: [moments, see road.js: after one of these]}, {quest: its name in a letter}, {sent: the id of a letter} or {backHome: 'Jones'}, for once they're
+//   home again (lends). opens: like a letter's (leave it out for nothing)}}.
 //   The words are under '## tells' and its name in story/people.txt. With an 'intro' there, the visit starts with that instead of the text
-//   A letter's quest can ask the player to come and hear it: {talk, tells}. ifSent: the id of a letter, once that has gone out. ifBack: true
-//   for once they're home again (lends)
+//   A letter's quest can ask the player to come and hear it: {talk, tells}
 // lends: {type, price, tells}: they let the player run their firm for a year, for a price, while they're away (lendOffer below). type: its trade,
 //   price: what they ask, tells: it's offered from when they've told of this. In story/people.txt, '## lends' has offer: what they
 //   say on later visits until the player takes it, and take: the button, with {price}. '## leaving': what they say once it's taken. '## away':
@@ -58,10 +58,10 @@ const PEOPLE = [
 		news: true,
 		sellsFeed: true,
 		tells: {
-			strange: {ifSeen: AFTER_WHEEL},
-			hideout: {ifDone: 'cart', opens: {places: ['The hideout'], people: ['The armorer'] } },
-			farm: {ifSent: '8'},
-			back: {ifBack: true}
+			strange: {when: {ifSeen: AFTER_WHEEL}},
+			hideout: {when: {quest: 'cart'}, opens: {places: ['The hideout'], people: ['The armorer'] } },
+			farm: {when: {sent: '8'}},
+			back: {when: {backHome: 'Jones'}}
 		},
 		lends: {type: 'farm', price: 42 * SILVER, tells: 'farm'}, // the author, 2026-12-26: for a small price, that grew with the money there is (notes/money-supply.md). It earns about 110 silver a year (16 test games of 7 years), but less than this price in 1 of 4, and a farm's rent is 72 silver a year (RENTS in holdings.js)
 		spots: {
@@ -123,10 +123,10 @@ const PEOPLE = [
 		scenes: {
 			// the wine he bought for the day the Lost King returns (the author, 2026-12-22). A player who got the wine merchant caught
 			// at the merchant hall can tell him what it is, or not. If they hadn't when they saw it, they can come back to it once they have.
-			// For reputation, once there is any: player.visitScenes has 'The inn: told' if they told him, 'The inn: kept' if they didn't
+			// For reputation, once there is any: hasHappened(player, 'The inn: told') if they told him, 'The inn: kept' if they didn't
 			bottle: {
 				later: true,
-				stays: (player)=> wineCaught(player) && !['told', 'kept'].some(name => player.visitScenes.includes('The inn: ' + name) ),
+				stays: (player)=> wineCaught(player) && !['told', 'kept'].some(name => hasHappened(player, 'The inn: ' + name) ),
 				choices: [{only: (player)=> wineCaught(player), to: 'told'}, {only: (player)=> wineCaught(player), to: 'kept'}]
 			},
 			told: {},
@@ -188,9 +188,10 @@ function buyCart(player, person) {
 // ---- a firm to run while they're away (the author, 2026-12-26) ----
 const loanOf = (player, person)=> (player.loans || {})[person.name];
 const isAway = (player, person)=> !!loanOf(player, person) && ticks < loanOf(player, person).until;
+const isBackHome = (player, name)=> !!(player.loans || {})[name] && ticks >= player.loans[name].until;
 // {price}, or null when there's nothing to offer: before they've told of it, and once it's taken
 function lendOffer(player, person) {
-	if(!person.lends || !player.told || !player.told.includes(person.lends.tells) || loanOf(player, person) ) return null;
+	if(!person.lends || !hasHappened(player, onVisit(person, person.lends.tells) ) || loanOf(player, person) ) return null;
 	return {price: person.lends.price};
 }
 // the money goes to the village's firms of their trade, or with none to all of them
@@ -224,32 +225,30 @@ function tradeNews(player) {
 
 // ---- how it works. No DOM in here; village-ui.js lists them, and messages-ui.js shows a visit ----
 const peopleIn = (player, village)=> PEOPLE.filter(person => person.village == village.name && isOpen(player, 'people', person.name)
-	&& (!person.after || player.visitScenes.includes(person.after) ) && !player.visitScenes.includes(person.until) );
+	&& (!person.after || hasHappened(player, person.after) ) && !hasHappened(player, person.until) );
 
-// something to tell, that the player has seen the moment for and not heard yet
-const mayTell = (player, tells)=> !player.told || (tells.when ? holds(player, tells.when) : tells.ifSeen ? holds(player, {ifSeen: tells.ifSeen}) : tells.ifSent ? LETTERS.findIndex(letter => letter.id == tells.ifSent) < player.lettersSent.length : !tells.ifBack && questDone(player, tells.ifDone) );
+// what they have to tell that the player may hear now and hasn't yet. Nothing without the story
 function toTell(player, person) {
 	if(isAway(player, person) ) return []; // it waits until they're home
-	return Object.keys(person.tells || {}).filter(name => player.told && !player.told.includes(name) && (person.tells[name].ifBack ? !!loanOf(player, person) : mayTell(player, person.tells[name]) ) );
+	return Object.keys(player.lettersSent && person.tells || {}).filter(name => !hasHappened(player, onVisit(person, name) ) && holds(player, person.tells[name].when) );
 }
 
 // is there nothing left here of what a trade makes, for the player to buy?
 const isSoldOut = (village, type)=> !supplySellers(village, Object.keys(RECIPES[type].producedGoods).find(good => good != 'money') ).length;
 // has the player not been to see them before? Asked once a visit: from then on they have
 function isFirstVisit(player, person) {
-	let id = person.name + ': first visit', first = !player.visitScenes.includes(id);
-	if(first) player.visitScenes.push(id);
+	let id = onVisit(person, 'first visit'), first = !hasHappened(player, id);
+	if(first) remember(player, 'visit', id);
 	return first;
 }
 
 // A visit with scenes, or one of its scenes: {title, text, replies: [{say, to}]}, where to is the next scene, or nothing to leave
 const hasScenes = (person)=> !!(person.scenes || person.stories);
 function sceneVisit(player, person, name) {
-	let scene = name ? person.scenes[name] : person, id = person.name + ': ' + name;
-	let text = scene.again && player.visitScenes.includes(id) ? scene.again : scene.text;
-	if(name && !player.visitScenes.includes(id) ) {
-		player.visitScenes.push(id);
-		if(scene.story || scene.later) hearOut(player, 'inn', name);
+	let scene = name ? person.scenes[name] : person, id = onVisit(person, name), seen = !!name && hasHappened(player, id);
+	let text = scene.again && seen ? scene.again : scene.text;
+	if(name && !seen) {
+		remember(player, scene.story || scene.later ? 'inn' : 'visit', id);
 		if(scene.opens && player.open) { // without the story it's all open
 			let extra = (scene.opens.goods || []).filter(good => !isOpen(player, 'goods', good) );
 			openUp(player, scene.opens);
@@ -263,7 +262,7 @@ function sceneVisit(player, person, name) {
 }
 // what there is to hear or see at the inn now: the first stories not heard yet, then what has turned up
 function innOffers(player, person) {
-	let scenes = person.scenes, names = Object.keys(scenes), seen = (name)=> player.visitScenes.includes(person.name + ': ' + name);
+	let scenes = person.scenes, names = Object.keys(scenes), seen = (name)=> hasHappened(player, onVisit(person, name) );
 	let unseen = names.filter(name => !seen(name) ), later = innLater(player, person, unseen);
 	return unseen.filter(name => isFirstStory(scenes[name]) )
 		.concat(names.filter(name => name == later || (scenes[name].stays && seen(name) && scenes[name].stays(player) ) ) )
@@ -301,7 +300,7 @@ function visitOf(player, person, village) {
 	if(person.bank) return {text: person.text + '\n\n' + bankSays(player, person.bank)};
 	let made = tradeReport(village, person.trade).makes[0], tells = toTell(player, person);
 	for(let name of tells) {
-		player.told.push(name);
+		remember(player, 'visit', onVisit(person, name) );
 		openUp(player, person.tells[name].opens || {});
 	}
 	if(tells.length)
@@ -320,15 +319,14 @@ function visitOf(player, person, village) {
 }
 // one of their sayings that fits now, or of the lines given, or nothing: one not heard yet first, then any at random
 function idleSaying(player, person, lines) {
-	player.sayingsHeard = player.sayingsHeard || [];
 	let fits = person.idle.sayings.filter(saying => holds(player, saying.when) && (saying.goods || []).every(good => isOpen(player, 'goods', good) ) );
-	let fresh = fits.find(saying => !player.sayingsHeard.includes(saying) );
+	let fresh = fits.find(saying => !hasHappened(player, onVisit(person, saying.id) ) );
 	if(fresh) {
-		player.sayingsHeard.push(fresh);
+		remember(player, 'visit', onVisit(person, fresh.id) );
 		return fresh;
 	}
 	let any = fits.concat(lines, [null]); // null: nothing in particular today
-	return any[Math.floor(Math.random() * any.length)]; // not the simulation's rng, so watching the people doesn't change the world
+	return any[Math.floor(roll(player) * any.length)]; // the player's own dice, so visiting the people doesn't change the world
 }
 
 // ---- a friend's help, for a player who's almost out of money ----
@@ -339,7 +337,7 @@ const SPOT_EVERY = YEAR_LENGTH; // at most this often
 // how much they'd give now: 0, or as much as there's room for in the cart and in the village's stock, up to the amount
 function spotOffer(player, person) {
 	let spots = person.spots;
-	if(!spots || !player.spotted || (isOpen(player, 'people', 'The bank') && !player.debt) || ticks - (player.spotted[person.name] || -SPOT_EVERY) < SPOT_EVERY) return 0;
+	if(!spots || (isOpen(player, 'people', 'The bank') && !player.debt) || !mayComeAgain(player, onVisit(person, 'helped out'), {again: SPOT_EVERY}) ) return 0;
 	let price = Math.max(player.village.marketPrices[spots.good] || 0, MIN_PRICE);
 	if(player.worth(player.village) + player.holdings.reduce( (sum, holding)=> sum + holding.money, 0) > spots.amount * price) return 0;
 	let stock = supplySellers(player.village, spots.good).reduce( (sum, firm)=> sum + firm.inventory[spots.good], 0);
@@ -350,7 +348,7 @@ function spotOffer(player, person) {
 function takeSpot(player, person) {
 	let good = person.spots.good, left = spotOffer(player, person);
 	if(left <= 0) return;
-	player.spotted[person.name] = ticks;
+	remember(player, 'visit', onVisit(person, 'helped out') );
 	loadCargo(player, good, left, 0);
 	for(let firm of supplySellers(player.village, good).sort( (a, b)=> b.inventory[good] - a.inventory[good]) ) {
 		let share = Math.min(left, Math.floor(firm.inventory[good]) );

@@ -20,7 +20,7 @@ function world(players=1, size=8) {
 	run('verbose = false; seedRandom(1); start(' + size + ', THREE_VILLAGES)');
 	const make = ()=> {
 		const player = run('new Player(villages[0])');
-		Object.assign(player, {begun: true, lettersSent: [], scenesSeen: [], told: [], newTabs: [], unread: [], quietUntil: Infinity,
+		Object.assign(player, {begun: true, lettersSent: [], scenesSeen: [], newTabs: [], unread: [], quietUntil: Infinity,
 			open: {villages: ['Riverside', 'Crestwood', 'Red Rock'], goods: ['wheat'], tabs: [], records: [], people: [], places: [], abilities: []}});
 		player.dice = 1;
 		return player;
@@ -38,7 +38,7 @@ console.log('When');
 {
 	const w = world(), {player, holds, villages: [riverside, crestwood, redRock]} = w;
 	const known = Object.keys(w.run('TRIGGERS') ).concat('before', 'after', 'ago');
-	const whens = Object.values(w.moments).concat(w.scenes, w.run('HALL_ASKS'), w.run('HALL_ASKS').map(({paysWhen})=> ({when: paysWhen}) ), ...w.run('PEOPLE').map(person => (person.idle || {}).sayings || []) ).map(({when})=> when).filter(when => when);
+	const whens = Object.values(w.moments).concat(w.scenes, w.run('HALL_ASKS'), w.run('HALL_ASKS').map(({paysWhen})=> ({when: paysWhen}) ), ...w.run('PEOPLE').map(person => ( (person.idle || {}).sayings || []).concat(Object.values(person.tells || {}) ) ) ).map(({when})=> when).filter(when => when);
 	expect('every when in the game uses names there are: ' + whens.length, whens.length > 5 && whens.every(when => Object.keys(when).every(name => known.includes(name) ) ) );
 	expect('nothing always holds', holds(player, undefined) && holds(player, {}) );
 	expect('in Riverside, on the plains', holds(player, {arrive: 'Riverside', land: 'The open plains', hexagon: [0, 0]}) && !holds(player, {arrive: 'Red Rock'}) );
@@ -173,7 +173,7 @@ console.log('With a choice');
 	expect('no wolves before a warning', !there() && player.village == crestwood);
 	player.travelTo(riverside);
 	on(w);
-	player.told.push('wolves');
+	w.run('remember')(player, 'visit', 'Jones: wolves');
 	expect('but after it, in the dark forest', there() == 'wolves' && w.run('landAt')(player.hexagon).name == 'The dark forest');
 	expect('no fire without lumber, no walk without armor', !answer(1) && !answer(2) );
 	answer(0);
@@ -309,6 +309,41 @@ console.log('At the hall and the inn');
 	expect('at the inn, half a year after the last', !rested(player, 'inn') && (run('ticks += ' + (year / 2 - 1) ), !rested(player, 'inn') ) && (run('ticks++'), rested(player, 'inn') ) );
 	const pick = keep(player, 'inn', ['b', 'c'], ['b', 'c']);
 	expect('one waits until it\'s gone, and each place has its own', keep(player, 'inn', ['b', 'c'], []) == pick && keep(player, 'hall', ['d'], ['d']) == 'd' && keep(player, 'inn', ['d'], []) === null);
+}
+
+console.log('On a visit, and what the letters ask');
+{
+	const w = world(), {player, run, holds} = w, [jones, sheep] = ['Jones', 'Mr. Sheep'].map(name => run('personCalled')(name) ), tells = (person)=> run('toTell')(player, person).join();
+	const names = ()=> player.happened.map(({name})=> name).join(), letters = run('LETTERS'), since = run('ticks'), goals = ()=> JSON.stringify(run('goalsOf')(player) );
+	const upTo = (id)=> { player.lettersSent = letters.slice(0, letters.findIndex(letter => letter.id == id) + 1).map( ()=> since); };
+	expect('nothing to tell at first', tells(jones) == '' && tells(sheep) == '');
+	player.happened.push({name: 'stranger', tick: since, people: []}, {name: 'wheel', tick: since, people: []}, {name: 'impressed', tick: since, people: []}, {name: 'advice', tick: since, people: []}, {name: 'afterStranger', tick: since, people: []});
+	upTo('6');
+	expect('after the wheel, something strange, and the letter asks to hear it', tells(jones) == 'strange' && goals() == JSON.stringify([{place: 'Red Rock'}, {place: 'Riverside', person: 'Jones'}]) );
+	run('remember')(player, 'visit', run('onVisit')(jones, 'strange') );
+	expect('told once', tells(jones) == '' && goals() == JSON.stringify([{place: 'Red Rock'}]) && holds(player, {heard: 'strange'}) );
+	player.happened = [];
+	upTo('8');
+	expect('after the eighth letter, his farm', tells(jones) == 'farm');
+	run('remember')(player, 'visit', 'Jones: farm');
+	player.loans = {Jones: {until: since + 10}};
+	expect('nothing while he is away', tells(jones) == '');
+	run('ticks += 10');
+	expect('and about it when he is back', tells(jones) == 'back');
+	run('ticks -= 10');
+	upTo('5');
+	const [riverside, crestwood, redRock] = w.villages, sell = (from, amount, more)=> player.trades.push(Object.assign({good: 'metal', from, village: riverside, tick: since, amount}, more) );
+	sell(redRock, 120);
+	sell(riverside, 50);
+	sell(redRock, 50, {hall: 'a deal'});
+	expect('a goal says what is left of it', goals() == JSON.stringify([{side: 'sell', amount: 80, good: 'metal', place: 'Riverside'}]) && run('questsOf')(player, 4)[0].text.includes('(120 so far)') );
+	sell(crestwood, 80);
+	expect('done, there is no goal', goals() == '[]' && run('questDone')(player, 'metal') );
+	const kinds = Object.keys(run('QUESTS') );
+	expect('every quest in the letters is of one kind', letters.every(letter => (letter.quests || []).every(quest => kinds.filter(kind => kind in quest).length == 1) ) );
+	player.trades = [];
+	upTo('4');
+	expect('the stop at Riverside is no goal yet', goals() == JSON.stringify([{side: 'sell', amount: 100, good: 'ore', from: 'Red Rock'}]) );
 }
 
 console.log('Scenes');

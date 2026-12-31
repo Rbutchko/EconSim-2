@@ -1,7 +1,7 @@
 // The one system for what happens to a player: when something can happen, how often, to whom, and what their answer does. No DOM in
 // here, so it also runs in Node; messages-ui.js shows it. What happens is written elsewhere, as plain data: SCENES in scenes.js and
-// MOMENTS in road.js, HALL_ASKS in hall.js and the inn's stories in people.js, with the words in the story folder. The other kinds (the letters'
-// quests, the yearly events and the disasters) still have ways of their own, and move here one at a time.
+// MOMENTS in road.js, HALL_ASKS in hall.js, and what people tell and show on a visit in people.js, with the words in the story folder. What the letters
+// ask for is data too (LETTERS and QUESTS in letters.js). The yearly events and the disasters still have ways of their own, and move here next.
 //
 // Something starts in one of two ways (the author, 2026-12-28):
 //   the game looks for one that fits: a scene with lookForScenes, and one on the road with lookOnHex, as the cart gets into a hexagon
@@ -45,11 +45,13 @@ const TRIGGERS = {
 	// how far they are in the story: what's open to them, like {tabs: 'character'} or {goods: 'tools'}, and a letter's quest that's done, by its name
 	opened: (player, kinds)=> Object.keys(kinds).every(kind => isOpen(player, kind, kinds[kind]) ),
 	quest: (player, name)=> !!player.lettersSent && questDone(player, name),
+	sent: (player, id)=> !!player.lettersSent && LETTERS.findIndex(letter => letter.id == id) < player.lettersSent.length, // that letter has gone out
+	backHome: (player, name)=> isBackHome(player, name), // the one who lent them a firm has come home (lends in people.js)
 	// what has happened to them before: a name, or some of which any will do. With ago: 300, at least so many ticks ago
 	ifSeen: (player, names, {ago=0})=> player.happened.some(record => [].concat(names).includes(record.name) && ticks - record.tick >= ago),
 	notSeen: (player, name)=> !hasHappened(player, name),
-	// has anybody told them of this? What a person tells, or one of their sayings, by its name (people.js)
-	heard: (player, name)=> (player.told || []).includes(name) || (player.sayingsHeard || []).some(saying => saying.id == name)
+	// has anybody they visited told them of this? What a person tells, or one of their sayings, by its name (people.js)
+	heard: (player, name)=> player.happened.some(record => record.place == 'visit' && record.name.endsWith(': ' + name) )
 };
 // does all of it hold now? Only the names above count, so it can be asked of anything that has some of them, like a choice. Nothing always holds
 const holds = (player, when)=> Object.keys(when || {}).every(name => !(name in TRIGGERS) || TRIGGERS[name](player, when[name], when) );
@@ -64,13 +66,17 @@ const myPart = (player, record)=> record.people.find(({who})=> travelers[who] ==
 const newRecord = (name, players)=> ({name, tick: ticks, hexagon: players[0].hexagon, people: players.map(player => ({who: travelers.indexOf(player), answer: null}) )});
 
 // Some things turn up somewhere, and wait there until the player comes to them: people with a plan at the merchant hall (hall.js), stories at the
-// inn (people.js). Those have a place in their record, 'hall' or 'inn', and begin their name with it. It's made when the player hears them out, and
+// inn (people.js). Those have a place in their record, 'hall' or 'inn'. At the hall it's made when the player hears them out, and
 // the answer comes when it comes. over: it went by without one. again: the answer wasn't the last word, so they ask again
-function hearOut(player, place, name, more={}) {
-	let record = Object.assign(newRecord(place + ' ' + name, [player]), {place}, more);
+function remember(player, place, name, more={}) {
+	let record = Object.assign(newRecord(name, [player]), {place}, more);
 	player.happened.push(record);
 	return record;
 }
+const hearOut = (player, place, name, more)=> remember(player, place, place + ' ' + name, more);
+// What a person tells or shows on a visit (people.js) goes by their name and its own, like 'Jones: strange'. Its place is 'visit', or 'inn' for what the
+// inn's pace counts
+const onVisit = (person, name)=> person.name + ': ' + name;
 // the one they've heard and not answered yet, or null
 function unanswered(player, name) {
 	let last = allHappened(player, name).pop();

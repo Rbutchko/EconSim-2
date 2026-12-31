@@ -20,7 +20,7 @@ function world(story) {
 	run('verbose = false; seedRandom(1); start(10, THREE_VILLAGES); player = new Player(villages[0])');
 	const player = run('player');
 	if(story)
-		run(`player.lettersSent = []; player.scenesSeen = []; player.told = []; player.newTabs = []; player.unread = [];
+		run(`player.lettersSent = []; player.scenesSeen = []; player.newTabs = []; player.unread = [];
 			player.open = {villages: ['Riverside', 'Crestwood', 'Red Rock'], goods: ['wheat'], tabs: [], records: [], people: [], places: [], abilities: []}`);
 	return {run, player, villages: run('villages'), ticks: ()=> run('ticks'), step: run('step'), wild: run('wildPlace'), land: run('landAt')};
 }
