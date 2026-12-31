@@ -265,7 +265,7 @@ to the page's address.
 - **On the road** (`js/road.js`, with the words in `story/road.txt`). A letter can make something happen on the way to a village. The cart stands still, time goes on,
   and what's in the cart, or on you, decides what you can do. The first is a broken wheel.
 - **What happens to you** (`js/happenings.js`) is one system for all of it: when something can happen (`TRIGGERS`), how often, to whom, and what the answer
-  does. Scenes and the road use it. The merchant hall, the inn, the quests, the yearly events and the disasters are to move there too, one at a time. The game looks for something that fits,
+  does. Scenes, the road, the merchant hall and the inn use it. The quests, the yearly events and the disasters are to move there too, one at a time. The game looks for something that fits,
   as the cart gets into a hexagon say, or something in the world starts it (`begin`), for one player or several. Most happen once; `again` lets one come back.
   The first two that aren't part of a letter: somebody in the red waste, once, between Red Rock and Crestwood, and travelers who tell a price from where you're going
   (`line: true`: a note at the bottom of the page, and the cart rolls on). Then three with a choice, at most one a season:
