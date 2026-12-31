@@ -177,3 +177,70 @@ The horse isn't worried, so you decide not to be either. A little dust blows acr
 [a line at the bottom of the page, about every other trip on a road. The cart rolls on. {good}, {price}, {village} and {ago}, like "12 ticks ago", are filled in]
 
 A traveler coming the other way tells you {good} went for {price} in {village} when they left, {ago}. (WIP)
+
+# wolves
+[in the dark forest, with at least 20 meat in the cart, and only after the rancher or Jones has warned of them. Not more often than every two years]
+title: Eyes Between the Trees (WIP)
+
+The horse smells them first. It stops, and then you see them too, grey between the black trunks: four, five, and probably more behind. They aren't in a hurry. They aren't looking at you, either, but at the cart, where the meat is. (WIP)
+
+> Throw them a fifth of the meat (WIP)
+  [leads to wolvesFed]
+> Light a fire with some of the lumber (WIP)
+  [only with 5 lumber. leads to wolvesFire]
+> Walk beside the horse in your armor, slowly (WIP)
+  [only with armor on. leads to wolvesWalked (after 5 ticks)]
+
+# wolvesFed
+title: Their Share (WIP)
+
+You throw it as far as you can, and then some more. The wolves don't fight over it. They take it in turns, the oldest first, more politely than some markets you've been to. By the time you're around the bend, nobody is following you. (WIP)
+
+# wolvesFire
+title: A Good Fire (WIP)
+
+It takes three tries, and your hands aren't as steady as you'd like. Then the wood catches. The eyes back away from the light, one pair at a time, until there's nothing between the trees but trees. You drive on with a burning branch in your hand, feeling like somebody in a story. (WIP)
+
+# wolvesWalked
+title: Walking Pace (WIP)
+
+You walk at the horse's head with one hand on its neck, talking about nothing at all. One of them comes close enough to sniff at your arm. It finds out what armor tastes like, and seems sorry it asked. After a long while you notice you've been talking to the horse alone. (WIP)
+
+# merchant
+[on a road, with at least 20 of something in the cart. {good}, {amount}, {price} (for each), {money} (for all of it) and {village} are filled in. They pay a little less than it usually goes for there. Not more often than every half year]
+title: An Empty Cart (WIP)
+
+Another merchant catches up with you, with two quick horses and nothing in the cart. They ride alongside for a while, looking at yours. "I'm for {village} too, and I hate to arrive with nothing," they say. "I'll take {amount} of your {good}, at {price} each. That's {money}, here and now, and you needn't wonder what it'll fetch." (WIP)
+
+> Sell {amount} {good} for {money} (WIP)
+> Keep it, and hope for better (WIP)
+
+# ditch
+[once, by chance, on any road]
+title: A Cart in the Ditch (WIP)
+
+There's a cart lying on its side in the ditch, and a family sitting next to it on their own furniture. The father is holding a wheel as if somebody had just handed it to him. "We've been here since this morning," says the mother. "He says he knows how to fix it." (WIP)
+
+> Give them a set of tools (WIP)
+  [only with 1 tools, on you or in the cart. leads to ditchMended]
+> Stay and help them push (WIP)
+  [leads to ditchPulled (after 4 ticks)]
+> Wish them luck, and go on (WIP)
+
+# ditchMended
+title: He Did Know How (WIP)
+
+It turns out he does know how to fix it. He only had nothing to fix it with. He tries to give the tools back, and you tell him to keep them, because you've had a wheel come off yourself. The smallest child waves at you until you can't see the road behind you any more. (WIP)
+
+# ditchPulled
+title: One, Two, Three (WIP)
+
+On "three" everybody pushes, and on the fourth "three" everybody pushes at the same time. The cart comes up out of the ditch with a noise like a cow. You're muddy to the knees, and so are they, and nobody seems to mind much. (WIP)
+
+# ditchThanks
+[once, by chance, at least a year after they helped the family]
+title: Somebody You Know (WIP)
+
+A cart comes toward you, and somebody in it starts to shout and wave. It takes you a moment to see who it is: you've never seen them the right way up. The wheel is still on. "It's them!" says the smallest child, who is not so small any more. (WIP)
+
+They won't let you go on before you've taken four loaves of bread, and wheat for the horse. (WIP)

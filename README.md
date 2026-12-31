@@ -268,7 +268,9 @@ to the page's address.
   does. Scenes and the road use it. The merchant hall, the inn, the quests, the yearly events and the disasters are to move there too, one at a time. The game looks for something that fits,
   as the cart gets into a hexagon say, or something in the world starts it (`begin`), for one player or several. Most happen once; `again` lets one come back.
   The first two that aren't part of a letter: somebody in the red waste, once, between Red Rock and Crestwood, and travelers who tell a price from where you're going
-  (`line: true`: a note at the bottom of the page, and the cart rolls on). Everything that has happened is kept as a plain record (`player.happened`), and chance has dice of its own, so it never changes the economy. `npm run happenings` checks it.
+  (`line: true`: a note at the bottom of the page, and the cart rolls on). Then three with a choice, at most one a season:
+  wolves after the meat in your cart, in the dark forest and only once you've been warned; a merchant who offers a sure price for half your load; and a cart in the ditch,
+  whose family remembers if you helped. Everything that has happened is kept as a plain record (`player.happened`), and chance has dice of its own, so it never changes the economy. `npm run happenings` checks it.
 - **The Character tab** (`js/character-ui.js`, with the rules under `SLOTS` in `js/player.js`), opened by letter 6, just before the trouble on the Red Rock road. It shows
   what you have on you, what's in each cart, your trip reports, your accolades, and your reputation in each town you've been to (nothing earns it yet).
   You have a bag, a backpack and a hand, each with one kind of thing up to 10 weight (5 in the hand), and up to five pieces of armor on. You start with nothing.

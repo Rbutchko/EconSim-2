@@ -65,7 +65,8 @@ function blurb(message, length=110) {
 
 function showText(message) {
 	let name = player.name || $('#player-name').val().trim() || UNSIGNED;
-	let text = textOf(player, message); // seen at night, or a letter written then (scenes.js)
+	let record = isHappening(message) ? player.happening : message.record; // what happened then, for the words that depend on it
+	let text = withOffer(textOf(player, message), record || {}); // seen at night, or a letter written then (scenes.js)
 	$('#message-text').html(paragraphs(message.inserts ? fillIn(player, message) : text) );
 	$('#message-text p').each( (i, paragraph)=> $(paragraph).text($(paragraph).text().replace('{name}', name) ) ); // as text, so a name can't be HTML
 }
@@ -211,7 +212,7 @@ function drawChoices(message) {
 	}
 	let choices = isHappening(message) ? choicesOf(player, message) : [];
 	for(let choice of choices)
-		add(choice.say, ()=> {
+		add(withOffer(choice.say, player.happening), ()=> {
 			finishMoment(player, choice);
 			if(player.happening)
 				return openMessage(momentNow(player) );

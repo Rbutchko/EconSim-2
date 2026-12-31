@@ -110,6 +110,7 @@ class Player extends Firm {
 		this.dice = Math.floor(Math.random() * 4294967296) | 0; // for what happens to them by chance, see roll there
 		this.lastByChance = null; // the name of the last one by chance
 		this.lastChoice = null; // the last one by chance with a choice: {tick, journey}
+		this.deliveries = [];   // what merchants on the road bought from them and haven't sold yet: {village (its name), good, amount, at: tick}
 		this.happening = null;  // the record of the one waiting for the player's answer
 		this.waiting = [];      // and what else has happened meanwhile, to face after that
 		this.nextMoment = null; // what comes in a while: {name, at: tick, stuck: whether the cart stands still until then}
@@ -588,6 +589,7 @@ class Player extends Firm {
 		}
 		if(typeof tickHall == 'function') tickHall(this); // the merchant hall's deals (hall.js), which the headless tools don't load
 		if(typeof tickBank == 'function') tickBank(this); // the interest on a loan (bank.js), the same
+		if(this.deliveries.length) deliverGoods(this);
 		this.settleCarts();
 		if(this.village) {
 			this.hearNews(this.village);

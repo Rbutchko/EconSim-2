@@ -30,12 +30,14 @@ function world(players=1, size=8) {
 		begin: run('begin'), finish: run('finishMoment'), look: run('lookOnHex'), holds: run('holds'), choicesOf: run('choicesOf')};
 }
 const on = ({player, step}, limit=Infinity)=> { for(let i = 0; player.destination && !player.happening && i < limit; i++) step(); };
+// of what waits on the road by itself, only these
+const onlyThese = ({moments}, ...names)=> { for(const name in moments) if(moments[name].when && !names.includes(name) ) delete moments[name]; };
 const nameOf = (record)=> record && record.name;
 
 console.log('When');
 {
 	const w = world(), {player, holds, villages: [riverside, crestwood, redRock]} = w;
-	const known = Object.keys(w.run('TRIGGERS') ).concat('before', 'after');
+	const known = Object.keys(w.run('TRIGGERS') ).concat('before', 'after', 'ago');
 	const whens = Object.values(w.moments).concat(w.scenes, ...w.run('PEOPLE').map(person => (person.idle || {}).sayings || []) ).map(({when})=> when).filter(when => when);
 	expect('every when in the game uses names there are: ' + whens.length, whens.length > 5 && whens.every(when => Object.keys(when).every(name => known.includes(name) ) ) );
 	expect('nothing always holds', holds(player, undefined) && holds(player, {}) );
@@ -49,6 +51,7 @@ console.log('When');
 console.log('On the road');
 {
 	const w = world(), {player, moments, villages: [riverside, crestwood, redRock]} = w;
+	onlyThese(w);
 	moments.figure = {when: {hexagon: [-3, 1]}};
 	player.travelTo(redRock);
 	on(w);
@@ -74,6 +77,7 @@ console.log('On the road');
 }
 {
 	const w = world(), {player, moments, wild} = w;
+	onlyThese(w);
 	moments.found = {when: {hexagon: [-3, 3]}, again: 0};
 	player.travelTo(wild([-3, 3]) );
 	on(w);
@@ -87,6 +91,7 @@ console.log('By chance');
 {
 	const w = world(), {player, moments, villages: [riverside, crestwood, redRock], step, ticks} = w;
 	const dark = {land: 'The dark forest'};
+	onlyThese(w);
 	Object.assign(moments, {
 		wolves: {when: dark, again: 0, chance: 0.3, choices: [{}]}, merchant: {when: dark, again: 0, chance: 0.3, choices: [{}]},
 		news: {when: dark, again: 0, chance: 0.1}, song: {when: dark, again: 0, chance: 0.1}
@@ -107,7 +112,7 @@ console.log('By chance');
 	expect('never the same twice in a row', seen.every( ({name}, i)=> !i || name != seen[i-1].name) );
 }
 {
-	const play = (luck)=> { const w = world(); w.moments.news = {when: {land: 'The dark forest'}, again: 0, chance: 0.5}; w.player.dice = luck; w.player.travelTo(w.villages[2]); for(let i = 0; i < 40; i++) { if(w.player.happening) w.finish(w.player); w.step(); } return w; };
+	const play = (luck)=> { const w = world(); onlyThese(w); w.moments.news = {when: {land: 'The dark forest'}, again: 0, chance: 0.5}; w.player.dice = luck; w.player.travelTo(w.villages[2]); for(let i = 0; i < 40; i++) { if(w.player.happening) w.finish(w.player); w.step(); } return w; };
 	const prices = (w)=> JSON.stringify(w.villages.map(village => village.marketPrices) ), [one, same, other] = [play(5), play(5), play(6)];
 	const times = (w)=> w.player.happened.map(({tick})=> tick).join();
 	expect('the same dice give the same trip: ' + times(one), times(one) == times(same) && one.player.happened.length > 0);
@@ -117,7 +122,7 @@ console.log('By chance');
 console.log('The first two');
 {
 	const w = world(), {player, villages: [riverside, crestwood, redRock]} = w;
-	delete w.moments.traveler;
+	onlyThese(w, 'figure');
 	const go = (place)=> { player.travelTo(place); on(w); return nameOf(player.happening); };
 	expect('nobody in the waste from Riverside', !go(redRock) && player.village == redRock && !go(riverside) );
 	go(redRock);
@@ -128,7 +133,7 @@ console.log('The first two');
 }
 {
 	const w = world(1, 100), {player, villages, step, ticks} = w; // big enough to last: a small world dies out, and then there are no prices to tell
-	delete w.moments.figure;
+	onlyThese(w, 'traveler');
 	w.run('seeDisaster = ()=> {}'); // its words aren't loaded here
 	for(let i = 0; i < 30; i++) step();
 	let trips = 0, stopped = 0, wrongs = 0;
@@ -157,9 +162,74 @@ console.log('The first two');
 	expect('nobody tells what they know already', !w.run('newsAhead')(player) );
 }
 
+console.log('With a choice');
+{
+	const w = world(), {player, finish, begin, moments, villages: [riverside, crestwood, redRock]} = w;
+	const answer = (i)=> finish(player, moments[player.happening.name].choices[i]);
+	onlyThese(w, 'wolves');
+	moments.wolves.chance = 1;
+	player.inventory.meat = 50;
+	const there = ()=> { player.travelTo(crestwood); on(w); return nameOf(player.happening); };
+	expect('no wolves before a warning', !there() && player.village == crestwood);
+	player.travelTo(riverside);
+	on(w);
+	player.told.push('wolves');
+	expect('but after it, in the dark forest', there() == 'wolves' && w.run('landAt')(player.hexagon).name == 'The dark forest');
+	expect('no fire without lumber, no walk without armor', !answer(1) && !answer(2) );
+	answer(0);
+	expect('they take a fifth of the meat, no more', player.inventory.meat == 40 && nameOf(player.happening) == 'wolvesFed');
+	finish(player);
+	player.takeAlong('armor', 1);
+	begin('wolves', [player]);
+	const arrives = player.arrivesAt;
+	answer(2);
+	for(let i = 0; i < 10 && !player.happening; i++) w.step();
+	expect('in armor it costs 5 ticks, and no meat', nameOf(player.happening) == 'wolvesWalked' && player.arrivesAt - arrives == 5 && player.inventory.meat == 40);
+}
+{
+	const w = world(1, 100), {player, finish, moments, villages: [riverside, crestwood, redRock]} = w;
+	w.run('seeDisaster = ()=> {}'); // its words aren't loaded here
+	onlyThese(w, 'merchant');
+	moments.merchant.chance = 1;
+	for(let i = 0; i < 30; i++) w.step();
+	w.run('loadCargo')(player, 'wheat', 101, 101);
+	player.inventory.wheat = 101;
+	const money = player.inventory.money;
+	player.travelTo(crestwood);
+	on(w);
+	const {offer} = player.happening, usual = w.run('priceReport')(crestwood, 'wheat').usual;
+	expect('a merchant wants half, for a bit less than usual there', offer.amount == 50 && offer.village == 'Crestwood' && Math.abs(offer.price / usual - 0.9) < 0.01);
+	finish(player, moments.merchant.choices[0]);
+	expect('and pays', player.inventory.wheat == 51 && Math.abs(player.inventory.money - money - 50 * offer.price) < 0.1 && Math.abs(player.cargo.wheat.cost - 51) < 0.01 && player.trades.length == 1 && player.deliveries.length == 1);
+	const all = (what)=> crestwood.firms().reduce( (sum, firm)=> sum + (firm.inventory[what] || 0), 0), wheat = all('wheat'), coins = all('money');
+	player.deliveries[0].at = 0;
+	w.run('deliverGoods')(player);
+	expect('the goods get to the village, and its people pay for them', all('wheat') == wheat + 50 && all('money') < coins && !player.deliveries.length);
+}
+{
+	const w = world(), {player, finish, moments, villages: [riverside, crestwood, redRock]} = w;
+	onlyThese(w, 'ditch', 'ditchThanks');
+	moments.ditch.chance = moments.ditchThanks.chance = 1;
+	player.travelTo(crestwood);
+	on(w);
+	expect('a cart in the ditch, and no tools to give', nameOf(player.happening) == 'ditch' && !finish(player, moments.ditch.choices[0]) );
+	finish(player, moments.ditch.choices[1]);
+	for(let i = 0; i < 10 && !player.happening; i++) w.step();
+	finish(player);
+	on(w);
+	const back = ()=> { player.travelTo(player.village == riverside ? crestwood : riverside); on(w); return nameOf(player.happening); };
+	expect('not again, and no thanks yet', player.village == crestwood && !back() );
+	w.run('ticks += YEAR_LENGTH');
+	expect('but a year later', back() == 'ditchThanks');
+	finish(player);
+	on(w);
+	expect('once', !back() && player.carried('bread') == 4);
+}
+
 console.log('What the world starts');
 {
 	const w = world(2), {all: [ann, ben], begin, finish, moments, villages: [riverside, crestwood, redRock]} = w;
+	onlyThese(w);
 	moments.meeting = {choices: [{gives: {bread: 1}}, {needs: {armor: 1}, takesMoney: 1}, {}]};
 	moments.caught = {};
 	ann.travelTo(redRock);
@@ -184,6 +254,7 @@ console.log('What the world starts');
 }
 {
 	const w = world(), {player, begin, finish, moments, villages: [riverside, crestwood, redRock]} = w;
+	onlyThese(w);
 	moments.start = {then: [{to: 'later', after: 6}]};
 	moments.later = {};
 	moments.caught = {};
@@ -207,6 +278,7 @@ console.log('What the world starts');
 console.log('Scenes');
 {
 	const w = world(), {player, villages: [riverside, crestwood, redRock]} = w;
+	onlyThese(w);
 	player.travelTo(redRock);
 	const seen = ()=> player.scenesSeen.map(({id})=> id).join();
 	expect('without the page: leaving Riverside, and night falls', seen() == 'leaving Riverside' && player.night);

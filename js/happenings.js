@@ -26,6 +26,7 @@ const TRIGGERS = {
 	land: (player, name)=> landAt(player.hexagon).name == name,                                                 // in LANDS in ways.js
 	onRoad: (player, yes)=> isOnRoad(player, player.hexagon) == yes,
 	between: (player, names)=> !!player.destination && !!player.from && [player.from, player.destination].every(place => names.includes(place.name) ), // on the way from one of these two to the other
+	buyerAhead: (player, yes)=> !!offerAhead(player) == yes, // is there enough of something in the cart for a merchant to want it, and a price for it where they're going?
 	newsAhead: (player, yes)=> !!newsAhead(player) == yes, // could somebody from where they're going tell them something new?
 	// the time of year: {season: 'spring', before: 20}, from so many ticks before it begins. With after: 40, it still fits until so many ticks after
 	season: (player, name, {before=0, after=0})=> {
@@ -40,8 +41,10 @@ const TRIGGERS = {
 	ifCargo: (player, yes)=> player.load() > 0 == yes,
 	trading: (player, good)=> player.inventory[good] > 0 || !!player.orders[good] || !!player.plans[good], // in the cart, or an order or a plan for it
 	buy: (player, good)=> player.log.some(entry => entry.side == 'buy' && entry.good == good && ticks - entry.tick <= JUST_BOUGHT),
-	// what has happened to them before: a name, or some of which any will do
-	ifSeen: (player, names)=> [].concat(names).some(name => hasHappened(player, name) )
+	// what has happened to them before: a name, or some of which any will do. With ago: 300, at least so many ticks ago
+	ifSeen: (player, names, {ago=0})=> player.happened.some(record => [].concat(names).includes(record.name) && ticks - record.tick >= ago),
+	// has anybody told them of this? What a person tells, or one of their sayings, by its name (people.js)
+	heard: (player, name)=> (player.told || []).includes(name) || (player.sayingsHeard || []).some(saying => saying.id == name)
 };
 // does all of it hold now? Only the names above count, so it can be asked of anything that has some of them, like a choice. Nothing always holds
 const holds = (player, when)=> Object.keys(when || {}).every(name => !(name in TRIGGERS) || TRIGGERS[name](player, when[name], when) );
@@ -80,6 +83,7 @@ function begin(name, players) {
 	if(!MOMENTS[name]) throw new Error('There is no moment called "' + name + '" in js/road.js');
 	let record = newRecord(name, players);
 	if(MOMENTS[name].line) return tellLine(record, players);
+	if(MOMENTS[name].buys) record.offer = offerAhead(players[0]);
 	for(let player of players) {
 		if(player.happening) player.waiting.push(record);
 		else face(player, record);
@@ -120,6 +124,48 @@ function newsAhead(player) {
 	return most && most.news;
 }
 
+// ---- a merchant on the road ----
+// Somebody with an empty cart and quicker horses, on the way to the same village, who wants part of the load: half of the good that takes most of
+// the cart, at a bit less than it usually goes for there. So it's a sure price now, against whatever it turns out to be today.
+// {village (its name), good, amount, price}, or null if there's nothing they'd want
+const LEAST_WANTED = 20, MERCHANT_PAYS = 0.9; // Claude's numbers, 2026-12-30: how much of a good there has to be, and how much of the usual price they pay
+function offerAhead(player) {
+	let village = player.destination;
+	if(!villages.includes(village) || roadLength(village, wildPlace(player.hexagon) ) < NEWS_FROM) return null;
+	let good = player.goods().filter(good => player.inventory[good] >= LEAST_WANTED).sort( (a, b)=> player.inventory[b] * weightOf(b) - player.inventory[a] * weightOf(a) )[0];
+	let report = good && priceReport(village, good);
+	if(!report || report.stale) return null;
+	return {village: village.name, good, amount: Math.floor(player.inventory[good] / 2), price: roundMoney(Math.max(report.usual * MERCHANT_PAYS, MIN_PRICE) )};
+}
+// The deal is done, and goes into the player's trades (marked like the merchant hall's, so a quest or a call for help doesn't count it as brought there).
+// The goods get to the village when the merchant does
+function sellToMerchant(player, {village, good, amount, price}) {
+	amount = Math.min(amount, player.inventory[good]);
+	let to = villages.find(({name})=> name == village), cargo = player.cargo[good], money = roundMoney(amount * price);
+	player.trades.push({good, from: cargo ? cargo.from : player.from, village: to, tick: ticks, amount, cost: cargo ? cargo.cost * amount / cargo.amount : 0, revenue: money, hall: amount + ' ' + good + ' to a merchant', onRoad: true});
+	useCargo(player, good, amount);
+	player.inventory.money = roundMoney(player.inventory.money + money);
+	player.deliveries.push({village, good, amount, at: ticks + roadLength(to, wildPlace(player.hexagon) )});
+}
+// Sold there at the market price, to the firms that use it, or if none do to the households: a little to each, for at most half of
+// what they have. The merchant keeps the money, so what the player got isn't all new money
+function deliverGoods(player) {
+	for(let {village, good, amount} of player.deliveries.filter(({at})=> ticks >= at) ) {
+		let there = villages.find(({name})=> name == village), price = Math.max(there.marketPrices[good] || 0, MIN_PRICE), all = there.firms();
+		let buyers = all.filter(firm => firm.produceCost && firm.produceCost[good] && !firm.producedGoods[good]);
+		if(!buyers.length) buyers = all.filter(firm => firm.type() == 'pop');
+		buyers = buyers.slice().sort( (a, b)=> b.inventory.money - a.inventory.money);
+		for(let i=0; i<buyers.length && amount > 0; i++) {
+			let {inventory} = buyers[i], take = Math.min(Math.ceil(amount / (buyers.length - i) ), Math.floor(inventory.money / 2 / price) );
+			if(take <= 0) continue;
+			inventory.money = roundMoney(inventory.money - take * price);
+			inventory[good] = (inventory[good] || 0) + take;
+			amount -= take;
+		}
+	}
+	player.deliveries = player.deliveries.filter(({at})=> ticks < at);
+}
+
 // ---- looking for one ----
 // as the cart gets into a hexagon: the one for this very hexagon, or by chance one of those that fit here
 function lookOnHex(player) {
@@ -130,7 +176,8 @@ function lookOnHex(player) {
 	if(certain) return begin(certain, [player]);
 
 	let luck = roll(player); // once for each hexagon, however many fit
-	let name = fitting.filter(name => MOMENTS[name].line || (name != player.lastByChance && (!MOMENTS[name].choices || roomForChoice(player) ) ) ) // never the same one twice in a row, except a line
+	let isBack = (name)=> name == player.lastByChance && ticks - allHappened(player, name).pop().tick < YEAR_LENGTH;
+	let name = fitting.filter(name => MOMENTS[name].line || (!isBack(name) && (!MOMENTS[name].choices || roomForChoice(player) ) ) ) // never the same one twice in a row within a year, except a line
 		.find(name => (luck -= MOMENTS[name].chance) < 0);
 	if(!name) return;
 	if(!MOMENTS[name].line) player.lastByChance = name;
@@ -152,15 +199,18 @@ function finishMoment(player, choice) {
 	player.happening = null;
 	if(choice) myPart(player, record).answer = moment.choices.indexOf(choice);
 	player.happened.push(record);
-	player.scenesSeen.push({title: moment.title, text: moment.text, art: moment.art}); // to read again
-	for(let part of [moment, choice || {}]) takeEffect(player, part);
+	player.scenesSeen.push({title: moment.title, text: moment.text, art: moment.art, record}); // to read again
+	for(let part of [moment, choice || {}]) takeEffect(player, part, record);
 	comeNext(player, choice ? choice.then : moment.then);
 	keepQuiet(player);
 	return true;
 }
 
 // what a moment or a choice does, see the top of road.js
-function takeEffect(player, part) {
+function takeEffect(player, part, record) {
+	if(part.sells) sellToMerchant(player, record.offer);
+	for(let good in part.takesShare)
+		useCargo(player, good, Math.floor(player.inventory[good] * part.takesShare[good]) );
 	if(part.takesAll)
 		for(let good of player.goods() )
 			if(player.inventory[good] > 0) useCargo(player, good, player.inventory[good]);
