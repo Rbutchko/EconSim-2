@@ -46,6 +46,7 @@ const icons = {
 	'coalmine': 'SGI_90',
 	'steelsmith': 'SGI_120.PNG',
 	'noble'   : 'SGI_35',
+	'rider'	  : 'rider-WIP.svg', // a noble on the map, on horseback. Drawn with code by Claude (2027-01-01), until the author picks one
 	'hall'	  : 'SGI_137', // the merchant hall's scales
 	'soldier' : 'SGI_63.PNG',
 	'pop'	  : 'SGI_157',

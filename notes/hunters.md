@@ -3,7 +3,7 @@
 Hunters are the first of five stages to bring nobles, hamlets and war to the map (the author's outline). The rules are at the end of `js/parties.js`. The part before that, a party that travels, is for the nobles too.
 
 - **Who goes:** as fall begins, the best time for meat and skins, the hunters' lodges of each town send out one party together, with its town as its faction.
-- **Where:** one of the 8 dark forest hexagons that are quickest to get to. They take twice as long as a cart, stay 15 ticks and walk home: 59 to 107 ticks in all. So they come home in late fall or the first half of winter.
+- **Where:** one of the 8 dark forest hexagons that are quickest to get to. They take twice as long as a cart, stay 15 ticks and walk home: 59 to 143 ticks in all since the villages were moved apart (107 before). So they come home between late fall and the end of winter.
 - **Until they're back:** every lodge in the town does a little worse each day, down to 25% less a year after the last return. It never gets worse than that.
 - **When they're back:** the lodges are as good as new, and make half as much again for a season. It's one of the year's events, `hunters return` in `js/events.js`, so it shows above the graph on the Market tab,
   and Jones tells of the other towns' once the news can have come by cart. At most once a year.

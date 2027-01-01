@@ -51,6 +51,9 @@ const FOUND_EVERY_YEARS = 1;
 // buyers want their goods and nobody has any, one is founded whatever they last sold for: a mine that closed in a glut would seem
 // worthless for good. If the noble can't pay for it, the richest household does, with up to half its money
 const VITAL_TRADES = ['farm', 'mill', 'baker', 'forester', 'mine', 'refinery', 'smith'];
+// What a noble collects from a hamlet, it sells in town over this many market days, a season. Each day some isn't sold, it asks this much less
+const SELLING_DAYS = 25;
+const SELLING_LOWER = 0.97;
 const PAY_IN_RESERVE = 10;     // take on another only with this many upkeep periods' pay for all of them in the purse
 
 // would this household serve? It needs a full set of arms. A master stays in the shop, and only sends his sons, see masters.js
@@ -79,6 +82,8 @@ class Noble extends Firm {
 		this.luxury = NOBLE_LUXURIES.map(()=> 0); // sets of each step of luxuries it uses each period
 		this.fineryUsed = 0; // the finery its household used in the last one
 		this.soldiers = []; // the pops serving as men at arms
+		this.away = null;   // while it's out to collect from a hamlet, see parties.js
+		this.collected = {}; // good -> what it has brought home from there and not sold yet: {left, aDay}
 	}
 	tick() {
 		this.ticks++;
@@ -227,9 +232,31 @@ class Noble extends Firm {
 			wanted[resource] *= UPKEEP_PAYMENTS_HELD;
 		buyResources(this, purchaseCosts, wanted);
 	}
-	// no prices to set and no expansion to plan. What closed firms leave it (see liquidate() in main.js) that its household
+	// What it brings home from a hamlet it sells over a season, at what the good goes for in town, and for less each day it isn't left with none
+	bringHome(load) {
+		for(let good in load) {
+			let left = (this.collected[good] ? this.collected[good].left : 0) + load[good];
+			this.get(good, load[good]);
+			this.collected[good] = {left, aDay: Math.ceil(left / SELLING_DAYS)};
+			this.sell[good] = this.village.priceOf(good) || STARTING_PRICES[good];
+		}
+	}
+	forSale(good) {
+		let {left, aDay} = this.collected[good];
+		return Math.min(left, aDay, this.inventory[good]);
+	}
+	adjust() {
+		for(let good in this.collected) {
+			let lot = this.collected[good], sold = this.sold[good] || 0, price = this.village.priceOf(good) || this.sell[good];
+			this.sell[good] = sold >= (this.offered[good] || 0) ? price : Math.min(price, this.sell[good]) * SELLING_LOWER;
+			lot.left = Math.min(lot.left - sold, this.inventory[good]);
+			if(lot.left > 0) continue;
+			delete this.collected[good];
+			delete this.sell[good];
+		}
+	}
+	// It has no other prices to set, and no expansion to plan. What closed firms leave it (see liquidate() in main.js) that its household
 	// doesn't use stays in its stores: selling it off flooded the market and killed trades, see todo2.txt
-	adjust() {}
 }
 FIRM_CLASSES['noble'] = Noble;
 

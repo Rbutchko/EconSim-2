@@ -1,5 +1,5 @@
 // Parties: people of the towns who travel the land, hexagon by hexagon (ways.js). Hunters are the first ones (the author, 2027-01-01: "having hunters go on the
-// world map, and come back"), and nobles come later. A party has a faction, its town's, and a player only sees the ones close to their cart.
+// world map, and come back"), then nobles who collect from hamlets. A party has a faction, its town's, and a player only sees the ones close to their cart.
 // No DOM in here, so it also runs in Node; map-ui.js draws them.
 
 // ---- traveling ----
@@ -65,6 +65,7 @@ class Party {
 // every tick, see step() in main.js
 function updateParties() {
 	if(ticks % YEAR_LENGTH == (FALL - 1) * SEASON_LENGTH) sendHunters();
+	sendNobles();
 	if(!parties.length) return;
 	for(let party of parties) party.tick();
 	if(parties.some(party => party.gone) ) parties = parties.filter(party => !party.gone);
@@ -131,6 +132,93 @@ function sendHunters() {
 		village.hunters = new Hunters(village);
 		village.hunters.goTo(woods[random(0, woods.length - 1)]);
 		parties.push(village.hunters);
+	}
+}
+
+// ---- hamlets ----
+// A few farms with no market and no families of their own yet: goods that gather in a store, for a town's nobles to come and collect (the author, 2027-01-01: "artificial
+// things that have goods to be collected on a timer", and "whoever owns a hamlet gets the right to collect there"). Where they are and what they make is in PLACES in
+// villages.js. Nothing stops anyone from collecting yet. What they do to prices is in notes/hamlets.md
+const HAMLET_HOLDS = 150; // the store has room for what it makes in so many ticks
+
+let hamlets = []; // {place, owner: the town whose nobles collect there, emptied: when they last did, expected: the party on its way there}
+
+class Hamlet {
+	constructor(place) {
+		this.place = place;
+		this.owner = place.hamlet.owner;
+		this.emptied = ticks;
+		this.expected = null;
+	}
+	// good -> how much is waiting. It only needs working out when somebody asks
+	store() {
+		let store = {}, {makes} = this.place.hamlet;
+		for(let good in makes) store[good] = Math.floor(makes[good] * Math.min(HAMLET_HOLDS, ticks - this.emptied) );
+		return store;
+	}
+	// is it worth the way?
+	isHalfFull() {
+		return ticks - this.emptied >= HAMLET_HOLDS / 2;
+	}
+	empty() {
+		let store = this.store();
+		this.emptied = ticks;
+		return store;
+	}
+}
+// not for towns that aren't there, as in some of the tools
+function startHamlets() {
+	hamlets = SPOTS.filter(place => place.hamlet && villages.some(village => village.name == place.hamlet.owner) ).map(place => new Hamlet(place) );
+}
+
+// ---- nobles who collect ----
+// Each noble rides to one of the town's hamlets, takes all there is in the store, rides home and sells it there (bringHome in nobles.js). It goes where it gets the most
+// for the time it takes, at the prices at home, and once the store there is half full (the author: a house chooses where "(and when)" to go).
+const COLLECTING_TAKES = 5; // ticks in the hamlet
+
+class Collector extends Party {
+	constructor(noble, hamlet) {
+		super('noble', noble.village);
+		this.noble = noble;
+		this.hamlet = hamlet;
+		this.load = null; // good -> amount, on the way home
+		noble.away = hamlet.expected = this;
+		this.goTo(hamlet.place.hexagon);
+	}
+	arrive() {
+		if(this.load) {
+			this.gone = true;
+			this.noble.away = null;
+			this.noble.bringHome(this.load);
+		}
+		else this.leavesAt = ticks + COLLECTING_TAKES;
+	}
+	wait() {
+		if(ticks < this.leavesAt) return;
+		this.hamlet.expected = null;
+		this.load = this.hamlet.owner == this.faction ? this.hamlet.empty() : {};
+		this.goTo(this.home);
+	}
+}
+// what's in the store would bring at home, for each tick of the trip
+function worthCollecting(hamlet, village) {
+	let way = partyWay(hexOf(village), hamlet.place.hexagon);
+	return way ? village.costOf(hamlet.store() ) / (2 * way.length + COLLECTING_TAKES) : 0;
+}
+function sendNobles() {
+	for(let village of villages) {
+		let theirs = hamlets.filter(hamlet => hamlet.owner == village.name);
+		if(!theirs.length) continue;
+		for(let noble of village.nobles) {
+			if(noble.away) continue;
+			let best = null, most = 0;
+			for(let hamlet of theirs) {
+				if(hamlet.expected || !hamlet.isHalfFull() ) continue;
+				let worth = worthCollecting(hamlet, village);
+				if(worth > most) [best, most] = [hamlet, worth];
+			}
+			if(best) parties.push(new Collector(noble, best) );
+		}
 	}
 }
 

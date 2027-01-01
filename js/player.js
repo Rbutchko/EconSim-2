@@ -819,8 +819,8 @@ function planBehind(good, order) {
 // how many times something that comes every so many ticks of road comes, on this much more road after what's before it
 const timesIn = (before, length, every)=> Math.floor( (before + length) / every + 1e-9) - Math.floor(before / every + 1e-9);
 
-// is this a place the story has opened? One with a moment is gone once that has been (spotsOpen in map-ui.js)
-const isThere = (player, place)=> place.wild || (place.spot ? isOpen(player, 'places', place.name) && !hasHappened(player, place.moment) : isOpen(player, 'villages', place.name) );
+// is this a place the story has opened? One with a moment is gone once that has been (spotsOpen in map-ui.js). A hamlet is there once they've been close to it
+const isThere = (player, place)=> place.wild || (place.hamlet ? knowsHex(player, place.hexagon) : place.spot ? isOpen(player, 'places', place.name) && !hasHappened(player, place.moment) : isOpen(player, 'villages', place.name) );
 
 // what's in a hexagon, for them: a place that's there, or just the land
 const placeOn = (player, hexagon)=> villages.concat(SPOTS).find(place => sameHex(hexOf(place), hexagon) && isThere(player, place) ) || wildPlace(hexagon);
