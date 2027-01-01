@@ -133,7 +133,7 @@ BIGGER PIECES TO BUILD
     > decided (the author, 2027-01-01; to be drafted later): the graph shows what families have, with two short lines under it, suggested by claude. families ready to expand, which takes the money and also enough time living well. and families who have the money for something the town has run out of, like "12 families want arms and can't find any"
       what the layers could count (suggested by claude): food only, without clothes or shoes. clothed, with both. armed, with a full set of arms. savings could stay as one line, and each class could show what matters to it, like steel in the shop for artisans
 - steel and coal, what's left. the rest is in done, and in notes/steel-mills.md
-    > the percent requirement to open up a steel mill actually punishes having more shops. We can remove that and slightly increase clothes usage to once again balance everything but make steel more achievable for riverside (the author, 2027-01-01)
+    > the percent requirement to open up a steel mill actually punishes having more shops. We can remove that and slightly increase clothes usage to once again balance everything but make steel more achievable for riverside (the author, 2027-01-01). he means the clothes used in making steel, and "that is just a thought"
     > what the code asks (claude): a noble founds one when half of the town's shops that could use steel would buy a set and have the money, at the price with that many sharing the mill (STEEL_BUYERS = 0.5 in js/nobles.js). a steelsmith's family asks the same before opening a second. so yes: a new shop that can't pay raises the number needed
     > what was tried (claude, notes/steel-mills.md): a fixed number of buyers left red rock without one for good. asking only whether the shops that do want steel can keep a mill gave no clear gain, in 4 worlds. clothes are 2 in each piece of steel now. put in the mill's upkeep instead, with shoes, they took crestwood far ahead and not riverside
     > the author wants to take out the craft benefits and handicaps, the ones in output in js/villages.js. crestwood's tailors and cobblers and red rock's smiths went on 2026-12-31. left: red rock's armorers. "i want each town to be able to industrialize"
@@ -366,8 +366,8 @@ nothing here is decided, unless it says so
       a magician who helps others get home but can't get there himself, because he has nowhere to go
       riderless horse mystery (free horse, find the guy, sell it back)
       an item that might be cursed, or just acts like a cursed one
-      a way to get a mysterious diadem or circlet from the problem
-      trying to fence the circlet story: if you agree to try to hide the circlet, and have invested in a hidden safe, you can keep it. However, it brings trouble to you. You have to try to fence or get rid of it, and if you are stopped at the legation (the note breaks off there)
+      a way to get a mysterious diadem or circlet from the problem at the merchant hall where a merchant asks you to hold on to goods, and the envoy comes searching for them ('envoy' in js/hall.js, built without this). there's a way that you can keep it, perhaps if you invested in your office (explained by the author, 2027-01-01)
+      trying to fence the circlet story: if you agree to try to hide the circlet, and have invested in a hidden safe, you can keep it. However, it brings trouble to you. You have to try to fence or get rid of it, and if you are stopped at the legation, they would not be happy if they find it on you
       reading letters from the king's servants at the legate's
       run into a unicorn (that is actually described as a rhinoceros) as a random encounter if you are in the red waste. Have to run from it. Perhaps you learn something from the story of the unicorn and the bear for how to treat the rhino. You just leave it alone probably
       events or stories that trigger when you have particular impacts on the economy. Maybe outsizing your import (?)
@@ -718,7 +718,7 @@ quests and gifts
     > a very successful empire should be operating mercantilistically in the system: importing raw materials and exporting finished goods. that's going to empower the merchant classes
       maybe at that point they suggest restricting entry into the guild further. but that would only stop it from growing more, it wouldn't really push them down, and the point is that they're becoming more industrialized
       maybe it encourages less investment in the military. but the nobility doesn't really have anything else to invest in, and if they did it wouldn't do much. maybe just handouts or something, that's what they want instead
-    > internal strife, maybe even fighting among the different classes, could potentially break out "to set the strength" (claude couldn't tell which word he said there)
+    > internal strife, maybe even fighting among the different classes, could potentially break out, to set the cycle of decline after doing too well politically and militarily (the author, 2027-01-01, on what he meant)
     > "this is all very very high level", and he has no idea yet how to implement the internal fighting between factions
 
 - WAR, SOLDIERS AND BANDITS (jan 1, except where it says otherwise)
