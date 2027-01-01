@@ -160,7 +160,8 @@ the one in the best farming village ended up with three quarters of its money, a
 
 **Who can serve.** Armor takes a lot of metal and is expensive. A pop buys a full set (5 armor and 20 arrows) once it has the
 money for two. At home it loses one piece a year, so a family that owns a set stays armed for a long time.
-The children of artisans whose trade has no room for another shop serve too, with the family's arms (`sendToServe` in `js/masters.js`): they join at once, if a noble has a place. As a rough guide,
+The children of artisans whose trade has no room for another shop serve too, with the family's arms (`sendToServe` in `js/masters.js`): they join at once, if a noble has a place.
+The artisans themselves stay in their shops (the author, 2026-12-31). As a rough guide,
 at the English musters of 1539 there was armor for about a quarter of the able men, varying a lot from place to place.
 
 **What they're paid.** Men at arms stop working and live on the noble's pay: the gear they wear out (1 armor and 10 arrows every
@@ -356,8 +357,8 @@ gets what the workshop earns beyond what it needs, and whose family opens a new 
 (savings, the cost of a new shop and a full set of arms; `js/masters.js`), and only when its own shop is busy (see below). Their guilds set a living: they sell for at least
 25% more than their inputs cost (`GUILD_MARGIN` in `js/pricing.js`), where other firms take 5%. A master
 works in the shop first, for the going wage, and hires out only the time that's left. One who earns less than a typical worker closes the shop
-and works for wages, unless it's the last of its trade in the village (`notes/artisan-rules.md`). A master may leave the
-shop to serve as a man at arms if that pays better; the shop then passes to the richest free household. Mints are limited to 10 by royal licence
+and works for wages, unless it's the last of its trade in the village (`notes/artisan-rules.md`). When a master dies, the shop passes to the richest free household.
+A master never serves as a man at arms, only his sons do. Mints are limited to 10 by royal licence
 (`FIRM_CAPS` in `js/villages.js`). Their excess profits go to the nobles as rent. Farms are small and many,
 mills are big and few, and bakers sit in between. Smiths, refineries and bakers burn lumber or coal, whichever
 is cheaper: one coal does the work of two lumber (`fuel` in `js/needs.js`). Colliers burn wood into it, 45 lumber for about 32 coal, which hardly ever pays only to keep warm. Red Rock

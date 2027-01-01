@@ -10,7 +10,7 @@
 // When the trade isn't, the child takes up those arms and serves a noble who has a place (the author, 2026-12-31). So a town with many
 // artisans and little room for more shops has a strong army. Such a family needs a new set of arms put by, and not the price of a workshop.
 // Masters sell for at least a quarter more than their inputs cost, a living set by their guild (GUILD_MARGIN, pricing.js).
-// A master may serve the noble as a man at arms, if it pays better than the shop does. Then, or when a master dies, the
+// A master never serves the noble himself, only his sons do (the author, 2026-12-31). When a master dies, the
 // workshop goes to the richest household that's free to take it on: a relatively well off family, an heir or an apprentice.
 // A master who earns less than a typical worker gives the shop up and works for wages (the author, 2026-12-28), unless it's the last
 // of its trade in the village. Before, a shop closed only when it couldn't pay its upkeep, so too many of them shared too few buyers.
@@ -42,7 +42,7 @@ function payMaster(workshop) {
 	let surplus = roundMoney(workshop.inventory.money - startupMoney(workshop) );
 	if(surplus > 0) {
 		workshop.give(workshop.master, 'money', surplus);
-		workshop.master.earned += surplus; // what the shop pays its master, so it can weigh up serving the noble
+		workshop.master.earned += surplus; // what the shop pays its master, to weigh up against wages, see earnsTooLittle
 	}
 }
 
@@ -103,20 +103,6 @@ function giveUpShop(pop) {
 	shop.bankrupt = true;
 	numBankrupt++;
 	shop.master = pop.workshop = null;
-}
-
-// will a master leave the shop to serve the noble? For the right price: a living, past the gear it wears out, that's
-// better than what the shop pays
-function leavesShopFor(pop, pay) {
-	return (pop.usualEarnings || 0) < pay - pop.village.costOf(SOLDIER_UPKEEP);
-}
-
-// the master leaves to serve, and the shop finds a new master
-function leaveShop(pop) {
-	let workshop = pop.workshop;
-	pop.workshop = null;
-	workshop.master = null;
-	findMaster(workshop);
 }
 
 // How much a workshop worked in the last year, noted once an upkeep period. Not its profit on the day (the author, 2026-12-31: "the trade profit on the

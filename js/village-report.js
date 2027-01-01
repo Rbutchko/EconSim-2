@@ -129,13 +129,13 @@ function whoLives(village) {
 	});
 }
 
-// What keeps the nobles from having more men at arms: {serving, canPay, willing, unwilling, nobles}
+// What keeps the nobles from having more men at arms: {serving, canPay, willing, artisans, nobles}
 // canPay: how many they could keep, as in Noble.sizeArmy. willing: households that would serve if they were asked
-// unwilling: they own the arms too, but do better in their shops
+// artisans: they own the arms too, but stay in their shops. Only their sons serve
 function armyReport(village) {
 	let {nobles} = village, pay = nobles.length ? nobles[0].soldierPay() : 0;
 	let armed = village.firms().filter(pop => pop.type() == 'pop' && !pop.bankrupt && !pop.isSoldier && pop.hasAll(SOLDIER_KIT) );
-	let willing = armed.filter(pop => wouldServe(pop, pay) ).length;
+	let willing = armed.filter(pop => wouldServe(pop) ).length;
 	let canPay = nobles.reduce( (sum, noble)=> sum + Math.max(noble.soldiers.length, Math.floor(noble.inventory.money / (pay * PAY_IN_RESERVE) ) ), 0);
-	return {serving: village.menAtArms(), canPay, willing, unwilling: armed.length - willing, nobles: nobles.length};
+	return {serving: village.menAtArms(), canPay, willing, artisans: armed.length - willing, nobles: nobles.length};
 }

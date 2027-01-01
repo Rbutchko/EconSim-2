@@ -53,9 +53,9 @@ const FOUND_EVERY_YEARS = 1;
 const VITAL_TRADES = ['farm', 'mill', 'baker', 'forester', 'mine', 'refinery', 'smith'];
 const PAY_IN_RESERVE = 10;     // take on another only with this many upkeep periods' pay for all of them in the purse
 
-// would this household serve for this pay? It needs a full set of arms, and a master has to earn less in the shop, see masters.js
-function wouldServe(pop, pay) {
-	return !pop.isSoldier && !pop.bankrupt && pop.hasAll(SOLDIER_KIT) && (!pop.workshop || leavesShopFor(pop, pay) );
+// would this household serve? It needs a full set of arms. A master stays in the shop, and only sends his sons, see masters.js
+function wouldServe(pop) {
+	return !pop.isSoldier && !pop.bankrupt && pop.hasAll(SOLDIER_KIT) && !pop.workshop;
 }
 
 // the noble with the most money who could pay one more man at arms, if any could. The same reserve as in sizeArmy
@@ -155,7 +155,7 @@ class Noble extends Firm {
 		if(this.soldiers.length > 0 && !this.has('money', reserve * this.soldiers.length / 2) )
 			this.dismiss(this.soldiers[this.soldiers.length-1]);
 
-		let volunteers = this.village.firms().filter(pop => pop.type()=='pop' && wouldServe(pop, pay) );
+		let volunteers = this.village.firms().filter(pop => pop.type()=='pop' && wouldServe(pop) );
 		volunteers.sort( (a, b)=> b.inventory.money - a.inventory.money); // the richest first
 		for(let volunteer of volunteers.slice(0, RECRUITS) ) {
 			if(this.has('money', reserve * (this.soldiers.length+1) ) )
@@ -211,8 +211,6 @@ class Noble extends Firm {
 		}
 	}
 	recruit(pop) {
-		if(pop.workshop)
-			leaveShop(pop);
 		pop.isSoldier = true;
 		this.soldiers.push(pop);
 	}

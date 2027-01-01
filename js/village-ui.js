@@ -169,14 +169,14 @@ function drawLives() {
 
 // ---- the men at arms, and what keeps the nobles from having more ---- (WIP, claude's words)
 function drawArmy() {
-	let {serving, canPay, willing, unwilling, nobles} = records.army;
+	let {serving, canPay, willing, artisans, nobles} = records.army;
 	let armed = serving + willing, most = Math.max(canPay, armed, 1), more = canPay - serving, who = nobles == 1 ? 'noble' : 'nobles';
 	let short = more == willing ? '' : willing < more ? 'men' : 'coin';
 	let bar = (name, count, low)=> '<div class="army-row"><span>' + name + '</span><div><i' + (low ? ' class="low"' : '') + ' style="width: ' + round(count / most * 100, 1) + '%"></i></div><b>' + count + '</b></div>';
 	let text;
 	if(short == 'men')
-		text = '<b>Short of ' + (unwilling ? 'willing men' : 'arms') + '.</b> The ' + who + ' could pay ' + more + ' more, but ' + (willing ? 'only ' + willing + ' more would serve' : 'nobody else would serve') + '. ' +
-			(unwilling ? (unwilling == 1 ? '1 armed artisan does' : unwilling + ' armed artisans do') + ' better in their own ' + (unwilling == 1 ? 'shop' : 'shops') : 'Nobody else owns a full set of arms') + '.';
+		text = '<b>Short of ' + (artisans ? 'men' : 'arms') + '.</b> The ' + who + ' could pay ' + more + ' more, but ' + (willing ? 'only ' + willing + ' more would serve' : 'nobody else would serve') + '. ' +
+			(artisans ? (artisans == 1 ? '1 artisan owns' : artisans + ' artisans own') + ' arms too, but only artisans\' sons serve' : 'Nobody else owns a full set of arms') + '.';
 	else if(short == 'coin')
 		text = '<b>Short of coin.</b> ' + willing + ' more ' + (willing == 1 ? 'family is' : 'families are') + ' armed and willing, but the ' + who + ' can pay ' + (more ? 'only ' + more + ' of them' : 'no more men') + '.';
 	else

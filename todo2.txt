@@ -499,6 +499,7 @@ first test: one shared world with a few friends, on a simple server without acco
     > trips: no clear change, still noisy. the margin is still 5%: a guild margin may work now that a good margin can't draw in new workshops on its own
 - masters can serve (built): a master with arms volunteers if a man at arms' living (pay less the gear) beats what its shop pays it. the shop goes to the richest free household. a dismissed master doesn't get the shop back
     > about 1.7 masters a village a year leave to serve. men at arms 10 -> 11. households 460 -> 445 (red rock 103 -> 93, maybe noise)
+    > taken out (the author, 2026-12-31): artisans stay in their shops, and their sons serve. see notes/artisans-and-steel.md
 - guild margin 25% with masters (tried in the simulation, not in the game)
     > no longer a disaster: households 463 (without masters it was 401). prices up a little (riverside books 33 -> 39, armor 74 -> 86)
     > but still more shops instead of richer masters: 26 -> 37 masters a village, idle 56-65% of the time, masters' savings the same (35 upkeeps of food). 2.6 masters a village a year leave to serve
