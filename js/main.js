@@ -448,6 +448,7 @@ function step() {
 	ticks++;
 	for(let traveler of travelers)
 		traveler.tick();
+	if(typeof lookForMeetings == 'function') lookForMeetings(); // players who are in the same place (meetings.js), which the page doesn't load yet
 	//updates the current season
 	if(ticks % SEASON_LENGTH == 0) {
 		changeSeason();

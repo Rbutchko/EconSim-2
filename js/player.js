@@ -110,6 +110,7 @@ class Player extends Firm {
 		this.nextMoment = null; // what comes in a while: {name, at: tick, stuck: whether the cart stands still until then}
 		this.stuck = false;     // is the cart standing still on the road?
 		this.roadStory = null;  // the onRoad of the letter that started it
+		this.standsUntil = 0;   // the cart waits on the road until this tick, for another player's answer (meetings.js)
 
 		this.village = null;    // where the cart is, null on the road
 		this.destination = null;
@@ -408,6 +409,7 @@ class Player extends Firm {
 		if(!canGo(this, place) ) return false;
 		for(let good in this.cargo)
 			Object.assign(this.cargo[good], {hopedFor: heard.prices[good], heardAt: heard.tick});
+		this.standsUntil = 0;
 		if(this.destination) leaveRoad(this);
 		else {
 			let here = this.village || this.at;
