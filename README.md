@@ -368,7 +368,7 @@ and about a third more material (`STEEL_MORE` and `STEEL_USES` in `js/firms.js`)
 purchase that the family pays for out of its savings. It wears out in about two years whether the shop works or not, and the family replaces worn pieces as they go. It buys only when its shop works enough days a year to earn
 the price back (`wantsSteel` in `js/masters.js`).
 
-A steelsmith's pieces take little (2 tools, 1 coal, 1 leather and a little work), but the mill burns 250 coal and 400 ore every upkeep period, however little it makes, and each piece has to bring in its share of that (`millShare` in
+A steelsmith's pieces take little (2 tools, 1 coal, 1 leather, 2 clothes and a little work), but the mill burns 250 coal and 300 ore every upkeep period, however little it makes, and each piece has to bring in its share of that (`millShare` in
 `js/pricing.js`). So steel is dear where few shops buy it and cheaper where many do. No town starts with a steelsmith. A noble founds one only when half the town's shops that could use steel would and could pay what it would cost
 (`steelsmithWouldLive` in `js/nobles.js`), which a town on its own seldom reaches: it takes growing big, or a merchant who brings raw goods in and takes finished goods out (`notes/steel-mills.md`). No shop needs steel to open or
 to work, and no town is better or worse at it than another. The Village tab tells what share of the shops that could use a set have one.

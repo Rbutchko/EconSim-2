@@ -552,18 +552,19 @@ class CoalMine extends Firm {
 // Makes ordinary tools into steel ones (the author, 2026-12-30: "turning tools, coal, and leather into steel tools"). An artisan, see masters.js
 // Steel is what a town of well off artisans can afford (the author, 2026-12-31: steelsmiths "should probably not require a lot of labor, but require a lot of
 // artisan and craftsman goods"): a piece takes little, but the mill it's made in burns a lot of ore and coal to stay open, however little it makes. So it only lives
-// where many shops buy steel, and a piece gets cheaper the more of them there are. Ore and coal, and not shoes and clothes: those are cheapest in Crestwood, and no
-// town should get far ahead without a merchant bringing in what it's short of. See notes/steel-mills.md
+// where many shops buy steel, and a piece gets cheaper the more of them there are. "The crafts themselves should also be needed- if in smaller numbers": so each piece
+// takes two clothes. In the piece and not in the mill's upkeep, or one short of a few clothes has to close. No more than that, and plenty of ore: clothes are
+// cheapest in Crestwood, and no town should get far ahead without a merchant bringing in what it's short of. See notes/steel-mills.md
 class Steelsmith extends Firm {
 	constructor(sellPrice) {
-		super({'money': 3750, 'labor': 20, 'tools': 36, 'leather': 18, 'lumber': 10, 'coal': 268, 'ore': 400}); // and its first upkeep
+		super({'money': 3750, 'labor': 20, 'tools': 36, 'leather': 18, 'lumber': 10, 'coal': 268, 'ore': 300}); // and its first upkeep
 
 		this.sell = {'steel': sellPrice};
 
-		this.upkeepCost = {'lumber': 1, 'coal': 125, 'ore': 200}; // the mill. It doubles over the first three years, see UPKEEP_RISE
+		this.upkeepCost = {'lumber': 1, 'coal': 125, 'ore': 150}; // the mill. It doubles over the first three years, see UPKEEP_RISE
 		this.upkeepInterval = random(0, UPKEEP_PERIOD-1);
 
-		this.produceCost = {'tools': 2, 'coal': 1, 'leather': 1, 'labor': 2};
+		this.produceCost = {'tools': 2, 'coal': 1, 'leather': 1, 'labor': 2, 'clothes': 2};
 		this.producedGoods = {'steel': 1};
 		this.variance = 0;
 
