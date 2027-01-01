@@ -701,6 +701,9 @@ the author's notes from three files, sorted on 2026-12-25: the entries from here
     > the first firm that answers prices by changing what it makes: compare what a lot of each earns over its cost (a ratio, so sound whatever money is worth)
     > a famine lever from the market: when cloth pays, mills turn from grain, and flour and bread get dearer. fits crestwood (wool, tailors)
     > watch: every mill switching on the same day (let one switch at a time, or only on a big gap). one more good, with a weight and a story introduction
+- simpler decisions for firms, to explore (the author, 2026-12-31): "A decision about what to try to do and a decision about what recepie to use should be simple."
+    > why: each new way to work (the harvest, steel tools, the coal furnace) got a step of its own that changes what a batch takes, and the rest of the rules don't always know. refineries burnt the coal they needed for their upkeep that way (fixed 2026-12-31)
+    > suggested by claude, not settled: list every way a firm could make a batch (with the harvest, with steel, with the coal furnace), and take the one that pays best, in place of a separate step for each. to look at once steel settles
 - YOUR OWN FIRMS (the author's plan, 2026-12-24): boxes for firms and warehouses on the Holdings tab, joined by lines that each carry one good. built in small steps
     > built: the holding's own money, and four warehouses of 50 with buy and sell orders that can repeat (js/holdings.js). only the button for testing opens it for now
     > built: warehouse orders for a time of year too, not only for a price (the author, 2026-12-24: not everyone will realize that set prices are the stronger choice, and that may be good for their enjoyment)
