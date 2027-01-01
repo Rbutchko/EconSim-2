@@ -144,7 +144,7 @@ Before that everyone took the cheaper one, nearly always meat, and in Red Rock n
 ## The nobles and the men at arms
 
 Farms, mints, hunters, mines and ranches are capped, so they can't put their profits into more of their kind. What they
-would have spent on a new firm is *rent* (`js/nobles.js`). While there's still land left for more of them, they pay half of it (`OPEN_LAND_RENT`). 40% goes to the king and leaves the village for good. That is the money
+would have spent on a new firm is *rent* (`js/nobles.js`). 40% goes to the king and leaves the village for good. That is the money
 sink: whatever the noble spends goes back to the people selling, and without the king's share prices keep rising.
 
 Each village has one noble house (`NOBLE_HOUSES`), Riverside three: the smaller villages can't support two and still keep

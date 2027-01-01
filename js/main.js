@@ -324,7 +324,7 @@ const STARTING_PRICES = {
 	'arrows': 4.375, 'armor': 700, 'books': 375, 'ale': 22.5, 'coal': 10, 'steel': 600
 };
 
-// numFirms is per village
+// numFirms is per village, and more for one that starts bigger (size in villages.js)
 function start(numFirms=startFirms, villageSetup=VILLAGE_SETUP) {
 	for(let setup of villageSetup) {
 		let village = new Village(setup);
@@ -332,7 +332,7 @@ function start(numFirms=startFirms, villageSetup=VILLAGE_SETUP) {
 		village.marketPrices = Object.assign({}, STARTING_PRICES);
 		villages.push(village);
 		for(let type in START_MIX) {
-			let count = START_MIX[type] && Math.max(1, Math.round(START_MIX[type] * numFirms/100 / (CRAFT_TRADES.includes(type) ? CRAFT_SIZE : 1) ) );
+			let count = START_MIX[type] && Math.max(1, Math.round(START_MIX[type] * numFirms/100 * village.size / (CRAFT_TRADES.includes(type) ? CRAFT_SIZE : 1) ) );
 			if(!count && !RECIPES[type]) RECIPES[type] = sampleOf(type); // none yet, but the nobles have to know what one needs
 			for(let i=0; i<count; i++) {
 				let firm = newFirm(type, village);

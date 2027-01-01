@@ -312,13 +312,10 @@ function lotValue(type, village) {
 // A capped firm (farms by land, mints by licence, hunters by game) can't invest its profits in more of its kind.
 // What it would have spent on a new firm is rent instead: the king takes his share, and the rest goes to the noble house
 // whose land it is. Each firm belongs to one house, so some houses are richer than others.
-// While there's land left, it pays a part of that and keeps the rest to grow on. Before, it paid nothing until all its trade's land was in use. Riverside has so much that its
-// nobles had no rent for two years, and no men at arms when the player came (the author, 2027-01-01: "the amount they have is suspicious low")
-const OPEN_LAND_RENT = 0.5;
 function collectRent(firm) {
-	let village = firm.village, type = firm.type();
-	if(!(village.caps[type] > 0) || !hasMoneyToInvest(firm) ) return;
-	let rent = roundMoney(expansionCost(firm) * (village.isAtCap(type) ? 1 : OPEN_LAND_RENT) );
+	let village = firm.village;
+	if(!village.isAtCap(firm.type()) || !hasMoneyToInvest(firm) ) return;
+	let rent = roundMoney(expansionCost(firm) );
 	let kingsPart = roundMoney(rent * KINGS_SHARE);
 	firm.inventory.money = roundMoney(firm.inventory.money - rent);
 	let house = village.nobles[firm.firmNum % village.nobles.length];
