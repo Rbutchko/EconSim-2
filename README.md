@@ -160,8 +160,8 @@ the one in the best farming village ended up with three quarters of its money, a
 
 **Who can serve.** Armor takes a lot of metal and is expensive. A pop buys a full set (5 armor and 20 arrows) once it has the
 money for two. At home it loses one piece a year, so a family that owns a set stays armed for a long time.
-The children of artisans whose trade has no room for another shop serve too, with the family's arms (`sendToServe` in `js/masters.js`): they join at once, if a noble has a place.
-The artisans themselves stay in their shops (the author, 2026-12-31). As a rough guide,
+The children of craftsmen, and of artisans whose trade has no room for another shop, serve too, with the family's arms if it owns a set (`sendToServe` in `js/masters.js`): they join at once if a noble
+has a place, and otherwise work for wages, keep the arms and wait for one. Artisans and craftsmen themselves stay in their shops (the author, 2026-12-31). As a rough guide,
 at the English musters of 1539 there was armor for about a quarter of the able men, varying a lot from place to place.
 
 **What they're paid.** Men at arms stop working and live on the noble's pay: the gear they wear out (1 armor and 10 arrows every
@@ -364,7 +364,7 @@ An artisan never serves as a man at arms, only his sons do.
 
 **Craftsmen** are the millers, bakers, refiners, smiths, tanners, fletchers and colliers (`notes/craftsmen.md`). They work in their shop first too, for the going wage, and get what it earns beyond what it keeps. But they have no guild: they sell
 for 5% over their costs, and the shop first saves enough to open another (`savedToExpand`), which goes to the richest family without one, for as much of its price as they have saved. So craftsmen are better off than workers and poorer
-than artisans, and fewer own arms. Their shops are twice the size of the plain recipe (`CRAFT_SIZE` in `js/firms.js`), and the player's own firms aren't.
+than artisans, and fewer own arms. A child of one that owns a set takes it up to serve a noble. Their shops are twice the size of the plain recipe (`CRAFT_SIZE` in `js/firms.js`), and the player's own firms aren't.
 
 Mints are limited to 10 by royal licence
 (`FIRM_CAPS` in `js/villages.js`). Their excess profits go to the nobles as rent. Farms are small and many,

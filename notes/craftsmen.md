@@ -13,7 +13,7 @@ A craftsman works in the shop first for the going wage and gets what it has left
 - They sell for 5% over their costs, as these trades always did, and not 25%. All of the family's own work counts as a cost. With half of it, as for artisans, they sold at a loss.
 - The shop opens others by itself when the trade pays, as it did before. The richest family without a shop gets the new one, and pays for it as far as its savings go.
 - The family only gets what the shop doesn't need to open another (`savedToExpand`), at usual prices.
-- They never close a shop because it earns little, and their children don't serve as men at arms. That's planned for later, see `todo2.txt`.
+- They never close a shop because it earns little, and their children didn't serve as men at arms at first. Since 2027-01-01 they do, see the end.
 
 ## What it does
 
@@ -52,3 +52,23 @@ did the rest. Twice as big and half as many shops alone did no harm.
 - Craftsmen who close a shop that earns less than wages, as artisans do: 8 of 12 games starved. In a glut too many closed at once, and then bread was short.
 - Any family opening a shop from its own savings, beside the shops' own: too many shops, and more famines. If only a family that can pay all of it may get one, there are a third fewer craftsmen, far richer, and half own arms.
 - Craftsmen with the artisans' rule for a child's shop as well: no safer, and they're hardly better off than workers.
+
+## Their sons serve too
+
+The author, 2026-12-31, on sons who come forward when no noble is hiring: they could keep their arms, or "perhaps they check if a noble is hiring before coming forward", and the craftsmen's sons "will likely work
+the same way". Before, only artisans' sons served, and one who found no place went home as an ordinary household, while the arms stayed with his family.
+
+Both were tried, with the craftsmen's sons serving as well. 22 games of 20 years each, the average of years 5 to 20, Riverside / Crestwood / Red Rock:
+
+| | before | the family checks first | the son keeps the arms and waits |
+|---|---|---|---|
+| Men at arms | 44 / 28 / 30 | 56 / 35 / 33 | **68 / 34 / 34** |
+| for every 100 families | 7 / 7 / 12 | 9 / 8 / 13 | 10 / 8 / 13 |
+| Families | 605 / 419 / 257 | 620 / 433 / 261 | 655 / 428 / 264 |
+| Workers with clothes and shoes | 15 / 22 / 11% | 20 / 21 / 13% | 19 / 23 / 13% |
+| Famines that cost 30% of the families or more | 2 / 2 / 0 | 3 / 4 / 0 | 2 / 3 / 0 |
+
+- **They keep the arms and wait** (the author's choice, 2027-01-01). It's also the simpler one. A family that checks first has to check again as the son sets out: several see the same free place on one day, and only one gets it.
+- A son waits most of a year, until a piece of his armor wears out. In that time about 70% of them get a place in Riverside, 25% in Crestwood and 40% in Red Rock. The others stay ordinary households, and the family has paid for the arms.
+- The differences in famines are no more than chance.
+- **Red Rock doesn't have the most men yet,** only the most for its size. The author wants it to lead. Armor's wear and the metal in it come next for that.

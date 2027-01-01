@@ -108,13 +108,13 @@ class Pop extends Firm {
 	}
 	// Only after living well enough for a while (FAMILY_POINTS), and a master's family only once it's wealthy, see masters.js
 	mayGrow() {
-		return this.familyPoints >= FAMILY_POINTS && (!this.workshop || (inGuild(this.workshop) ? isWealthyMaster(this) : isWealthyCraftsman(this) ) );
+		return this.familyPoints >= FAMILY_POINTS && (!this.workshop || isWealthyMaster(this) );
 	}
-	// and a child of an artisan may open a workshop of its own, or serve the noble
+	// and a child of an artisan may open a workshop of its own. If not, or if it's a craftsman's, it may serve a noble
 	expand() {
 		let child = super.expand();
 		if(child) this.familyPoints = 0; // as the child's are
-		if(child && this.workshop && inGuild(this.workshop) && !foundWorkshop(this, child) )
+		if(child && this.workshop && !(inGuild(this.workshop) && foundWorkshop(this, child) ) )
 			sendToServe(this, child);
 		return child;
 	}

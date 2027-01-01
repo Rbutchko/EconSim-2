@@ -7,8 +7,8 @@
 // A workshop doesn't open new ones on its own. A new one opens when a master's family grows: the son or daughter sets up
 // their own shop, if the parents' shop is busy (GUILD_BUSY). Before that, the family buys steel tools if they'd pay (wantsSteel). And a master's family only grows once it's truly wealthy: its savings, the
 // cost of a new workshop, and a full set of arms, the mark of a family that has made it.
-// When the trade isn't, the child takes up those arms and serves a noble who has a place (the author, 2026-12-31). So a town with many
-// artisans and little room for more shops has a strong army. Such a family needs a new set of arms put by, and not the price of a workshop.
+// When the trade isn't, the child takes up those arms to serve a noble (the author, 2026-12-31), and keeps them and waits when none has a place. So a town
+// with many artisans and little room for more shops has a strong army. While a noble has a place, such a family needs a new set of arms put by, and not the price of a workshop.
 // Masters sell for at least a quarter more than their inputs cost, a living set by their guild (GUILD_MARGIN, pricing.js).
 // A master never serves the noble himself, only his sons do (the author, 2026-12-31). When a master dies, the
 // workshop goes to the richest household that's free to take it on: a relatively well off family, an heir or an apprentice.
@@ -21,7 +21,8 @@
 //   they sell for 5% over their costs like before (MIN_MARGIN), which makes them poorer than artisans
 //   the shop opens others by itself, when the trade pays, as it did before. It saves up for that first, and only then does the family get the rest
 //     (savedToExpand. The author: "why dont we slow or decrease the amount families get from the firm?"). The richest free family gets the new one, and pays for it
-//   they don't close a shop that earns little, and their children don't serve the noble (yet)
+//   they don't close a shop that earns little
+//   their families grow without owning arms. A child of one that does own a set takes it up to serve, like an artisan's (the author, 2027-01-01)
 //   their shops are twice as big as they were, and half as many (CRAFT_SIZE in firms.js)
 // What was tried, and what it does to the towns, is in notes/craftsmen.md
 
@@ -194,15 +195,14 @@ function modeOf(pop) {
 	return hasRoomForAnother(workshop) ? 'expanding' : 'arming';
 }
 
-// A craftsman's family grows once it has the price of a shop over, but needs no arms
-const isWealthyCraftsman = (pop)=> pop.inventory.money - pop.rainyDay() >= expansionCost(pop) + expansionCost(pop.workshop);
-
-// can the master's family grow? Only once it's truly wealthy. When the trade has no room for another workshop but a noble has a place, a new set
-// of arms is enough: the child takes the family's
+// can the family of a shop's owner grow? Only once it's wealthy: with the price of a new household and a workshop over, and an artisan's with arms too.
+// When the child can't have a workshop but a noble has a place, a new set of arms is enough: the child takes the family's
 function isWealthyMaster(pop) {
-	if(!pop.hasAll(SOLDIER_KIT) || modeOf(pop) == 'investing') return false;
-	let {workshop, village} = pop, spare = pop.inventory.money - pop.rainyDay() - expansionCost(pop);
-	return spare >= expansionCost(workshop) || (spare >= village.costOf(SOLDIER_KIT) && !hasRoomForAnother(workshop) && !!nobleWithPlace(village) );
+	let {workshop, village} = pop, guild = inGuild(workshop), armed = pop.hasAll(SOLDIER_KIT);
+	if(guild && (!armed || modeOf(pop) == 'investing') ) return false;
+	let spare = pop.inventory.money - pop.rainyDay() - expansionCost(pop);
+	if(spare >= expansionCost(workshop) ) return true;
+	return armed && spare >= village.costOf(SOLDIER_KIT) && !(guild && hasRoomForAnother(workshop) ) && !!nobleWithPlace(village);
 }
 
 // the master's family has grown: the new household opens a workshop of its own, if the trade pays and there's room
@@ -217,11 +217,12 @@ function foundWorkshop(parent, child) {
 	appoint(child, shop);
 	return true;
 }
-// or it takes up its family's arms and serves a noble at once, if one has a place (nobles.js). Otherwise it's an ordinary household
+// or it takes up its family's arms, if it has any, and serves a noble. When none has a place, it works for wages and keeps the arms, and joins later like any
+// household that owns a set (sizeArmy in nobles.js). That's for most of a year: then a piece wears out, and few can afford another
 function sendToServe(parent, child) {
-	let noble = nobleWithPlace(parent.village);
-	if(!noble || !parent.hasAll(SOLDIER_KIT) ) return;
+	if(!parent.hasAll(SOLDIER_KIT) ) return;
 	for(let good in SOLDIER_KIT)
 		parent.give(child, good, SOLDIER_KIT[good]);
-	noble.recruit(child);
+	let noble = nobleWithPlace(parent.village);
+	if(noble) noble.recruit(child);
 }
