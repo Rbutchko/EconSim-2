@@ -156,13 +156,13 @@ function doBuy(firm, purchaseCosts) {
 	}
 }
 
-// Steel tools: the family buys the shop a set, when it would earn its price back (wantsSteel, masters.js) and they have the money for all of it.
+// Steel tools: the family buys the shop a set, or what has worn out of it, when it would earn its price back (wantsSteel, masters.js) and they have the money for all of it.
 // What they don't spend goes home again
 function buySteel(shop, purchaseCosts) {
-	let family = shop.master;
-	if(!family || family.bankrupt || !wantsSteel(shop) ) return;
+	let family = shop.master, offer = bestOffer(purchaseCosts, 'steel'), price = offer ? offer.price : steelPrice(shop.village);
+	if(!family || family.bankrupt || !wantsSteel(shop, price) ) return;
 	let missing = STEEL_SET - shop.inventory.steel, spare = family.inventory.money - family.rainyDay();
-	if(spare < missing * shop.village.priceOf('steel') ) return;
+	if(spare < missing * price) return;
 	let money = shop.inventory.money;
 	family.give(shop, 'money', roundMoney(spare) );
 	shop.moneyToSave = money;

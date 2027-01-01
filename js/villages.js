@@ -75,9 +75,10 @@ class Village {
 	count(firmType) {
 		return this.counts[firmType] || 0;
 	}
-	// trades there's none of here, though there's room for them. Not households or nobles, nor the mint, which makes only money
+	// trades there's none of here, though there's room for them. Not households or nobles, nor the mint, which makes only money, nor steelsmiths: most towns can't
+	// support one, so a town without is as usual
 	missingTrades() {
-		return Object.keys(RECIPES).filter(type => type != 'pop' && type != 'noble' && Object.keys(RECIPES[type].producedGoods).some(good => good != 'money')
+		return Object.keys(RECIPES).filter(type => type != 'pop' && type != 'noble' && type != 'steelsmith' && Object.keys(RECIPES[type].producedGoods).some(good => good != 'money')
 			&& this.count(type) == 0 && !this.isAtCap(type) );
 	}
 	isAtCap(firmType) {
@@ -167,12 +168,13 @@ const VILLAGE_SETUP = [
 const SPECIALTY = 1.5;
 // Riverside has room for twice as many mints, being the biggest: with as many as the others, money was scarce there, and it was cheaper
 // in coins for everything, so carrying ore, tools or shoes there hardly paid. Money is still worth different amounts in each
-// village, but the ordinary trades work. Crestwood has 37 farms, so its ranches get grain and its noble can afford meat
+// village, but the ordinary trades work. Crestwood has more farms than most, so its ranches get grain and its noble can afford meat
 // Crestwood's first ranches start with three carts of grain each: wheat triples in price in the first winter there, and without
 // it nearly all of them had gone hungry and closed before the player arrived. It has 3 hunters, not 5: they sell the same
 // meat and skins but need no grain, so in dear winters they stayed and the ranches went
-// Riverside has room for 10 mines and 50 farms (the author, 2026-12-28: "Have its limitation bite", to make room for trade). It was 16
-// and 48. See notes/riverside-mines.md
+// Riverside has room for few mines (the author, 2026-12-28: "Have its limitation bite", to make room for trade). See notes/riverside-mines.md
+// Every town got room for more on 2026-12-31, so that it has more families and shops, and each is still short of something (the author: "Red rock should be
+// constrained on food and ranches, riverside on ranches and mines, and crestwood on mines and food (perhaps less)"). See notes/steel-mills.md
 // Coal is what the land gives too (the author, 2026-12-30): only Red Rock mines it, and has no colliers, who burn wood into coal in the other two.
 // Foresters bring in a fifth more in every town than they did ("we just generally increase the supply of lumber somewhat"), for the colliers
 // No town gets an advantage or a handicap in a craft for steel tools, and the author is taking out the ones in output below: Crestwood's tailors and
@@ -185,8 +187,8 @@ const PLACES = [
 		art: 'riverside-WIP.svg', nightArt: 'riverside-night-WIP.svg',
 		market: {
 			knownFor: 'wheat',
-			output: {'farm': 1.4, 'forester': 0.96, 'mine': 0.7},
-			caps: {'farm': 50, 'mine': 10, 'ranch': 14, 'mint': 20},
+			output: {'farm': 1.45, 'forester': 0.96, 'mine': 0.7},
+			caps: {'farm': 60, 'mine': 12, 'ranch': 17, 'mint': 20},
 			nobles: 3
 		}
 	},
@@ -196,9 +198,9 @@ const PLACES = [
 		market: {
 			knownFor: 'lumber and wool, and its clothes and shoes (WIP)',
 			likes: {'books': 6},
-			output: {'farm': 0.85, 'ranch': 1.4, 'forester': 1.8, 'mine': 0.8},
+			output: {'farm': 0.85, 'ranch': 1.55, 'forester': 1.8, 'mine': 0.8},
 			recipes: {'ranch': {produceCost: {'wheat': 4, 'labor': 10}, store: {'wheat': 40} } },
-			caps: {'farm': 37, 'ranch': 14, 'hunter': 3, 'bookmaker': 0},
+			caps: {'farm': 46, 'mine': 8, 'ranch': 14, 'hunter': 3, 'bookmaker': 0},
 			gifts: {'ranch': {'wheat': 600}}
 		}
 	},
@@ -208,9 +210,9 @@ const PLACES = [
 		market: {
 			knownFor: 'ore, and its tools and armor (WIP)',
 			likes: {'ale': 3, 'books': 6},
-			output: {'farm': 0.8, 'forester': 1.08, 'mine': 1.5, 'armorer': SPECIALTY, 'coalmine': 3},
+			output: {'farm': 0.85, 'forester': 1.08, 'mine': 1.5, 'armorer': SPECIALTY, 'coalmine': 3},
 			called: {'coalmine': 'coal mine'},
-			caps: {'farm': 27, 'mine': 14, 'bookmaker': 0, 'coalmine': 8, 'collier': 0}
+			caps: {'farm': 31, 'mine': 14, 'ranch': 5, 'bookmaker': 0, 'coalmine': 8, 'collier': 0}
 		}
 	},
 	{

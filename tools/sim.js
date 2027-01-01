@@ -5,7 +5,7 @@
 //   node tools/sim.js --ticks 5000 --every 500
 //   node tools/sim.js --runs 5 --seed 10    seeds 10..14, one summary line per run, side by side (see parallel.js)
 //   node tools/sim.js --villages            three villages with different land, and a row for each at the end
-//   node tools/sim.js --check               exit 1 on a broken state, if a firm type dies out, or if a firm closes over its own upkeep (watchUpkeep)
+//   node tools/sim.js --check               exit 1 on a broken state, if a firm type dies out (not steelsmiths, see below), or if a firm closes over its own upkeep (watchUpkeep)
 //   node tools/sim.js --json                final stats as JSON (for scripts / spreadsheets)
 //
 // The same seed always gives the same run. The game files are loaded in strict mode,
@@ -153,7 +153,8 @@ function runOne(opts, seed, printRows) {
 		'\nmen at arms: ' + snapshot(sim).soldiers);
 	if(printRows && extinctAt != null) console.log('\nevery firm is gone by tick ' + extinctAt);
 	const final = snapshot(sim);
-	const gone = v => FIRM_TYPES.filter(t => !v.count(t) && v.caps[t] !== 0); // not a trade there never is, like a coal mine where there's no coal
+	// not a trade there never is, like a coal mine where there's no coal, nor steelsmiths: no town starts with one, and few can keep one (notes/steel-mills.md)
+	const gone = v => FIRM_TYPES.filter(t => !v.count(t) && v.caps[t] !== 0 && t != 'steelsmith');
 	let missing = gone(villages[0]);
 	if(villages.length > 1) {
 		// bankruptcies aren't counted per village, so that column stays empty

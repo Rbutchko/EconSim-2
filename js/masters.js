@@ -140,23 +140,30 @@ function daysWorked(shop) {
 }
 // does the trade have the work for another workshop, and is there room for one?
 function hasRoomForAnother(shop) {
-	return !shop.village.isAtCap(shop.type() ) && daysWorked(shop) >= GUILD_BUSY;
+	return !shop.village.isAtCap(shop.type() ) && daysWorked(shop) >= GUILD_BUSY && (shop.type() != 'steelsmith' || steelsmithWouldLive(shop.village) );
 }
 
-// What a set of steel tools would bring a shop before it's worn out. The more days it usually works, the more: each lot makes a third more for the
-// same work. A shop that's busy every day sells the extra goods. One that isn't makes the same goods in fewer days, and saves that work
+// What a set of steel tools would bring a shop before it's worn out. Most shops have days to spare, and no buyers for more: a set makes the same goods in
+// fewer lots, and saves the work and a little material. Only a shop that works over half the days (GUILD_BUSY) also sells more with one, the more so the
+// busier it is. Counting more sales for every shop, Riverside's all bought steel that earned them nothing
 function steelWorth(shop) {
-	let {village} = shop, cost = shop.plainCost, wage = village.priceOf('labor'), busy = Math.min(1, shop.usualLots / UPKEEP_PERIOD), sales = 0, materials = 0;
+	let {village} = shop, cost = shop.plainCost, wage = village.priceOf('labor'), sales = 0, materials = 0;
 	for(let good in shop.plainGoods)
 		sales += expectedOutput(shop, good) * shop.sell[good];
 	for(let good in cost)
 		if(good != 'labor') materials += cost[good] * village.priceOf(good);
-	let extra = STEEL_MORE * Math.max(0, sales - materials), saved = STEEL_MORE / (1 + STEEL_MORE) * cost.labor * wage;
+	let busy = Math.max(0, (Math.min(1, shop.usualLots / UPKEEP_PERIOD) - GUILD_BUSY) / (1 - GUILD_BUSY) );
+	let extra = Math.max(0, STEEL_MORE * sales - STEEL_USES * materials), saved = (STEEL_MORE * cost.labor * wage + (STEEL_MORE - STEEL_USES) * materials) / (1 + STEEL_MORE);
 	return shop.usualLots * STEEL_LASTS * (busy * extra + (1 - busy) * saved);
 }
-function wantsSteel(shop) {
-	if(!STEEL_SHOPS[shop.type()] || shop.hasSteel || !shop.plainCost || shop.usualLots === null) return false;
-	let price = shop.village.priceOf('steel');
+// what it's offered for, and not the last price paid: steel is seldom bought, so that can be from long ago. Judged by that, shops went without for years while
+// the steelsmith had come down to a third of it and sat on full shelves
+function steelPrice(village) {
+	let asked = village.firms().filter(firm => firm.type() == 'steelsmith' && firm.inventory.steel >= 1).map(firm => firm.sell.steel);
+	return asked.length ? Math.min(...asked) : village.priceOf('steel');
+}
+function wantsSteel(shop, price = steelPrice(shop.village) ) {
+	if(!STEEL_SHOPS[shop.type()] || !shop.plainCost || shop.usualLots === null || (shop.hasSteel && shop.inventory.steel > STEEL_SET - 1) ) return false;
 	return price > 0 && steelWorth(shop) >= STEEL_PAYS * STEEL_SET * price;
 }
 
@@ -168,7 +175,7 @@ function wantsSteel(shop) {
 function modeOf(pop) {
 	let {workshop, village} = pop;
 	if(pop.inventory.money - pop.rainyDay() < village.costOf(SOLDIER_KIT) ) return 'getting by';
-	if(village.count('steelsmith') > 0 && wantsSteel(workshop) ) return 'investing';
+	if(village.count('steelsmith') > 0 && !workshop.hasSteel && wantsSteel(workshop) ) return 'investing';
 	return hasRoomForAnother(workshop) ? 'expanding' : 'arming';
 }
 

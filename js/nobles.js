@@ -178,7 +178,7 @@ class Noble extends Firm {
 				delete village.goneSince[type];
 				continue;
 			}
-			if(village.isAtCap(type) ) continue;
+			if(village.isAtCap(type) || (type == 'steelsmith' && !steelsmithWouldLive(village) ) ) continue;
 			if(!(type in village.goneSince) )
 				village.goneSince[type] = ticks;
 			let vital = VITAL_TRADES.includes(type), every = FOUND_EVERY_YEARS * YEAR_LENGTH;
@@ -186,13 +186,13 @@ class Noble extends Firm {
 			if(!vital && ticks - (village.founded[type] || -every) < every) continue;
 			// or one that's gone, while buyers still ask for its goods. The last price doesn't tell: with none sold it stays where it was, and
 			// Crestwood's never got its tanners back, as leather was cheap on the day the last one closed (2026-12-26)
-			let wanted = (vital || village.count(type) == 0) && Object.keys(RECIPES[type].producedGoods).some(good => {
+			let wanted = type == 'steelsmith' || ( (vital || village.count(type) == 0) && Object.keys(RECIPES[type].producedGoods).some(good => {
 				let lastMarket = village.ledger[good];
 				return lastMarket && lastMarket.short > lastMarket.offered;
-			});
+			}) );
 			let {cost, revenue} = lotValue(type, village);
 			if(!(cost > 0) || (!wanted && revenue < cost * (1 + FOUND_MARGIN) ) ) continue;
-			let start = roundMoney(STARTUP_LOTS * cost), founder = this;
+			let start = roundMoney(STARTUP_LOTS * cost + (type == 'steelsmith' ? MILL_RESERVE * millCost(village) : 0) ), founder = this;
 			if(this.inventory.money - reserve < start) {
 				if(!wanted) continue;
 				for(let firm of village.firms() )
@@ -244,6 +244,24 @@ function worthOf(good, village) {
 			price = Math.max(price, Math.min(...others.map(other => village.priceOf(other) / NEEDS[need][other]) ) * NEEDS[need][good]);
 	}
 	return price;
+}
+
+// ---- steel mills ----
+// The author, 2026-12-31: "the nobles should really only found a steelsmith when one would survive". One would if half the town's shops that could use steel
+// would and could pay what a set has to cost when that many share the mill. A steelsmith's family asks the same before it opens another
+const STEEL_BUYERS = 0.5;
+const steelBuyers = (village)=> Math.max(1, Math.ceil(STEEL_BUYERS * village.firms().filter(shop => STEEL_SHOPS[shop.type()]).length) );
+// the pieces that many shops wear out in an upkeep period
+const steelNeeded = (village)=> steelBuyers(village) * STEEL_SET / STEEL_LASTS;
+// what a mill takes every upkeep period
+const millCost = (village)=> UPKEEP_RISE * village.costOf(RECIPES.steelsmith.upkeepCost);
+function steelsmithWouldLive(village) {
+	let {cost} = lotValue('steelsmith', village), sales = steelNeeded(village) / (village.count('steelsmith') + 1);
+	if(!(cost > 0) ) return false;
+	let set = STEEL_SET * (cost + millCost(village) / sales) * (1 + GUILD_MARGIN);
+	let buyers = village.firms().filter(shop => STEEL_SHOPS[shop.type()] && shop.plainCost && shop.usualLots !== null && shop.master
+		&& steelWorth(shop) >= STEEL_PAYS * set && (shop.hasSteel || shop.master.inventory.money - shop.master.rainyDay() >= set) );
+	return buyers.length >= steelBuyers(village);
 }
 
 // what one lot of a trade would cost in inputs and bring in, at the village's prices. 0 cost: an input's price isn't known
