@@ -101,7 +101,7 @@ function landSeen() {
 // Only what's new is drawn, on top of what was there, so it costs nothing on most ticks
 function drawLand() {
 	if(!land || !land.covered) return;
-	let paper = land.canvas.getContext('2d');
+	let paper = land.canvas.getContext('2d', {willReadFrequently: true}); // so the browser draws it in one piece with what's over it. On its own, pieces of the roads were left behind when the map jumped
 	if(!land.uncovered) {
 		land.uncovered = new Set();
 		paper.drawImage(land.covered, 0, 0, land.canvas.width, land.canvas.height);
