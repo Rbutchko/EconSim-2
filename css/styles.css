@@ -1328,11 +1328,19 @@ hr {
 	padding-left: 0;
 	text-align: left;
 }
-#village-who td i {
+#village-who td i, #money-held td i[class^="who-"] {
 	border-radius: 3px;
 	display: inline-block;
 	height: 12px;
 	width: 12px;
+}
+@media (max-width: 379px) {
+	#village-who table { font-size: 0.9em; } /* or the last column runs up to the edge of the box */
+}
+#money-held td { white-space: nowrap; } /* or on a phone a name ends up under its picture, and a share under its bar */
+#money-held td i[class^="who-"] { margin: 0 6px; } /* as wide as the trades' pictures */
+@media (max-width: 430px) {
+	#money-held { font-size: 0.9em; }
 }
 .who-worker { background: #2a78d6; }
 .who-craftsman { background: #0f8a6a; }

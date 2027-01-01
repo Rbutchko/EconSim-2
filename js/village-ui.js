@@ -416,7 +416,7 @@ function drawTestingTables() {
 			['makers', 'users', 'homes', 'total'].map(group => '<td class="num">' + whole(held[group]) + '</td>').join('') +
 			'<td class="num">' + (held.marketDays === null ? '&ndash;' : round(held.marketDays, 1) + ' market days') + '</td></tr>').join('') );
 	$('#money-held').html('<tr><th>Who</th><th class="num">How many</th><th class="num">Money</th><th class="num">Each</th><th>Share</th></tr>' +
-		records.money.map(group => '<tr><td>' + getSprite(group.name, 'xs') + ' ' + tradeName(group.name) + '</td><td class="num">' + group.count + '</td>' +
+		records.money.map(group => '<tr><td>' + (WHO[group.name] ? '<i class="who-' + group.name + '"></i> ' + WHO[group.name] : getSprite(group.name, 'xs') + ' ' + tradeName(group.name) ) + '</td><td class="num">' + group.count + '</td>' +
 			'<td class="num">' + coins(group.money, 2) + '</td><td class="num">' + coins(group.money / group.count, 2) + '</td>' +
 			'<td><div class="share-bar" style="width: ' + Math.round(group.share * 150) + 'px"></div> ' + Math.round(group.share * 100) + '%</td></tr>').join('') );
 }
