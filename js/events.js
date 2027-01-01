@@ -164,6 +164,9 @@ const YEAR_EVENTS = {
 	'windstorm':    {season: FALL, frequency: 0.6, signs: true, goods: {'lumber': 1.7}},
 	'deer':         {season: FALL, frequency: 0.6, signs: true, trades: {'hunter': 1.8}},
 
+	// every year, as the hunters come home (parties.js), and never by chance
+	'hunters return': {frequency: 0, place: true, trades: {'hunter': 1.5}},
+
 	'rich vein':     {frequency: 0.25, place: true, signs: true, trades: {'mine': 1.7}},
 	'mill accident': {frequency: 0.25, place: true, accident: true, lasts: 45, trades: {'mill': 0.5}},
 	'bakery fire':   {frequency: 0.25, place: true, accident: true, lasts: 45, trades: {'baker': 0.5}},
@@ -189,8 +192,8 @@ function noteEvents() {
 }
 function planEvent(starts) {
 	if(disasters().some(disaster => disaster.starts >= starts && disaster.starts < starts + SEASON_LENGTH) ) return; // trouble enough
-	let season = Math.floor(starts % YEAR_LENGTH / SEASON_LENGTH) + 1, latest = yearEvents().slice(-EVENTS_APART).map(event => event.name);
-	let kinds = Object.keys(YEAR_EVENTS).filter(kind => (YEAR_EVENTS[kind].season || season) == season && !latest.includes(kind) );
+	let season = Math.floor(starts % YEAR_LENGTH / SEASON_LENGTH) + 1, latest = yearEvents().filter(event => YEAR_EVENTS[event.name].frequency).slice(-EVENTS_APART).map(event => event.name);
+	let kinds = Object.keys(YEAR_EVENTS).filter(kind => YEAR_EVENTS[kind].frequency && (YEAR_EVENTS[kind].season || season) == season && !latest.includes(kind) );
 	let pick = rng() * kinds.reduce( (sum, kind)=> sum + YEAR_EVENTS[kind].frequency, 0);
 	let kind = kinds.find(kind => (pick -= YEAR_EVENTS[kind].frequency) < 0), type = YEAR_EVENTS[kind];
 	let places = villages.filter(village => mayComeTo(type, village) );

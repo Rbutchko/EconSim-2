@@ -328,6 +328,8 @@ to the page's address.
 - **Weather and other events.** About one a year, by chance: a dry summer, heavy snow, a fire at the bakeries (`YEAR_EVENTS` in `js/events.js`, words in `story/events.txt`).
   What's going on is said above the graph. Weather comes everywhere, the rest to one village. Jones sees most of it coming a season ahead, and hears of the other villages'.
   An accident comes without warning, and never touches the player's own firms. To try one now, pick it at the bottom of the page. What each does to prices: `notes/yearly-events.md`.
+- **The yearly hunt.** As fall begins, the hunters' lodges of each town send out a party together, and do a little worse every day until it's back. Its return is one of the events above, every year
+  (`js/parties.js`, `notes/hunters.md`).
 - **Placeholder art.** Pictures in `img/places` with WIP in their name are placeholders, and say so on the page. To replace one, add the final
   picture without WIP in its name and change the `art` line in `js/scenes.js`.
 - **Where and when.** The top bar shows the village's name on its picture (`drawStatus` in `js/map-ui.js`), and the season. On wider screens the season
