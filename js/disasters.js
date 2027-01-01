@@ -2,7 +2,7 @@
 // so with many players everyone shares them. Jones hears about them, and a player can choose to help (see people.js).
 // The words are in story/disasters.txt, under each disaster's name. Placeholders Claude wrote are marked (WIP) until the author has rewritten or approved them.
 //
-// season: it strikes when this season begins. warning: word gets around so many ticks before, at most a year. 0: no warning
+// season: it strikes when this season begins (WINTER to FALL in events.js). warning: word gets around so many ticks before, at most a year. 0: no warning
 // chance: of it coming to a village in a year it can. All of them together, about one disaster somewhere every three years
 // villages: only these. Leave it out for any
 // lasts: ticks the village needs help, from when it strikes
@@ -29,7 +29,7 @@
 const DISASTERS = {
 	blight: {
 		name: 'Blight',
-		season: 'summer',
+		season: SUMMER,
 		warning: 3 * SEASON_LENGTH, // at the end of the summer before
 		chance: 0.04,
 		lasts: 150,
@@ -39,7 +39,7 @@ const DISASTERS = {
 	},
 	collapse: {
 		name: 'Mine Collapse',
-		season: 'spring',
+		season: SPRING,
 		warning: SEASON_LENGTH,
 		chance: 0.1,
 		villages: ['Riverside'], // it leans on its mines most
@@ -54,7 +54,7 @@ const DISASTERS = {
 	},
 	fire: {
 		name: 'Fire',
-		season: 'summer',
+		season: SUMMER,
 		warning: 0, // nobody sees it coming
 		chance: 0.035,
 		lasts: 30,
@@ -68,21 +68,18 @@ const DISASTER_CALM = YEAR_LENGTH;        // a village has none for at least thi
 const FOOD_GOODS = ['wheat', 'flour', 'bread', 'meat']; // what counts as bringing food, when it's sold there
 const GIFT = 20;                           // what one household gets, when the player gives food away
 
-let disasters = []; // every one so far, the latest last
+const disasters = ()=> worldEvents.filter(({name})=> name in DISASTERS); // every one so far, the latest last: see "in the world" in happenings.js
 
 // ---- in the world, every tick ----
-const phaseOf = (disaster)=> ticks < disaster.starts ? 'coming' : ticks < disaster.ends ? 'now' : 'over';
-const textFor = (text, disaster)=> text.replace(/\{village\}/g, disaster.village.name);
 const disasterIn = (village)=> village.disaster && phaseOf(village.disaster) != 'over' ? village.disaster : null;
 
 function updateDisasters() {
 	for(let village of villages) {
 		let disaster = village.disaster;
 		if(disaster && ticks == disaster.starts)
-			strike(disaster);
+			strike(village, disaster);
 		else if(disaster && ticks >= disaster.ends) {
 			village.disaster = null;
-			village.lastDisaster = ticks;
 			for(let traveler of travelers)
 				endRelief(traveler, disaster);
 		}
@@ -93,18 +90,17 @@ function updateDisasters() {
 
 // the tick its season next begins. Ticks start with winter
 function nextStartOf(season) {
-	let start = ['winter', 'spring', 'summer', 'fall'].indexOf(season) * SEASON_LENGTH;
+	let start = (season - WINTER) * SEASON_LENGTH;
 	return start + YEAR_LENGTH * Math.ceil( (ticks - start) / YEAR_LENGTH);
 }
 
 // once a year, when word of it would get around
 function maybeStartDisaster(village) {
+	let last = disasters().filter(disaster => isAt(disaster, village) ).pop(), from = last ? last.ends + DISASTER_CALM : DISASTER_FIRST;
 	for(let kind in DISASTERS) {
 		let type = DISASTERS[kind], strikes = nextStartOf(type.season);
 		if(strikes - ticks != type.warning) continue;
-		let from = village.lastDisaster ? village.lastDisaster + DISASTER_CALM : DISASTER_FIRST;
-		if(strikes < from) continue;
-		if(type.villages && !type.villages.includes(village.name) ) continue;
+		if(strikes < from || !mayComeTo(type, village) ) continue;
 		if(Object.keys(type.destroys || {}).some(firmType => village.count(firmType) == 0) ) continue; // nothing here for it
 		if(rng() < type.chance) {
 			startDisaster(village, kind, type.warning);
@@ -115,27 +111,25 @@ function maybeStartDisaster(village) {
 
 // also for testing: startDisaster(villages[2], 'blight', 20) starts one in Red Rock in 20 ticks
 function startDisaster(village, kind, warning) {
-	let disaster = {kind, village, warnedAt: ticks, starts: ticks + warning, ends: ticks + warning + DISASTERS[kind].lasts};
-	village.disaster = disaster;
-	disasters.push(disaster);
+	let disaster = village.disaster = bringToWorld(kind, village, ticks + warning, DISASTERS[kind].lasts);
 	if(warning == 0)
-		strike(disaster);
+		strike(village, disaster);
 	return disaster;
 }
 
-function strike(disaster) {
-	let type = DISASTERS[disaster.kind];
-	for(let player of disaster.village.visitors)
-		seeDisaster(player, disaster.village);
-	for(let firm of disaster.village.firms() ) {
+function strike(village, disaster) {
+	let type = DISASTERS[disaster.name];
+	for(let player of village.visitors)
+		seeDisaster(player, village);
+	for(let firm of village.firms() ) {
 		if(firm.type() == 'pop' || firm.type() == 'noble' || !type.spoils) continue; // what's already in people's homes is safe
 		for(let good of ['wheat', 'flour', 'bread'])
 			firm.inventory[good] = Math.floor(firm.inventory[good] * (1 - type.spoils) );
 	}
 	for(let firmType in type.destroys || {})
-		lose(disaster.village.firms().filter(firm => firm.type() == firmType && !firm.bankrupt), type.destroys[firmType]);
+		lose(village.firms().filter(firm => firm.type() == firmType && !firm.bankrupt), type.destroys[firmType]);
 	if(type.kills)
-		lose(disaster.village.firms().filter(firm => firm.type() == 'pop' && !firm.isSoldier && !firm.workshop && !firm.bankrupt), type.kills);
+		lose(village.firms().filter(firm => firm.type() == 'pop' && !firm.isSoldier && !firm.workshop && !firm.bankrupt), type.kills);
 }
 
 // a share of these, picked at random, are gone: removed like a firm that went bankrupt
@@ -150,23 +144,20 @@ function lose(firms, share) {
 // how much of a good still grows here. Only the farmers' harvest, and only in its first season
 function luckOf(village, resource) {
 	let disaster = village.disaster;
-	if(!disaster || !DISASTERS[disaster.kind].harvest || resource != 'wheat' || ticks < disaster.starts || ticks >= disaster.starts + SEASON_LENGTH) return 1;
-	return DISASTERS[disaster.kind].harvest;
+	if(!disaster || !DISASTERS[disaster.name].harvest || resource != 'wheat' || ticks < disaster.starts || ticks >= disaster.starts + SEASON_LENGTH) return 1;
+	return DISASTERS[disaster.name].harvest;
 }
 
 // ---- what the player knows, and does about it ----
-// they know if Jones told them, or if they've been there while it went on (seeDisaster, below)
-const knowsOf = (player, disaster)=> !!player.heard && player.heard.includes(disaster);
+// they know if Jones told them, or if they've been there while it went on (knowsOf in happenings.js)
 
 // a player who's there when it strikes, or arrives while it lasts, sees it for themselves: a message, at once, that doesn't
 // wait for a quiet time like a scene. Once for each disaster
 function seeDisaster(player, village) {
 	let disaster = disasterIn(village);
-	if(!disaster || phaseOf(disaster) != 'now' || !player.unread || player.seen.includes(disaster) ) return;
-	player.seen.push(disaster);
-	if(!player.heard.includes(disaster) )
-		player.heard.push(disaster);
-	let message = {title: textFor(DISASTERS[disaster.kind].name + ' in {village}', disaster) + ' (WIP)', text: textFor(DISASTERS[disaster.kind].news, disaster)};
+	if(!disaster || phaseOf(disaster) != 'now' || !player.unread || player.happened.some(record => record.event === disaster.id && record.name == 'saw ' + disaster.name) ) return;
+	learnOf(player, disaster, 'saw');
+	let message = {title: textFor(DISASTERS[disaster.name].name + ' in {village}', disaster) + ' (WIP)', text: textFor(DISASTERS[disaster.name].news, disaster)};
 	player.scenesSeen.push(message);
 	player.unread.push(message);
 }
@@ -174,74 +165,72 @@ function seeDisaster(player, village) {
 // what Jones tells them: about the ones they said they'd help with, and then every disaster that's coming or going on, anywhere
 function hearRumors(player, village) {
 	let lines = jonesOnRelief(player);
-	for(let disaster of disasters) {
+	for(let disaster of disasters() ) {
 		let phase = phaseOf(disaster);
 		if(phase == 'over') continue;
 		if(reliefFor(player, disaster) && phase == 'now') continue; // he's already told them to hurry
-		let rumor = DISASTERS[disaster.kind].rumor;
-		lines.push(textFor(disaster.village == village ? (phase == 'coming' ? rumor.homeComing : rumor.homeNow) : rumor[phase], disaster) );
-		if(player.heard && !player.heard.includes(disaster) )
-			player.heard.push(disaster);
+		let rumor = DISASTERS[disaster.name].rumor;
+		lines.push(textFor(isAt(disaster, village) ? (phase == 'coming' ? rumor.homeComing : rumor.homeNow) : rumor[phase], disaster) );
+		if(!knowsOf(player, disaster) ) learnOf(player, disaster);
 	}
 	return lines;
 }
 
 // the families in need, who show up with the people to visit while it goes on, for a player who knows
 const FAMILIES = {name: 'Families in need', trade: 'pop', about: 'Hungry, with bread on the shelves (WIP)', families: true};
-const familiesIn = (player, village)=> { let disaster = disasterIn(village); return disaster && DISASTERS[disaster.kind].help && phaseOf(disaster) == 'now' && knowsOf(player, disaster) ? disaster : null; };
+const familiesIn = (player, village)=> { let disaster = disasterIn(village); return disaster && DISASTERS[disaster.name].help && phaseOf(disaster) == 'now' && knowsOf(player, disaster) ? disaster : null; };
 
 // what the player sees about it on the village's pages, or ''
 function signOf(player, village) {
 	let disaster = disasterIn(village);
-	let sign = disaster && knowsOf(player, disaster) && DISASTERS[disaster.kind].sign[phaseOf(disaster)];
+	let sign = disaster && knowsOf(player, disaster) && DISASTERS[disaster.name].sign[phaseOf(disaster)];
 	return sign ? textFor(sign, disaster) : '';
 }
 
-// their side quests, for the Letters tab: [{text, done}]
-const sideQuests = (player)=> [].concat(...(player.reliefs || []).map(relief => [{done: false,
-	text: 'Help the hungry in ' + relief.disaster.village.name + ' until the ' + DISASTERS[relief.disaster.kind].name.toLowerCase() + ' is over' + (relief.given > 0 ? ': ' + relief.given + ' food given so far' : '') + ' (WIP)'}]
-	.concat(relief.asked ? [askQuest(player, relief)] : []) ) );
+// Saying they'll help is a record like everything that has happened to them: {name: 'helps blight', event, given, asked, sold, ended}. given: how much food they gave,
+// asked: the tick someone else asked for more, see takeAsk. ended: the tick it was over, and then sold: how much they sold there meanwhile, and thanked: Jones has talked about it
+const allReliefs = (player)=> player.happened.filter(({given})=> given !== undefined);
+const reliefsOf = (player)=> allReliefs(player).filter(({ended})=> !ended); // the ones that go on
+const reliefFor = (player, disaster)=> reliefsOf(player).find(({event})=> event == disaster.id);
+
+// their side quests, for the Letters tab: [{text, done, goal}], as from checkQuest in letters.js
+const sideQuests = (player)=> [].concat(...reliefsOf(player).map(relief => { let {name, village} = worldEvents[relief.event], {asks} = DISASTERS[name]; return [{done: false, goal: {place: village},
+	text: 'Help the hungry in ' + village + ' until the ' + DISASTERS[name].name.toLowerCase() + ' is over' + (relief.given > 0 ? ': ' + relief.given + ' food given so far' : '') + ' (WIP)'}]
+	.concat(relief.asked !== undefined ? [checkQuest(player, {deliver: asks.amount, good: asks.good, to: village}, relief.asked)] : []); }) );
 
 // ---- someone else asks for help: the foreman, for Riverside's mine ----
 // a disaster this person would ask the player to help with now, or undefined
-const askFrom = (player, person)=> disasters.find(disaster => { let asks = DISASTERS[disaster.kind].asks, relief = player.reliefs && reliefFor(player, disaster);
-	return asks && asks.person == person.name && phaseOf(disaster) == 'now' && !(relief && relief.asked); });
+const askFrom = (player, person)=> disasters().find(disaster => { let {asks} = DISASTERS[disaster.name], relief = reliefFor(player, disaster);
+	return asks && asks.person == person.name && phaseOf(disaster) == 'now' && !(relief && relief.asked !== undefined); });
 function takeAsk(player, disaster) {
 	if(!reliefFor(player, disaster) )
 		takeOnRelief(player, disaster);
 	reliefFor(player, disaster).asked = ticks;
-	if(!player.heard.includes(disaster) )
-		player.heard.push(disaster);
-}
-function askQuest(player, relief) {
-	let asks = DISASTERS[relief.disaster.kind].asks;
-	let brought = player.trades.filter(trade => !trade.hall && trade.village == relief.disaster.village && trade.good == asks.good && trade.tick >= relief.asked)
-		.reduce( (sum, trade)=> sum + trade.amount, 0);
-	return {done: brought >= asks.amount, text: textFor('Bring ' + asks.amount + ' ' + asks.good + ' to {village}', relief.disaster) + (brought > 0 && brought < asks.amount ? ' (' + brought + ' so far)' : '') + ' (WIP)'};
 }
 
 // disasters the player knows of and could still help with
-const canHelpWith = (player)=> disasters.filter(disaster => DISASTERS[disaster.kind].help && phaseOf(disaster) != 'over' && knowsOf(player, disaster) && !reliefFor(player, disaster) );
-const reliefFor = (player, disaster)=> (player.reliefs || []).find(relief => relief.disaster == disaster);
+const canHelpWith = (player)=> disasters().filter(disaster => DISASTERS[disaster.name].help && phaseOf(disaster) != 'over' && knowsOf(player, disaster) && !reliefFor(player, disaster) );
 
 function takeOnRelief(player, disaster) {
-	player.reliefs.push({disaster, given: 0, since: ticks});
+	remember(player, 'world', 'helps ' + disaster.name, {event: disaster.id, given: 0});
 }
 
 // what Jones says about the ones the player said they'd help with: hurry while it lasts, and once it's over, how it went.
 // That's said only once
 function jonesOnRelief(player) {
-	let said = (relief, how)=> textFor(DISASTERS[relief.disaster.kind].jones[how], relief.disaster);
-	let lines = player.reliefs.filter(relief => phaseOf(relief.disaster) == 'now').map(relief => said(relief, 'hurry') );
-	lines = lines.concat( (player.reliefsOver || []).map(relief => said(relief, relief.given > 0 ? 'gave' : relief.sold > 0 ? 'sold' : 'none') ) );
-	player.reliefsOver = [];
-	return lines;
+	let said = ({event}, how)=> textFor(DISASTERS[worldEvents[event].name].jones[how], worldEvents[event]);
+	let over = allReliefs(player).filter(({ended, thanked})=> ended && !thanked).sort( (a, b)=> a.ended - b.ended);
+	for(let relief of over) relief.thanked = true;
+	return reliefsOf(player).filter(({event})=> phaseOf(worldEvents[event]) == 'now').map(relief => said(relief, 'hurry') )
+		.concat(over.map(relief => said(relief, howTheyHelped(relief) ) ) );
 }
+
+const howTheyHelped = ({given, sold})=> given > 0 ? 'gave' : sold > 0 ? 'sold' : 'none';
 
 // food sold in the village while it needed it
 function soldDuring(player, disaster) {
-	let goods = DISASTERS[disaster.kind].helpGoods || FOOD_GOODS;
-	return player.trades.filter(trade => !trade.hall && trade.village == disaster.village && goods.includes(trade.good) && trade.tick >= disaster.starts && trade.tick <= disaster.ends)
+	let goods = DISASTERS[disaster.name].helpGoods || FOOD_GOODS;
+	return player.trades.filter(trade => !trade.hall && isAt(disaster, trade.village) && goods.includes(trade.good) && trade.tick >= disaster.starts && trade.tick <= disaster.ends)
 		.reduce( (sum, trade)=> sum + trade.amount, 0);
 }
 
@@ -272,13 +261,10 @@ function giveFood(player, good, amount) {
 function endRelief(player, disaster) {
 	let relief = reliefFor(player, disaster);
 	if(!relief || !player.unread) return;
-	player.reliefs = player.reliefs.filter(other => other != relief);
-	let thanks = DISASTERS[disaster.kind].thanks;
+	relief.ended = ticks;
 	relief.sold = soldDuring(player, disaster);
-	player.reliefsOver = (player.reliefsOver || []).concat(relief); // for Jones, the next time they visit
 	let message = {title: textFor('{village} Recovers', disaster) + ' (WIP)',
-		text: textFor(relief.given > 0 ? thanks.gave : relief.sold > 0 ? thanks.sold : thanks.none, disaster)};
+		text: textFor(DISASTERS[disaster.name].thanks[howTheyHelped(relief)], disaster)};
 	player.scenesSeen.push(message);
 	player.unread.push(message);
-	player.helped = (player.helped || 0) + relief.given;
 }

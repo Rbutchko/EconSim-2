@@ -346,6 +346,33 @@ console.log('On a visit, and what the letters ask');
 	expect('the stop at Riverside is no goal yet', goals() == JSON.stringify([{side: 'sell', amount: 100, good: 'ore', from: 'Red Rock'}]) );
 }
 
+console.log('In the world');
+{
+	const w = world(2), {all: [ann, ben], run, holds, villages: [riverside, crestwood, redRock]} = w, disasters = run('DISASTERS'), events = run('YEAR_EVENTS'), knows = run('knowsOf'), tick = (to)=> run('ticks = ' + to);
+	// their words aren't loaded here
+	Object.assign(disasters.collapse, {news: 'It fell in.', rumor: {homeComing: 'Soon.', homeNow: 'Now.', coming: '{village}, soon.', now: '{village}, now.'}, jones: {hurry: 'Hurry.', gave: 'You gave.', sold: 'You sold.', none: 'Nothing.'}, thanks: {gave: 'Thanks.', sold: 'Good trade.', none: 'Well.'}});
+	events.snow.coming = 'Snow is coming.';
+	const start = run('ticks'), snow = run('startEvent')('snow', null, start + 10), collapse = run('startDisaster')(riverside, 'collapse', 20), list = run('worldEvents');
+	expect('one list for the weather and the disasters, that can be saved', list.length == 2 && list[0] == snow && list[1] == collapse && JSON.stringify(JSON.parse(JSON.stringify(list) ) ) == JSON.stringify(list) && collapse.village == 'Riverside');
+	expect('nobody knows yet', !knows(ann, snow) && !knows(ann, collapse) && !holds(ann, {goingOn: 'snow'}) );
+	run('hearRumors')(ann, riverside);
+	expect('Jones tells of the snow once', run('hearOfEvents')(ann, riverside).join() == 'Snow is coming.' && !run('hearOfEvents')(ann, riverside).length && knows(ann, snow) && knows(ann, collapse) && !knows(ben, snow) );
+	run('takeOnRelief')(ann, collapse);
+	tick(collapse.starts);
+	run('noteEvents')();
+	run('updateDisasters')();
+	expect('it strikes, and both are there to see it', [ann, ben].every(player => holds(player, {ifSeen: 'saw collapse', goingOn: 'collapse'}) && player.unread.length == 1) && holds(ann, {goingOn: 'snow'}) );
+	run('takeAsk')(ann, collapse);
+	ann.trades.push({good: 'ore', from: redRock, village: riverside, tick: run('ticks'), amount: 30});
+	expect('what is asked for is a goal like a letter\'s', JSON.stringify(run('goalsOf')(ann) ) == JSON.stringify([{place: 'Riverside'}, {side: 'sell', amount: 70, good: 'ore', place: 'Riverside'}]) && !run('goalsOf')(ben).length);
+	expect('helping is remembered, once', ann.happened.filter(({name})=> name == 'helps collapse').length == 1 && !ben.happened.some(({name})=> name == 'helps collapse') );
+	tick(collapse.ends);
+	run('updateDisasters')();
+	expect('over, with thanks for the one who helped', !riverside.disaster && !run('sideQuests')(ann).length && ann.unread.length == 2 && ben.unread.length == 1 && ann.unread[1].text == 'Good trade.');
+	expect('and Jones speaks of it once', run('hearRumors')(ann, riverside).join() == 'You sold.' && !run('hearRumors')(ann, riverside).length && !run('hearRumors')(ben, riverside).length);
+	expect('and all they remember can be saved', JSON.stringify(JSON.parse(JSON.stringify(ann.happened) ) ) == JSON.stringify(ann.happened) );
+}
+
 console.log('Scenes');
 {
 	const w = world(), {player, villages: [riverside, crestwood, redRock]} = w;

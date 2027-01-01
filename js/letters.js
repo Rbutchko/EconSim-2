@@ -235,6 +235,11 @@ const QUESTS = {
 		say: ({bring, good, to}, {sold})=> 'Bring ' + bring + ' ' + (good || 'goods') + ' from elsewhere and sell ' + (good ? 'it' : 'them') + ' in ' + to + soFar(sold, bring),
 		goal: (quest, {sold})=> saleGoal(quest, quest.bring - sold)
 	},
+	deliver: { // what someone asks for in a disaster (asks in disasters.js), wherever it comes from
+		check: (player, quest, since)=> countSales(player, quest, since, quest.deliver, ()=> true),
+		say: ({deliver, good, to}, {sold})=> 'Bring ' + deliver + ' ' + good + ' to ' + to + soFar(sold, deliver) + ' (WIP)',
+		goal: (quest, {sold})=> saleGoal(quest, quest.deliver - sold)
+	},
 	sell: {
 		check: (player, quest, since)=> countSales(player, quest, since, quest.sell, (trade)=> !quest.from || trade.from.name == quest.from),
 		say({sell, good, from, to}, {sold}) {
@@ -262,8 +267,8 @@ function checkQuest(player, quest, since, before=[]) {
 	let kind = QUESTS[Object.keys(QUESTS).find(name => name in quest)], state = kind.check(player, quest, since, before), {done, doneAt, hidden=false} = state;
 	return {text: kind.say(quest, state), done, doneAt, hidden, goal: !done && !hidden && kind.goal ? kind.goal(quest, state) : null};
 }
-// what the player is after now, for the last letter they sent. Names and numbers only, so a server can compare two players' goals, like 200 metal wanted in Riverside
-const goalsOf = (player)=> player.lettersSent ? questsOf(player, player.lettersSent.length - 1).map(({goal})=> goal).filter(goal => goal) : [];
+// what the player is after now, for the last letter they sent and anyone they said they'd help (disasters.js). Names and numbers only, so a server can compare two players' goals, like 200 metal wanted in Riverside
+const goalsOf = (player)=> (player.lettersSent ? questsOf(player, player.lettersSent.length - 1) : []).concat(sideQuests(player) ).map(({goal})=> goal).filter(goal => goal);
 
 // has the player done the quest with this name, in a letter they've sent?
 function questDone(player, name) {

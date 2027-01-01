@@ -38,7 +38,7 @@ function run({seed, c}) {
 	const step = r('step'), V = r('villages'), T = ()=> r('ticks'), D = r('DISASTERS');
 	const out = {seed, c, strike: null, hh: {}, price: {}, food: {}, firms: {}};
 	for(const v of V) { out.hh[v.name] = []; out.food[v.name] = []; out.price[v.name] = {}; for(const g of GOODS) out.price[v.name][g] = []; out.firms[v.name] = {farm: [], mine: [], tanner: []}; }
-	const strikeAt = c ? YEAR4 + ['winter', 'spring', 'summer', 'fall'].indexOf(D[c[0]].season) * 75 : -1;
+	const strikeAt = c ? YEAR4 + (D[c[0]].season - 1) * 75 : -1;
 	const sum = {};
 	for(const v of V) { sum[v.name] = {}; for(const g of GOODS) sum[v.name][g] = 0; }
 	while(T() < END) {
