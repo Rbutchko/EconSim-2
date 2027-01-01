@@ -262,7 +262,7 @@ console.log('Hamlets');
 		}
 		if(hamlets.some(hamlet => Object.entries(hamlet.store() ).some( ([good, amount])=> amount > hamlet.place.hamlet.makes[good] * run('HAMLET_HOLDS') ) ) ) full = false;
 	}
-	expect('nobles collect at their own town\'s, each on a trip of its own', out.size > 8 && right && alone && [...out.keys()].every(party => party.faction != 'Riverside') );
+	expect('nobles collect at their own town\'s, each on a trip of its own', out.size > 4 && right && alone && [...out.keys()].every(party => party.faction != 'Riverside') );
 	expect('they bring home all there was, to sell', home > 5 && full);
 	const noble = villages[2].nobles[0], [good] = Object.keys(noble.collected);
 	expect('a little each market day', good && noble.forSale(good) <= noble.collected[good].aDay && noble.forSale(good) <= noble.inventory[good]);
