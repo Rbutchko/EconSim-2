@@ -551,18 +551,19 @@ class CoalMine extends Firm {
 
 // Makes ordinary tools into steel ones (the author, 2026-12-30: "turning tools, coal, and leather into steel tools"). An artisan, see masters.js
 // Steel is what a town of well off artisans can afford (the author, 2026-12-31: steelsmiths "should probably not require a lot of labor, but require a lot of
-// artisan and craftsman goods"): little work, a lot of tools and leather, and one piece from each. They live well too, see WEAR in main.js.
-// Not clothes: then a town that sells its clothes away made its own steel dearer. Leather can come in as a raw good. See notes/artisans-and-steel.md
+// artisan and craftsman goods"): a piece takes little, but the mill it's made in burns a lot of ore and coal to stay open, however little it makes. So it only lives
+// where many shops buy steel, and a piece gets cheaper the more of them there are. Ore and coal, and not shoes and clothes: those are cheapest in Crestwood, and no
+// town should get far ahead without a merchant bringing in what it's short of. See notes/steel-mills.md
 class Steelsmith extends Firm {
 	constructor(sellPrice) {
-		super({'money': 3750, 'labor': 20, 'tools': 36, 'leather': 18, 'lumber': 10, 'coal': 18});
+		super({'money': 3750, 'labor': 20, 'tools': 36, 'leather': 18, 'lumber': 10, 'coal': 268, 'ore': 400}); // and its first upkeep
 
 		this.sell = {'steel': sellPrice};
 
-		this.upkeepCost = {'lumber': 1};
+		this.upkeepCost = {'lumber': 1, 'coal': 125, 'ore': 200}; // the mill. It doubles over the first three years, see UPKEEP_RISE
 		this.upkeepInterval = random(0, UPKEEP_PERIOD-1);
 
-		this.produceCost = {'tools': 12, 'coal': 6, 'leather': 6, 'labor': 4};
+		this.produceCost = {'tools': 2, 'coal': 1, 'leather': 1, 'labor': 2};
 		this.producedGoods = {'steel': 1};
 		this.variance = 0;
 
@@ -572,12 +573,14 @@ class Steelsmith extends Firm {
 }
 
 // ---- steel tools (the author, 2026-12-30: "I want industrialization to really mean something") ----
-// A set of steel tools is a big purchase for an artisan's shop, bought from the family's savings (wantsSteel in masters.js). With one, the same work goes
-// through a third more material and makes a third more goods. It wears with time and not with work, so it only pays in a busy shop: no shop needs one
-// to open or to work.
+// A set of steel tools is a big purchase for an artisan's shop, bought from the family's savings (wantsSteel in masters.js). With one, the same work makes
+// two fifths more goods: 29% less work in each, and 4% less material. So it pays most where work is dear. It wears with time and not with work, and
+// the family replaces worn pieces as they go, or every shop would buy at once and a steelsmith would sell nothing for two years. No shop needs one to
+// open or to work.
 const STEEL_SHOPS = {armorer: 1, tailor: 1, cobbler: 1, bookmaker: 1};
-const STEEL_MORE = 1/3;   // more material and goods in a lot
-const STEEL_SET = 10;     // pieces in a set: the fewer, the more shops can pay for one. See notes/artisans-and-steel.md
+const STEEL_MORE = 0.4;   // more goods in a lot
+const STEEL_USES = 0.35;  // and more material
+const STEEL_SET = 20;     // pieces in a set
 const STEEL_LASTS = 43;   // upkeep periods, about two years
 const STEEL_PAYS = 1.25;  // a family buys one when it would bring in this many times its price before it's worn out
 
@@ -588,7 +591,7 @@ function takeUpSteel(firm) {
 		firm.plainGoods = firm.producedGoods;
 		firm.steelCost = Object.assign({}, firm.plainCost);
 		for(let good in firm.steelCost)
-			if(good != 'labor') firm.steelCost[good] = Math.round(firm.plainCost[good] * (1 + STEEL_MORE) );
+			if(good != 'labor') firm.steelCost[good] = Math.round(firm.plainCost[good] * (1 + STEEL_USES) );
 		firm.steelGoods = {};
 		for(let good in firm.plainGoods)
 			firm.steelGoods[good] = firm.plainGoods[good] + STEEL_MORE * (firm.plainGoods[good] + firm.variance/2);

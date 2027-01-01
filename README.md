@@ -52,7 +52,7 @@ node tools/check.js --worlds 10 --seed 7  # more worlds, from another seed
 ```
 
 The same seed always gives the same run, so you can change a number in `firms.js` and compare.
-`--check` (used by `npm test`) exits with an error if a whole firm type dies out, if a firm closes because it used up its own upkeep, if any firm ends up with a NaN/infinite price,
+`--check` (used by `npm test`) exits with an error if a whole firm type dies out (except steelsmiths, which few towns can keep), if a firm closes because it used up its own upkeep, if any firm ends up with a NaN/infinite price,
 a negative or NaN inventory, or if a trade fails. The game files are loaded in strict mode, so an
 undeclared variable throws instead of quietly becoming a global.
 
@@ -346,7 +346,7 @@ and the `chart-band` styles, in commit 2459d6f.
 ## Who feeds whom
 
 Land is the limit: a village can have at most 40 farms, 8 mines and 8 ranches, with more of each where the land suits it
-(Riverside, the best land, 50 farms, 10 mines, 14 ranches and 20 mints; Crestwood 37 farms and 14 ranches; Red Rock 14 mines).
+(Riverside, the best land, 60 farms, 12 mines, 17 ranches and 20 mints; Crestwood 46 farms and 14 ranches; Red Rock 14 mines, but only 31 farms and 5 ranches).
 Each village also has a specialty: Riverside the best farmland, so it exports grain; Crestwood wood and wool, with sheep that
 graze, so a ranch there takes 4 wheat and 10 labor for a run and not 16 and 5 (`recipes` in `js/villages.js`); and Red Rock ore and coal. Its armorers still make half again as much (`SPECIALTY`).
 The other bonuses for crafts are gone (the author wants every town to be able to industrialize). Only Riverside has bookmakers: a trade whose cap is 0 never opens in that village. A good that nobody there makes has no price,
@@ -363,11 +363,15 @@ is cheaper: one coal does the work of two lumber (`fuel` in `js/needs.js`). Coll
 has no colliers but coal mines (`coalmine`, at most 8), which dig it out of the ground. Refineries can also have a **coal furnace**: 10 coal in place of 5 lumber, for a fifth more metal out of the same ore and work.
 They take whichever way pays that day (`COAL_FURNACES` in `js/firms.js`).
 
-**Steel tools** (the author, 2026-12-30: "I want industrialization to really mean something"). An artisan's shop with a set makes a third more from a third more material, with the same work
-(`STEEL_MORE` in `js/firms.js`). Only armorers, tailors, cobblers and bookmakers use them. A set is ten pieces, a big purchase that the family pays for out of its savings, and it wears out in about two years whether the
-shop works or not. So a family buys one only when its shop works enough days a year to earn the price back (`wantsSteel` in `js/masters.js`). Steelsmiths make one piece from 12 tools, 6 coal, 6 leather and a little work, and use up ale and
-shoes too (`WEAR` in `js/main.js`), so one needs the sets of about ten shops to live on. No shop needs steel to open or to work, and no town is better or worse at it than another, so any town can industrialize. A merchant who
-brings raw goods in and takes finished goods out makes it happen (`notes/artisans-and-steel.md`). The Village tab tells what share of the shops that could use a set have one.
+**Steel tools** (the author, 2026-12-30: "I want industrialization to really mean something"). An artisan's shop with a set makes two fifths more with the same work
+and about a third more material (`STEEL_MORE` and `STEEL_USES` in `js/firms.js`), so each piece takes 29% less work and 4% less material. Only armorers, tailors, cobblers and bookmakers use them. A set is twenty pieces, a big
+purchase that the family pays for out of its savings. It wears out in about two years whether the shop works or not, and the family replaces worn pieces as they go. It buys only when its shop works enough days a year to earn
+the price back (`wantsSteel` in `js/masters.js`).
+
+A steelsmith's pieces take little (2 tools, 1 coal, 1 leather and a little work), but the mill burns 250 coal and 400 ore every upkeep period, however little it makes, and each piece has to bring in its share of that (`millShare` in
+`js/pricing.js`). So steel is dear where few shops buy it and cheaper where many do. No town starts with a steelsmith. A noble founds one only when half the town's shops that could use steel would and could pay what it would cost
+(`steelsmithWouldLive` in `js/nobles.js`), which a town on its own seldom reaches: it takes growing big, or a merchant who brings raw goods in and takes finished goods out (`notes/steel-mills.md`). No shop needs steel to open or
+to work, and no town is better or worse at it than another. The Village tab tells what share of the shops that could use a set have one.
 
 **What an artisan's family does with its money** (`modeOf` in `js/masters.js`): with nothing to spare it gets by. If steel tools would pay, it buys those first. If the shop worked at least half the days of the last year (`GUILD_BUSY`), it
 sets up a child in another one. Otherwise the child takes the family's arms and serves a noble who has a place.

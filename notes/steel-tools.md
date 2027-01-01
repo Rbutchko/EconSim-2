@@ -1,6 +1,6 @@
 # Steel tools and coal (2026-12-30)
 
-What steel is made from, what it does, who uses it and how many make it changed on 2026-12-31: see `artisans-and-steel.md`. The numbers below are from before.
+What steel is made from, what it does, who uses it and how many make it changed on 2026-12-31: see `steel-mills.md`, and `artisans-and-steel.md` for how it got there. The numbers below are from before.
 
 The author: "I want industrialization to really mean something", won "on the economic level" with more artisans, more men at arms and cheaper labor, and later: steel tools should
 "focus on reducing labor costs, rather than other forms of efficiency", "reducing the metal cost of armor is the wrong move, because metal should be a major industrializing

@@ -283,7 +283,7 @@ let currentFirmNum = 0;
 const START_MIX = {
 	'farm': 35, 'mill': 10, 'baker': 22, 'forester': 9, 'mine': 7, 'refinery': 16, 'smith': 8, 'mint': 9,
 	'ranch': 8, 'tailor': 7, 'tanner': 7, 'cobbler': 7, 'hunter': 4, 'fletcher': 3, 'brewer': 4, 'armorer': 5, 'bookmaker': 5,
-	'collier': 4, 'coalmine': 4, 'steelsmith': 1,
+	'collier': 4, 'coalmine': 4, 'steelsmith': 0, // nobles found one when enough shops would buy, see nobles.js
 	'pop': 100
 };
 const startFirms = 100;
@@ -301,12 +301,9 @@ const UPKEEP_RISE_OVER = 600;
 // Workshops also use up other goods, when they can get them (the author, 2026-12-24): it keeps them as busy as upkeep at 3 times did,
 // without needing more tools. Going without never closes one, or a shortage of leather would do what a shortage of tools did.
 // The trades that make food, tools and lumber are left out: made leaner like this, they had too few firms left in a bad year.
-// Steelsmiths use up far more, in the ale and shoes of other artisans (the author, 2026-12-31: "hard to keep around, requiring being very profitable"):
-// so one lives on the sets of about ten shops. One with too few buyers can't pay for it and closes, and a noble founds another once buyers ask for steel
 const WEAR = {
 	tanner: {clothes: 1}, cobbler: {clothes: 1}, mint: {clothes: 1},
-	tailor: {leather: 1}, armorer: {leather: 1}, bookmaker: {leather: 1},
-	steelsmith: {ale: 15, shoes: 5}
+	tailor: {leather: 1}, armorer: {leather: 1}, bookmaker: {leather: 1}
 };
 const WEAR_MAX_PRICE = 1.5; // they buy it at up to this many times its usual price
 const NO_UPKEEP_RISE = ['pop', 'noble', 'player'];
@@ -330,7 +327,12 @@ function start(numFirms=startFirms, villageSetup=VILLAGE_SETUP) {
 		village.marketPrices = Object.assign({}, STARTING_PRICES);
 		villages.push(village);
 		for(let type in START_MIX) {
-			let count = Math.max(1, Math.round(START_MIX[type] * numFirms/100) );
+			let count = START_MIX[type] && Math.max(1, Math.round(START_MIX[type] * numFirms/100) );
+			if(!count && !RECIPES[type]) { // none yet, but the nobles have to know what one needs
+				let num = currentFirmNum;
+				RECIPES[type] = makeFirm(type, 10);
+				currentFirmNum = num;
+			}
 			for(let i=0; i<count; i++) {
 				let firm = newFirm(type, village);
 				if(!firm) break; // the village has no room for more

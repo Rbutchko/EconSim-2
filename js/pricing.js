@@ -76,11 +76,18 @@ function isProfitable(firm, lotCost, margin) {
 // The lowest price that still covers the inputs, based on what they last cost.
 // With several products, each one only has to cover what the others don't: if wool pays for
 // the sheep, skins can go for next to nothing.
+// A steel mill costs the same however little it makes, so each piece has to bring in its share: the more a town buys, the less each costs. Without it a steelsmith
+// sold at little over the materials, and closed with customers waiting. A new one reckons with the sales it was founded for
+function millShare(firm) {
+	if(firm.type() != 'steelsmith') return 0;
+	let sales = firm.usualLots === null ? steelNeeded(firm.village) / firm.village.count('steelsmith') : Math.max(1, firm.usualLots);
+	return firm.village.costOf(firm.upkeepCost) / sales;
+}
 function costPrice(firm, resource) {
 	if(firm.lastLotCost === null) return MIN_PRICE;
 	let output = expectedOutput(firm, resource);
 	let fromOthers = Object.keys(firm.producedGoods).length > 1 ? lotRevenue(firm) - output * firm.sell[resource] : 0;
-	return (firm.lastLotCost * (1 + marginOf(firm) ) - fromOthers) / output;
+	return ( (firm.lastLotCost + millShare(firm) ) * (1 + marginOf(firm) ) - fromOthers) / output;
 }
 
 // Called once per trading round, after trading.
@@ -147,8 +154,9 @@ function throwOutExcess(firm) {
 
 // cash a new firm starts with: enough to buy its inputs for a while. A master's own work counts at the going wage: a lot costs a workshop
 // little without it, and one that kept only that much couldn't pay for its next tools when they got dear
+const MILL_RESERVE = 8; // a steelsmith also keeps this many upkeep payments for the mill, as its sales come and go
 function startupMoney(firm) {
-	return roundMoney(STARTUP_LOTS * ( (firm.lastLotCost || 0) + (1 - MASTER_LIVING) * ownWork(firm) * firm.village.priceOf('labor') ) );
+	return roundMoney( (firm.type() == 'steelsmith' ? MILL_RESERVE * firm.village.costOf(firm.upkeepCost) : 0) + STARTUP_LOTS * ( (firm.lastLotCost || 0) + (1 - MASTER_LIVING) * ownWork(firm) * firm.village.priceOf('labor') ) );
 }
 
 // what starting a new firm costs today: the goods it needs plus its starting cash
