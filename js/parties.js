@@ -173,7 +173,7 @@ function startHamlets() {
 
 // ---- nobles who collect ----
 // Each noble rides to one of the town's hamlets, takes all there is in the store, rides home and sells it there (bringHome in nobles.js). It goes where it gets the most
-// for the time it takes, at the prices at home, and once it has sold what it brought from there the last time ("I would have the houses choose where (and when) to go").
+// for the time it takes, at the prices at home, and once the store there is half full (the author: a house chooses where "(and when)" to go).
 const COLLECTING_TAKES = 5; // ticks in the hamlet
 
 class Collector extends Party {
@@ -213,7 +213,7 @@ function sendNobles() {
 			if(noble.away) continue;
 			let best = null, most = 0;
 			for(let hamlet of theirs) {
-				if(hamlet.expected || !hamlet.isHalfFull() || Object.keys(hamlet.place.hamlet.makes).some(good => noble.collected[good]) ) continue;
+				if(hamlet.expected || !hamlet.isHalfFull() ) continue;
 				let worth = worthCollecting(hamlet, village);
 				if(worth > most) [best, most] = [hamlet, worth];
 			}
