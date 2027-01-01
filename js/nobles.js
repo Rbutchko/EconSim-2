@@ -253,13 +253,18 @@ const steelBuyers = (village)=> Math.max(1, Math.ceil(STEEL_BUYERS * village.fir
 const steelNeeded = (village)=> steelBuyers(village) * STEEL_SET / STEEL_LASTS;
 // what a mill takes every upkeep period
 const millCost = (village)=> UPKEEP_RISE * village.costOf(RECIPES.steelsmith.upkeepCost);
-function steelsmithWouldLive(village) {
+// what a set has to cost then, with one more steelsmith than now. null if the price of something in it isn't known
+function steelSetCost(village) {
 	let {cost} = lotValue('steelsmith', village), sales = steelNeeded(village) / (village.count('steelsmith') + 1);
-	if(!(cost > 0) ) return false;
-	let set = STEEL_SET * (cost + millCost(village) / sales) * (1 + GUILD_MARGIN);
-	let buyers = village.firms().filter(shop => STEEL_SHOPS[shop.type()] && shop.plainCost && shop.usualLots !== null && shop.master
-		&& steelWorth(shop) >= STEEL_PAYS * set && (shop.hasSteel || shop.master.inventory.money - shop.master.rainyDay() >= set) );
-	return buyers.length >= steelBuyers(village);
+	return cost > 0 ? STEEL_SET * (cost + millCost(village) / sales) * (1 + GUILD_MARGIN) : null;
+}
+// would a set at this price pay for the shop, and has the family the money? The Village tab asks too, see steelReport
+const steelWouldPay = (shop, set)=> STEEL_SHOPS[shop.type()] && shop.plainCost && shop.usualLots !== null && shop.master && steelWorth(shop) >= STEEL_PAYS * set;
+const canPaySteel = (shop, set)=> shop.hasSteel || shop.master.inventory.money - shop.master.rainyDay() >= set;
+function steelsmithWouldLive(village) {
+	let set = steelSetCost(village);
+	if(set === null) return false;
+	return village.firms().filter(shop => steelWouldPay(shop, set) && canPaySteel(shop, set) ).length >= steelBuyers(village);
 }
 
 // what one lot of a trade would cost in inputs and bring in, at the village's prices. 0 cost: an input's price isn't known
