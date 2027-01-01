@@ -32,17 +32,22 @@ function setupMap() {
 		'<div class="land-name">Red Waste</div>' +
 		villages.map( (village, i)=> '<button class="place" id="place-' + i + '"><i class="fas fa-question unknown-icon"></i><span></span></button>').join('') +
 		SPOTS.map( (spot, i)=> '<button class="place spot" id="spot-' + i + '">' + getSprite(spot.icon, 'sm') + '<span>' + spot.name + '</span></button>').join('') +
-		'<div id="map-cart" title="Your cart">' + cartIcon() + '</div></div></div>' +
+		'<div id="map-parties"></div><div id="map-cart" title="Your cart">' + cartIcon() + '</div></div></div>' +
 		'<div id="map-zoom"><button id="zoom-in" aria-label="Zoom in"><i class="fas fa-plus"></i></button><button id="zoom-out" aria-label="Zoom out"><i class="fas fa-minus"></i></button></div>');
 	setupLand();
 	setupZoom();
 	// anywhere on the map that isn't a place's own button: the hexagon there
 	$('#map-land').click( (evt)=> {
-		if($(evt.target).closest('.place').length) return;
+		if($(evt.target).closest('.place, .party').length) return;
 		let box = mapLand().getBoundingClientRect(), hexagon = hexNear({x: (evt.clientX - box.left) / box.width * MAP_WIDTH, y: (evt.clientY - box.top) / box.height * MAP_HEIGHT});
 		if(!hexagon) return;
 		chosenPlace = placeOn(player, hexagon);
 		drawAll();
+	});
+	$('#map-parties').on('click', '.party', function() { // a second tap puts their words away again
+		let id = Number(this.dataset.party);
+		chosenParty = chosenParty == id ? null : id;
+		drawParties();
 	});
 	villages.forEach( (village, i)=> {
 		$('#place-' + i).css(placeAt(onMap(village) ) ).click( ()=> {
@@ -201,6 +206,26 @@ function ticksToGo() {
 	return left + (left == 1 ? ' tick' : ' ticks') + ' to go';
 }
 
+// ---- other people on the road ----
+// The parties (parties.js) the player can see, each with a ring in its town's color, like on the charts. They roll on over the whole tick, as the cart does.
+// A tap says who they are. (WIP, claude's words)
+let chosenParty = null; // the id of the one that's told about
+const PARTY_LOOKS = {
+	hunters: {icon: 'hunter', words: (party)=> 'Hunters from ' + party.faction + (party.isGoingHome() ? ', on their way home' : party.trip ? ', on their way to hunt' : ', hunting here') + ' (WIP)'}
+};
+const partyPoint = (party)=> party.trip ? pointAlong(tripLine(party.trip), alongTrip(party.trip, party.roadDone() ) ) : hexAt(party.hexagon);
+function drawParties() {
+	let seen = parties.filter(party => seesEverything() || seesParty(player, party) ), box = $('#map-parties');
+	box.children().each( (i, mark)=> { if(!seen.some(party => party.id == mark.dataset.party) ) mark.remove(); });
+	for(let party of seen) {
+		let mark = box.children('[data-party="' + party.id + '"]'), {icon, words} = PARTY_LOOKS[party.kind], told = chosenParty == party.id;
+		if(!mark.length) mark = $('<button class="party" data-party="' + party.id + '">' + getSprite(icon, 'sm') + '<span></span></button>')
+			.css('border-color', VILLAGE_COLORS[villages.findIndex(village => village.name == party.faction)]).appendTo(box);
+		mark.css(placeAt(partyPoint(party) ) ).css('transition-duration', tickLength() + 'ms').attr('aria-label', words(party) ).toggleClass('told', told);
+		setHTML(mark.children('span'), told ? words(party) : '');
+	}
+}
+
 const AT_TOP = 150; // so close to the top of the map, in its own units, the cart stands beside a town instead of above it
 function drawMap() {
 	if(!$('#map').hasClass('active') ) return;
@@ -235,6 +260,7 @@ function drawMap() {
 		$('#spot-' + i).toggle(spotsOpen().includes(spot) ).toggleClass('chosen', chosenPlace == spot).toggleClass('found', player.at == spot || hasHappened(player, spot.moment) || seesEverything() );
 		$('.spot-road-' + i).toggle(spotsOpen().includes(spot) );
 	});
+	drawParties();
 	drawMapNeeds();
 	describePlace(chosenPlace);
 }

@@ -295,6 +295,17 @@ class Hunter extends Firm {
 
 		this.expandReady = {'labor': 80, 'arrows': 60, 'tools': 25, 'lumber': 15};
 		this.expandCost = {'labor': 45, 'arrows': 30, 'tools': 12, 'lumber': 15};
+
+		this.party = null;    // its hunters, while they're out in the forest, see parties.js
+		this.nextHunt = null; // the tick they go out again
+		this.goodUntil = 0;   // it does better until this tick, as they've been back from a hunt
+	}
+	tick() {
+		super.tick();
+		if(!this.bankrupt) sendHunters(this);
+	}
+	productivity() {
+		return huntingLuck(this);
 	}
 }
 
