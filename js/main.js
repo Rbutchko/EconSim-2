@@ -458,13 +458,13 @@ function step() {
 	ticks++;
 	for(let traveler of travelers)
 		traveler.tick();
-	updateParties();
 	//updates the current season
 	if(ticks % SEASON_LENGTH == 0) {
 		changeSeason();
 	}
 	updateDisasters();
 	updateEvents();
+	updateParties();
 }
 
 function liveFirms() {
