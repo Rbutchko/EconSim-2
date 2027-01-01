@@ -50,15 +50,23 @@ function logPrices(village) {
 // (hasMoneyToInvest). The author, 2026-12-29: "That should matter, as rich pops buy armor, and pops that are too poor dont reproduce fast"
 const LIVES_EVERY = 15;       // ticks between two counts: every family is looked at, and their lives change slowly
 const LIVES_LOG_TICKS = 900;  // three years of them
+// and how many live by what: a row of "Who lives here" on the Village tab each. Another kind of family goes here, in kindOf, in WHO (village-ui.js) and with a
+// color in styles.css
+const KINDS = ['worker', 'artisan', 'soldier'];
+const kindOf = (pop)=> pop.isSoldier ? 'soldier' : pop.workshop ? 'artisan' : 'worker';
 function livesOf(village) {
-	let lives = {poor: 0, settled: 0, rich: 0};
+	let lives = {poor: 0, settled: 0, rich: 0, kinds: {}};
+	for(let kind of KINDS) lives.kinds[kind] = 0;
 	for(let firm of village.firms() ) {
 		if(firm.type() != 'pop' || firm.bankrupt) continue;
+		lives.kinds[kindOf(firm)]++;
 		let spare = firm.inventory.money - firm.rainyDay();
 		lives[spare <= 0 ? 'poor' : spare >= EXPAND_SAVINGS * expansionCost(firm) || firm.wantsToArm() ? 'rich' : 'settled']++;
 	}
 	return lives;
 }
+// the count from a year before a tick, or undefined if there's none that old
+const yearBefore = (village, tick)=> village.livesLog.filter(entry => entry.tick <= tick - YEAR_LENGTH).pop();
 
 // ---- the size of the economy ----
 // A village's gdp (the author, 2026-12-29): the finished goods bought there in a year, by families, nobles and men at arms, at their usual prices.

@@ -1262,6 +1262,10 @@ hr {
 	font-size: 0.8em;
 	width: 1em;
 }
+.who-fold span { /* who they are, while the table is folded */
+	display: block;
+	margin-left: 1.15em;
+}
 .who-bar {
 	display: flex;
 	gap: 2px;
@@ -1293,6 +1297,11 @@ hr {
 	padding: 5px 0 5px 6px;
 	text-align: right;
 	white-space: nowrap;
+}
+#village-who td small { /* how many more than a year ago: lined up under each other */
+	color: #555;
+	display: inline-block;
+	min-width: 2.2em;
 }
 #village-who td:first-child {
 	padding-left: 0;

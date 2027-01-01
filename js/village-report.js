@@ -117,14 +117,14 @@ function nobleWealth(village) {
 	return {money, share: all > 0 ? money / all : 0};
 }
 
-// Who lives there, by what they do: [{kind, count, savings, armed}]. savings: what the middle one has put by, not counting what's in
-// an artisan's shop. armed: how many own a full set of arms; men at arms all have theirs, however worn
+// Who lives there, by what they do (KINDS in market.js): [{kind, count, growth, savings, armed}]. growth: how many more than a year ago, null in the
+// first year. savings: what the middle one has put by, not counting what's in an artisan's shop. armed: how many own a full set of arms; men at arms
+// all have theirs, however worn
 function whoLives(village) {
-	let pops = village.firms().filter(firm => firm.type() == 'pop' && !firm.bankrupt);
-	let kindOf = (pop)=> pop.isSoldier ? 'soldier' : pop.workshop ? 'artisan' : 'worker';
-	return ['worker', 'artisan', 'soldier'].map(kind => {
+	let pops = village.firms().filter(firm => firm.type() == 'pop' && !firm.bankrupt), then = yearBefore(village, ticks);
+	return KINDS.map(kind => {
 		let them = pops.filter(pop => kindOf(pop) == kind);
-		return {kind, count: them.length, savings: them.length ? middleOf(them.map(pop => pop.inventory.money) ) : null,
+		return {kind, count: them.length, growth: then ? them.length - then.kinds[kind] : null, savings: them.length ? middleOf(them.map(pop => pop.inventory.money) ) : null,
 			armed: them.filter(pop => pop.isSoldier || pop.hasAll(SOLDIER_KIT) ).length};
 	});
 }

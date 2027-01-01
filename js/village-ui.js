@@ -188,15 +188,18 @@ function drawArmy() {
 
 // ---- who lives there, by what they do. Opens on a click (the author, 2026-12-30) ----
 const WHO = {'worker': 'Workers', 'artisan': 'Artisans', 'soldier': 'Men at arms'};
+const WHO_ONE = {'worker': 'worker', 'artisan': 'artisan', 'soldier': 'man at arms'};
 let whoShown = false;
+const changeWords = (growth)=> (growth < 0 ? '&minus;' : '+') + Math.abs(growth);
 
 function drawWho() {
 	let {people} = records, all = people.reduce( (sum, group)=> sum + group.count, 0);
-	let html = '<button class="who-fold" aria-expanded="' + whoShown + '"><i class="fas fa-chevron-' + (whoShown ? 'down' : 'right') + '"></i> <b>Who lives here</b> (WIP)</button>';
+	let html = '<button class="who-fold" aria-expanded="' + whoShown + '"><i class="fas fa-chevron-' + (whoShown ? 'down' : 'right') + '"></i> <b>Who lives here</b> (WIP)' +
+		(whoShown ? '' : '<span>' + people.map( ({kind, count})=> count + ' ' + (count == 1 ? WHO_ONE[kind] : WHO[kind]).toLowerCase() ).join(', ') + '</span>') + '</button>';
 	if(whoShown)
 		html += '<div class="who-bar" aria-hidden="true">' + people.filter(group => group.count).map( ({kind, count})=> '<i class="who-' + kind + '" style="flex-grow: ' + count + '">' + (count > all / 5 ? Math.round(count / all * 100) + '%' : '') + '</i>').join('') + '</div>' +
-			'<table><tr><th></th><th>Families</th><th>Typical savings</th><th>Own arms</th></tr>' +
-			people.map( ({kind, count, savings, armed})=> '<tr><td><i class="who-' + kind + '"></i> ' + WHO[kind] + '</td><td>' + count + '</td><td>' + (count ? coins(savings, 2) : '&ndash;') + '</td><td>' + armed + '</td></tr>').join('') + '</table>';
+			'<table><tr><th></th><th>Families, in a year</th><th>Typical savings</th><th>Own arms</th></tr>' +
+			people.map( ({kind, count, growth, savings, armed})=> '<tr><td><i class="who-' + kind + '"></i> ' + WHO[kind] + '</td><td>' + count + (growth === null ? '' : ' <small>' + changeWords(growth) + '</small>') + '</td><td>' + (count ? coins(savings, 2) : '&ndash;') + '</td><td>' + armed + '</td></tr>').join('') + '</table>';
 	setHTML($('#village-who'), html);
 }
 
