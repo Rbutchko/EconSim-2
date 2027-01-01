@@ -202,7 +202,7 @@ function quoteLot(firm, purchaseCosts, lots=1) {
 		let amount = paidInput(firm, input);
 		if(amount <= 0) continue;
 		let cost = fromStore(firm, input, amount) ? amount * firm.storeCost[input] : quote(purchaseCosts, input, amount);
-		if(cost === null && firm.has(input, (firm.upkeepCost[input] || 0) + lots * amount) )
+		if(cost === null && firm.has(input, firm.upkeepOf(input) + lots * amount) )
 			cost = amount * firm.village.priceOf(input);
 		if(cost === null) return null;
 		lotCost += cost;

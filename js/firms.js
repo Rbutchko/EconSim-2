@@ -92,7 +92,8 @@ class Pop extends Firm {
 	}
 	// the grain from its strip, unless that's the cheapest food there is: then it eats it itself
 	forSale(resource) {
-		return resource == 'wheat' && this.village.eatsWheat ? 0 : super.forSale(resource) - (resource == 'labor' ? this.forShop : 0);
+		if(resource == 'wheat') return this.village.eatsWheat ? 0 : this.inventory.wheat;
+		return super.forSale(resource) - (resource == 'labor' ? this.forShop : 0);
 	}
 	adjust() {
 		this.earned += (this.sold.labor || 0) * this.sell.labor + (this.sold.wheat || 0) * this.sell.wheat;

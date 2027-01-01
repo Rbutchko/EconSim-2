@@ -120,7 +120,7 @@ const tradesCalled = (type, village)=> plural(village.called[type] || type);
 const STOPPED_AFTER = 6; // ticks: two market days
 function whatStops(firm) {
 	if(isOverstocked(firm) || ticks - firm.lastMade <= STOPPED_AFTER || !firm.heldUp) return null;
-	let missing = Object.keys(firm.produceCost).filter(input => !firm.has(input, firm.produceCost[input] + (firm.upkeepCost[input] || 0) ) );
+	let missing = Object.keys(firm.produceCost).filter(input => !firm.has(input, firm.produceCost[input] + firm.upkeepOf(input) ) );
 	if(!missing.length) return null; // it can start again
 	let {why, input} = firm.heldUp;
 	return why == 'none' ? "they can't get enough " + input
