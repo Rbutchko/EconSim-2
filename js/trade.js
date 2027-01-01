@@ -119,6 +119,7 @@ function doTrade(seller, buyer, resource, amount, price=seller.sell[resource]) {
 
 	seller.sold[resource] = (seller.sold[resource] || 0) + amount;
 	seller.village.activity += amount;
+	if(seller.village.notesDeals) noteDeal(seller, buyer, resource, cost);
 	if(watcher) watcher.trades(seller, buyer, resource, amount, price);
 
 	return true;

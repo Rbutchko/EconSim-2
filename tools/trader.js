@@ -10,7 +10,7 @@ const STRATEGIES=process.env.STRATEGIES?process.env.STRATEGIES.split(','):['town
 const EARLY=['wheat','flour','bread','ore','metal','tools'];
 function load(){
  const order=fs.readFileSync(REPO+'/index.html','utf8').match(/js\/[\w-]+\.js/g);
- const files=['main','villages','ways','needs','events','firms','nobles','masters','pricing','trade','buy','market','village-report','trips','happenings', 'scenes', 'disasters','letters','road','people','player'].sort((a,b)=>order.indexOf('js/'+a+'.js')-order.indexOf('js/'+b+'.js'));
+ const files=['main','villages','ways','needs','events','firms','nobles','masters','pricing','trade','buy','market','village-report', 'politics', 'trips','happenings', 'scenes', 'disasters','letters','road','people','player'].sort((a,b)=>order.indexOf('js/'+a+'.js')-order.indexOf('js/'+b+'.js'));
  const code=files.map(f=>fs.readFileSync(REPO+'/js/'+f+'.js','utf8')).join('\n');
  return vm.runInThisContext('(function(console){"use strict";'+code+'\nreturn c=>eval(c)})')({log(){},error(){}});
 }

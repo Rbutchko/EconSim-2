@@ -42,6 +42,8 @@ function logPrices(village) {
 	if(!last || ticks - last.tick >= LIVES_EVERY) village.livesLog.push(Object.assign({tick: ticks}, livesOf(village) ) );
 	while(village.livesLog[0].tick < ticks - LIVES_LOG_TICKS)
 		village.livesLog.shift();
+	nextDealings(village);
+	decideOnce(village);
 }
 
 // ---- how the families live ----
@@ -55,7 +57,7 @@ const LIVES_LOG_TICKS = 900;  // three years of them
 const KINDS = ['worker', 'craftsman', 'artisan', 'soldier'];
 const kindOf = (pop)=> pop.isSoldier ? 'soldier' : !pop.workshop ? 'worker' : inGuild(pop.workshop) ? 'artisan' : 'craftsman';
 function livesOf(village) {
-	let lives = {poor: 0, settled: 0, rich: 0, kinds: {}, steel: {shops: 0, have: 0, pieces: 0}}; // steel: the shops that could use steel tools, how many have them, and the pieces
+	let lives = {poor: 0, settled: 0, rich: 0, kinds: {}, steel: {shops: 0, have: 0, pieces: 0}, politics: politicalCount(village)}; // politics: see politics.js. steel: the shops that could use steel tools, how many have them, and the pieces
 	for(let kind of KINDS) lives.kinds[kind] = 0;
 	for(let firm of village.firms() ) {
 		if(firm.type() in STEEL_SHOPS) {

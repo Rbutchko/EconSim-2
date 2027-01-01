@@ -1189,31 +1189,31 @@ hr {
 }
 #village-health .sign-good::marker { color: #28a745; }
 #village-health .sign-bad::marker { color: #c0392b; }
-#village-lives, #village-industry { /* how the families live, and the shops with steel tools: drawn by drawOverYears in village-ui.js */
+#village-lives, #village-politics, #village-industry { /* how the families live, and the shops with steel tools, and each class's power: drawn by drawOverYears in village-ui.js */
 	background: rgba(255, 255, 255, 0.96);
 	border-radius: 10px;
 	margin-bottom: 12px;
 	padding: 10px 16px 2px;
 }
-#village-lives svg, #industry-years svg {
+#village-lives svg, #industry-years svg, #politics-years svg {
 	display: block;
 	margin-top: 6px;
 	touch-action: pan-y; /* a finger along it reads it, and up or down still scrolls the page */
 }
-#village-lives text, #industry-years text {
+#village-lives text, #industry-years text, #politics-years text {
 	fill: #555;
 	font-size: 12px;
 }
-#village-lives .grid, #industry-years .grid { stroke: #e4e4e4; }
-#village-lives .year, #industry-years .year { stroke: rgba(0, 0, 0, 0.35); stroke-dasharray: 2 3; }
-#village-lives .cross, #industry-years .cross { stroke: #222; }
-#village-lives path, #industry-years path { stroke: #fff; stroke-width: 1; }
-#village-lives ul, #industry-years ul {
+#village-lives .grid, #industry-years .grid, #politics-years .grid { stroke: #e4e4e4; }
+#village-lives .year, #industry-years .year, #politics-years .year { stroke: rgba(0, 0, 0, 0.35); stroke-dasharray: 2 3; }
+#village-lives .cross, #industry-years .cross, #politics-years .cross { stroke: #222; }
+#village-lives path, #industry-years path, #politics-years path { stroke: #fff; stroke-width: 1; }
+#village-lives ul, #industry-years ul, #politics-years ul {
 	list-style: none;
 	margin: 4px 0 8px;
 	padding: 0;
 }
-#village-lives li i, #industry-years li i {
+#village-lives li i, #industry-years li i, #politics-years li i {
 	border-radius: 3px;
 	display: inline-block;
 	height: 12px;
@@ -1342,10 +1342,56 @@ hr {
 @media (max-width: 430px) {
 	#money-held { font-size: 0.9em; }
 }
-.who-worker { background: #2a78d6; }
-.who-craftsman { background: #0f8a6a; }
-.who-artisan { background: #c2410c; }
-.who-soldier { background: #4a3aa7; }
+.who-worker { background: #2a78d6; fill: #2a78d6; }
+.who-craftsman { background: #0f8a6a; fill: #0f8a6a; }
+.who-artisan { background: #c2410c; fill: #c2410c; }
+.who-soldier { background: #4a3aa7; fill: #4a3aa7; }
+
+/* what the town would decide, drawn by drawPolitics in village-ui.js: each policy is a button, with who's against it left of the middle and who's for it right */
+#village-politics p, #village-politics ul {
+	border-top: 1px solid #e4e4e4;
+	margin: 8px 0 0;
+	padding: 8px 0;
+}
+#village-politics .politics-choice { padding-bottom: 0; }
+#politics-now ul { list-style: none; }
+#politics-now li i {
+	border-radius: 3px;
+	display: inline-block;
+	height: 12px;
+	width: 12px;
+}
+.policy-sides, .policy {
+	display: grid;
+	grid-template-columns: 1fr 1fr;
+}
+.policy-sides {
+	color: #555;
+	font-size: 0.85em;
+	margin-top: 4px;
+	text-align: center;
+}
+.policy {
+	background: none;
+	border: 0;
+	border-radius: 6px;
+	color: inherit;
+	margin: 0 -8px;
+	padding: 5px 8px 7px;
+	text-align: left;
+	width: calc(100% + 16px);
+}
+.policy.chosen { background: #eee7dc; }
+.policy-name { grid-column: 1 / 3; }
+.policy-name .fa-check { color: #28a745; }
+.policy .for, .policy .against {
+	display: flex;
+	gap: 2px;
+	height: 14px;
+}
+.policy .for { border-left: 1px solid #555; }
+.policy .against { flex-direction: row-reverse; }
+.policy .for i, .policy .against i { border-radius: 3px; }
 
 /* something to read again on the Letters tab: the whole row opens it, which is easier on a phone than a small button */
 .read-row {

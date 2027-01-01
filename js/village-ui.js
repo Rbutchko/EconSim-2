@@ -25,7 +25,7 @@ const WEB_COLUMNS = 5, ROW_HEIGHT = 134, CARD_WIDTH = 168, CARD_HEIGHT = 110; //
 // who uses a good, besides the trades that make something out of it
 const OTHER_USERS = {'bread': 'pop', 'meat': 'pop', 'ale': 'pop', 'wool': 'pop', 'clothes': 'pop', 'shoes': 'pop', 'books': 'noble', 'armor': 'noble', 'tools': 'all', 'steel': 'all'};
 
-let records = null;     // the write-up on the page: {village, tick, trades: type -> tradeReport, goods, money, living: livingSigns, army: armyReport, people: whoLives, steel: steelReport, lives: an entry like livesLog's}
+let records = null;     // the write-up on the page: {village, tick, trades: type -> tradeReport, goods, money, living: livingSigns, army: armyReport, people: whoLives, steel: steelReport, politics: politicsOf, lives: an entry like livesLog's}
 let chosenTrade = null; // the one described below the web
 let recipes = {};       // type -> {uses: [goods], makes: [goods]}
 
@@ -43,6 +43,10 @@ function setupVillageTab() {
 	$('#village-who').on('click', '.who-fold', ()=> {
 		whoShown = !whoShown;
 		drawWho();
+	});
+	$('#politics-now').on('click', '.policy', (evt)=> {
+		chosenPolicy = $(evt.currentTarget).data('policy');
+		drawPolitics();
 	});
 	$('#people-list').on('click', '.person-card', (evt)=> {
 		let which = $(evt.currentTarget).data('person');
@@ -144,7 +148,7 @@ function drawOverYears(box, {height, layers, title, key}) {
 
 	let area = {left: 34, right: width - 4, top: 8, bottom: height - 24};
 	let first = log[0].tick, now = log[log.length-1], all = (entry)=> layers.reduce( (sum, {count})=> sum + count(entry), 0), lines = Math.round( (area.bottom - area.top) / 34);
-	let most = Math.max(...log.map(all), 1), step = [1, 2, 5, 10, 20, 50, 100, 200, 500, 1000].find(size => most / size <= lines) || 2000, top = Math.ceil(most / step) * step;
+	let most = Math.max(round(Math.max(...log.map(all) ), 3), 1), step = [1, 2, 5, 10, 20, 50, 100, 200, 500, 1000].find(size => most / size <= lines) || 2000, top = Math.ceil(most / step) * step;
 	let x = (tick)=> area.left + (tick - first) / (now.tick - first) * (area.right - area.left), y = (count)=> area.bottom - count / top * (area.bottom - area.top);
 	let svg = '';
 	for(let count = 0; count <= top; count += step)
@@ -210,6 +214,54 @@ function drawWho() {
 	setHTML($('#village-who'), html);
 }
 
+// ---- politics: how much power each class has, and what the town would decide ---- (WIP, claude's words)
+// Nothing is carried out yet. How it's worked out is in politics.js
+const POWER_HEIGHT = 150;
+const CLASS_NAMES = {'worker': 'Workers', 'craftsman': 'Craftsmen', 'artisan': 'Artisans', 'noble': 'Nobles'};
+const CLASS_COLORS = {'worker': 'who-worker', 'craftsman': 'who-craftsman', 'artisan': 'who-artisan', 'noble': 'who-soldier'}; // the men at arms' color: they count with the nobles
+// why each class is for or against it, and {share}: how much of its living is at stake
+const WHY_WANTED = {
+	food: {worker: 'food is cheaper elsewhere. They\'d save {share} of what they spend', noble: 'their farms\' grain would sell for less. {share} of what the land brings in is at stake'},
+	handouts: {worker: '{share} of their families can\'t pay for a season\'s food', noble: 'seeing them through it would take {share} of their money'},
+	materials: {craftsman: 'raw materials are cheaper elsewhere. They\'d save {share} of what they spend', noble: 'what the land gives would sell for less. {share} of what it brings in is at stake'},
+	goods: {craftsman: 'what they make sells for more elsewhere. They get {share} less than they could', worker: 'bread would get dearer. That puts {share} of what they spend at stake', artisan: 'the metal and leather they work with would get dearer. That puts {share} of what they spend at stake'},
+	tolls: {artisan: 'goods like theirs are cheaper elsewhere, and could take {share} of their sales\' worth', worker: 'clothes and shoes from outside would save them {share} of what they spend'},
+	exports: {noble: 'what the land gives sells for more elsewhere. They get {share} less than they could', worker: 'bread would get dearer. That puts {share} of what they spend at stake', craftsman: 'raw materials would get dearer. That puts {share} of what they spend at stake', artisan: 'raw materials would get dearer. That puts {share} of what they spend at stake'}
+};
+let chosenPolicy = null; // the one explained below the bars. null: the one that wins, or with none the one that's wanted most
+
+function drawPolitics() {
+	let {politics} = records, percent = (share)=> Math.round(share * 100) + '%';
+	$('#village-politics').toggle(!!politics);
+	if(!politics) return;
+	let counted = viewed.livesLog.concat(records.lives); // like the vote, the graph goes by the year before each point: a class's luxuries come and go with the seasons
+	let sharesOf = (entry)=> {
+		let year = counted.filter(({tick})=> tick > entry.tick - YEAR_LENGTH && tick <= entry.tick);
+		let used = CLASSES.map(name => meanOf(year, ({politics})=> politics.luxuries[name]) ), all = used.reduce( (sum, share)=> sum + share, 0) || 1;
+		return Object.fromEntries(CLASSES.map( (name, i)=> [name, used[i] / all]) );
+	};
+	drawOverYears($('#politics-years'), {
+		height: POWER_HEIGHT,
+		layers: CLASSES.map(name => ({kind: CLASS_COLORS[name], count: (entry)=> sharesOf(entry)[name] * 100}) ),
+		title: ({tick}, now)=> 'Power' + (now ? '' : ' in ' + dateOf(tick) ) + ', by the luxuries each class used in a year, in percent',
+		key: (entry)=> CLASSES.map(name => '<li><i class="' + CLASS_COLORS[name] + '"></i> <b>' + percent(sharesOf(entry)[name]) + ' ' + CLASS_NAMES[name].toLowerCase() + '</b>' + (name == 'noble' ? ', with their men at arms' : '') + '</li>').join('')
+	});
+
+	// each policy: who's for it to the right of the middle, and who's against it to the left. As long as their power times how much they care
+	let side = ({votes}, sign)=> CLASSES.filter(name => votes[name] * sign > 0.0005).sort( (a, b)=> (votes[b] - votes[a]) * sign);
+	let sum = (policy, sign)=> side(policy, sign).reduce( (sum, name)=> sum + Math.abs(policy.votes[name]), 0);
+	let most = Math.max(...politics.policies.map(policy => Math.max(sum(policy, 1), sum(policy, -1) ) ), 0.01);
+	let listed = Object.keys(POLICIES).map(id => politics.policies.find(policy => policy.id == id) );
+	let chosen = listed.find(policy => policy.id == (chosenPolicy || politics.choice) ) || listed.reduce( (most, policy)=> sum(policy, 1) > sum(most, 1) ? policy : most);
+	let bar = (policy, sign)=> '<span class="' + (sign > 0 ? 'for' : 'against') + '">' + side(policy, sign).map(name => '<i class="' + CLASS_COLORS[name] + '" style="width: ' + round(Math.abs(policy.votes[name]) / most * 100, 1) + '%"></i>').join('') + '</span>';
+	let rows = listed.map(policy => '<button class="policy' + (policy == chosen ? ' chosen' : '') + '" data-policy="' + policy.id + '" aria-pressed="' + (policy == chosen) + '">' +
+		'<span class="policy-name">' + POLICIES[policy.id].name + (policy.id == politics.choice ? ' <i class="fas fa-check" title="What they\'d decide"></i>' : '') + '</span>' + bar(policy, -1) + bar(policy, 1) + '</button>').join('');
+	let reasons = (sign)=> side(chosen, sign).map(name => '<li><i class="' + CLASS_COLORS[name] + '"></i> <b>' + CLASS_NAMES[name] + ' ' + (sign > 0 ? 'for' : 'against') + ':</b> ' + WHY_WANTED[chosen.id][name].replace('{share}', percent(Math.abs(chosen.wants[name]) ) ) + '.</li>').join('');
+	let before = viewed.decisions.slice(-3).reverse().map( ({year, choice})=> 'year ' + year + ', ' + (choice ? POLICIES[choice].name.toLowerCase() : 'nothing') ).join('; ');
+	setHTML($('#politics-now'), '<p class="politics-choice"><b>' + (politics.choice ? 'They\'d decide: ' + POLICIES[politics.choice].name.toLowerCase() + '.' : 'They\'d decide nothing. No side is strong enough.') + '</b> Nothing is carried out yet. (WIP)</p>' +
+		'<div class="policy-sides"><span>Against</span><span>For</span></div>' + rows + '<ul>' + (reasons(1) + reasons(-1) || '<li>Nobody here cares about it now.</li>') + '</ul>' + '<p>A bar is as long as the class\'s power, times how much of its living is at stake.' + (before ? '<br>As the last years ended: ' + before + '.' : '') + '</p>');
+}
+
 // ---- how far the town is industrialized: the shops with steel tools, and what keeps it from more ---- (WIP, claude's words)
 // Not until the player knows of steel. The author, 2026-12-31: "information that would be useful for seeing this new dimension"
 const INDUSTRY_HEIGHT = 130;
@@ -269,7 +321,7 @@ function drawVillageTab() {
 	}
 	if(!records || records.village != viewed || ticks - records.tick >= RECORDS_EVERY) {
 		records = {village: viewed, tick: ticks, trades: {}, goods: goodsReport(viewed), money: moneyReport(viewed), living: livingSigns(viewed),
-			army: armyReport(viewed), people: whoLives(viewed), steel: steelReport(viewed),
+			army: armyReport(viewed), people: whoLives(viewed), steel: steelReport(viewed), politics: politicsOf(viewed),
 			lives: Object.assign({tick: ticks}, livesOf(viewed) )};
 		for(let type of TRADES)
 			records.trades[type] = tradeReport(viewed, type);
@@ -278,6 +330,7 @@ function drawVillageTab() {
 	drawHealth();
 	drawLives();
 	drawWho();
+	drawPolitics();
 	drawIndustry();
 	drawArmy();
 	drawWeb();
