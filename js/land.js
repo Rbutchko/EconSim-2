@@ -6,7 +6,7 @@
 // starts as the first one, and the second shows through it along the ways the player has taken and around the places they've
 // been to (the author, 2026-12-26: "Ordinarily you have to explore to find something")
 
-const PIXELS = 2; // the pictures are drawn twice as fine as the map's own units (ways.js)
+const PIXELS = 1.5; // how much finer the pictures are drawn than the map's own units (ways.js)
 
 // ---- the line of a road ----
 // The same as the one that's painted: it takes the corners a little short, and bends instead of turning
@@ -101,7 +101,7 @@ function landSeen() {
 // Only what's new is drawn, on top of what was there, so it costs nothing on most ticks
 function drawLand() {
 	if(!land || !land.covered) return;
-	let paper = land.canvas.getContext('2d');
+	let paper = land.canvas.getContext('2d', {willReadFrequently: true}); // so the browser draws it in one piece with what's over it. On its own, pieces of the roads were left behind when the map jumped
 	if(!land.uncovered) {
 		land.uncovered = new Set();
 		paper.drawImage(land.covered, 0, 0, land.canvas.width, land.canvas.height);
@@ -144,7 +144,8 @@ const hexagonHTML = ({x, y})=> '<polygon points="' + pointsOf([0, 1, 2, 3, 4, 5]
 
 // ---- zooming in ----
 // The map is a box that scrolls, so a finger moves it by itself. A mouse drags it, and the buttons, the wheel or two fingers zoom
-const CLOSEST = 4, ZOOM_STEP = 1.5;
+const ZOOM_STEP = 1.5;
+const closest = ()=> Math.max(ZOOM_STEP, MAP_WIDTH * PIXELS / (mapLand().offsetWidth / zoom) ); // where the picture is at its full size. Closer, it only gets blurry
 const HEXAGONS_FROM = 26, HEXAGONS_AT = 40; // how wide a hexagon is on the screen, in pixels, when they start to show, and when they're there
 let zoom = 1, movedOnTrip = null; // the trip on which the player moved the map themselves, so it doesn't follow the cart on that one
 
@@ -155,37 +156,43 @@ function zoomTo(closer, at) {
 	let view = mapView(), sheet = mapLand(), before = sheet.offsetWidth;
 	if(!before) return;
 	at = at || {x: view.clientWidth / 2, y: view.clientHeight / 2};
-	let x = view.scrollLeft + at.x, y = view.scrollTop + at.y;
-	zoom = Math.min(CLOSEST, Math.max(1, closer) );
+	let x = view.scrollLeft + at.x, y = view.scrollTop + at.y - sheet.offsetTop;
+	zoom = Math.min(closest(), Math.max(1, closer) );
 	sheet.style.setProperty('--zoom', zoom);
 	let grown = sheet.offsetWidth / before;
 	view.scrollLeft = x * grown - at.x;
-	view.scrollTop = y * grown - at.y;
+	view.scrollTop = y * grown - at.y + sheet.offsetTop;
 	drawZoom();
 }
 function drawZoom() {
 	let sheet = mapLand(), wide = sheet.offsetWidth / MAP_WIDTH * HEX_WIDTH;
 	sheet.style.setProperty('--hexagons', Math.min(1, Math.max(0, (wide - HEXAGONS_FROM) / (HEXAGONS_AT - HEXAGONS_FROM) ) ) );
 	sheet.classList.toggle('hexagons-shown', wide > HEXAGONS_FROM);
-	$('#zoom-in').prop('disabled', zoom >= CLOSEST);
+	$('#zoom-in').prop('disabled', zoom >= closest() );
 	$('#zoom-out').prop('disabled', zoom <= 1);
 }
-// a point of the map to the middle of the box
+// on a phone, how much of the box the words about a place cover, at the bottom
+function coveredBelow() {
+	let words = $('#place-detail');
+	return words.outerWidth() > mapView().clientWidth / 2 ? words.outerHeight() : 0;
+}
+// a point of the map to the middle of the box, between what's over it at the top and at the bottom
 function lookAt(point) {
 	let view = mapView(), sheet = mapLand();
 	view.scrollLeft = point.x / MAP_WIDTH * sheet.offsetWidth - view.clientWidth / 2;
-	view.scrollTop = point.y / MAP_HEIGHT * sheet.offsetHeight - view.clientHeight / 2;
+	view.scrollTop = point.y / MAP_HEIGHT * sheet.offsetHeight - (view.clientHeight - sheet.offsetTop - coveredBelow() ) / 2;
 }
 // whether a point is in the box, and not right at its edge
 function inView(point) {
 	let view = mapView(), sheet = mapLand(), edge = 24;
-	let x = point.x / MAP_WIDTH * sheet.offsetWidth - view.scrollLeft, y = point.y / MAP_HEIGHT * sheet.offsetHeight - view.scrollTop;
-	return x > edge && x < view.clientWidth - edge && y > edge && y < view.clientHeight - edge;
+	let x = point.x / MAP_WIDTH * sheet.offsetWidth - view.scrollLeft, y = point.y / MAP_HEIGHT * sheet.offsetHeight + sheet.offsetTop - view.scrollTop;
+	return x > edge && x < view.clientWidth - edge && y > sheet.offsetTop + edge && y < view.clientHeight - coveredBelow() - edge;
 }
 let mapShown = false; // once it has been on the screen, where the player left it is where it stays
 function followCart(cart) {
 	if(!mapLand().offsetWidth) return;
 	drawZoom();
+	if(!mapShown) zoomTo(HEXAGONS_AT / (mapLand().offsetWidth / MAP_WIDTH * HEX_WIDTH) ); // so close that the hexagons are there. All of the valley is further out
 	if(!mapShown || (player.destination && movedOnTrip != player.journeys && !inView(cart) ) ) lookAt(cart);
 	mapShown = true;
 }
@@ -202,7 +209,7 @@ function setupZoom() {
 	});
 	$('#zoom-out').click( ()=> zoomTo(zoom / ZOOM_STEP) );
 	view.addEventListener('wheel', (evt)=> {
-		if(evt.deltaY < 0 ? zoom >= CLOSEST : zoom <= 1) return; // nothing to do here, so the page scrolls
+		if(evt.deltaY < 0 ? zoom >= closest() : zoom <= 1) return; // nothing to do here, so the page scrolls
 		evt.preventDefault();
 		moved();
 		zoomTo(zoom * Math.exp(-evt.deltaY * (evt.deltaMode ? 0.05 : 0.0015) ), inBox(evt.clientX, evt.clientY) );

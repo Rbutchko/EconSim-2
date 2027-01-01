@@ -196,7 +196,7 @@ const PLACES = [
 		}
 	},
 	{
-		name: 'Crestwood', hexagon: [-14, 0],
+		name: 'Crestwood', hexagon: [-28, -1],
 		art: 'crestwood-WIP.svg', nightArt: 'crestwood-night-WIP.svg',
 		market: {
 			knownFor: 'lumber and wool, and its clothes and shoes (WIP)',
@@ -208,7 +208,7 @@ const PLACES = [
 		}
 	},
 	{
-		name: 'Red Rock', hexagon: [-6, 7],
+		name: 'Red Rock', hexagon: [-12, 14],
 		art: 'red-rock-WIP.svg', nightArt: 'red-rock-night-WIP.svg',
 		market: {
 			knownFor: 'ore, and its tools and armor (WIP)',
@@ -219,7 +219,7 @@ const PLACES = [
 		}
 	},
 	{
-		name: 'The hideout', hexagon: [-3, 10], icon: 'camp',
+		name: 'The hideout', hexagon: [-6, 21], icon: 'camp',
 		art: 'hideout-WIP.svg',
 		moment: 'hideout',
 		about: 'An old charcoal burners\' camp in the hills, between Red Rock and Riverside. Jones says there have been fires there at night. (WIP)'
