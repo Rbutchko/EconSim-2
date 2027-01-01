@@ -86,7 +86,7 @@ on the road
 - please reduce the frequency of travel events, and those that don't require a response (like offering to buy your stuff) should just cancel when you reach your destination and not pause your trip (jan 1)
     > (claude's note) the numbers are chance and again in js/road.js, and CHOICE_EVERY in js/happenings.js: at most one with a choice each season and each trip. the traveler with a price already just shows a line while the cart rolls on, about every other trip. the merchant who wants half the load is the one that stops it
 - instead of just slowing you down, with no food or hay you get bad events (the author, 2027-01-01)
-    > the author noted the same on 2025-12-25, under NEWS, THE ROAD AND BAD YEARS. today each only adds time (HUNGRY_DELAY in js/player.js)
+    > the author noted the same on 2026-12-25, under NEWS, THE ROAD AND BAD YEARS. today each only adds time (HUNGRY_DELAY in js/player.js)
 - a red mark when you use up a bit of something on the road (jan 1)
     > the other half of that note is done: the number turns red when you're low (2026-12-27)
 
