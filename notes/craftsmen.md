@@ -36,7 +36,8 @@ A craftsman works in the shop first for the going wage and gets what it has left
 
 - **Craftsmen are poorer than artisans and less often armed, in all three towns.** They're closest in Crestwood. Workers almost never own arms.
 - **Riverside's army is about a seventh smaller**, the others stay. Well off families used to join. Now they own shops and stay in them.
-- **Workers can afford a little less**, as the profits that used to sit in the firms go to the shop owners.
+- **Workers look poorer, mostly because the best off of them became craftsmen.** Of all families but the men at arms, those with clothes and shoes went from 33 to 27% in Riverside, stayed at 35% in Crestwood and went from 20 to 23% in
+  Red Rock. So only Riverside really has less. Probably because owners do part of the work that was hired before, for more families, and then save what the shop earns.
 - Bread, labor and tools cost about the same (within a tenth, bread in Riverside a little over).
 - **Riverside starves a little more often.** Famines that cost a town a third of its families within three years: 2 in 39 games for Riverside, 1 in 52 before, and it recovers from them. The other towns: 1 in 32, as before.
 
