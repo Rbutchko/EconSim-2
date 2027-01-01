@@ -5,7 +5,7 @@
 //   power: the luxuries a class used up in the last year
 //   wants: a class's interests are fixed (POLICIES below; the author: "we can hardcode what a class wants"). How much it wants each is worked out from
 //     its dealings, prices elsewhere, and hunger
-//   the vote: power times want, for and against. The policy with the most left over wins, if anything is wanted enough
+//   the vote: power times want, for and against. A town keeps what it chose last until something else clearly beats it
 //
 // Once a town can carry a decision out, war, peace, holdings, tribute and monopolies get a place in POLICIES too. There's nothing to measure yet
 
@@ -157,10 +157,15 @@ const POLICIES = {
 		}
 	}
 };
-const WANTED_ENOUGH = 0.02; // what has to be left over for a policy to be chosen. 1 would be a whole town wanting it more than anything
+// Votes, and momentum (the author, 2027-01-01: "a momentum effect stopping immediate changes sounds good. Once every year is probably too much for an election").
+// A town keeps what it chose, or nothing, until something else beats it by this much. 1 would be a whole town wanting it more than anything. Both numbers are
+// a start: what others do is in notes/class-politics.md
+const VOTE_EVERY = 2; // years
+const MOMENTUM = 0.03;
 
 // The politics of a town, from the counts of the last year: {power: {class: its share, 0 to 1}, policies: [{id, wants: {class: -1 to 1}, votes: {class: power
-// times want}, score}], the most wanted first, choice: the id of the one that wins, or null}. null until there's anything to go by
+// times want}, score}], the most wanted first, choice: the id of what they'd
+// choose if they voted now, or null for nothing}. null until there's anything to go by
 // gifts: {class: money a merchant puts behind it, in a year}. It counts as the luxuries it would buy there. Nobody can give any yet
 function politicsOf(village, gifts={}) {
 	let log = village.livesLog.filter(entry => entry.tick > ticks - YEAR_LENGTH), power = {};
@@ -182,7 +187,8 @@ function politicsOf(village, gifts={}) {
 		}
 		return {id, wants, votes, score};
 	}).sort( (a, b)=> b.score - a.score);
-	return {power, policies, choice: policies[0].score >= WANTED_ENOUGH ? policies[0].id : null};
+	let best = policies[0].score > 0 ? policies[0] : {id: null, score: 0}, kept = chosenBy(village), keeps = policies.find(policy => policy.id == kept) || {score: 0};
+	return {power, policies, choice: best.score - keeps.score >= MOMENTUM ? best.id : kept};
 }
 // Hunger counts as it was in the worst season: a town decides as the year ends, with the harvest just in, when last spring's hunger would hardly show.
 // {hungry: the share of workers' families, short: the food all families were short of}
@@ -193,11 +199,13 @@ function worstSeason(log) {
 }
 const meanOf = (log, number)=> log.reduce( (sum, entry)=> sum + number(entry), 0) / log.length;
 
-// Once a year, as it ends, each town decides: {year, choice}, the last ones in village.decisions
+// Every VOTE_EVERY years, as the year ends, each town votes: {year, choice}, the last ones in village.decisions
 const DECISIONS_KEPT = 5;
-function decideOnce(village) {
+// what it chose last: the id of a policy, or null for nothing
+const chosenBy = (village)=> village.decisions.length ? village.decisions[village.decisions.length-1].choice : null;
+function voteIfDue(village) {
 	let year = yearOf(ticks) - 1, last = village.decisions[village.decisions.length-1];
-	if(year < 1 || (last && last.year == year) ) return;
+	if(year < 1 || year % VOTE_EVERY || (last && last.year == year) ) return;
 	let politics = politicsOf(village);
 	village.decisions.push({year, choice: politics && politics.choice});
 	if(village.decisions.length > DECISIONS_KEPT) village.decisions.shift();

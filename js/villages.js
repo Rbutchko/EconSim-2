@@ -43,7 +43,7 @@ class Village {
 		this.livesLog = [];     // [{tick, poor, settled, rich, kinds, steel}], how its families live, oldest first, see market.js
 		this.dealings = newDealings(); // what each class bought and sold over about the last year, see politics.js
 		this.notesDeals = false; // is this a market day it notes them?
-		this.decisions = [];    // [{year, choice}], what it decided at the end of the last years, oldest first, see politics.js
+		this.decisions = [];    // [{year, choice}], what it chose at the last votes, and as which years ended, oldest first, see politics.js
 		this.rentsCollected = {}; // firm type -> rent collected so far, see nobles.js
 		this.paidToKing = 0;    // the part of it that left the village
 		this.nobles = [];       // the noble houses, set by start()

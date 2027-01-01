@@ -62,12 +62,20 @@ const tryWar = `
 	globalThis.richShare = (village, kind)=> { let them = village.firms().filter(pop => pop.type() == 'pop' && kindOf(pop) == kind);
 		return them.length ? them.filter(pop => pop.inventory.money - pop.rainyDay() >= EXPAND_SAVINGS * expansionCost(pop) || pop.wantsToArm() ).length / them.length : 0; };
 	let peace = (village, kind)=> Math.min(1, richShare(village, kind) + (village.lostMen || 0) );
-	POLICIES.war = {name: 'Go to war for a holding (not in the game)', wants: {
+	let wants = {
 		worker: (village)=> village.idle || 0, // the share of their time nobody hires, which a war would pay for
 		craftsman: (village)=> atStake(village, 'craftsman', 'bought', RAW_MATERIALS, cheaperElsewhere) - peace(village, 'craftsman'),
 		artisan: (village)=> -peace(village, 'artisan'),
 		noble: (village)=> 15 / village.firms().filter(firm => dealerOf(firm) == 'land').length // what a holding's 15 farms would add to their land
-	}};`;
+	};
+	globalThis.warVote = (village, power)=> {
+		let vote = {score: 0, wants: {}};
+		for(let name in wants) {
+			vote.wants[name] = wants[name](village);
+			vote.score += power[name] * vote.wants[name];
+		}
+		return vote;
+	};`;
 
 function load(seed) {
 	const code = CORE_FILES.map(file => fs.readFileSync(path.join(ROOT, 'js', file), 'utf8') ).join('\n');
@@ -82,7 +90,7 @@ function runWorld({seed, event, town}) {
 	const run = load(seed), step = run('step'), villages = run('villages'), politicsOf = run('politicsOf'), politics = [];
 	const {once, daily, from=0} = EVENTS[event] || {}, village = villages.find(v => v.name == town);
 	const act = (code)=> code && run('(village => {' + code + '})')(village);
-	for(let tick = 0; tick < START + YEARS_AFTER * YEAR; tick++) {
+	for(let tick = 0; tick < START + YEARS_AFTER * YEAR + 3; tick++) {
 		if(tick == START + from) act(once);
 		if(daily && tick >= START && village.ticksToMarket() == 0) act(daily);
 		step();
@@ -91,21 +99,22 @@ function runWorld({seed, event, town}) {
 			if(offered && v.lastSold.labor == tick) v.idle = (v.idle || 0) + (1 - hired / offered - (v.idle || 0) ) / 100; // about a year's average
 			if(v.lostMen) v.lostMen *= 1 - 1 / YEAR; // a year's mourning or so
 		}
-		if( (tick + 1) % YEAR || tick + 1 < 5 * YEAR) continue;
+		if( (tick + 1) % YEAR != 3 || tick + 1 < 5 * YEAR) continue; // a market day after the year ends, when they've voted
 		for(const v of villages) {
-			const {power, policies} = politicsOf(v), voted = policies.filter(policy => policy.id != 'war');
-			politics.push({town: v.name, year: (tick + 1) / YEAR, power, choice: voted[0].score >= run('WANTED_ENOUGH') ? voted[0].id : 'nothing',
+			const {power, policies} = politicsOf(v), {score, wants} = warVote(v, power);
+			policies.push({id: 'war', score, wants});
+			politics.push({town: v.name, year: (tick - 2) / YEAR, power, choice: run('chosenBy')(v) || 'nothing',
 				wants: Object.fromEntries(policies.map(policy => [policy.id, policy.wants]) ), scores: Object.fromEntries(policies.map(policy => [policy.id, policy.score]) ),
 				bread: v.usualPrices.bread, clothes: v.usualPrices.clothes, artisans: v.firms().filter(firm => firm.type() in run('STEEL_SHOPS') ).length, families: v.count('pop'), army: v.menAtArms(), gold: event ? null : goldToWin(run, v)});
 		}
 	}
 	return politics;
 }
-// the gold a merchant would have to put behind each class, in a year, for something it wants to win. null if no money could
+// the gold a merchant would have to put behind each class, in a year, for the next vote to choose something it wants, or keep it. null if no money could
 function goldToWin(run, village) {
 	const politicsOf = run('politicsOf'), GOLD = run('GOLD'), gold = {};
 	for(const name of run('CLASSES') ) {
-		const wins = (amount)=> { const {choice, policies} = politicsOf(village, {[name]: amount * GOLD}); const won = policies.find(policy => policy.id == choice); return won && won.id != 'war' && won.wants[name] > 0; };
+		const wins = (amount)=> { const {choice, policies} = politicsOf(village, {[name]: amount * GOLD}); const won = policies.find(policy => policy.id == choice); return won && won.wants[name] > 0; };
 		gold[name] = [0, 5, 10, 20, 50, 100, 200, 500, 1000].find(wins);
 		if(gold[name] === undefined) gold[name] = null;
 	}
@@ -120,7 +129,7 @@ const counted = (list)=> { const counts = {}; for(const item of list) counts[ite
 function describe(title, years) {
 	console.log('\n' + title);
 	console.log('  power: ' + Object.keys(years[0].power).map(name => name + ' ' + percent(mean(years.map(year => year.power[name]) ) ) ).join(', ') );
-	console.log('  would decide: ' + counted(years.map(year => year.choice) ) );
+	console.log('  years under each choice: ' + counted(years.map(year => year.choice) ) );
 	for(const id in years[0].wants)
 		console.log('  ' + id.padEnd(10) + two(mean(years.map(year => year.scores[id]) ) ) + '   ' + Object.keys(years[0].wants[id]).map(name => name + two(mean(years.map(year => year.wants[id][name]) ) ) ).join(', ') );
 	if(years[0].gold) console.log('  gold a year to win: ' + Object.keys(years[0].gold).map(name => { const needed = years.map(year => year.gold[name] === null ? Infinity : year.gold[name]).sort( (a, b)=> a - b); return name + ' ' + needed[Math.floor(needed.length / 2)]; }).join(', ') );

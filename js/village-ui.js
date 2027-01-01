@@ -252,14 +252,19 @@ function drawPolitics() {
 	let sum = (policy, sign)=> side(policy, sign).reduce( (sum, name)=> sum + Math.abs(policy.votes[name]), 0);
 	let most = Math.max(...politics.policies.map(policy => Math.max(sum(policy, 1), sum(policy, -1) ) ), 0.01);
 	let listed = Object.keys(POLICIES).map(id => politics.policies.find(policy => policy.id == id) );
-	let chosen = listed.find(policy => policy.id == (chosenPolicy || politics.choice) ) || listed.reduce( (most, policy)=> sum(policy, 1) > sum(most, 1) ? policy : most);
+	let standing = chosenBy(viewed), nameOf = (id)=> id ? POLICIES[id].name.toLowerCase() : 'nothing';
+	let chosen = listed.find(policy => policy.id == (chosenPolicy || standing || politics.choice) ) || listed.reduce( (most, policy)=> sum(policy, 1) > sum(most, 1) ? policy : most);
 	let bar = (policy, sign)=> '<span class="' + (sign > 0 ? 'for' : 'against') + '">' + side(policy, sign).map(name => '<i class="' + CLASS_COLORS[name] + '" style="width: ' + round(Math.abs(policy.votes[name]) / most * 100, 1) + '%"></i>').join('') + '</span>';
 	let rows = listed.map(policy => '<button class="policy' + (policy == chosen ? ' chosen' : '') + '" data-policy="' + policy.id + '" aria-pressed="' + (policy == chosen) + '">' +
-		'<span class="policy-name">' + POLICIES[policy.id].name + (policy.id == politics.choice ? ' <i class="fas fa-check" title="What they\'d decide"></i>' : '') + '</span>' + bar(policy, -1) + bar(policy, 1) + '</button>').join('');
+		'<span class="policy-name">' + POLICIES[policy.id].name + (policy.id == standing ? ' <i class="fas fa-check" title="What they chose"></i>' : '') + '</span>' + bar(policy, -1) + bar(policy, 1) + '</button>').join('');
 	let reasons = (sign)=> side(chosen, sign).map(name => '<li><i class="' + CLASS_COLORS[name] + '"></i> <b>' + CLASS_NAMES[name] + ' ' + (sign > 0 ? 'for' : 'against') + ':</b> ' + WHY_WANTED[chosen.id][name].replace('{share}', percent(Math.abs(chosen.wants[name]) ) ) + '.</li>').join('');
-	let before = viewed.decisions.slice(-3).reverse().map( ({year, choice})=> 'year ' + year + ', ' + (choice ? POLICIES[choice].name.toLowerCase() : 'nothing') ).join('; ');
-	setHTML($('#politics-now'), '<p class="politics-choice"><b>' + (politics.choice ? 'They\'d decide: ' + POLICIES[politics.choice].name.toLowerCase() + '.' : 'They\'d decide nothing. No side is strong enough.') + '</b> Nothing is carried out yet. (WIP)</p>' +
-		'<div class="policy-sides"><span>Against</span><span>For</span></div>' + rows + '<ul>' + (reasons(1) + reasons(-1) || '<li>Nobody here cares about it now.</li>') + '</ul>' + '<p>A bar is as long as the class\'s power, times how much of its living is at stake.' + (before ? '<br>As the last years ended: ' + before + '.' : '') + '</p>');
+	let last = viewed.decisions[viewed.decisions.length-1], thisYear = yearOf(ticks), next = Math.ceil(thisYear / VOTE_EVERY) * VOTE_EVERY;
+	let before = viewed.decisions.slice(-4, -1).reverse().map( ({year, choice})=> 'year ' + year + ', ' + nameOf(choice) ).join('; ');
+	let now = !last ? 'If they voted today, they\'d choose ' + (politics.choice ? 'to ' : '') + nameOf(politics.choice) + '.'
+		: politics.choice == standing ? 'If they voted today, they\'d keep to that.' : 'If they voted today, they\'d change to this: ' + nameOf(politics.choice) + '.';
+	setHTML($('#politics-now'), '<p class="politics-choice"><b>' + (!last ? 'They haven\'t voted yet.' : 'As year ' + last.year + ' ended, they chose ' + (standing ? 'to ' : '') + nameOf(standing) + (standing ? '' : ', as no side was strong enough') + '.') + '</b> ' + now +
+		' The next vote is as year ' + next + ' ends. Nothing is carried out yet. (WIP)</p>' +
+		'<div class="policy-sides"><span>Against</span><span>For</span></div>' + rows + '<ul>' + (reasons(1) + reasons(-1) || '<li>Nobody here cares about it now.</li>') + '</ul>' + '<p>A bar is as long as the class\'s power, times how much of its living is at stake.' + ' A town keeps what it chose until something else clearly beats it.' + (before ? '<br>Votes before, as these years ended: ' + before + '.' : '') + '</p>');
 }
 
 // ---- how far the town is industrialized: the shops with steel tools, and what keeps it from more ---- (WIP, claude's words)

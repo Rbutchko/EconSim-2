@@ -43,7 +43,7 @@ function logPrices(village) {
 	while(village.livesLog[0].tick < ticks - LIVES_LOG_TICKS)
 		village.livesLog.shift();
 	nextDealings(village);
-	decideOnce(village);
+	voteIfDue(village);
 }
 
 // ---- how the families live ----

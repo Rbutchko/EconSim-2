@@ -9,7 +9,7 @@ out yet, and the towns play out exactly as before (5 worlds of 12 to 15 years, e
 - **Power** is the luxuries a class used in the last year: clothes, shoes, treats, books and the nobles' finery, each by its worth (`NEEDS.finery`) and not its price.
 - **What a class wants** is fixed (the author: "we can hardcode what a class wants"). How much it wants it is the share of its living at stake, 0 to 1, and moves by itself with prices here and in the other towns, with what the class
   really bought and sold, and with hunger.
-- **The vote** is power times want, for and against. As each year ends, the policy with the most left over wins, if that's over 2% (`WANTED_ENOUGH`).
+- **The vote** is power times want, for and against, every two years (`VOTE_EVERY`), as the year ends. A town keeps what it chose, or nothing, until something else beats it by 3% (`MOMENTUM`). See "How often they vote" below.
 
 | Policy | For | Against |
 |---|---|---|
@@ -20,11 +20,11 @@ out yet, and the towns play out exactly as before (5 worlds of 12 to 15 years, e
 | Put tolls on finished goods | artisans, if theirs are cheaper elsewhere | workers, who buy clothes and shoes |
 | Sell grain and raw materials abroad | nobles, if they're dearer elsewhere | whoever buys them: workers, craftsmen, artisans |
 
-Who's for what is the author's list. Who's against it is Claude's: whoever pays.
+Who's for what is the author's list. Who's against it is Claude's for now: whoever pays. The author will come back to it.
 
 Picked by Claude, and easy to change:
 
-- **Luxuries count in total, not by family.** It looked as if a few noble houses would drown out everyone else, but in total every class has a real share (below). If each family's first few counted most (a square root), the nobles would have
+- **Luxuries count in total, not by family** (the author: "Sounds good for now"). It looked as if a few noble houses would drown out everyone else, but in total every class has a real share (below). If each family's first few counted most (a square root), the nobles would have
   11 to 18%, men at arms included, and workers nearly half.
 - **Men at arms count with the nobles**, who pay for them.
 - **Hunger counts as it was in the year's worst season.** A town decides as the year ends, with the harvest just in. Going by the whole year or by that day, a hungry spring hardly showed.
@@ -33,24 +33,39 @@ Picked by Claude, and easy to change:
 
 ## The towns today
 
-6 worlds, years 5 to 13 (54 decisions in each town).
+6 worlds, years 5 to 13 (54 years in each town).
 
-| | Workers | Craftsmen | Artisans | Nobles | What they'd decide |
+| | Workers | Craftsmen | Artisans | Nobles | Years under each choice |
 |---|---|---|---|---|---|
-| Riverside | 34% | 12% | 18% | 35% | nothing 31, handouts 11, tolls 8, grain and raw materials abroad 4 |
-| Crestwood | 40% | 19% | 17% | 24% | handouts 33, bring in food 12, tolls 5, grain and raw materials abroad 3, nothing 1 |
-| Red Rock | 30% | 12% | 22% | 36% | handouts 18, tolls 15, grain and raw materials abroad 12, bring in food 5, nothing 4 |
+| Riverside | 35% | 12% | 18% | 35% | handouts 25, nothing 17, tolls 10, bring in raw materials 2 |
+| Crestwood | 40% | 19% | 17% | 24% | handouts 30, bring in food 14, tolls 6, grain and raw materials abroad 4 |
+| Red Rock | 30% | 12% | 22% | 36% | handouts 16, tolls 14, bring in food 12, grain and raw materials abroad 12 |
 
-- **Riverside** has the valley's cheapest bread and dearest clothes. Artisans want tolls badly (45% of their sales' worth), and workers don't (25% of what they spend), so mostly neither wins.
+- **Riverside** has the valley's cheapest bread and dearest clothes. Artisans want tolls badly (45% of their sales' worth), and workers don't (25% of what they spend), so neither wins for long. Once a hungry year has brought in handouts, they stay until something clearly beats them.
 - **Crestwood** is where workers win: half of them can't pay for a season's food at its worst, and bread is cheaper in Riverside.
 - **Red Rock** is a contest. Workers want cheap food, and its nobles, with the dearest grain in the valley, stop that.
-- **Craftsmen never get their way.** They have the least power nearly everywhere, and their goods cost about the same in all three towns, so there's little to gain abroad.
-- **The decision changes often**, in 40 to 70% of years, though power moves slowly: the best policies are close. If a town kept what it chose until something else beat it by 3%, it would change in 20 to 30% of years. Worth having once policies are
-  carried out. It isn't in.
+- **Craftsmen hardly ever get their way.** They have the least power nearly everywhere, and their goods cost about the same in all three towns, so there's little to gain abroad.
+
+## How often they vote
+
+The author: "a momentum effect stopping immediate changes sounds good. Once every year is probably too much for an election in the real game- but calibrating that will be hard." Voting every year with no momentum, towns changed their
+minds in 40 to 70% of years, though power moves slowly, because the best policies are close. 6 worlds of 20 years, Riverside / Crestwood / Red Rock:
+
+| Vote every | Momentum | Votes that change something | Years between changes | Years with nothing chosen |
+|---|---|---|---|---|
+| year | 3% | 22 / 22 / 21% | 5 / 5 / 5 | 23 / 1 / 4% |
+| year | 5% | 11 / 21 / 15% | 9 / 5 / 7 | 33 / 4 / 6% |
+| **2 years** | **3%** | 33 / 38 / 25% | 6 / 6 / 9 | 29 / 2 / 8% |
+| 2 years | 5% | 17 / 35 / 21% | 13 / 6 / 10 | 66 / 6 / 10% |
+| 3 years | 3% | 33 / 38 / 33% | 11 / 10 / 11 | 43 / 0 / 10% |
+| 4 years | 3% | 42 / 50 / 38% | 10 / 9 / 11 | 47 / 4 / 16% |
+
+In the draft it's every 2 years and 3%: a third of votes change something, and a policy lasts 6 to 9 years. With more momentum than that, Riverside mostly has no policy at all. Waiting longer between votes makes policies last longer
+too, but a hungry year can pass without a vote. Carrying policies out will change all this, as a policy that works takes away the reason for it, so it's worth measuring again then.
 
 ## When something happens to a town
 
-The same 6 worlds with and without an event in one town at the start of year 9, and the five years after it: 30 decisions in each town. Two worlds drift apart after any change, so only large differences mean something.
+The same 6 worlds with and without an event in one town at the start of year 9, and the five years after it: 30 years in each town. This was measured with a vote every year and no momentum, which shows sooner what changes. Two worlds drift apart after any change, so only large differences mean something.
 
 | Event | What happened | As hoped? |
 |---|---|---|
@@ -68,8 +83,8 @@ who are rich, and by the men lost lately.
 
 ## Merchants' money
 
-`politicsOf` can count a merchant's money for a class, as the luxuries it would buy there in a year. Nobody can give any yet, as there'd be nothing to get for it. A whole class uses a lot of luxuries, so only a close vote can be turned:
-in 4 to 11% of years 20 gold is enough to get a class its way, and 50 gold in 7 to 35%, most often in Red Rock. If a merchant should matter more, money has to count for more than it buys.
+`politicsOf` can count a merchant's money for a class, as the luxuries it would buy there in a year. Nobody can give any yet, as there'd be nothing to get for it. A whole class uses a lot of luxuries, and a town keeps what it has, so only a close
+vote can be turned: in the year before a vote, 20 gold is enough to get a class its way 3 to 20% of the time, and 50 gold 7 to 37%, most often in Red Rock. If a merchant should matter more, money has to count for more than it buys.
 
 ## Should families buy more luxuries as they get richer?
 
