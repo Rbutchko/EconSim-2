@@ -8,7 +8,7 @@
 const spotsOpen = ()=> SPOTS.filter(spot => isOpen(player, 'places', spot.name)
 	&& (!hasHappened(player, spot.moment) || player.at == spot || (!!player.destination && player.from == spot) ) );
 
-let chosenPlace;  // the place described next to the map: a village, one of SPOTS, or just a hexagon (wildPlace in ways.js)
+let chosenPlace;  // the place described on the map: a village, one of SPOTS, or just a hexagon (wildPlace in ways.js)
 let lastHeaded;   // where they were going when it was last drawn: setting out for somewhere, by themselves or not, shows that place
 
 const placeAt = (point)=> ({left: point.x / MAP_WIDTH * 100 + '%', top: point.y / MAP_HEIGHT * 100 + '%'}); // {x, y}, in the map's units (land.js)
@@ -36,6 +36,7 @@ function setupMap() {
 		'<div id="map-zoom"><button id="zoom-in" aria-label="Zoom in"><i class="fas fa-plus"></i></button><button id="zoom-out" aria-label="Zoom out"><i class="fas fa-minus"></i></button></div>');
 	setupLand();
 	setupZoom();
+	setupFullScreen();
 	// anywhere on the map that isn't a place's own button: the hexagon there
 	$('#map-land').click( (evt)=> {
 		if($(evt.target).closest('.place, .party').length) return;
@@ -72,6 +73,28 @@ function setupMap() {
 		if(!onRoad) resetTradeTable();
 		drawAll();
 	});
+}
+
+// The map fills the whole screen (the author, 2027-01-01: "fullscreening the map rather than having it be a window on the map tab"). It's still the Map tab:
+// while that's open the top bar floats over it with only what's needed there, all of it in styles.css under html.map-open. Closing it goes back to the tab
+// they came from. So does a phone's back button, which would leave the game otherwise, so an open map is a step in the browser's history
+let tabBefore = '#market-tab';
+function setupFullScreen() {
+	let isOpenNow = ()=> $('#map-tab').hasClass('active'), inHistory = ()=> !!(history.state && history.state.map);
+	let close = ()=> $(tabBefore).tab('show');
+	if(inHistory() ) history.replaceState(null, ''); // the page was loaded again while the map was open
+	$('a[data-toggle="tab"]').on('shown.bs.tab', (evt)=> {
+		$('html').toggleClass('map-open', isOpenNow() );
+		if(isOpenNow() && evt.relatedTarget) tabBefore = '#' + evt.relatedTarget.id;
+		if(isOpenNow() && !inHistory() ) history.pushState({map: true}, '');
+		if(!isOpenNow() && inHistory() ) history.back();
+	});
+	window.addEventListener('popstate', ()=> {
+		if(inHistory() && !isOpenNow() ) $('#map-tab').tab('show');
+		if(!inHistory() && isOpenNow() ) close();
+	});
+	$('#map-close').click(close);
+	$('#place-fold').click( ()=> $('#place-detail').toggleClass('folded') ); // only its name and the button to go there, to see more of the map
 }
 
 // a road they know of: the hexagons it goes through, which show when zoomed in, and a dashed line until they've taken it and see the road itself
@@ -126,7 +149,7 @@ function foodInWords() {
 }
 const levelInWords = ({have, need, level})=> level == 'short' ? (have < need ? '. Not enough: the road takes ' + need : '. You have none') : level == 'low' ? '. Running low' : '';
 
-// the same at the top of the Map tab, next to what the trip takes
+// the same over the map, next to what the trip takes
 function drawMapNeeds() {
 	let place = tripAhead(), supplies = player.suppliesFor(place), needs = $('#map-needs').toggle(player.needsFood() );
 	setHTML(needs, ['food', 'feed'].map(kind => '<span class="status-item' + LEVEL_CLASS[supplies[kind].level] + '">' + getSprite(SUPPLY_NAMES[kind].icon, 'xs') + ' ' +
@@ -366,7 +389,7 @@ function describePlace(village) {
 	drawPlaceArt(village);
 	$('#place-name').html(village.name);
 	$('#place-info').html(!hasSeen(village) ? 'You\'ve never been here.' + roadInWords(village) : 'Known for its ' + village.knownFor + '<br>' +
-		(here ? 'You are here. Click where to go on the map.' : news ? 'You left ' + ago + (ago == 1 ? ' tick' : ' ticks') + ' ago.' : '') + roadInWords(village) + '<br>' +
+		[here ? 'You are here. Click where to go on the map.' : news ? 'You left ' + ago + (ago == 1 ? ' tick' : ' ticks') + ' ago.' : '', roadInWords(village).replace('<br>', '')].filter(line => line).map(line => line + '<br>').join('') +
 		households + ' households, ' + soldiers + (soldiers == 1 ? ' man' : ' men') + ' at arms' + (current ? '' : ' then') +
 		(signOf(player, village) ? '<div class="village-trouble mt-2"><i class="fas fa-exclamation-triangle"></i> ' + signOf(player, village) + '</div>' : '') );
 	drawTravelButton(village);

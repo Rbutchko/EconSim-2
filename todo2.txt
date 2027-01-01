@@ -834,6 +834,7 @@ THE FIRST PICKS AND THE MAP
     > show what you need for yourself, like bread and horse feed, on the village tab, so there's no switching back and forth with the character tab (see SMALL NOTES in ideas)
         > built as a section on the village tab, and taken out again (the author, 2026-12-28: it shouldn't be there). Instead the numbers in the top bar and above the map turn red when there isn't enough for the trip, and flash dully with less than 30 ticks of travel's worth (the author, 2026-12-27)
 - the map, what's done of it
+    > it fills the whole screen (the author, 2027-01-01: "fullscreening the map rather than having it be a window on the map tab"). the words about a place fold away with the arrow on them. the towns further apart are next, drawn first
     > the core: locations you have to pass through on your way to other places, and being able to queue going through several to a distant one. today a trip goes straight from one place to the next
     > changing your destination mid trip, to say go back if you realize you forgot wheat. done 2026-12-28, with the next one
     > travel hexagon by hexagon, to any of them, also off the road but slower (the author, 2026-12-28). done 2026-12-28 (js/ways.js): 5 ticks for a hexagon of road, 8 off it in a forest, 7 on the plains or in the red waste (his first numbers, to tune)

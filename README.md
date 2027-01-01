@@ -214,7 +214,7 @@ and disasters) are plain text in the `story` folder, made to be edited without t
 to the page's address.
 
 - **Where you are.** You see and trade only in the village your cart is in. The line at the top says where that is.
-- **The Map tab** (`js/map-ui.js`), opened by the second letter, is where you travel, and you can watch the cart on the way. What a village is like stays unknown until you've been there, and after that the map shows how you left it. When you arrive, it switches to the market.
+- **The Map tab** (`js/map-ui.js`), opened by the second letter, is where you travel, and you can watch the cart on the way. It fills the whole screen, with the clock, the season and your food over it. Its close button, or a phone's back button, goes back to the tab you came from. What a village is like stays unknown until you've been there, and after that the map shows how you left it. When you arrive, it switches to the market.
   The land under it (`js/land.js`) is two painted pictures in `img/map` that match tree for tree: `valley-covered.webp` has only what anyone can see from Riverside,
   `valley.webp` has everything. It starts covered, and the whole one shows through along the ways you've taken and around the places you've been to. The
   buttons, the wheel or two fingers zoom in, and then the hexagons it's laid out in show.
