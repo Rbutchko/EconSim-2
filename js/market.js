@@ -52,8 +52,8 @@ const LIVES_EVERY = 15;       // ticks between two counts: every family is looke
 const LIVES_LOG_TICKS = 900;  // three years of them
 // and how many live by what: a row of "Who lives here" on the Village tab each. Another kind of family goes here, in kindOf, in WHO (village-ui.js) and with a
 // color in styles.css
-const KINDS = ['worker', 'artisan', 'soldier'];
-const kindOf = (pop)=> pop.isSoldier ? 'soldier' : pop.workshop ? 'artisan' : 'worker';
+const KINDS = ['worker', 'craftsman', 'artisan', 'soldier'];
+const kindOf = (pop)=> pop.isSoldier ? 'soldier' : !pop.workshop ? 'worker' : inGuild(pop.workshop) ? 'artisan' : 'craftsman';
 function livesOf(village) {
 	let lives = {poor: 0, settled: 0, rich: 0, kinds: {}, steel: {shops: 0, have: 0, pieces: 0}}; // steel: the shops that could use steel tools, how many have them, and the pieces
 	for(let kind of KINDS) lives.kinds[kind] = 0;

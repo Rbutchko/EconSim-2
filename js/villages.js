@@ -4,10 +4,11 @@
 
 // most firms of a type a village can have: farms are limited by land, mints by royal licence
 // (few enough that a licence is worth having: with free entry mints multiply until none has any profit to pay as rent),
-// hunters by how much game there is (few enough that most meat still comes from ranches), and mines and ranches by land too.
+// hunters by how much game there is (few enough that most meat still comes from ranches), and mines, ranches and foresters by land too
+// (foresters since 2026-12-31: "a thing to try", when every trade but the land went to the families, see masters.js).
 // Every capped trade pays rent to the nobles, see nobles.js. Mints were 12, and 24 in Riverside, until 2026-12-26 (the author: slightly
 // fewer that each make more, see notes/money-supply.md)
-const FIRM_CAPS = {'farm': 40, 'mint': 10, 'hunter': 5, 'mine': 8, 'ranch': 8, 'coalmine': 0};
+const FIRM_CAPS = {'farm': 40, 'mint': 10, 'hunter': 5, 'mine': 8, 'ranch': 8, 'forester': 10, 'coalmine': 0};
 const NOBLE_HOUSES = 1; // noble houses in a village, unless its setup says otherwise. Riverside has three, competing for the same
                         // fine goods. The smaller villages can't support two: two households to keep left too little for men at arms
 
@@ -187,7 +188,7 @@ const PLACES = [
 		market: {
 			knownFor: 'wheat',
 			output: {'farm': 1.45, 'forester': 0.96, 'mine': 0.7},
-			caps: {'farm': 60, 'mine': 12, 'ranch': 17, 'mint': 20},
+			caps: {'farm': 60, 'mine': 12, 'ranch': 17, 'forester': 20, 'mint': 20},
 			nobles: 3
 		}
 	},
@@ -211,7 +212,7 @@ const PLACES = [
 			likes: {'ale': 3, 'books': 6},
 			output: {'farm': 0.85, 'forester': 1.08, 'mine': 1.5, 'armorer': SPECIALTY, 'coalmine': 3},
 			called: {'coalmine': 'coal mine'},
-			caps: {'farm': 31, 'mine': 14, 'ranch': 5, 'bookmaker': 0, 'coalmine': 8, 'collier': 0}
+			caps: {'farm': 31, 'mine': 14, 'ranch': 5, 'forester': 8, 'bookmaker': 0, 'coalmine': 8, 'collier': 0}
 		}
 	},
 	{

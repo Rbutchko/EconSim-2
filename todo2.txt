@@ -36,6 +36,10 @@ better mills, and baking at home. done 2026-12-29, see notes/home-baking.md
     > the author, 2026-12-28 and 29: households can mill and bake their own wheat and flour, wasting some and spending work on it, and mills make more
     > why: a hamlet can live without a mill, and someone who builds one there has something to sell
 
+sons who come forward when no noble is hiring (the author, 2026-12-31). about 6 artisans' sons a year in riverside do, and go home without their family's arms, as ordinary households
+    > his two fixes: they keep the arms and wait for a place, or the family first checks that a noble is hiring
+    > craftsmen own their shops now too (js/masters.js), "so their sons will likely work the same way". they don't serve yet. look at both together
+
 hiring labor for the trips you take. it might be too expensive, to be tested
     > you hire people when you set out, and they expect to be paid and fed as they go: you provide the food (as much as you eat yourself) and the wage, for a period of time or for the round trip (at a premium?). out of work miners could be hired too
     > open: do the people you hire really leave their village and travel with you?

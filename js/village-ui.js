@@ -176,14 +176,14 @@ function drawOverYears(box, {height, layers, title, key}) {
 
 // ---- the men at arms, and what keeps the nobles from having more ---- (WIP, claude's words)
 function drawArmy() {
-	let {serving, canPay, willing, artisans, nobles} = records.army;
+	let {serving, canPay, willing, masters, nobles} = records.army;
 	let armed = serving + willing, most = Math.max(canPay, armed, 1), more = canPay - serving, who = nobles == 1 ? 'noble' : 'nobles';
 	let short = more == willing ? '' : willing < more ? 'men' : 'coin';
 	let bar = (name, count, low)=> '<div class="army-row"><span>' + name + '</span><div><i' + (low ? ' class="low"' : '') + ' style="width: ' + round(count / most * 100, 1) + '%"></i></div><b>' + count + '</b></div>';
 	let text;
 	if(short == 'men')
-		text = '<b>Short of ' + (artisans ? 'men' : 'arms') + '.</b> The ' + who + ' could pay ' + more + ' more, but ' + (willing ? 'only ' + willing + ' more would serve' : 'nobody else would serve') + '. ' +
-			(artisans ? (artisans == 1 ? '1 artisan owns' : artisans + ' artisans own') + ' arms too, but only artisans\' sons serve' : 'Nobody else owns a full set of arms') + '.';
+		text = '<b>Short of ' + (masters ? 'men' : 'arms') + '.</b> The ' + who + ' could pay ' + more + ' more, but ' + (willing ? 'only ' + willing + ' more would serve' : 'nobody else would serve') + '. ' +
+			(masters ? (masters == 1 ? '1 family with a shop owns' : masters + ' families with a shop own') + ' arms too, but they stay in it, and only artisans\' sons serve' : 'Nobody else owns a full set of arms') + '.';
 	else if(short == 'coin')
 		text = '<b>Short of coin.</b> ' + willing + ' more ' + (willing == 1 ? 'family is' : 'families are') + ' armed and willing, but the ' + who + ' can pay ' + (more ? 'only ' + more + ' of them' : 'no more men') + '.';
 	else
@@ -194,8 +194,8 @@ function drawArmy() {
 }
 
 // ---- who lives there, by what they do. Opens on a click (the author, 2026-12-30) ----
-const WHO = {'worker': 'Workers', 'artisan': 'Artisans', 'soldier': 'Men at arms'};
-const WHO_ONE = {'worker': 'worker', 'artisan': 'artisan', 'soldier': 'man at arms'};
+const WHO = {'worker': 'Workers', 'craftsman': 'Craftsmen', 'artisan': 'Artisans', 'soldier': 'Men at arms'};
+const WHO_ONE = {'worker': 'worker', 'craftsman': 'craftsman', 'artisan': 'artisan', 'soldier': 'man at arms'};
 let whoShown = false;
 const changeWords = (growth)=> (growth < 0 ? '&minus;' : '+') + Math.abs(growth);
 

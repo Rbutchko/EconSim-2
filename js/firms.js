@@ -68,7 +68,7 @@ class Pop extends Firm {
 		if(!this.workshop) return;
 		this.forShop = workForShop(this);
 		// the rest at the going wage: it isn't out for hire often enough to find its own. Not less than its food costs, or it wouldn't buy any to work on
-		this.sell.labor = Math.max(this.village.priceOf('labor'), costPrice(this, 'labor') );
+		if(inGuild(this.workshop) ) this.sell.labor = Math.max(this.village.priceOf('labor'), costPrice(this, 'labor') );
 	}
 	// it eats for the work it was hired for, or did in its own shop, and the time nobody hired goes into its strip
 	fromMarket() {
@@ -106,15 +106,15 @@ class Pop extends Firm {
 		if(this.wantsBook() )
 			buyResources(this, purchaseCosts, {'books': 1});
 	}
-	// Only after living well enough for a while (FAMILY_POINTS), and a master's family only once it's truly wealthy, see masters.js
+	// Only after living well enough for a while (FAMILY_POINTS), and a master's family only once it's wealthy, see masters.js
 	mayGrow() {
-		return this.familyPoints >= FAMILY_POINTS && (!this.workshop || isWealthyMaster(this) );
+		return this.familyPoints >= FAMILY_POINTS && (!this.workshop || (inGuild(this.workshop) ? isWealthyMaster(this) : isWealthyCraftsman(this) ) );
 	}
-	// and a child of a master may open a workshop of its own, or serve the noble
+	// and a child of an artisan may open a workshop of its own, or serve the noble
 	expand() {
 		let child = super.expand();
 		if(child) this.familyPoints = 0; // as the child's are
-		if(child && this.workshop && !foundWorkshop(this, child) )
+		if(child && this.workshop && inGuild(this.workshop) && !foundWorkshop(this, child) )
 			sendToServe(this, child);
 		return child;
 	}
@@ -617,7 +617,7 @@ const COAL_FURNACES = {'refinery': {coal: 10, more: {'metal': 6}}};
 function chooseFurnace(firm) {
 	if(!firm.plainCost) firm.plainCost = firm.produceCost;
 	firm.produceCost = firm.plainCost;
-	let {village, plainCost} = firm, furnace = COAL_FURNACES[firm.type()], price = village.priceOf('coal'), worth = 0;
+	let {village, plainCost} = firm, {coal, more} = COAL_FURNACES[firm.type()], furnace = {coal: coal * firm.batchSize, more: timesOver(more, firm.batchSize)}, price = village.priceOf('coal'), worth = 0;
 	for(let good in furnace.more)
 		worth += furnace.more[good] * village.priceOf(good);
 	let isSold = village.count('collier') + village.count('coalmine') > 0 || (village.ledger.coal && village.ledger.coal.offered > 0) || firm.stock('coal') > furnace.coal;
@@ -655,6 +655,18 @@ class Mint extends Firm {
 		this.expandReady = {'labor': 260, 'tools': 35, 'metal': 220, 'lumber': 50};
 		this.expandCost = {'labor': 140, 'tools': 20, 'metal': 120, 'lumber': 30};
 	}
+}
+
+// ---- bigger shops ----
+// A craftsman's shop is this many times its trade's recipe, so there are fewer of them, and most of the work is done by hired hands (the author, 2026-12-30).
+// The player's own firms keep the plain recipe (RECIPES)
+const CRAFT_SIZE = 2;
+const timesOver = (amounts, times)=> Object.fromEntries(Object.entries(amounts).map( ([good, amount])=> [good, amount * times]) );
+function makeBigger(firm, size) {
+	firm.batchSize = size;
+	for(let list of ['inventory', 'upkeepCost', 'produceCost', 'producedGoods', 'expandReady', 'expandCost'])
+		firm[list] = timesOver(firm[list], size);
+	firm.variance *= size;
 }
 
 const FIRM_CLASSES = {

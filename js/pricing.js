@@ -20,7 +20,7 @@ const GUILD_MARGIN = 0.25;
 
 // the least a firm sells for, over what its inputs cost
 function marginOf(firm) {
-	return hasMaster(firm) ? GUILD_MARGIN : MIN_MARGIN;
+	return inGuild(firm) ? GUILD_MARGIN : MIN_MARGIN;
 }
 const EXPAND_SAVINGS = 2;      // and enough money to pay for this many new firms
 const STARTUP_LOTS = 20;       // a new firm starts with cash for this many lots of inputs
@@ -156,7 +156,7 @@ function throwOutExcess(firm) {
 // little without it, and one that kept only that much couldn't pay for its next tools when they got dear
 const MILL_RESERVE = 8; // a steelsmith also keeps this many upkeep payments for the mill, as its sales come and go
 function startupMoney(firm) {
-	return roundMoney( (firm.type() == 'steelsmith' ? MILL_RESERVE * firm.village.costOf(firm.upkeepCost) : 0) + STARTUP_LOTS * ( (firm.lastLotCost || 0) + (1 - MASTER_LIVING) * ownWork(firm) * firm.village.priceOf('labor') ) );
+	return roundMoney( (firm.type() == 'steelsmith' ? MILL_RESERVE * firm.village.costOf(firm.upkeepCost) : 0) + STARTUP_LOTS / firm.batchSize * ( (firm.lastLotCost || 0) + (1 - livingOf(firm) ) * ownWork(firm) * firm.village.priceOf('labor') ) );
 }
 
 // what starting a new firm costs today: the goods it needs plus its starting cash

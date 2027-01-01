@@ -40,11 +40,14 @@ const EXPECTED = [
 	{what: 'firm types missing from a village (rarely any)', range: [0, 0.3]},
 	{what: 'farms, share of the cap', range: [0.7, 1]},
 	{what: 'smiths a village', range: [3, 20]},
-	{what: 'masters a village (tailors, cobblers, bookmakers, armorers, brewers, steelsmiths)', range: [10, 60]},
-	// masters are better off than other households
-	{what: 'masters\' savings over other households\'', range: [1.2, null]},
-	{what: 'masters with a full set of arms', range: [0.08, null]},
-	{what: 'other households with a full set of arms', range: [0.01, 0.2]},
+	{what: 'artisans a village (tailors, cobblers, bookmakers, armorers, brewers, steelsmiths)', range: [10, 60]},
+	{what: 'craftsmen a village (the other shops)', range: [10, 80]},
+	// artisans are better off than craftsmen, and craftsmen than workers
+	{what: 'artisans\' savings over craftsmen\'s', range: [1.2, null]},
+	{what: 'craftsmen\'s savings over workers\'', range: [1.2, null]},
+	{what: 'artisans with a full set of arms', range: [0.08, null]},
+	{what: 'craftsmen with a full set of arms, over artisans', range: [null, 0.9]},
+	{what: 'workers with a full set of arms', range: [null, 0.2]},
 	// trades that should pay: what it last sold for where it's taken, over where it's bought, in coins, as a merchant sees it
 	{what: 'wheat: Red Rock over Riverside', range: [1.3, null]},
 	{what: 'bread: Red Rock over Riverside', range: [1.3, null]},
@@ -78,7 +81,7 @@ function runWorld(seed) {
 	const code = FILES.map(file => fs.readFileSync(path.join(__dirname, '..', 'js', file + '.js'), 'utf8') ).join('\n');
 	const run = vm.runInThisContext('(function(console) { "use strict";' + code + '\nreturn code => eval(code); })', {filename: 'econsim-core'})(quiet);
 	run('verbose = false; seedRandom(' + seed + '); start(undefined, THREE_VILLAGES)');
-	const step = run('step'), villages = run('villages'), KIT = run('SOLDIER_KIT'), hasMaster = run('hasMaster');
+	const step = run('step'), villages = run('villages'), KIT = run('SOLDIER_KIT'), kindOf = run('kindOf');
 	const startTypes = villages.map(v => new Set(v.firms().map(f => f.type() ) ) );
 	const values = {};
 	const add = (what, value)=> { if(isFinite(value) ) (values[what] = values[what] || []).push(value); };
@@ -89,7 +92,7 @@ function runWorld(seed) {
 		step();
 		const ticks = run('ticks');
 		if(ticks < FROM || ticks % EVERY) continue;
-		let masters = [], others = [], missing = 0;
+		let people = {worker: [], craftsman: [], artisan: []}, missing = 0;
 		villages.forEach( (v, i)=> {
 			const bread = v.priceOf('bread');
 			const firms = v.firms().filter(f => !f.bankrupt), pops = firms.filter(f => f.type() == 'pop');
@@ -103,16 +106,19 @@ function runWorld(seed) {
 			missing += gone.length;
 			add('farms, share of the cap', firms.filter(f => f.type() == 'farm').length / v.caps.farm);
 			add('smiths a village', firms.filter(f => f.type() == 'smith').length);
-			add('masters a village (tailors, cobblers, bookmakers, armorers, brewers, steelsmiths)', firms.filter(hasMaster).length);
-			masters = masters.concat(pops.filter(p => p.workshop).map(p => ({p, bread})) );
-			others = others.concat(pops.filter(p => !p.workshop && !p.isSoldier).map(p => ({p, bread})) );
+			for(const p of pops) if(kindOf(p) in people) people[kindOf(p)].push({p, bread});
+			add('artisans a village (tailors, cobblers, bookmakers, armorers, brewers, steelsmiths)', pops.filter(p => kindOf(p) == 'artisan').length);
+			add('craftsmen a village (the other shops)', pops.filter(p => kindOf(p) == 'craftsman').length);
 			for(const [good] of PRICE_GAPS) if(v.marketPrices[good] > 0) add('price of ' + good + ' in ' + v.name, v.marketPrices[good]);
 		});
 		add('firm types missing from a village (rarely any)', missing);
 		const savings = (list)=> median(list.map(x => x.p.inventory.money / x.bread) );
-		add('masters\' savings over other households\'', savings(masters) / savings(others) );
-		add('masters with a full set of arms', share(masters, x => x.p.hasAll(KIT) ) );
-		add('other households with a full set of arms', share(others, x => x.p.hasAll(KIT) ) );
+		const {worker, craftsman, artisan} = people, armed = (list)=> share(list, x => x.p.hasAll(KIT) );
+		add('artisans\' savings over craftsmen\'s', savings(artisan) / savings(craftsman) );
+		add('craftsmen\'s savings over workers\'', savings(craftsman) / savings(worker) );
+		add('artisans with a full set of arms', armed(artisan) );
+		if(armed(artisan) ) add('craftsmen with a full set of arms, over artisans', armed(craftsman) / armed(artisan) );
+		add('workers with a full set of arms', armed(worker) );
 	}
 	add('errors in the console', errors.length);
 	return {values, missing: [...MISSING]};
