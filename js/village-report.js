@@ -104,10 +104,35 @@ function foodLasts(village) {
 	return households ? food / households / RECIPES.pop.store.food : null;
 }
 
-// How far a village is industrialized: of the shops that could use steel tools (STEEL_SHOPS in firms.js), the share that have a full set
-function steelShare(village) {
-	let firms = village.firms().filter(firm => firm.type() in STEEL_SHOPS);
-	return firms.length ? firms.filter(firm => firm.hasSteel).length / firms.length : 0;
+// How far a village is industrialized, and what keeps it from more: {trades: [{type, count, steel}], makers, forSale, set, would, could, needed, mostly, mill}
+// trades: of each that could use steel tools, how many have them. makers: steelsmiths. set: what a set costs, where there's none to buy what it would have to
+// (steelSetCost), and null if nobody can tell. would: shops it would pay for, and could: how many of those have the money, both by the rules the families and the
+// nobles go by. With a steelsmith, only shops without steel. needed: how many it takes before a noble founds one. mostly: the goods that make up
+// most of what it would cost. mill: is that mainly the mill, which costs less the more shops share it?
+function steelReport(village) {
+	let firms = village.firms(), makers = village.count('steelsmith'), shops = firms.filter(firm => firm.type() in STEEL_SHOPS);
+	let trades = Object.keys(STEEL_SHOPS).map(type => {
+		let them = shops.filter(shop => shop.type() == type);
+		return {type, count: them.length, steel: them.filter(shop => shop.hasSteel).length};
+	});
+	let set = makers ? STEEL_SET * steelPrice(village) || null : steelSetCost(village);
+	let would = set === null ? [] : shops.filter(shop => !(makers && shop.hasSteel) && steelWouldPay(shop, set) );
+	let recipe = village.recipeOf('steelsmith'), sales = steelNeeded(village), costs = {}, pieces = 0, mill = 0;
+	for(let good of new Set(Object.keys(recipe.produceCost).concat(Object.keys(recipe.upkeepCost) ) ) ) {
+		let inPiece = (recipe.produceCost[good] || 0) * village.priceOf(good), inMill = UPKEEP_RISE * (recipe.upkeepCost[good] || 0) * village.priceOf(good) / sales;
+		costs[good] = inPiece + inMill;
+		pieces += inPiece;
+		mill += inMill;
+	}
+	let dearest = Object.keys(costs).sort( (a, b)=> costs[b] - costs[a]);
+	return {
+		trades, makers, set, needed: steelBuyers(village),
+		forSale: firms.some(firm => firm.type() == 'steelsmith' && firm.inventory.steel >= 1),
+		would: would.length,
+		could: would.filter(shop => canPaySteel(shop, set) ).length,
+		mostly: dearest.slice(0, costs[dearest[0]] > (pieces + mill) / 2 ? 1 : 2),
+		mill: mill > pieces
+	};
 }
 
 // What the nobles have, and what share that is of everyone's savings, the households' and theirs. Not what the trades have to work with

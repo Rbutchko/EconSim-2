@@ -1189,31 +1189,31 @@ hr {
 }
 #village-health .sign-good::marker { color: #28a745; }
 #village-health .sign-bad::marker { color: #c0392b; }
-#village-lives { /* how the families live, drawn by drawLives in village-ui.js */
+#village-lives, #village-industry { /* how the families live, and the shops with steel tools: drawn by drawOverYears in village-ui.js */
 	background: rgba(255, 255, 255, 0.96);
 	border-radius: 10px;
 	margin-bottom: 12px;
 	padding: 10px 16px 2px;
 }
-#village-lives svg {
+#village-lives svg, #industry-years svg {
 	display: block;
 	margin-top: 6px;
 	touch-action: pan-y; /* a finger along it reads it, and up or down still scrolls the page */
 }
-#village-lives text {
+#village-lives text, #industry-years text {
 	fill: #555;
 	font-size: 12px;
 }
-#village-lives .grid { stroke: #e4e4e4; }
-#village-lives .year { stroke: rgba(0, 0, 0, 0.35); stroke-dasharray: 2 3; }
-#village-lives .cross { stroke: #222; }
-#village-lives path { stroke: #fff; stroke-width: 1; }
-#village-lives ul {
+#village-lives .grid, #industry-years .grid { stroke: #e4e4e4; }
+#village-lives .year, #industry-years .year { stroke: rgba(0, 0, 0, 0.35); stroke-dasharray: 2 3; }
+#village-lives .cross, #industry-years .cross { stroke: #222; }
+#village-lives path, #industry-years path { stroke: #fff; stroke-width: 1; }
+#village-lives ul, #industry-years ul {
 	list-style: none;
 	margin: 4px 0 8px;
 	padding: 0;
 }
-#village-lives li i {
+#village-lives li i, #industry-years li i {
 	border-radius: 3px;
 	display: inline-block;
 	height: 12px;
@@ -1243,7 +1243,28 @@ hr {
 }
 .army-row i.low { background: #b3261e; } /* what there's too little of */
 .army-row b { text-align: right; }
-#village-army p {
+#village-industry { padding-bottom: 10px; }
+#industry-now p { margin-bottom: 0; }
+.with-steel { background: #6b2407; fill: #6b2407; } /* and the shops without: a light one of the artisans' color in Who lives here */
+.without-steel { background: #e59a6f; fill: #e59a6f; }
+.industry-row {
+	align-items: center;
+	display: grid;
+	gap: 8px;
+	grid-template-columns: 96px minmax(0, 1fr) 62px;
+	margin-top: 6px;
+}
+.industry-row div {
+	display: flex;
+	gap: 2px;
+	height: 14px;
+}
+.industry-row i {
+	border-radius: 3px;
+	flex: 0 0 0;
+}
+.industry-row b { text-align: right; }
+#village-army p, #industry-now p {
 	border-top: 1px solid #e4e4e4;
 	margin: 12px 0 0;
 	padding-top: 8px;

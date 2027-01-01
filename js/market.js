@@ -55,9 +55,14 @@ const LIVES_LOG_TICKS = 900;  // three years of them
 const KINDS = ['worker', 'artisan', 'soldier'];
 const kindOf = (pop)=> pop.isSoldier ? 'soldier' : pop.workshop ? 'artisan' : 'worker';
 function livesOf(village) {
-	let lives = {poor: 0, settled: 0, rich: 0, kinds: {}};
+	let lives = {poor: 0, settled: 0, rich: 0, kinds: {}, steel: {shops: 0, have: 0, pieces: 0}}; // steel: the shops that could use steel tools, how many have them, and the pieces
 	for(let kind of KINDS) lives.kinds[kind] = 0;
 	for(let firm of village.firms() ) {
+		if(firm.type() in STEEL_SHOPS) {
+			lives.steel.shops++;
+			lives.steel.have += firm.hasSteel ? 1 : 0;
+			lives.steel.pieces += firm.inventory.steel;
+		}
 		if(firm.type() != 'pop' || firm.bankrupt) continue;
 		lives.kinds[kindOf(firm)]++;
 		let spare = firm.inventory.money - firm.rainyDay();
