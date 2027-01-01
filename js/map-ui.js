@@ -5,7 +5,7 @@
 
 // Every place, with where it's drawn, is in PLACES in villages.js. The ones that aren't villages (SPOTS) are on the map once
 // the story opens them. One with a moment (road.js) is gone again once the player has been and gone on to somewhere else
-const spotsOpen = ()=> SPOTS.filter(spot => isOpen(player, 'places', spot.name)
+const spotsOpen = ()=> SPOTS.filter(spot => spot.hamlet ? isThere(player, spot) : isOpen(player, 'places', spot.name)
 	&& (!hasHappened(player, spot.moment) || player.at == spot || (!!player.destination && player.from == spot) ) );
 
 let chosenPlace;  // the place described next to the map: a village, one of SPOTS, or just a hexagon (wildPlace in ways.js)
@@ -31,7 +31,7 @@ function setupMap() {
 		svg(hexagonsHTML() + roads) + svg('<g id="hex-chosen"></g><polyline id="road-ahead"></polyline><polyline id="road-done" pathLength="100"></polyline>') +
 		'<div class="land-name">Red Waste</div>' +
 		villages.map( (village, i)=> '<button class="place" id="place-' + i + '"><i class="fas fa-question unknown-icon"></i><span></span></button>').join('') +
-		SPOTS.map( (spot, i)=> '<button class="place spot" id="spot-' + i + '">' + getSprite(spot.icon, 'sm') + '<span>' + spot.name + '</span></button>').join('') +
+		SPOTS.map( (spot, i)=> '<button class="place spot' + (spot.hamlet ? ' hamlet' : '') + '" id="spot-' + i + '">' + getSprite(spot.icon, 'sm') + '<span>' + spot.name + '</span></button>').join('') +
 		'<div id="map-parties"></div><div id="map-cart" title="Your cart">' + cartIcon() + '</div></div></div>' +
 		'<div id="map-zoom"><button id="zoom-in" aria-label="Zoom in"><i class="fas fa-plus"></i></button><button id="zoom-out" aria-label="Zoom out"><i class="fas fa-minus"></i></button></div>');
 	setupLand();
@@ -210,9 +210,16 @@ function ticksToGo() {
 // The parties (parties.js) the player can see, each with a ring in its town's color, like on the charts. They roll on over the whole tick, as the cart does.
 // A tap says who they are. (WIP, claude's words)
 let chosenParty = null; // the id of the one that's told about
+const cartsInWords = (goods)=> Object.keys(goods).map(good => Math.round(goods[good] * weightOf(good) / CART_SIZE) + ' carts of ' + good).join(' and ');
 const PARTY_LOOKS = {
-	hunters: {icon: 'hunter', words: (party)=> 'Hunters from ' + party.faction + (party.isGoingHome() ? ', on their way home with meat and skins' : party.trip ? ', on their way to hunt' : ', hunting here') + ' (WIP)'}
+	hunters: {icon: 'hunter', words: (party)=> 'Hunters from ' + party.faction + (party.isGoingHome() ? ', on their way home with meat and skins' : party.trip ? ', on their way to hunt' : ', hunting here') + ' (WIP)'},
+	noble: {icon: 'rider', words: (party)=> 'A noble of ' + party.faction + (party.load ? ', on their way home with ' + cartsInWords(party.load) : party.trip ? ', on their way to collect what\'s owed' : ', collecting what\'s owed here') + ' (WIP)'}
 };
+// words near the side of the map move over, so they can all be read
+function keepInView(words) {
+	let {left, right} = words.css('margin-left', 0)[0].getBoundingClientRect(), view = mapView().getBoundingClientRect();
+	words.css('margin-left', Math.max(0, view.left + 4 - left) || Math.min(0, view.right - 4 - right) );
+}
 const partyPoint = (party)=> party.trip ? pointAlong(tripLine(party.trip), alongTrip(party.trip, party.roadDone() ) ) : hexAt(party.hexagon);
 function drawParties() {
 	let seen = parties.filter(party => seesEverything() || seesParty(player, party) ), box = $('#map-parties');
@@ -223,6 +230,7 @@ function drawParties() {
 			.css('border-color', VILLAGE_COLORS[villages.findIndex(village => village.name == party.faction)]).appendTo(box);
 		mark.css(placeAt(partyPoint(party) ) ).css('transition-duration', tickLength() + 'ms').attr('aria-label', words(party) ).toggleClass('told', told);
 		setHTML(mark.children('span'), told ? words(party) : '');
+		if(told) keepInView(mark.children('span') );
 	}
 }
 
@@ -257,7 +265,7 @@ function drawMap() {
 			$('#road-' + j + '-' + i).toggle(open && isOpen(player, 'villages', villages[j].name) ).toggleClass('taken', hasTaken(village, villages[j]) || seesEverything() );
 	});
 	SPOTS.forEach( (spot, i)=> {
-		$('#spot-' + i).toggle(spotsOpen().includes(spot) ).toggleClass('chosen', chosenPlace == spot).toggleClass('found', player.at == spot || hasHappened(player, spot.moment) || seesEverything() );
+		$('#spot-' + i).toggle(spotsOpen().includes(spot) ).toggleClass('chosen', chosenPlace == spot).toggleClass('found', !spot.hamlet && (player.at == spot || hasHappened(player, spot.moment) || seesEverything() ) ); // no hamlet is painted yet, so it keeps its icon
 		$('.spot-road-' + i).toggle(spotsOpen().includes(spot) );
 	});
 	drawParties();
@@ -311,8 +319,14 @@ function drawPlaceArt(village) {
 function describeSpot(spot) {
 	drawPlaceArt(spot);
 	$('#place-name').html(spot.name);
-	$('#place-info').html(spot.about + '<br>' + (player.at == spot ? 'You are here. Click where to go on the map.' : 'Roads go there from ' + roadsTo(spot).join(' and ') + '.') + roadInWords(spot) );
+	$('#place-info').html(spot.about + '<br>' + (player.at == spot ? 'You are here. Click where to go on the map.' : roadsTo(spot).length ? 'Roads go there from ' + roadsTo(spot).join(' and ') + '.' : '') + (spot.hamlet ? hamletInWords(spot) : '') + roadInWords(spot) );
 	drawTravelButton(spot);
+}
+
+// who collects there, and while they're there, what's waiting to be collected. (WIP, claude's words)
+function hamletInWords(spot) {
+	let hamlet = hamlets.find(hamlet => hamlet.place == spot), store = hamlet && hamlet.store();
+	return !hamlet ? '' : '<br>The nobles of ' + hamlet.owner + ' collect here.' + (player.at == spot || seesEverything() ? (hamlet.isHalfFull() ? ' There\'s ' + cartsInWords(store) + ' waiting for them.' : ' They were here not long ago.') : '') + ' (WIP)';
 }
 
 // just a hexagon: what's there, and how a cart gets through it

@@ -152,6 +152,10 @@ const VILLAGE_SETUP = [
 //   moment: what happens when the player gets there, see road.js. Once they've been and gone on, the place is gone from the map.
 //     Leave it out for a place that stays: then nothing happens there yet
 //   about: what the Map tab says about it
+// hamlet: for a hamlet, a few farms with no market, whose goods a town's nobles come and collect (the author, 2027-01-01). See parties.js
+//   makes: good -> how much a tick. About what five farms do, or as much as suits the good
+//   owner: the town that has the right to collect there as the game begins. Riverside starts with none, and each belongs to the closest of the other two
+//   A player finds one by coming close to it, like a road. Nothing opens it
 //   It's on the map once the story opens it (places in letters.js). Nobody can live there yet, and no scene comes on arriving:
 //   people.js and scenes.js only look at the village the player is in
 //
@@ -223,6 +227,31 @@ const PLACES = [
 		art: 'hideout-WIP.svg',
 		moment: 'hideout',
 		about: 'An old charcoal burners\' camp in the hills, between Red Rock and Riverside. Jones says there have been fires there at night. (WIP)'
+	},
+	{
+		name: 'The crossroads', hexagon: [-5, 1], icon: 'wheat',
+		about: 'A hamlet where the roads meet, with fields cut out of the forest. It grows grain. (WIP)',
+		hamlet: {makes: {'wheat': 120}, owner: 'Red Rock'}
+	},
+	{
+		name: 'The forest\'s edge', hexagon: [-12, 3], icon: 'wheat',
+		about: 'A hamlet where the forest ends and the red waste begins. It grows grain. (WIP)',
+		hamlet: {makes: {'wheat': 120}, owner: 'Crestwood'}
+	},
+	{
+		name: 'The oasis', hexagon: [-13, 8], icon: 'wheat',
+		about: 'A hamlet around a spring in the red waste. It grows grain. (WIP)',
+		hamlet: {makes: {'wheat': 120}, owner: 'Red Rock'}
+	},
+	{
+		name: 'The diggings', hexagon: [-8, -6], icon: 'ore',
+		about: 'A hamlet at the foot of the mountains. Its people dig for ore. (WIP)',
+		hamlet: {makes: {'ore': 120}, owner: 'Crestwood'}
+	},
+	{
+		name: 'The pasture', hexagon: [-1, 8], icon: 'wool',
+		about: 'A hamlet of shepherds, between the forest and the river. It has wool and skins. (WIP)',
+		hamlet: {makes: {'wool': 24, 'skins': 6}, owner: 'Red Rock'}
 	}
 ];
 const placeCalled = (name)=> PLACES.find(place => place.name == name);

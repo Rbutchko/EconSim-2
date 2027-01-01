@@ -541,6 +541,11 @@ hr {
 	background: #333;
 	color: #fff;
 }
+.place.hamlet img { /* what it makes, until it's painted */
+	border: 2px solid #fff;
+	border-radius: 6px;
+	width: 24px;
+}
 .place.found img { /* the place itself is there to see */
 	display: none;
 }

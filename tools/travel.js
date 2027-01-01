@@ -212,7 +212,7 @@ console.log('The broken wheel');
 }
 console.log('Hunters');
 {
-	const w = world(false, 100), {run, player, villages, step, ticks, land} = w, apart = run('hexesApart'), parties = ()=> run('parties'), trips = new Map();
+	const w = world(false, 100), {run, player, villages, step, ticks, land} = w, apart = run('hexesApart'), parties = ()=> run('parties').filter(party => party.kind == 'hunters'), trips = new Map();
 	expect('hexagons apart: as many as it takes to walk there', [[[0, 0], [0, 3], 3], [[0, 0], [-3, 1], 3], [[-1, 0], [0, 0], 1], [[-14, 0], [-6, 7], 11]].every( ([from, to, many])=> apart(from, to) == many && apart(to, from) == many) );
 	let steady = true, allowed = true, seen = true, most = 0;
 	const last = new Map(), YEAR = run('YEAR_LENGTH'), luck = village => run('huntingLuck')(village), back = village => run('yearEvents')().filter(event => event.name == 'hunters return' && event.village == village.name);
@@ -239,6 +239,38 @@ console.log('Hunters');
 	expect('a player sees the ones near their cart', seen);
 	run('village => { village.huntersBack = ticks - 10*YEAR_LENGTH; }')(villages[0]);
 	expect('if they never come, it gets no worse than so much', luck(villages[0]) == run('HUNT_AGO_LEAST') );
+}
+
+console.log('Hamlets');
+{
+	const w = world(false, 100), {run, player, villages, step, ticks, land} = w, hamlets = run('hamlets'), nobles = ()=> run('parties').filter(party => party.kind == 'noble');
+	const near = place => villages.filter(village => village.name != 'Riverside').sort( (a, b)=> run('roadLength')(a, place) - run('roadLength')(b, place) )[0].name;
+	expect('every hamlet stands where a cart can go, and belongs to the closer of the two towns that start with some', hamlets.length == 5 && hamlets.every( ({place, owner})=> land(place.hexagon).ticks && owner == near(place) ) );
+	let right = true, alone = true, home = 0, full = true;
+	const out = new Map();
+	for(let i=0; i<600; i++) {
+		const had = new Map(nobles().map(party => [party, Object.assign({}, party.noble.inventory)]) );
+		step();
+		for(const party of nobles() ) {
+			if(party.hamlet.owner != party.faction) right = false;
+			if(nobles().some(other => other != party && (other.noble == party.noble || (!other.load && !party.load && other.hamlet == party.hamlet) ) ) ) alone = false;
+			if(party.load && !out.has(party) ) out.set(party, party.load);
+		}
+		for(const [party, before] of had) if(party.gone) {
+			home++;
+			if(Object.keys(party.load).some(good => party.noble.inventory[good] < before[good] + party.load[good] * 0.9 || !party.noble.sell[good]) ) full = false;
+		}
+		if(hamlets.some(hamlet => Object.entries(hamlet.store() ).some( ([good, amount])=> amount > hamlet.place.hamlet.makes[good] * run('HAMLET_HOLDS') ) ) ) full = false;
+	}
+	expect('nobles collect at their own town\'s, each on a trip of its own', out.size > 8 && right && alone && [...out.keys()].every(party => party.faction != 'Riverside') );
+	expect('they bring home all there was, to sell', home > 5 && full);
+	const noble = villages[2].nobles[0], [good] = Object.keys(noble.collected);
+	expect('a little each market day', good && noble.forSale(good) <= noble.collected[good].aDay && noble.forSale(good) <= noble.inventory[good]);
+	const told = world(true), {placeOn} = {placeOn: told.run('placeOn')}, crossing = hamlets.find(hamlet => hamlet.place.name == 'The crossroads').place, at = ()=> placeOn(told.player, crossing.hexagon);
+	expect('a player doesn\'t know of one they haven\'t been near', at().wild);
+	told.player.travelTo(told.wild(crossing.hexagon) );
+	go(told);
+	expect('and finds it by going there', at().hamlet);
 }
 
 console.log('The pictures of the land');

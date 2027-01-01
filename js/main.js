@@ -363,6 +363,7 @@ function start(numFirms=startFirms, villageSetup=VILLAGE_SETUP) {
 			village.nobles.push(noble);
 		}
 	}
+	startHamlets();
 }
 
 // returns the new firm, or undefined if the village has no room for more of that type
