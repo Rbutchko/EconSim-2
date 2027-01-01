@@ -38,7 +38,7 @@ trading are comfortable to use
 
 ## Running it headless
 
-The simulation core (`js/main.js`, `villages.js`, `ways.js`, `needs.js`, `nobles.js`, `events.js`, `firms.js`, `pricing.js`, `trade.js`, `buy.js`, `market.js`, `village-report.js`, `politics.js`, `trips.js`, `mark.js`, `happenings.js`, `scenes.js`, `disasters.js`, `letters.js`, `road.js`, `people.js`, `bank.js`, `player.js`) has no browser
+The simulation core (`js/main.js`, `villages.js`, `ways.js`, `parties.js`, `needs.js`, `nobles.js`, `events.js`, `firms.js`, `pricing.js`, `trade.js`, `buy.js`, `market.js`, `village-report.js`, `politics.js`, `trips.js`, `mark.js`, `happenings.js`, `scenes.js`, `disasters.js`, `letters.js`, `road.js`, `people.js`, `bank.js`, `player.js`) has no browser
 code in it, so it also runs in Node (no install needed):
 
 ```

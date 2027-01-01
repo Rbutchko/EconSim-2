@@ -464,6 +464,7 @@ function step() {
 	}
 	updateDisasters();
 	updateEvents();
+	updateParties();
 }
 
 function liveFirms() {

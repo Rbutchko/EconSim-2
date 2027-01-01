@@ -83,6 +83,12 @@ function hexNear({x, y}) {
 	return groundAt(closest) ? closest : null;
 }
 
+// how many hexagons from one to another, as the crow flies
+function hexesApart([row, column], [toRow, toColumn]) {
+	let aside = (toColumn - (toRow - (toRow & 1) ) / 2) - (column - (row - (row & 1) ) / 2), down = toRow - row; // along two of the three ways a hexagon's sides face
+	return Math.max(Math.abs(aside), Math.abs(down), Math.abs(aside + down) );
+}
+
 // ---- roads ----
 // The hexagons every road goes through, as they're painted. The ones to the hideout aren't painted: nobody uses them any more, and
 // the player only knows them once the story tells of the place.

@@ -8,7 +8,7 @@
 'use strict';
 const fs = require('fs'), path = require('path'), vm = require('vm');
 const ROOT = path.join(__dirname, '..');
-const FILES = ['main', 'villages', 'ways', 'needs', 'events', 'firms', 'nobles', 'masters', 'pricing', 'trade', 'buy', 'market', 'village-report', 'politics', 'trips', 'happenings', 'scenes', 'disasters', 'letters', 'road', 'people', 'player'];
+const FILES = ['main', 'villages', 'ways', 'parties', 'needs', 'events', 'firms', 'nobles', 'masters', 'pricing', 'trade', 'buy', 'market', 'village-report', 'politics', 'trips', 'happenings', 'scenes', 'disasters', 'letters', 'road', 'people', 'player'];
 const code = FILES.map(file => fs.readFileSync(path.join(ROOT, 'js', file + '.js'), 'utf8') ).join('\n');
 
 let wrong = 0;
@@ -210,6 +210,36 @@ console.log('The broken wheel');
 		expect('he\'s in Red Rock, when they get there', player.village == redRock && AFTER.includes(nameOf(player.happening) ) );
 	}
 }
+console.log('Hunters');
+{
+	const w = world(), {run, player, villages, step, ticks, land} = w, apart = run('hexesApart'), parties = ()=> run('parties'), trips = new Map();
+	expect('hexagons apart: as many as it takes to walk there', [[[0, 0], [0, 3], 3], [[0, 0], [-3, 1], 3], [[-1, 0], [0, 0], 1], [[-14, 0], [-6, 7], 11]].every( ([from, to, many])=> apart(from, to) == many && apart(to, from) == many) );
+	let steady = true, allowed = true, seen = true;
+	const last = new Map();
+	for(let i=0; i<900; i++) {
+		step();
+		for(const party of parties() ) {
+			const at = party.hexNow();
+			if(last.has(party) && apart(last.get(party), at) > 1) steady = false;
+			if(!land(at).ticks) allowed = false;
+			if(run('seesParty')(player, party) != (apart(player.hexNow(), at) <= run('PARTY_SIGHT') ) ) seen = false;
+			last.set(party, at);
+			const trip = trips.get(party) || {from: ticks(), hunted: false, lodge: party.lodge};
+			if(!party.trip && run('groundAt')(at) == 'd') trip.hunted = true;
+			trips.set(party, trip);
+		}
+		for(const [party, trip] of trips) if(party.gone && !trip.home) Object.assign(trip, {home: ticks(), good: trip.lodge.goodUntil, luck: trip.lodge.productivity()});
+	}
+	const home = [...trips.values()].filter(trip => trip.home);
+	expect('they go out from every town', villages.every(village => [...trips.keys()].some(party => party.faction == village.name) ) );
+	expect('a hexagon at a time, and never where nobody gets through', steady && allowed);
+	expect('they hunt in the dark forest, and come home within a season', home.length > 5 && home.every(trip => trip.hunted && trip.home - trip.from < run('SEASON_LENGTH') ) );
+	expect('and their lodge does better after that', home.every(trip => trip.luck == run('GOOD_HUNT') && trip.good > trip.home) );
+	expect('a player sees the ones near their cart', seen);
+	const lodges = villages[0].firms().filter(firm => firm.type() == 'hunter'), most = Math.max(...lodges.map(lodge => [...trips.keys()].filter(party => party.lodge == lodge).length) );
+	expect('a lodge goes out once or twice a year', most <= 900 / run('HUNT_EVERY')[0] + 1);
+}
+
 console.log('The pictures of the land');
 {
 	const w = world(true), {run, player, villages: [riverside, crestwood, redRock], wild} = w, on = (hexagon)=> run('isOnRoad')(player, hexagon);

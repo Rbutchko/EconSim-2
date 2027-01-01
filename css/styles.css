@@ -582,6 +582,51 @@ hr {
 #map-cart.resting.at-top { /* no room above a town at the top of the map */
 	transform: translate(75%, -50%);
 }
+/* other people on the road, smaller than the cart. Their town's color is the ring (drawParties in map-ui.js) */
+.party {
+	align-items: center;
+	background: rgba(255, 255, 255, 0.94);
+	border: 3px solid;
+	border-radius: 50%;
+	display: flex;
+	height: 30px;
+	justify-content: center;
+	padding: 0;
+	position: absolute;
+	transform: translate(-50%, -50%);
+	transition: left 0.3s linear, top 0.3s linear; /* duration set in drawParties */
+	width: 30px;
+}
+.party img {
+	border-radius: 50%;
+	margin: 0;
+	width: 24px;
+}
+.party::after { /* big enough for a finger */
+	content: '';
+	inset: -9px;
+	position: absolute;
+}
+.party.told {
+	z-index: 1;
+}
+.party span {
+	background: #333;
+	border-radius: 4px;
+	color: #fff;
+	font-size: 0.85rem;
+	left: 50%;
+	line-height: 1.35;
+	padding: 2px 6px;
+	position: absolute;
+	top: calc(100% + 5px);
+	transform: translateX(-50%);
+	width: max-content;
+	max-width: 170px;
+}
+.party span:empty {
+	display: none;
+}
 #place-detail {
 	background: rgba(255, 255, 255, 0.96);
 	border-radius: 10px;
