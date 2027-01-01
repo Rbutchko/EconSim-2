@@ -7,9 +7,9 @@
 // ---- hexagons ----
 // They stand on a corner, in rows, counted from Riverside: [row, column], rows down and columns to the right. Every other row is
 // half a hexagon further right. Sizes are in the painted map's own units: x from the left, y from the top
-const MAP_WIDTH = 1600, MAP_HEIGHT = 930;
+const MAP_WIDTH = 3200, MAP_HEIGHT = 1860;
 const HEX = 26; // from the middle to a corner
-const HEX_WIDTH = HEX * Math.sqrt(3), HEX_MIDDLE = {x: 836, y: 630};
+const HEX_WIDTH = HEX * Math.sqrt(3), HEX_MIDDLE = {x: 1672, y: 1260};
 const hexAt = ([row, column])=> ({x: HEX_MIDDLE.x + HEX_WIDTH * (column + (row % 2 ? 0.5 : 0) ), y: HEX_MIDDLE.y + HEX * 1.5 * row});
 const hexKey = ([row, column])=> row + ' ' + column;
 const sameHex = (one, other)=> one[0] == other[0] && one[1] == other[1];
@@ -38,31 +38,55 @@ const LANDS = {
 	c: {name: 'A walled city', looks: 'p', blocked: 'The gates are closed. (WIP)'} // northwest of Crestwood. It needs its introduction in the story first (todo2.txt)
 };
 // A letter for every hexagon, a line for every row, from the top of the map to the bottom
-const GROUND_ROW = -15, GROUND_COLUMN = -18; // the first letter of the first line
+const GROUND_ROW = -31, GROUND_COLUMN = -36; // the first letter of the first line
 const GROUND = [
-	'ppppppppppmmmmdddwlddrrrrrrrrrrrrrr',
-	'ppppppppppmmmmmddwppddrrrrrrrrrrrrr', // Crestwood is in this one, the 19th
-	'pppppppppmmmmmdpwllddrrrrrrrrrrrrrr',
-	'wppppppppmmmmdddwddddrrrrrrrrrrrrrr',
-	'wpppppppmmmmdddwdddddrrrrrrrrrrrrrr',
-	'pwppppppmmmmmdddwddddrrrrrrrrrrrrrr',
-	'wppppppmmmmdddpwddddrrrrrrrrrrrrrrr',
-	'pwpppppmmmmddddfddddrrrrrrrrrrrrrrr',
-	'wwppppmmmdddddwddddrrrrrrrrrrrddddr',
-	'pwppppmmmmpdddwdddddrrrrrrrrrdddddd', // Red Rock, the 26th
-	'wwpppmmmmccddwddddddrrrrrrrdddddddp',
-	'pwpppmmmmccppwdddddddrrrdddddddpppp',
-	'pwppmmmmppppwddddddddddddddddppwwww',
-	'ppwpmmmmpppppwllllllllllldddppwwwpp',
-	'pwwmmmmpppppwppppppppppppppwwwppppp',
-	'ppwwmmmpppppwppppppppppppwwwwpppppp', // Riverside, the 19th
-	'pppwwwwwwwwwwwwwppppwwwwwwppppppppp',
-	'ppppppppppppwwwwwwwwwwwwppppppppppp',
-	'ppppppppppppppppppppppppppppppppppp',
-	'ppmmmpppppppppppppppppppppppppppppp',
-	'ppmmmpppppppppppppppppppppppppppppp',
-	'ppmmmmppppppppppppppppppppppppppppp',
-	'ppmmmmppppppppppppppppppppppppppppp'
+	'ppppppppppppppppppppppmmmmmmpdddddwddddddddrrrrrrrrrrrrrrrrrrrrrrrrrrr',
+	'ppppppppppppppppppppppmmmmmmmdddddwddddddddprrrrrrrrrrrrrrrrrrrrrrrrrr',
+	'ppppppppppppppppppppppmmmmmmpddddwlllddddddrrrrrrrrrrrrrrrrrrrrrrrrrrr',
+	'ppppppppppppppppppppppmmmmmmpddddlwllddddddrrrrrrrrrrrrrrrrrrrrrrrrrrr', // Crestwood is in this one, the 36th
+	'pppppppppppppppppppppmmmmmmpwwwddwllldddddprrrrrrrrrrrrrrrrrrrrrrrrrrr',
+	'wppppppppppppppppppppmmmmmmppppwwwdddddddddrrrrrrrrrrrrrrrrrrrrrrrrrrr',
+	'wpppppppppppppppppppmmmmmmmddddpwdddddddddprrrrrrrrrrrrrrrrrrrrrrrrrrr',
+	'pwppppppppppppppppppmmmmmmmddddddwddddddddprrrrrrrrrrrrrrrrrrrrrrrrrrr',
+	'pwpppppppppppppppppmmmmmmdddddddwddddddddprrrrrrrrrrrrrrrrrrrrrrrrrrrr',
+	'pwwpppppppppppppppmmmmmmmmddddddwdddddddddrrrrrrrrrrrrrrrrrrrrrrrrrrrr',
+	'pwpppppppppppppppmmmmmmmdddddddwdddddddddrrrrrrrrrrrrrrrrrrrrrrrrrrrrr',
+	'ppwpppppppppppppmmmmmmmddddddddwpddddddddprrrrrrrrrrrrrrrrrrrrrrrrrrrr',
+	'pwpppppppppppppmmmmmmmdddddddddwddddddddprrrrrrrrrrrrrrrrrrrrrrrrrrrrr',
+	'ppwppppppppppppmmmmmmmdddddddddwddddddddprrrrrrrrrrrrrrrrrrrrrrrrrrrrr',
+	'pwppppppppppppmmmmmmmdddddddddwdddddddddrrrrrrrrrrrrrrrrrrrrrrrrrrrrrr',
+	'ppwpppppppppppmmmmmmmdddddddddfpddddddddrrrrrrrrrrrrrrrrrrrrrrrrrrrrrr',
+	'pwpppppppppppmmmmmmmdddddddddwdddddddddprrrrrrrrrrrrrrrrrrrrrrrrrrrrrr',
+	'ppwppppppppppmmmmmmpdddddddddwdddddddddprrrrrrrrrrrrrrrrrrrrrrrrdddddr',
+	'pwwppppppppppmmmmmmdddddddddwddddddddddrrrrrrrrrrrrrrrrrrrrrdddddddddd',
+	'ppwpppppppppmmmmmmmpddddddddwddddddddddprrrrrrrrrrrrrrrrrrrddddddddddd', // Red Rock is in this one, the 51th
+	'ppwppppppppmmmmmmmpppddddddwdddddddddddrrrrrrrrrrrrrrrrrdddddddddddddd',
+	'ppwppppppppmmmmmmmppppdddddwddddddddddddrrrrrrrrrrrrrrrddddddddddddddd',
+	'ppwppppppppmmmmmpppccpddddwpddddddddddddprrrrrrrrrrrrddddddddddddddddd',
+	'pppwppppppmmmmmmpppccpppppwpddddddddddddddrrrrrrrrrddddddddddddddpppww',
+	'ppwwppppppmmmmmmpppccpppppwddddddddddddddddddrpddddddddddddddddpwwwwww',
+	'pppwppppppmmmmmmpppppwwpppwddddddddddddddddddddddddddddddddddpwwwwpppp',
+	'pppwppppmmmmmmmpppppppwppwlllllllllllllllllllllllddddddddddwwwwppppppp',
+	'ppppwpppmmmmmmmppppppppwpwllllllllllllllllllllllllddddddddwwwppppppppp',
+	'ppppwppmmmmmmmpppppppppwwllllllllllllllllllllllllddddddpwwwppppppppppp',
+	'pppppwppmmmmmmppppppppppwpllpppppppppppllllllllllldpppwwwppppppppppppp',
+	'pppppwpppmmppppppppppppwpppppppppppppppppppppppppppwwwwppppppppppppppp',
+	'ppppppwwmmmmmpppppppppppwppppppppppppppppppppppppwwwwppppppppppppppppp', // Riverside is in this one, the 37th
+	'pppppppwwwwwwwwwwwwwwwwwwwpppppppppppppppppppwwwwwpppppppppppppppppppp',
+	'pppppppppppppppppppppppwwwwwwwwwwwwwwwwwwwwwwwwppppppppppppppppppppppp',
+	'pppppppppppppppppppppppppppppppwwwwwwwwwwppppppppppppppppppppppppppppp',
+	'pppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppp',
+	'pppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppp',
+	'pppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppp',
+	'ppppmmmmpppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppp',
+	'ppppmmmmmmpppppppppppppppppppppppppppppppppppppppppppppppppppppppppppp',
+	'ppppmmmmmmpppppppppppppppppppppppppppppppppppppppppppppppppppppppppppp',
+	'pppppmmmmmpppppppppppppppppppppppppppppppppppppppppppppppppppppppppppp',
+	'ppppmmmmmmpppppppppppppppppppppppppppppppppppppppppppppppppppppppppppp',
+	'pppppmmmmmmppppppppppppppppppppppppppppppppppppppppppppppppppppppppppp',
+	'ppppmmmmmmmppppppppppppppppppppppppppppppppppppppppppppppppppppppppppp',
+	'pppppmmmmmmmpppppppppppppppppppppppppppppppppppppppppppppppppppppppppp',
+	'pppppmmmmmmppppppppppppppppppppppppppppppppppppppppppppppppppppppppppp'
 ];
 // the letter of a hexagon. Nothing off the map
 const groundAt = ([row, column])=> (GROUND[row - GROUND_ROW] || '')[column - GROUND_COLUMN];
@@ -94,17 +118,17 @@ function hexesApart([row, column], [toRow, toColumn]) {
 // the player only knows them once the story tells of the place.
 // There's one road from Crestwood to Red Rock, and the one from Riverside meets it at a crossroads (the author, 2026-12-28)
 const WAYS = {
-	'Riverside to Crestwood': [[0, 0], [-1, 0], [-2, 1], [-3, 1], [-4, 2], [-5, 1], [-6, 1], [-7, 0], [-8, 0], [-9, -1], [-10, -1], [-11, -1], [-12, 0], [-13, -1], [-14, 0]],
-	'Riverside to Red Rock': [[0, 0], [-1, 0], [-2, 1], [-3, 1], [-4, 2], [-5, 1], [-5, 2], [-5, 3], [-5, 4], [-5, 5], [-5, 6], [-6, 7]],
-	'Crestwood to Red Rock': [[-14, 0], [-13, -1], [-12, 0], [-11, -1], [-10, -1], [-9, -1], [-8, 0], [-7, 0], [-6, 1], [-5, 1], [-5, 2], [-5, 3], [-5, 4], [-5, 5], [-5, 6], [-6, 7]],
-	'Red Rock to The hideout': [[-6, 7], [-5, 7], [-5, 8], [-4, 9], [-3, 9], [-3, 10]],
-	'Riverside to The hideout': [[0, 0], [-1, 0], [-2, 1], [-2, 2], [-2, 3], [-2, 4], [-2, 5], [-2, 6], [-2, 7], [-2, 8], [-2, 9], [-3, 9], [-3, 10]]
+	'Riverside to Crestwood': [[0, 0], [-1, 0], [-2, 1], [-3, 1], [-4, 1], [-5, 0], [-6, 1], [-7, 1], [-8, 2], [-9, 2], [-10, 3], [-11, 2], [-12, 2], [-13, 1], [-14, 1], [-15, 0], [-16, 0], [-17, -1], [-18, -1], [-19, -2], [-20, -2], [-21, -2], [-22, -2], [-23, -2], [-24, -2], [-25, -2], [-26, -1], [-27, -2], [-28, -1]],
+	'Riverside to Red Rock': [[0, 0], [-1, 0], [-2, 1], [-3, 1], [-4, 1], [-5, 0], [-6, 1], [-7, 1], [-8, 2], [-9, 2], [-10, 3], [-10, 4], [-10, 5], [-10, 6], [-11, 6], [-11, 7], [-11, 8], [-11, 9], [-11, 10], [-11, 11], [-12, 12], [-12, 13], [-12, 14]],
+	'Crestwood to Red Rock': [[-28, -1], [-27, -2], [-26, -1], [-25, -2], [-24, -2], [-23, -2], [-22, -2], [-21, -2], [-20, -2], [-19, -2], [-18, -1], [-17, -1], [-16, 0], [-15, 0], [-14, 1], [-13, 1], [-12, 2], [-11, 2], [-10, 3], [-10, 4], [-10, 5], [-10, 6], [-11, 6], [-11, 7], [-11, 8], [-11, 9], [-11, 10], [-11, 11], [-12, 12], [-12, 13], [-12, 14]],
+	'Red Rock to The hideout': [[-12, 14], [-11, 14], [-10, 15], [-10, 16], [-10, 17], [-9, 17], [-8, 18], [-8, 19], [-7, 19], [-6, 20], [-6, 21]],
+	'Riverside to The hideout': [[0, 0], [-1, 0], [-2, 1], [-3, 1], [-3, 2], [-3, 3], [-3, 4], [-3, 5], [-3, 6], [-3, 7], [-3, 8], [-3, 9], [-3, 10], [-3, 11], [-3, 12], [-3, 13], [-3, 14], [-3, 15], [-3, 16], [-4, 17], [-5, 17], [-6, 18], [-6, 19], [-6, 20], [-6, 21]]
 };
 // Other roads that are painted, to places the story hasn't got to yet. The player knows of one where they've been close enough to see it
 const TRACKS = [
-	[[-10, -1], [-9, -2], [-8, -2], [-8, -3], [-8, -4], [-7, -5], [-7, -6], [-6, -6], [-5, -7], [-5, -8]],                // over the ford to the city
-	[[-4, -9], [-3, -9], [-2, -9], [-1, -10], [0, -10], [0, -11]],                                      // from the city to the bridge, which is closed
-	[[-6, 7], [-6, 8], [-6, 9], [-7, 9], [-8, 10], [-9, 10], [-10, 11], [-11, 11], [-11, 12]]                      // to the old capital
+	[[-20, -2], [-19, -3], [-18, -3], [-17, -4], [-17, -5], [-16, -5], [-16, -6], [-16, -7], [-16, -8], [-16, -9], [-15, -10], [-14, -10], [-14, -11], [-13, -12], [-12, -12], [-11, -13], [-10, -13], [-10, -14], [-9, -15], [-9, -16]], // over the ford to the city
+	[[-7, -17], [-6, -17], [-5, -18], [-4, -18], [-4, -19], [-3, -20], [-2, -20], [-2, -21], [-1, -22], [0, -22]], // from the city to the bridge, which is closed
+	[[-12, 14], [-12, 15], [-12, 16], [-12, 17], [-13, 17], [-14, 18], [-15, 18], [-16, 19], [-17, 19], [-18, 20], [-19, 20], [-20, 21], [-21, 21], [-21, 22], [-22, 23], [-22, 24], [-22, 25]] // to the old capital
 ];
 // between two hexagons next to each other -> the roads that go there: {ends: the places it's between, by name, painted}
 const ROADS = {};

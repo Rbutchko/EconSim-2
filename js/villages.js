@@ -200,7 +200,7 @@ const PLACES = [
 		}
 	},
 	{
-		name: 'Crestwood', hexagon: [-14, 0],
+		name: 'Crestwood', hexagon: [-28, -1],
 		art: 'crestwood-WIP.svg', nightArt: 'crestwood-night-WIP.svg',
 		market: {
 			knownFor: 'lumber and wool, and its clothes and shoes (WIP)',
@@ -212,7 +212,7 @@ const PLACES = [
 		}
 	},
 	{
-		name: 'Red Rock', hexagon: [-6, 7],
+		name: 'Red Rock', hexagon: [-12, 14],
 		art: 'red-rock-WIP.svg', nightArt: 'red-rock-night-WIP.svg',
 		market: {
 			knownFor: 'ore, and its tools and armor (WIP)',
@@ -223,33 +223,33 @@ const PLACES = [
 		}
 	},
 	{
-		name: 'The hideout', hexagon: [-3, 10], icon: 'camp',
+		name: 'The hideout', hexagon: [-6, 21], icon: 'camp',
 		art: 'hideout-WIP.svg',
 		moment: 'hideout',
 		about: 'An old charcoal burners\' camp in the hills, between Red Rock and Riverside. Jones says there have been fires there at night. (WIP)'
 	},
 	{
-		name: 'The crossroads', hexagon: [-5, 1], icon: 'wheat',
+		name: 'The crossroads', hexagon: [-10, 3], icon: 'wheat',
 		about: 'A hamlet where the roads meet, with fields cut out of the forest. It grows grain. (WIP)',
 		hamlet: {makes: {'wheat': 120}, owner: 'Red Rock'}
 	},
 	{
-		name: 'The forest\'s edge', hexagon: [-12, 3], icon: 'wheat',
+		name: 'The forest\'s edge', hexagon: [-24, 6], icon: 'wheat',
 		about: 'A hamlet where the forest ends and the red waste begins. It grows grain. (WIP)',
 		hamlet: {makes: {'wheat': 120}, owner: 'Crestwood'}
 	},
 	{
-		name: 'The oasis', hexagon: [-13, 8], icon: 'wheat',
+		name: 'The oasis', hexagon: [-26, 17], icon: 'wheat',
 		about: 'A hamlet around a spring in the red waste. It grows grain. (WIP)',
 		hamlet: {makes: {'wheat': 120}, owner: 'Red Rock'}
 	},
 	{
-		name: 'The diggings', hexagon: [-8, -6], icon: 'ore',
+		name: 'The diggings', hexagon: [-16, -12], icon: 'ore',
 		about: 'A hamlet at the foot of the mountains. Its people dig for ore. (WIP)',
 		hamlet: {makes: {'ore': 120}, owner: 'Crestwood'}
 	},
 	{
-		name: 'The pasture', hexagon: [-1, 8], icon: 'wool',
+		name: 'The pasture', hexagon: [-2, 17], icon: 'wool',
 		about: 'A hamlet of shepherds, between the forest and the river. It has wool and skins. (WIP)',
 		hamlet: {makes: {'wool': 24, 'skins': 6}, owner: 'Red Rock'}
 	}

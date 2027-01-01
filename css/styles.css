@@ -405,39 +405,116 @@ hr {
 	display: inline-block;
 	height: 10px;
 }
-#map-drawing { /* the box the map is seen through: all of it at first */
-	aspect-ratio: 1600 / 930;
-	background: #7fae67;
-	border: 2px solid #8a6d3b;
-	border-radius: 10px;
+/* ---- the Map tab, over the whole screen (setupFullScreen in map-ui.js) ---- */
+html.map-open { /* the page behind it stays where it is, and a swipe down doesn't load the game again */
 	overflow: hidden;
-	position: relative;
+	overscroll-behavior: none;
+}
+#map.active {
+	bottom: 0;
+	left: 0;
+	position: fixed;
+	right: 0;
+	top: 0;
+	z-index: 1020; /* under the letters (1040 and up) and the notes of trades */
+}
+#map-drawing {
+	background: #cdbb8c;
+	height: 100%;
+}
+/* the top bar floats over it, with only what they need there: the clock, what there is to eat, and a message that's waiting */
+#map-close {
+	display: none;
+}
+.map-open #top-bar {
+	left: 8px;
+	pointer-events: none; /* beside it, a tap is for the map */
+	position: fixed;
+	right: 8px;
+	top: 8px;
+	z-index: 1021;
+}
+.map-open #top-bar > * {
+	pointer-events: auto;
+}
+.map-open #place-banner {
+	gap: 6px 10px;
+	max-width: 100%;
+	min-height: 0;
+	width: fit-content;
+}
+.map-open #banner-left {
+	flex: none;
+}
+.map-open #banner-left > span, .map-open #music-btn, .map-open #chime-btn, .map-open #banner-art, .map-open .season-box img, .map-open .season-year, html:not(.map-open) #map-needs {
+	display: none !important;
+}
+.map-open #banner-right { /* its season and the button to close are in the row themselves */
+	display: contents;
+}
+.map-open #banner-right .season-box {
+	margin: 0;
+	padding: 2px 8px;
+}
+.map-open .season-box > div {
+	min-width: 0;
+}
+.map-open .season-box .season-next {
+	display: inline-block;
+}
+.map-open .season-name {
+	font-size: 1em;
+}
+.map-open #map-close {
+	display: block;
+	order: 1;
+}
+@media (max-width: 767px) { /* the button to close at the end of the first line, and the season and the food under it */
+	.map-open #place-banner {
+		width: auto;
+	}
+	.map-open #banner-left {
+		flex: 1 0 calc(100% - 50px);
+	}
+	.map-open #map-close {
+		order: 0;
+	}
+	.map-open #banner-right .season-box, .map-open #map-needs {
+		font-size: 0.85rem;
+		order: 1;
+	}
+	#map-needs img {
+		display: none;
+	}
+}
+@media (max-width: 991px) {
+	#map-needs small, #map-close span { /* the words about the place say it too */
+		display: none;
+	}
 }
 #map-view {
+	container-type: size; /* so what's in it can be as big as the screen, see #map-land */
 	cursor: grab;
 	height: 100%;
 	overflow: auto;
-	overscroll-behavior-x: contain; /* a swipe at the map's edge doesn't leave the page */
+	overscroll-behavior: contain; /* a swipe at the map's edge doesn't leave the page */
 	scrollbar-width: none;
 	touch-action: pan-x pan-y; /* two fingers zoom the map, not the page (land.js) */
 }
 #map-view::-webkit-scrollbar {
 	display: none;
 }
-#map-land { /* the map itself. --zoom and --hexagons are set in land.js */
-	--fit: 1;
+#map-land { /* the map itself, so big that it always fills the screen. --zoom and --hexagons are set in land.js */
 	aspect-ratio: 1600 / 930;
+	margin-top: 64px; /* room for the top bar, so the top of the map can be moved out from under it */
 	overflow: hidden;
 	position: relative;
 	user-select: none;
-	width: calc(100% * var(--fit) * var(--zoom, 1) );
+	width: calc(max(100cqw, 100cqh * 1600 / 930) * var(--zoom, 1) );
 }
-@media (max-width: 767px) { /* a phone: a square box, with the map as high as it is, so it's big enough to tap */
-	#map-drawing {
-		aspect-ratio: 1;
-	}
+@media (max-width: 767px) { /* a higher bar, and the words about a place take the bottom */
 	#map-land {
-		--fit: 1.7204;
+		margin: 92px 0;
 	}
 }
 #map-land canvas, #map-land > svg {
@@ -509,14 +586,14 @@ hr {
 	background: none;
 	border: 0;
 	display: flex;
-	height: 8.4%;
+	height: 4.2%;
 	justify-content: center;
 	min-height: 40px;
 	min-width: 44px;
 	padding: 0;
 	position: absolute;
 	transform: translate(-50%, -50%);
-	width: 5.4%;
+	width: 2.7%;
 }
 .place span {
 	background: rgba(255, 255, 255, 0.96);
@@ -552,9 +629,10 @@ hr {
 #map-zoom {
 	display: flex;
 	flex-direction: column;
+	left: 8px;
 	position: absolute;
-	right: 8px;
-	top: 8px;
+	top: 50%;
+	transform: translateY(-50%);
 }
 #map-zoom button {
 	background: rgba(255, 255, 255, 0.92);
@@ -632,11 +710,25 @@ hr {
 .party span:empty {
 	display: none;
 }
-#place-detail {
+#place-detail { /* in a corner of the map */
 	background: rgba(255, 255, 255, 0.96);
 	border-radius: 10px;
-	height: 100%;
+	bottom: 12px;
 	padding: 12px 16px;
+	position: absolute;
+	right: 12px;
+	width: 320px;
+}
+#place-fold {
+	background: rgba(255, 255, 255, 0.75);
+	border: 0;
+	border-radius: 6px;
+	height: 38px;
+	position: absolute !important; /* over .has-art's */
+	right: 6px;
+	top: 6px;
+	width: 38px;
+	z-index: 1;
 }
 #place-detail.has-art { /* the picture shows at the top, and fades out behind the text */
 	background: #fdf6e3;
@@ -644,9 +736,8 @@ hr {
 	display: flex;
 	flex-direction: column;
 	justify-content: flex-end;
-	min-height: 360px;
+	min-height: 320px;
 	overflow: hidden;
-	position: relative;
 }
 .has-art > * {
 	position: relative; /* above the picture */
@@ -675,9 +766,37 @@ hr {
 	background: rgba(255, 255, 255, 0.75);
 	border-radius: 4px;
 	padding: 0 5px;
+	left: 8px;
 	position: absolute;
-	right: 8px;
 	top: 8px;
+}
+#place-detail.folded {
+	min-height: 0;
+}
+.folded #place-info, .folded #place-art, .folded #place-art-note {
+	display: none !important;
+}
+.folded #place-fold i {
+	transform: rotate(180deg);
+}
+@media (max-width: 767px), (max-height: 500px) { /* a phone: low, with the picture beside the words instead of above them */
+	#place-detail, #place-detail.has-art {
+		bottom: 8px;
+		min-height: 0;
+		padding: 8px 12px 10px;
+		right: 8px;
+		width: min(377px, 100vw - 16px);
+	}
+	.has-art #place-art {
+		-webkit-mask-image: linear-gradient(to left, #000 30%, transparent 92%);
+		mask-image: linear-gradient(to left, #000 30%, transparent 92%);
+		bottom: 0;
+		height: auto;
+		left: 50%;
+	}
+	#place-detail #place-art-note {
+		display: none !important;
+	}
 }
 #message-more summary {
 	cursor: pointer;
@@ -1179,17 +1298,10 @@ hr {
 	box-shadow: 0 0 0 2px #8a6d3b;
 }
 
-/* food and feed for the road, above the map */
-#map-needs {
-	background: #fdf6e3;
-	border: 1px solid #8a6d3b;
-	border-radius: 10px;
-	margin-bottom: 8px;
-	padding: 4px 12px;
-}
+/* food and feed for the road, over the map */
 #map-needs .status-item {
 	display: inline-block;
-	margin-right: 1rem;
+	margin-right: 0.7rem;
 }
 
 /* a disaster in the village, see disasters.js */

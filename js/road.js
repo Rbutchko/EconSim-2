@@ -114,14 +114,14 @@ const MOMENTS = {
 	// Somebody out in the red waste, the first time from Red Rock to Crestwood or back (the author's idea: "where you think you see
 	// someone (it still needs to be peaceful; who it is isn't known yet)"). The road from Riverside goes through here too, but has the wheel
 	figure: {
-		when: {hexagon: [-5, 4], between: ['Red Rock', 'Crestwood']},
+		when: {hexagon: [-11, 7], between: ['Red Rock', 'Crestwood']},
 		art: 'red-waste-WIP.svg',
 	},
 
 	// Travelers with news and prices from where they came from (the author, 2026-12-19), on about every other trip. How often is Claude's guess
 	traveler: {
 		when: {onRoad: true, newsAhead: true},
-		chance: 0.08,
+		chance: 0.03, // for every hexagon: it was 0.08 when the villages were half as far apart
 		again: 30,
 		line: true,
 	},

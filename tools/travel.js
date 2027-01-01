@@ -53,8 +53,8 @@ console.log('The map');
 	}
 	const reached = new Set([hexKey([0, 0])]), next = [[0, 0]];
 	while(next.length) for(const near of around(next.pop() ) ) if(land(near).ticks && !reached.has(hexKey(near) ) ) { reached.add(hexKey(near) ); next.push(near); }
-	expect('nothing gets over the big river or the mountains', all.every(hexagon => !reached.has(hexKey(hexagon) ) || (hexagon[0] <= 1 && hexagon[1] >= -11) ) );
-	expect('the far side of the ford can be reached', reached.has(hexKey([-7, -5]) ) && reached.has(hexKey([0, -10]) ) );
+	expect('nothing gets over the big river or the mountains', all.every(hexagon => !reached.has(hexKey(hexagon) ) || (hexagon[0] <= 1 && hexagon[1] >= -25) ) );
+	expect('the far side of the ford can be reached', reached.has(hexKey([-14, -12]) ) && reached.has(hexKey([0, -20]) ) );
 	console.log('         ' + reached.size + ' of ' + all.length + ' hexagons can be reached');
 }
 
@@ -66,7 +66,7 @@ console.log('Traveling');
 	expect('Riverside to Red Rock takes ' + TO_RED_ROCK + ' ticks', go(w) == TO_RED_ROCK && player.village == redRock);
 	player.travelTo(riverside);
 	go(w, 3 * ROAD);
-	expect('three hexagons out, they\'re in the third', same(player.hexagon, [-5, 4]) && player.hexNow()[0] == -5);
+	expect('three hexagons out, they\'re in the third', same(player.hexagon, w.run('hexagonsBetween')('Red Rock', 'Riverside')[3]) && player.hexNow()[0] == player.hexagon[0]);
 	expect('back takes as long as it took', player.wayTo(redRock).length == 3 * ROAD);
 	player.travelTo(redRock);
 	expect('they turn around, and are there after that', go(w) == 3 * ROAD && player.village == redRock);
@@ -75,24 +75,24 @@ console.log('Traveling');
 	player.travelTo(redRock);
 	expect('also before the first hexagon', go(w) == 1 && player.village == redRock);
 
-	player.travelTo(wild([-8, 8]) );
+	player.travelTo(wild([-14, 15]) );
 	const way = player.trip.steps.map(step => step.ticks);
-	expect('off the road in the red waste, a hexagon takes 7: ' + way, way.length == 2 && way.every(ticks => ticks == 7) && go(w) == 14 && player.at == wild([-8, 8]) && !player.village);
-	player.travelTo(wild([-8, 7]) );
+	expect('off the road in the red waste, a hexagon takes 7: ' + way, way.length == 2 && way.every(ticks => ticks == 7) && go(w) == 14 && player.at == wild([-14, 15]) && !player.village);
+	player.travelTo(wild([-14, 14]) );
 	go(w, 3);
-	player.travelTo(wild([-9, 7]) );
+	player.travelTo(wild([-15, 14]) );
 	expect('a new way in the middle of one goes on from there', player.trip.steps[0].start > 0 && player.trip.length < 14);
 	go(w);
-	expect('and gets there', player.at == wild([-9, 7]) );
-	expect('not into a river or over the mountains', !player.travelTo(wild([1, -8]) ) && !player.travelTo(wild([-9, -10]) ) && !player.travelTo(wild([4, 4]) ) );
+	expect('and gets there', player.at == wild([-15, 14]) );
+	expect('not into a river or over the mountains', !player.travelTo(wild([1, -14]) ) && !player.travelTo(wild([-9, -22]) ) && !player.travelTo(wild([4, 4]) ) );
 	player.travelTo(crestwood);
 	go(w);
-	player.travelTo(wild([-12, -1]) );
+	player.travelTo(wild([-26, -2]) );
 	expect('along the road and then into the forest: ' + player.tripTime, player.tripTime == ROAD + 8);
 
 	// anywhere, changing their mind all the time: the cart never jumps, and always gets somewhere
 	const all = [];
-	for(let r = -15; r <= 1; r++) for(let c = -11; c <= 16; c++) if(w.land([r, c]) ) all.push([r, c]);
+	for(let r = -31; r <= 1; r++) for(let c = -21; c <= 33; c++) if(w.land([r, c]) ) all.push([r, c]);
 	const at = ()=> { if(!player.trip) return w.run('hexAt')(player.hexagon); const step = player.stepNow(), [a, b] = [step.from, step.to].map(w.run('hexAt') ); return {x: a.x + (b.x - a.x) * step.part, y: a.y + (b.y - a.y) * step.part}; };
 	let jumps = 0, turns = 0, stops = 0, last = at(), seed = 7;
 	const next = n => (seed = (seed * 1103515245 + 12345) % 2147483648) % n;
@@ -140,26 +140,26 @@ console.log('Food for the road');
 	player.useOwn('bread', 99); player.takeAlong('bread', 10); player.addFeed(30);
 	player.travelTo(riverside);
 	go(w, 20);
-	player.travelTo(wild([-4, 2]) );
+	player.travelTo(wild([-4, 1]) );
 	go(w);
 	expect('a cart in a bad way is slower only once', player.slowedBy == 0 && player.timeToTravel(riverside) == 4 * ROAD);
 }
 
 console.log('What they know of the land');
 {
-	const w = world(true), {player, villages: [riverside, crestwood, redRock], wild} = w, city = wild([-5, -9]);
+	const w = world(true), {player, villages: [riverside, crestwood, redRock], wild} = w, city = wild([-9, -17]);
 	player.travelTo(crestwood);
 	expect('they know the roads between the villages', player.tripTime == roadTicks('Riverside', 'Crestwood'));
 	expect('the river is in the way before they\'ve seen the ford', !player.wayTo(city) );
 	go(w);
-	expect('they notice the road that turns off on the way there', w.run('knowsRoad')(player, [-10, -1], [-9, -2]) && !w.run('knowsHex')(player, [-8, -3]) );
-	player.travelTo(wild([-8, -2]) );
+	expect('they notice the road that turns off on the way there', w.run('knowsRoad')(player, [-20, -2], [-19, -3]) && !w.run('knowsHex')(player, [-16, -6]) );
+	player.travelTo(wild([-16, -5]) );
 	go(w);
-	expect('and at its end is a ford', w.run('knowsHex')(player, [-8, -3]) && !!player.wayTo(wild([-8, -4]) ) );
+	expect('and at its end is a ford', w.run('knowsHex')(player, [-16, -6]) && !!player.wayTo(wild([-16, -7]) ) );
 	expect('they can set out for what they take for plains', player.travelTo(city) );
 	go(w);
 	expect('and stop in front of the gates', player.at && player.at.wild && !w.land(city.hexagon).ticks && player.finished.some(({note})=> note && note.includes('gates') ) && !player.travelTo(city) );
-	expect('nobody has told them of the hideout: that\'s only forest', w.run('placeOn')(player, [-3, 10]).wild && !w.run('knowsRoad')(player, [-2, 2], [-2, 3]) );
+	expect('nobody has told them of the hideout: that\'s only forest', w.run('placeOn')(player, [-6, 21]).wild && !w.run('knowsRoad')(player, [-3, 2], [-3, 3]) );
 	w.run('player.open.places = ["The hideout"]');
 	player.travelTo(riverside);
 	go(w);
@@ -185,7 +185,7 @@ console.log('The broken wheel');
 	{
 		const w = world(true), {player, villages: [riverside, crestwood, redRock], wild} = w;
 		letter(w);
-		player.travelTo(wild([-5, 6]) );
+		player.travelTo(wild([-12, 13]) );
 		expect('nothing on the way to the hexagon before it', go(w) == TO_RED_ROCK - ROAD && !player.happening);
 		player.travelTo(redRock);
 		expect('but in the last one', ride(w) == 'wheel' && !player.village);
@@ -213,7 +213,7 @@ console.log('The broken wheel');
 console.log('Hunters');
 {
 	const w = world(false, 100), {run, player, villages, step, ticks, land} = w, apart = run('hexesApart'), parties = ()=> run('parties').filter(party => party.kind == 'hunters'), trips = new Map();
-	expect('hexagons apart: as many as it takes to walk there', [[[0, 0], [0, 3], 3], [[0, 0], [-3, 1], 3], [[-1, 0], [0, 0], 1], [[-14, 0], [-6, 7], 11]].every( ([from, to, many])=> apart(from, to) == many && apart(to, from) == many) );
+	expect('hexagons apart: as many as it takes to walk there', [[[0, 0], [0, 3], 3], [[0, 0], [-3, 1], 3], [[-1, 0], [0, 0], 1], [[-28, -1], [-12, 14], 23]].every( ([from, to, many])=> apart(from, to) == many && apart(to, from) == many) );
 	let steady = true, allowed = true, seen = true, most = 0;
 	const last = new Map(), YEAR = run('YEAR_LENGTH'), luck = village => run('huntingLuck')(village), back = village => run('yearEvents')().filter(event => event.name == 'hunters return' && event.village == village.name);
 	for(let i=0; i<3*YEAR; i++) {
