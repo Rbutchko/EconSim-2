@@ -5,7 +5,7 @@
 //   node tools/sim.js --ticks 5000 --every 500
 //   node tools/sim.js --runs 5 --seed 10    seeds 10..14, one summary line per run, side by side (see parallel.js)
 //   node tools/sim.js --villages            three villages with different land, and a row for each at the end
-//   node tools/sim.js --check               exit 1 on a broken state, or if a firm type dies out
+//   node tools/sim.js --check               exit 1 on a broken state, if a firm type dies out, or if a firm closes over its own upkeep (watchUpkeep)
 //   node tools/sim.js --json                final stats as JSON (for scripts / spreadsheets)
 //
 // The same seed always gives the same run. The game files are loaded in strict mode,
@@ -97,6 +97,25 @@ function problems(sim) {
 	return out;
 }
 
+// For --check: firms that close for want of upkeep they had after the last market, and then used up in their own work. That's a mistake in the
+// rules and not bad luck. Refineries did it until 2026-12-31: they kept fuel aside, but not the coal they'd have paid it in
+function watchUpkeep(sim) {
+	const rules = sim.run('Firm').prototype, {buy, doProduction, payUpkeep} = rules, usedUp = new Set();
+	rules.buy = function(offers) {
+		usedUp.delete(this);
+		return buy.call(this, offers);
+	};
+	rules.doProduction = function() {
+		const had = this.hasUpkeep(), made = doProduction.call(this);
+		if(made && had && !this.hasUpkeep() ) usedUp.add(this);
+		return made;
+	};
+	rules.payUpkeep = function() {
+		payUpkeep.call(this);
+		if(this.bankrupt && usedUp.delete(this) ) sim.errors.push(this.str() + ' closed for want of upkeep it had used up in its own work');
+	};
+}
+
 const pad = (s, n) => String(s).padStart(n);
 const abbrev = { mine: 'mine', smith: 'smth', forester: 'frst', farm: 'farm', mill: 'mill', baker: 'bakr', refinery: 'refn', mint: 'mint', ranch: 'rnch', tailor: 'tail', tanner: 'tann', cobbler: 'cobb', hunter: 'hunt', fletcher: 'flet', armorer: 'armr', collier: 'coll', coalmine: 'cmin', steelsmith: 'stsm', pop: 'pop', noble: 'nobl' };
 
@@ -116,6 +135,7 @@ function printRow(s) {
 
 function runOne(opts, seed, printRows) {
 	const sim = loadSim(opts);
+	if(opts.check) watchUpkeep(sim);
 	sim.run('seedRandom(' + seed + '); start(' + opts.firms + (opts.villages ? ', THREE_VILLAGES' : '') + ');');
 	const villages = sim.run('villages');
 	const step = sim.run('step');

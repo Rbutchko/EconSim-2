@@ -126,7 +126,7 @@ class Firm {
 			return false;
 		// keep the upkeep reserve: never use up what the next payment needs
 		for(let resource in this.produceCost) {
-			if(this.stock(resource) < this.produceCost[resource] + (this.upkeepCost[resource] || 0) )
+			if(this.stock(resource) < this.produceCost[resource] + this.upkeepOf(resource) )
 				return false;
 		}
 
@@ -190,7 +190,7 @@ class Firm {
 	}
 	// stock kept aside for upkeep, and for the expansion it is saving up for
 	reserve(resource) {
-		let reserved = ( (this.upkeepCost[resource] || 0) + (this.wear && this.wear[resource] || 0) ) * UPKEEP_PAYMENTS_HELD;
+		let reserved = (this.upkeepOf(resource) + (this.wear && this.wear[resource] || 0) ) * UPKEEP_PAYMENTS_HELD;
 		if(this.expanding)
 			reserved += this.expandReady[resource] || 0;
 		return reserved;
@@ -218,6 +218,10 @@ class Firm {
 			}
 		}
 		return true;
+	}
+	// how much of a good, or of a need, one upkeep payment could take. A refinery's fuel can be paid in coal, so that much coal is kept too
+	upkeepOf(resource) {
+		return amountOf(this.upkeepCost, resource);
 	}
 	hasUpkeep() {
 		return this.hasAll(this.upkeepCost);

@@ -50,7 +50,13 @@ function waysToGet(resource) {
 }
 
 // how much of a good is in these amounts, {good or need: amount}, if it's what covers the need: 10 fuel is 10 lumber, or 5 coal
-const amountOf = (amounts, good)=> amounts[good] || Object.keys(amounts).filter(isNeed).reduce( (sum, need)=> sum + (NEEDS[need][good] ? amounts[need] / NEEDS[need][good] : 0), 0);
+function amountOf(amounts, good) { // a plain loop: this is asked for very often
+	if(amounts[good]) return amounts[good];
+	let sum = 0;
+	for(let need in amounts)
+		if(isNeed(need) && NEEDS[need][good]) sum += amounts[need] / NEEDS[need][good];
+	return sum;
+}
 // the goods in these amounts, with each need as the goods that will do for it
 const goodsIn = (amounts)=> [...new Set(Object.keys(amounts).flatMap(thing => waysToGet(thing).map( ([good])=> good) ) )];
 

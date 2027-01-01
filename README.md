@@ -52,7 +52,7 @@ node tools/check.js --worlds 10 --seed 7  # more worlds, from another seed
 ```
 
 The same seed always gives the same run, so you can change a number in `firms.js` and compare.
-`--check` (used by `npm test`) exits with an error if a whole firm type dies out, if any firm ends up with a NaN/infinite price,
+`--check` (used by `npm test`) exits with an error if a whole firm type dies out, if a firm closes because it used up its own upkeep, if any firm ends up with a NaN/infinite price,
 a negative or NaN inventory, or if a trade fails. The game files are loaded in strict mode, so an
 undeclared variable throws instead of quietly becoming a global.
 
