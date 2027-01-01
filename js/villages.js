@@ -18,8 +18,9 @@ class Village {
 	// gifts: goods its first firms start with on top of the usual, e.g. {'ranch': {'wheat': 600}}
 	// likes: what people there like more than others do, e.g. {'ale': 3}: three times its usual share of the mix (MIXES in needs.js)
 	// called: what a trade is called there, if not by its usual name, e.g. {'coalmine': 'coal mine'}
+	// recipes: trades that work another way there: firm type -> what to replace in its recipe, e.g. {'ranch': {produceCost: {'wheat': 4, 'labor': 10} } }
 	// knownFor: what the player is told about it
-	constructor({name, output={}, caps={}, nobles=NOBLE_HOUSES, gifts={}, likes={}, called={}, knownFor=''}) {
+	constructor({name, output={}, caps={}, nobles=NOBLE_HOUSES, gifts={}, likes={}, called={}, recipes={}, knownFor=''}) {
 		this.name = name;
 		this.houses = nobles;
 		this.knownFor = knownFor;
@@ -28,6 +29,7 @@ class Village {
 		this.gifts = gifts;
 		this.likes = likes;
 		this.called = called;
+		this.recipes = recipes;
 
 		this.marketPrices = {}; // resource -> average price paid in the last round it was traded
 		this.foodPrice = null;  // what food costs, worked out once for each market day, see priceOf. Whatever changes marketPrices sets it to null
@@ -54,6 +56,10 @@ class Village {
 		this.lastDisaster = 0;  // the tick the last one ended, 0 for none yet
 		this.counts = {};       // firm type -> how many there are, kept up to date by newFirm() and step()
 		this.firmList = [];     // its firms, oldest first, kept up to date the same way
+	}
+	// what a trade needs and makes here
+	recipeOf(firmType) {
+		return Object.assign({}, RECIPES[firmType], this.recipes[firmType]);
 	}
 	// a copy, so adding or removing firms while going through it is safe
 	firms() {
@@ -136,6 +142,7 @@ const VILLAGE_SETUP = [
 //   likes: goods people there like more than others do, and how many times their usual share of the mix (MIXES in needs.js). Under 1 is less.
 //     Red Rock likes its ale (the author, 2026-12-26). Books are prized where nobody makes them, see notes/fine-goods.md
 //   called: what a trade is called there, if not by its usual name
+//   recipes: trades that work another way there, by firm type: what to replace in the recipe
 //
 // moment, about: for a place without a market
 //   moment: what happens when the player gets there, see road.js. Once they've been and gone on, the place is gone from the map.
@@ -151,8 +158,8 @@ const VILLAGE_SETUP = [
 //   What the player sees the first time they arrive is a scene (scenes.js), and who lives there is in people.js
 
 // Only players carry goods between the villages. Each one is good at something, so goods cost different amounts in each, and
-// carrying them pays. Riverside has the best land and exports grain. Crestwood makes clothes and shoes cheaply, Red Rock
-// tools and armor, and only Riverside makes books (the author, 2026-12-26: no bookmakers in the other two).
+// carrying them pays. Riverside has the best land and exports grain. Crestwood has the wool for clothes and shoes, Red Rock
+// ore for tools and armor, and only Riverside makes books (the author, 2026-12-26: no bookmakers in the other two).
 // SPECIALTY: how much more a workshop makes in a village that's good at it
 // Riverside's farms and Red Rock's smiths were raised so that trading pays more (the author, 2026-12-24): a trader with wheat,
 // flour, bread, ore, metal and tools earns about 160 gold by year 16, and with 1.25 and 1.5 it was 115. Raising every advantage
@@ -168,7 +175,10 @@ const SPECIALTY = 1.5;
 // and 48. See notes/riverside-mines.md
 // Coal is what the land gives too (the author, 2026-12-30): only Red Rock mines it, and has no colliers, who burn wood into coal in the other two.
 // Foresters bring in a fifth more in every town than they did ("we just generally increase the supply of lumber somewhat"), for the colliers
-// No town gets an advantage or a handicap in a craft for steel tools, and the author means to take out the ones in output below some day
+// No town gets an advantage or a handicap in a craft for steel tools, and the author is taking out the ones in output below: Crestwood's tailors and
+// cobblers and Red Rock's smiths went on 2026-12-31. Red Rock's armorers are left, or its army shrinks, see notes/artisans-and-steel.md
+// What suits Crestwood to clothes is its land instead: its sheep graze, so they take little wheat and more work (the author, 2026-12-31: a ranch
+// "that takes more labor and less wheat")
 const PLACES = [
 	{
 		name: 'Riverside', hexagon: [0, 0],
@@ -186,7 +196,8 @@ const PLACES = [
 		market: {
 			knownFor: 'lumber and wool, and its clothes and shoes (WIP)',
 			likes: {'books': 6},
-			output: {'farm': 0.85, 'ranch': 1.4, 'forester': 1.8, 'mine': 0.8, 'tailor': SPECIALTY, 'cobbler': SPECIALTY},
+			output: {'farm': 0.85, 'ranch': 1.4, 'forester': 1.8, 'mine': 0.8},
+			recipes: {'ranch': {produceCost: {'wheat': 4, 'labor': 10}, store: {'wheat': 40} } },
 			caps: {'farm': 37, 'ranch': 14, 'hunter': 3, 'bookmaker': 0},
 			gifts: {'ranch': {'wheat': 600}}
 		}
@@ -197,7 +208,7 @@ const PLACES = [
 		market: {
 			knownFor: 'ore, and its tools and armor (WIP)',
 			likes: {'ale': 3, 'books': 6},
-			output: {'farm': 0.8, 'forester': 1.08, 'mine': 1.5, 'smith': 2, 'armorer': SPECIALTY, 'coalmine': 3},
+			output: {'farm': 0.8, 'forester': 1.08, 'mine': 1.5, 'armorer': SPECIALTY, 'coalmine': 3},
 			called: {'coalmine': 'coal mine'},
 			caps: {'farm': 27, 'mine': 14, 'bookmaker': 0, 'coalmine': 8, 'collier': 0}
 		}

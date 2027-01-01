@@ -167,7 +167,7 @@ function markInWords(trip) {
 		let share = mark.sold / mark.all, words = [];
 		words.push('You sold ' + (share > 0.99 ? 'all' : share < 0.01 ? 'less than 1%' : Math.round(share * 100) + '%') + ' of the ' + good + ' bought on the days you were selling.');
 		// a trade that buys more than this at a time: then it hangs on one of them buying or not, and the estimate can't tell (npm run mark, for wheat)
-		let lotOf = (who)=> who != 'pop' && RECIPES[who] && amountOf(RECIPES[who].produceCost, good);
+		let lotOf = (who)=> who != 'pop' && RECIPES[who] && amountOf(trip.village.recipeOf(who).produceCost, good);
 		// the two who bought the most, and the armorers if it lets them make more
 		let everyone = Object.keys(mark.buyers).filter(who => who != 'poor' && who != 'player').sort( (a, b)=> mark.buyers[b].units - mark.buyers[a].units);
 		let buyers = everyone.filter( (who, i)=> i < 2 || (who == 'armorer' && mark.buyers[who].more >= lotOf(who) ) ), big = buyers.find(who => lotOf(who) > mark.sold);
@@ -176,7 +176,7 @@ function markInWords(trip) {
 			let gotMore = !big && more >= Math.max(1, who == 'armorer' ? lotOf(who) : mark.sold * MORE_NOTED), noted = cheaper >= SHARE_NOTED;
 			if(!gotMore && !noted) continue;
 			words.push('The ' + sideWords(who, trip.village) + (gotMore ? ' got ' + about(more) + ' more ' + good + ' than they would have' : '') + (gotMore && noted ? ', and' : '') +
-				(noted ? ' paid ' + about(cheaper * 100) + '% less for ' + (good.endsWith('s') ? 'them' : 'it') : '') + '.' + (gotMore ? madeFrom(good, who, more) : '') );
+				(noted ? ' paid ' + about(cheaper * 100) + '% less for ' + (good.endsWith('s') ? 'them' : 'it') : '') + '.' + (gotMore ? madeFrom(good, who, more, trip.village) : '') );
 		}
 		let hurt = Object.keys(mark.lost).sort( (a, b)=> mark.lost[b] - mark.lost[a])[0];
 		if(big) words.push('The ' + sideWords(big, trip.village) + ' buy ' + lotOf(big) + ' ' + good + ' at a time, so it\'s hard to tell what a load this small changed.');
@@ -189,8 +189,8 @@ function markInWords(trip) {
 	return lines ? '<div class="trip-mark"><b>Your mark on ' + trip.village.name + ' (WIP)</b>' + lines + meaningInWords(trip.meant) + '</div>' : '';
 }
 // what a trade can make from that much more of what it works with
-function madeFrom(good, who, more) {
-	let recipe = RECIPES[who], made = recipe && Object.keys(recipe.producedGoods)[0];
+function madeFrom(good, who, more, village) {
+	let recipe = RECIPES[who] && village.recipeOf(who), made = recipe && Object.keys(recipe.producedGoods)[0];
 	let each = made && amountOf(recipe.produceCost, good);
 	if(!made || made == 'labor' || made == 'money' || !each) return '';
 	return ' That\'s enough to make ' + about(more / each * recipe.producedGoods[made]) + ' ' + made + '.';

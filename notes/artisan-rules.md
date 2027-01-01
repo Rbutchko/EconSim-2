@@ -6,7 +6,7 @@ sense, improve realism, and make for interesting gameplay"), in `js/masters.js`:
 
 1. **An artisan who earns less than a typical worker closes the shop and works for wages,** unless it's the last shop of its trade in town. Both are usual
    earnings (a running average), so one bad season doesn't do it, and a new master gets 10 upkeep periods first. The money goes home with them.
-2. **An artisan works in their own shop first, for free, and hires out only the time that's left.**
+2. **An artisan works in their own shop first, for free, and hires out only the time that's left.** (Since 2026-12-31 the shop pays them the going wage for it, see `artisans-and-steel.md`.)
 
 ## What they do
 

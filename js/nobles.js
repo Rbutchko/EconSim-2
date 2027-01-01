@@ -30,7 +30,8 @@ const LUXURY_GROWTH = 6;    // most sets of each it adds in one period, so the t
 const NOBLE_SPENDING = 0.05;
 const GUEST_SPENDING = 0.25; // and with guests in the house
 
-// Men at arms are pops rich enough to own their own arms. They serve the noble instead of working, and buy their
+// Men at arms are pops rich enough to own their own arms, and the children of artisans whose trade has no room for another workshop, who
+// come with their family's (sendToServe in masters.js). They serve the noble instead of working, and buy their
 // food, comforts and new gear out of the pay. If the noble can't pay or their gear runs out, they go back to work.
 const SOLDIER_KIT = {'armor': 5, 'arrows': 20};    // a full set: what a pop must own to join, and tries to keep up
 const SOLDIER_UPKEEP = {'armor': 1, 'arrows': 10}; // worn out and shot every upkeep period
@@ -55,6 +56,13 @@ const PAY_IN_RESERVE = 10;     // take on another only with this many upkeep per
 // would this household serve for this pay? It needs a full set of arms, and a master has to earn less in the shop, see masters.js
 function wouldServe(pop, pay) {
 	return !pop.isSoldier && !pop.bankrupt && pop.hasAll(SOLDIER_KIT) && (!pop.workshop || leavesShopFor(pop, pay) );
+}
+
+// the noble with the most money who could pay one more man at arms, if any could. The same reserve as in sizeArmy
+function nobleWithPlace(village) {
+	if(!village.nobles.length) return null;
+	let richest = village.nobles.reduce( (best, noble)=> noble.inventory.money > best.inventory.money ? noble : best);
+	return richest.has('money', richest.soldierPay() * PAY_IN_RESERVE * (richest.soldiers.length + 1) ) ? richest : null;
 }
 
 class Noble extends Firm {
@@ -240,7 +248,7 @@ function worthOf(good, village) {
 
 // what one lot of a trade would cost in inputs and bring in, at the village's prices. 0 cost: an input's price isn't known
 function lotValue(type, village) {
-	let recipe = RECIPES[type], cost = 0, revenue = 0;
+	let recipe = village.recipeOf(type), cost = 0, revenue = 0;
 	for(let resource in recipe.produceCost) {
 		let price = village.priceOf(resource);
 		if(!(price > 0) ) return {cost: 0, revenue: 0};

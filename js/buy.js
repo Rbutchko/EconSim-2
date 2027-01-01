@@ -156,14 +156,19 @@ function doBuy(firm, purchaseCosts) {
 	}
 }
 
-// Steel tools, up to a full set and some to wear out (firms.js), while the work they save is worth it, and with money to spare after its inputs
-const STEEL_SAVINGS = 2; // times what the inputs it holds cost
-function buySteel(firm, purchaseCosts) {
-	let type = firm.type(), wear = steelWearOf(type), missing = steelSetOf(type) + Math.ceil(INPUT_STOCK_LOTS * wear) + 1 - firm.inventory.steel;
-	if(missing <= 0 || firm.lastLotCost === null) return;
-	firm.moneyToSave = STEEL_SAVINGS * INPUT_STOCK_LOTS * firm.lastLotCost;
-	buyFromSellers(firm, purchaseCosts, 'steel', missing, STEEL_SAVES[type] * firm.village.priceOf('labor') / (STEEL_PAYS * wear) );
-	firm.moneyToSave = 0;
+// Steel tools: the family buys the shop a set, when it would earn its price back (wantsSteel, masters.js) and they have the money for all of it.
+// What they don't spend goes home again
+function buySteel(shop, purchaseCosts) {
+	let family = shop.master;
+	if(!family || family.bankrupt || !wantsSteel(shop) ) return;
+	let missing = STEEL_SET - shop.inventory.steel, spare = family.inventory.money - family.rainyDay();
+	if(spare < missing * shop.village.priceOf('steel') ) return;
+	let money = shop.inventory.money;
+	family.give(shop, 'money', roundMoney(spare) );
+	shop.moneyToSave = money;
+	buyFromSellers(shop, purchaseCosts, 'steel', missing, steelWorth(shop) / (STEEL_PAYS * STEEL_SET) );
+	shop.moneyToSave = 0;
+	shop.give(family, 'money', roundMoney(Math.max(0, shop.inventory.money - money) ) );
 }
 
 // ---- stores (households' food) ----
@@ -207,8 +212,15 @@ function quoteLot(firm, purchaseCosts, lots=1) {
 		if(cost === null) return null;
 		lotCost += cost;
 	}
-	if(firm.hasSteel) lotCost += steelWearOf(firm.type() ) * firm.village.priceOf('steel'); // what wears out counts too
 	return lotCost;
+}
+
+// how many lots until it has so much unsold that it stops (isOverstocked). The mint never does
+function lotsToFull(firm) {
+	let most = 0;
+	for(let good in firm.producedGoods)
+		most = Math.max(most, good == 'money' ? Infinity : Math.ceil(MAX_STOCK_LOTS - firm.inventory[good] / expectedOutput(firm, good) ) );
+	return most;
 }
 
 // has it the inputs for this many lots, besides what it keeps aside?
@@ -225,8 +237,11 @@ function buyInputs(firm, purchaseCosts) {
 	if(firm.lotCost !== null) firm.lastLotCost = firm.lotCost;
 	let lotCost = firm.lotCost, known = true; // known: nothing has been bought since, so the quote still holds
 	firm.heldUp = null;
-	if(firm.master && isOverstocked(firm) ) return; // a workshop with plenty unsold won't work, so it hires nobody either
-	for(let lot = 1; lot <= INPUT_STOCK_LOTS; lot++) {
+	// a firm with plenty unsold won't work, so it hires nobody either, and one that nearly has only hires for the lots it still has room for
+	// (the author, 2026-12-31). Not households: what they make is work
+	if(firm.type() != 'pop' && isOverstocked(firm) ) return;
+	let most = firm.type() == 'pop' ? INPUT_STOCK_LOTS : Math.min(INPUT_STOCK_LOTS, lotsToFull(firm) );
+	for(let lot = 1; lot <= most; lot++) {
 		if(hasLots(firm, lot) ) continue; // already in stock
 		if(!known)
 			lotCost = quoteLot(firm, purchaseCosts, lot);

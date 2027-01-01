@@ -482,7 +482,8 @@ first test: one shared world with a few friends, on a simple server without acco
     > knownFor on the map now names the specialties (WIP)
     > still looking for a larger market for these goods: villages buy too few of them for a cart to pay. the town could be it
 - steel tools and coal (the author, 2026-12-30, built): see notes/steel-tools.md. balance comes later
-    > the author wants to take out the craft benefits and handicaps some day, the ones in output in js/villages.js: crestwood's tailors and cobblers, red rock's smiths and armorers. "i want each town to be able to industrialize"
+    > the author wants to take out the craft benefits and handicaps, the ones in output in js/villages.js. crestwood's tailors and cobblers and red rock's smiths went on 2026-12-31. left: red rock's armorers. "i want each town to be able to industrialize"
+    > mines (the author, 2026-12-31): internal politics should determine something like when steel tools are bought for mines. until then mines and coal mines use none
     > not in yet: a letter that opens coal and steel (until then they show with everything unlocked), the player's own colliers and steelsmiths, steel tools and coal for the player's own firms (theirs burn lumber only), and militia, which cheap labor is for
     > crestwood is poor for want of food, not of lumber: food costs over twice what it does in riverside. the author wants it to have the most well off families, for its clothes and shoes. open, see the notes
     > red rock is the poorest town with or without steel, and not of medium prosperity as the author wants. richer farms only made it bigger. open

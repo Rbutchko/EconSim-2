@@ -732,6 +732,8 @@ const ownFirmOf = (Trade)=> class extends Trade {
 		this.owner = holding.owner;
 		this.village = holding.village;
 		this.efficiency = 0.5;
+		let {produceCost} = this.village.recipes[type] || {}; // as they do it there, if that's another way
+		if(produceCost) this.produceCost = Object.assign({}, produceCost);
 		if('fuel' in this.produceCost) { // the lines carry goods and not needs, so theirs burn lumber only, for now
 			this.produceCost.lumber = this.produceCost.fuel;
 			delete this.produceCost.fuel;

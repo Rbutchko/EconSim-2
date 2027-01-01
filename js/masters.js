@@ -1,11 +1,14 @@
 // Masters: an artisan's workshop belongs to a household, its master, the way a man at arms belongs to a noble (nobles.js).
-// The master's household works in the shop first, for nothing (the author, 2026-12-28). The shop hires what more it needs, and the
-// household hires out the time that's left, like any other.
+// The master's household works in the shop first, and the shop pays it the going wage for that work (the author, 2026-12-31: "pops that own firms
+// get paid a wage as well as getting the dividend from the shop"). Before, it worked for nothing until the shop had something left over, and a
+// good shop in a slow half year looked worse than wages. The shop hires what more it needs, and the household hires out the time that's left, like any other.
 // Whatever the workshop doesn't need to keep running goes home to the master's family, so artisans are really richer:
 // they buy books and arms, and save.
 // A workshop doesn't open new ones on its own. A new one opens when a master's family grows: the son or daughter sets up
-// their own shop, if the trade is doing well. And a master's family only grows once it's truly wealthy: its savings, the
+// their own shop, if the parents' shop is busy (GUILD_BUSY). Before that, the family buys steel tools if they'd pay (wantsSteel). And a master's family only grows once it's truly wealthy: its savings, the
 // cost of a new workshop, and a full set of arms, the mark of a family that has made it.
+// When the trade isn't, the child takes up those arms and serves a noble who has a place (the author, 2026-12-31). So a town with many
+// artisans and little room for more shops has a strong army. Such a family needs a new set of arms put by, and not the price of a workshop.
 // Masters sell for at least a quarter more than their inputs cost, a living set by their guild (GUILD_MARGIN, pricing.js).
 // A master may serve the noble as a man at arms, if it pays better than the shop does. Then, or when a master dies, the
 // workshop goes to the richest household that's free to take it on: a relatively well off family, an heir or an apprentice.
@@ -43,14 +46,14 @@ function payMaster(workshop) {
 	}
 }
 
-// Their own work costs the shop nothing, but the guild's lowest price counts this share of the going wage for it. With none of it, shops
+// The guild's lowest price counts this share of the going wage for their own work, though the shop pays all of it. With none of it, shops
 // undercut each other until they couldn't pay for tools, and closed nearly all at once. With all of it, twice as many shops
 // opened and half stood idle. See notes/artisan-rules.md
 const MASTER_LIVING = 0.5;
 // the work in each lot that's the master's own: a day of theirs goes into a day's lot
 const ownWork = (shop)=> shop.master ? Math.min(shop.produceCost.labor, Math.round(expectedOutput(shop.master, 'labor') ) ) : 0;
 
-// what the lowest price counts for it, though nobody is paid
+// what the lowest price counts for it
 const unpaidWork = (shop)=> MASTER_LIVING * ownWork(shop) * shop.village.priceOf('labor');
 
 // the work a master keeps back for the shop at the next market, for as many lots as the shop buys inputs for. Nothing while it has plenty
@@ -75,6 +78,15 @@ function buyWithMaster(shop, purchaseCosts) {
 	let unused = Math.min(work, Math.max(0, shop.inventory.labor - Math.max(0, lots) * each) );
 	shop.inventory.labor -= unused;
 	master.inventory.labor += unused;
+	payWage(shop, work - unused);
+}
+
+// the going wage for the master's own work, as far as the shop has the money. What's left over still goes home too, see payMaster
+function payWage(shop, work) {
+	let wage = roundMoney(Math.min(work * shop.village.priceOf('labor'), shop.inventory.money) );
+	if(!(wage > 0) ) return;
+	shop.give(shop.master, 'money', wage);
+	shop.master.earned += wage;
 }
 
 // Does the shop pay its master less than wages would? Both are usual earnings, so a bad season doesn't close it, and a new master waits
@@ -107,21 +119,84 @@ function leaveShop(pop) {
 	findMaster(workshop);
 }
 
-// can the master's family grow? Only once it's truly wealthy
+// How much a workshop worked in the last year, noted once an upkeep period. Not its profit on the day (the author, 2026-12-31: "the trade profit on the
+// day deciding is a problem", and "consistent uptime seems a better measure"): so a price that jumps for a week opens no shop, and a season's rest
+// doesn't count much. Days when something it needs wasn't for sale are left out: those aren't for want of customers
+const YEAR_OF_UPKEEPS = 21;
+const GUILD_BUSY = 0.5; // it has to have worked this share of the year before the family opens another
+function noteWork(shop) {
+	shop.year.push([shop.lots, shop.shortDays]);
+	if(shop.year.length > YEAR_OF_UPKEEPS) shop.year.shift();
+	shop.usualLots = shop.year.length < YEAR_OF_UPKEEPS / 2 ? null : shop.year.reduce( (sum, [lots])=> sum + lots, 0) / shop.year.length;
+}
+// the share of the year's days that it worked
+function daysWorked(shop) {
+	let days = 0, worked = 0;
+	for(let [lots, short] of shop.year) {
+		days += UPKEEP_PERIOD - short;
+		worked += lots;
+	}
+	return shop.year.length < YEAR_OF_UPKEEPS / 2 ? 0 : worked / Math.max(1, days);
+}
+// does the trade have the work for another workshop, and is there room for one?
+function hasRoomForAnother(shop) {
+	return !shop.village.isAtCap(shop.type() ) && daysWorked(shop) >= GUILD_BUSY;
+}
+
+// What a set of steel tools would bring a shop before it's worn out. The more days it usually works, the more: each lot makes a third more for the
+// same work. A shop that's busy every day sells the extra goods. One that isn't makes the same goods in fewer days, and saves that work
+function steelWorth(shop) {
+	let {village} = shop, cost = shop.plainCost, wage = village.priceOf('labor'), busy = Math.min(1, shop.usualLots / UPKEEP_PERIOD), sales = 0, materials = 0;
+	for(let good in shop.plainGoods)
+		sales += expectedOutput(shop, good) * shop.sell[good];
+	for(let good in cost)
+		if(good != 'labor') materials += cost[good] * village.priceOf(good);
+	let extra = STEEL_MORE * Math.max(0, sales - materials), saved = STEEL_MORE / (1 + STEEL_MORE) * cost.labor * wage;
+	return shop.usualLots * STEEL_LASTS * (busy * extra + (1 - busy) * saved);
+}
+function wantsSteel(shop) {
+	if(!STEEL_SHOPS[shop.type()] || shop.hasSteel || !shop.plainCost || shop.usualLots === null) return false;
+	let price = shop.village.priceOf('steel');
+	return price > 0 && steelWorth(shop) >= STEEL_PAYS * STEEL_SET * price;
+}
+
+// What a master's family does with its money (the author, 2026-12-31: "a craftsman and artisan have four modes"):
+//   getting by: it has nothing to spare
+//   investing: it saves for steel tools, as the shop has the work for them
+//   expanding: the trade has the work for one more shop (hasRoomForAnother), and steel tools aren't worth it or it has them
+//   arming: it has savings, but the shop has too little work for either. So it sets up a son as a man at arms
+function modeOf(pop) {
+	let {workshop, village} = pop;
+	if(pop.inventory.money - pop.rainyDay() < village.costOf(SOLDIER_KIT) ) return 'getting by';
+	if(village.count('steelsmith') > 0 && wantsSteel(workshop) ) return 'investing';
+	return hasRoomForAnother(workshop) ? 'expanding' : 'arming';
+}
+
+// can the master's family grow? Only once it's truly wealthy. When the trade has no room for another workshop but a noble has a place, a new set
+// of arms is enough: the child takes the family's
 function isWealthyMaster(pop) {
-	return pop.hasAll(SOLDIER_KIT)
-		&& pop.inventory.money - pop.rainyDay() >= expansionCost(pop) + expansionCost(pop.workshop);
+	if(!pop.hasAll(SOLDIER_KIT) || modeOf(pop) == 'investing') return false;
+	let {workshop, village} = pop, spare = pop.inventory.money - pop.rainyDay() - expansionCost(pop);
+	return spare >= expansionCost(workshop) || (spare >= village.costOf(SOLDIER_KIT) && !hasRoomForAnother(workshop) && !!nobleWithPlace(village) );
 }
 
 // the master's family has grown: the new household opens a workshop of its own, if the trade pays and there's room
-// for one. Its parents pay what it starts with. Otherwise it's an ordinary household
+// for one. Its parents pay what it starts with. Did it?
 function foundWorkshop(parent, child) {
 	let workshop = parent.workshop, money = startupMoney(workshop);
-	if(workshop.village.isAtCap(workshop.type() ) || !isProfitable(workshop, workshop.lotCost, marginOf(workshop) )
-		|| !parent.has('money', money) ) return;
+	if(!hasRoomForAnother(workshop) || !parent.has('money', money) ) return false;
 	let shop = newFirm(workshop.type(), workshop.village);
 	Object.assign(shop.sell, workshop.sell); // at the parent's prices
 	shop.parent = workshop;
 	parent.give(shop, 'money', money);
 	appoint(child, shop);
+	return true;
+}
+// or it takes up its family's arms and serves a noble at once, if one has a place (nobles.js). Otherwise it's an ordinary household
+function sendToServe(parent, child) {
+	let noble = nobleWithPlace(parent.village);
+	if(!noble || !parent.hasAll(SOLDIER_KIT) ) return;
+	for(let good in SOLDIER_KIT)
+		parent.give(child, good, SOLDIER_KIT[good]);
+	noble.recruit(child);
 }

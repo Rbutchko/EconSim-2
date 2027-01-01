@@ -80,7 +80,7 @@ function villageHealth(village, living=livingSigns(village) ) {
 		: soldiers >= households * WELL_GUARDED ? {score: 1, text: soldiers + ' men at arms: the noble has money to spare'}
 		: {score: 0, text: soldiers + (soldiers == 1 ? ' man' : ' men') + ' at arms'});
 	if(knowsGood('steel') )
-		signs.push({score: 0, text: 'Steel tools: ' + Math.round(steelShare(village)*100) + '% of the firms that would work faster with them have a set'});
+		signs.push({score: 0, text: 'Steel tools: ' + Math.round(steelShare(village)*100) + '% of the shops that could use them have a set'});
 	let missing = village.missingTrades();
 	signs.push(missing.length == 0 ? {score: 0, text: 'Every trade is still working'}
 		: {score: -Math.min(2, missing.length), text: 'No ' + missing.map(type => village.called[type] || type).join(' or ') + ' left'});
@@ -341,21 +341,19 @@ function whatStandsOut(trades) {
 	return news.length ? news.slice(0, 3).map(item => item.text) : ['Nothing stands out. Everyone has work, and there is enough of everything.'];
 }
 
-// the labor a run takes without steel tools
-const laborIn = (type)=> { let {plainCost, produceCost} = RECIPES[type]; return (plainCost || produceCost).labor; };
 
 // one trade in full
 function describeTrade(type) {
 	let report = records.trades[type];
 	if(!report)
-		return type == 'all' ? '<b>Every trade</b> wears out tools, so when they get dear, everything does. Steel tools save many of them work, most of all the refineries, the armorers and the mines. (WIP)' : '<b>The nobles</b> live on rents, and buy fine clothes, books and armor with them.';
+		return type == 'all' ? '<b>Every trade</b> wears out tools, so when they get dear, everything does. With steel tools, armorers, tailors, cobblers and bookmakers make a third more with the same work. (WIP)' : '<b>The nobles</b> live on rents, and buy fine clothes, books and armor with them.';
 	let goods = Object.keys(report.holds).filter(good => report.holds[good] >= 1);
 	let states = [];
 	if(report.stopped) states.push(report.stopped + ' stopped' + (report.reason ? ' (mostly because ' + report.reason + ')' : '') );
 	if(report.waiting) states.push(report.waiting + ' waiting to sell what they have');
 	let working = report.count - report.stopped - report.waiting;
 	if(working > 0) states.unshift(working + ' working');
-	return '<b>' + tradeName(type) + ':</b> ' + report.count + (report.cap ? ', and there is only room for ' + report.cap : '') + '. ' + states.join(', ') + '.' + (report.steel === null || !report.count || !knowsGood('steel') ? '' : ' ' + report.steel + ' of them ' + (report.steel == 1 ? 'has' : 'have') + ' steel tools, which save ' + STEEL_SAVES[type] + ' of the ' + laborIn(type) + ' labor a run takes. (WIP)') + '<br>' +
+	return '<b>' + tradeName(type) + ':</b> ' + report.count + (report.cap ? ', and there is only room for ' + report.cap : '') + '. ' + states.join(', ') + '.' + (report.steel === null || !report.count || !knowsGood('steel') ? '' : ' ' + report.steel + ' of them ' + (report.steel == 1 ? 'has' : 'have') + ' steel tools, so the same work makes a third more. (WIP)') + '<br>' +
 		report.makes.filter(made => knowsGood(made.good) ).map(made => 'Left to sell: ' + whole(made.amount) + ' ' + made.good + '. ').join('') +
 		'They hold ' + (goods.map(good => '<span class="held">' + getSprite(good, 'xs') + ' ' + whole(report.holds[good]) + ' ' + good + '</span>').join(' ') || 'nothing') + '.';
 }
