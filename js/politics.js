@@ -157,10 +157,10 @@ const POLICIES = {
 		}
 	}
 };
-// Votes, and momentum (the author, 2027-01-01: "a momentum effect stopping immediate changes sounds good. Once every year is probably too much for an election").
-// A town keeps what it chose, or nothing, until something else beats it by this much. 1 would be a whole town wanting it more than anything. Both numbers are
-// a start: what others do is in notes/class-politics.md
-const VOTE_EVERY = 2; // years
+// Momentum (the author, 2027-01-01: "a momentum effect stopping immediate changes sounds good"): a town keeps what it chose, or nothing, until something else
+// beats it by this much. 1 would be a whole town wanting it more than anything. How often they vote is every year for now: "that will be a play and feel thing,
+// once we actually do these actions"
+const VOTE_EVERY = 1; // years
 const MOMENTUM = 0.03;
 
 // The politics of a town, from the counts of the last year: {power: {class: its share, 0 to 1}, policies: [{id, wants: {class: -1 to 1}, votes: {class: power
