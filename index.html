@@ -125,7 +125,9 @@
 			<div id="banner-right">
 				<div id="banner-art"></div>
 				<div class="season-box"></div>
+				<button id="map-close" class="btn btn-dark btn-sm" aria-label="Close the map"><span>Close</span> <i class="fas fa-times"></i></button> <!-- only while the map is open, see map-ui.js -->
 			</div>
+			<div id="map-needs" style="display: none"></div>
 		</div>
 		<div id="message"></div>
 	</div>
@@ -191,16 +193,15 @@
 			<div class="table-responsive"><table id="market-table" class="table table-sm"></table></div>
 		</div>
 		<div class="tab-pane fade" id="map" role="tabpanel" aria-labelledby="map-tab">
-			<div class="row">
-				<div class="col-md-8 mb-3"><div id="map-needs" style="display: none"></div><div id="map-drawing"></div></div>
-				<div class="col-md-4 mb-3"><div id="place-detail">
-					<div id="place-art"></div>
-					<small id="place-art-note">Placeholder art (WIP)</small>
-					<h5 id="place-name"></h5>
-					<p id="place-info"></p>
-					<button id="travel-btn" class="btn btn-dark"></button>
-					<button id="travel-later-btn" class="btn btn-outline-dark mt-2"></button>
-				</div></div>
+			<div id="map-drawing"></div>
+			<div id="place-detail">
+				<div id="place-art"></div>
+				<small id="place-art-note">Placeholder art (WIP)</small>
+				<button id="place-fold" aria-label="Fold"><i class="fas fa-chevron-down"></i></button>
+				<h5 id="place-name"></h5>
+				<p id="place-info"></p>
+				<button id="travel-btn" class="btn btn-dark"></button>
+				<button id="travel-later-btn" class="btn btn-outline-dark mt-2"></button>
 			</div>
 		</div>
 		<div class="tab-pane fade" id="letters" role="tabpanel" aria-labelledby="letters-tab">
