@@ -586,14 +586,14 @@ html.map-open { /* the page behind it stays where it is, and a swipe down doesn'
 	background: none;
 	border: 0;
 	display: flex;
-	height: 8.4%;
+	height: 4.2%;
 	justify-content: center;
 	min-height: 40px;
 	min-width: 44px;
 	padding: 0;
 	position: absolute;
 	transform: translate(-50%, -50%);
-	width: 5.4%;
+	width: 2.7%;
 }
 .place span {
 	background: rgba(255, 255, 255, 0.96);

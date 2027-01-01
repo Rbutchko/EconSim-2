@@ -6,7 +6,7 @@
 // starts as the first one, and the second shows through it along the ways the player has taken and around the places they've
 // been to (the author, 2026-12-26: "Ordinarily you have to explore to find something")
 
-const PIXELS = 2; // the pictures are drawn twice as fine as the map's own units (ways.js)
+const PIXELS = 1.5; // how much finer the pictures are drawn than the map's own units (ways.js)
 
 // ---- the line of a road ----
 // The same as the one that's painted: it takes the corners a little short, and bends instead of turning
@@ -192,6 +192,7 @@ let mapShown = false; // once it has been on the screen, where the player left i
 function followCart(cart) {
 	if(!mapLand().offsetWidth) return;
 	drawZoom();
+	if(!mapShown) zoomTo(HEXAGONS_AT / (mapLand().offsetWidth / MAP_WIDTH * HEX_WIDTH) ); // so close that the hexagons are there. All of the valley is further out
 	if(!mapShown || (player.destination && movedOnTrip != player.journeys && !inView(cart) ) ) lookAt(cart);
 	mapShown = true;
 }

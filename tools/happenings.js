@@ -126,7 +126,7 @@ console.log('The first two');
 	const go = (place)=> { player.travelTo(place); on(w); return nameOf(player.happening); };
 	expect('nobody in the waste from Riverside', !go(redRock) && player.village == redRock && !go(riverside) );
 	go(redRock);
-	expect('but on the way to Crestwood, in the red waste', go(crestwood) == 'figure' && player.hexagon.join() == '-5,4' && w.run('landAt')(player.hexagon).name == 'The red waste');
+	expect('but on the way to Crestwood, in the red waste', go(crestwood) == 'figure' && player.hexagon.join() == '-11,7' && w.run('landAt')(player.hexagon).name == 'The red waste');
 	w.finish(player);
 	on(w);
 	expect('once', player.village == crestwood && !go(redRock) && player.village == redRock);
