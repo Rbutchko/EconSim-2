@@ -1028,26 +1028,14 @@ hr {
 .folded-goods b {
 	color: #1e6b2e;
 }
-#village-news, #trade-detail, #web-frame, #web-key {
-	background: rgba(255, 255, 255, 0.96);
-	border-radius: 10px;
-	margin: 0 0 10px;
-	padding: 10px 16px;
-}
-#village-news {
-	min-height: 96px; /* room for three lines, so nothing below moves */
-	padding-left: 34px;
-}
-#trade-detail {
-	min-height: 80px;
-}
-#web-frame {
+.web-frame {
 	overflow-x: auto;
+	padding: 0 10px 6px;
 }
-#trade-web {
+.trade-web {
 	position: relative;
 }
-#trade-web svg {
+.trade-web svg {
 	left: 0;
 	position: absolute;
 	top: 0;
@@ -1056,27 +1044,25 @@ hr {
 	background: #fff;
 	border: 2px solid #999;
 	border-radius: 8px;
+	color: inherit;
 	font-size: 14px;
-	height: 110px;
-	line-height: 1.25;
+	height: 86px;
+	line-height: 1.2;
 	overflow: hidden;
-	padding: 4px 8px;
+	padding: 4px 7px;
 	position: absolute;
 	text-align: left;
-	width: 168px;
+	width: 150px;
 }
 .trade-card img {
 	float: left;
 	margin: 0 6px 0 0;
-	width: 28px;
+	width: 26px;
 }
 .trade-card .stock, .trade-card .trade-state {
 	clear: both;
 	display: block;
 	font-size: 12.5px;
-}
-.trade-card .stock + .stock {
-	clear: none;
 }
 .trade-card.stuck {
 	background: #fdecea;
@@ -1086,16 +1072,6 @@ hr {
 	color: #b3261e;
 	font-weight: bold;
 }
-.trade-card.full {
-	background: #eaf2fc;
-	border-color: #2a78d6;
-}
-.trade-card.chosen {
-	box-shadow: 0 0 0 3px #333;
-}
-.trade-card.dim, .web-line.dim {
-	opacity: 0.18;
-}
 .web-line {
 	fill: none;
 }
@@ -1103,14 +1079,14 @@ hr {
 .line-low { border-top: 2px solid #d97706; stroke: #d97706; stroke-width: 2; }
 .line-enough { border-top: 4px solid #8f8f8f; stroke: #8f8f8f; stroke-width: 4; }
 .line-plenty { border-top: 8px solid #2a78d6; stroke: #2a78d6; stroke-width: 8; }
-#web-key span {
-	margin-left: 12px;
+.web-key span {
+	margin-right: 12px;
 	white-space: nowrap;
 }
-#web-key i {
+.web-key i {
 	display: inline-block;
 	vertical-align: middle;
-	width: 34px;
+	width: 30px;
 }
 #message-choices .choice {
 	background: #fff;
@@ -1129,6 +1105,15 @@ hr {
 	flex-wrap: wrap;
 	gap: 10px;
 	margin-bottom: 18px;
+}
+@media (max-width: 767px) { /* in one row that slides sideways, so what's below it starts higher up */
+	#people-list {
+		flex-wrap: nowrap;
+		margin: 0 -15px 12px;
+		overflow-x: auto;
+		padding: 2px 15px 6px;
+	}
+	.person-card { flex: none; }
 }
 .person-card {
 	align-items: center;
@@ -1177,175 +1162,244 @@ hr {
 	opacity: 1;
 }
 
-/* how the village is doing, at the top of its records */
-#village-health {
-	background: rgba(255, 255, 255, 0.96);
+/* how the village is doing, laid out like the Market: the subject that's picked, and below it the list to pick it from (village-ui.js) */
+#subject {
+	background: rgba(255, 255, 255, 0.97);
 	border-radius: 10px;
 	margin-bottom: 12px;
-	padding: 10px 16px 2px;
+	padding: 12px 0 8px;
 }
-#village-health ul {
-	margin: 4px 0 8px;
+#subject-header {
+	align-items: flex-start;
+	display: flex;
+	gap: 10px;
+	justify-content: space-between;
 }
-#village-health .sign-good::marker { color: #28a745; }
-#village-health .sign-bad::marker { color: #c0392b; }
-#village-lives, #village-industry { /* how the families live, and the shops with steel tools: drawn by drawOverYears in village-ui.js */
-	background: rgba(255, 255, 255, 0.96);
-	border-radius: 10px;
-	margin-bottom: 12px;
-	padding: 10px 16px 2px;
+#subject-header > div {
+	display: flex;
+	flex: none;
+	gap: 4px;
 }
-#village-lives svg, #industry-years svg {
+#subject-header .btn {
+	background: #fff;
+	color: #333;
+	width: 42px;
+}
+#subject-header, #subject-strip, #subject-words, #subject-key, #subject-lines, #subject-links {
+	margin: 0;
+	padding: 0 15px;
+}
+#subject-title {
+	margin: 0;
+	padding-left: 42px; /* its picture stands beside all of its lines */
+}
+#subject-title img {
+	float: left;
+	margin: 2px 0 0 -42px;
+}
+#subject-strip {
+	align-items: center;
+	display: flex;
+	flex-wrap: wrap;
+	gap: 4px 10px;
+	padding-bottom: 6px;
+	padding-top: 4px;
+}
+#subject-strip b { white-space: nowrap; }
+#subject-strip .since { color: #555; }
+#subject-words { min-height: 3em; } /* room for the usual ones, so the graph below stays about where it is */
+#village-events { padding: 0 15px; }
+.level-good { background: #cfe8cf; }
+.level-bad { background: #f6d9b8; }
+.level-worst { background: #f3c4bd; }
+.level-even { background: #ececec; }
+#subject-graph { padding: 8px 6px 0 0; }
+svg.years {
 	display: block;
-	margin-top: 6px;
 	touch-action: pan-y; /* a finger along it reads it, and up or down still scrolls the page */
 }
-#village-lives text, #industry-years text {
-	fill: #555;
-	font-size: 12px;
-}
-#village-lives .grid, #industry-years .grid { stroke: #e4e4e4; }
-#village-lives .year, #industry-years .year { stroke: rgba(0, 0, 0, 0.35); stroke-dasharray: 2 3; }
-#village-lives .cross, #industry-years .cross { stroke: #222; }
-#village-lives path, #industry-years path { stroke: #fff; stroke-width: 1; }
-#village-lives ul, #industry-years ul {
+.years text { fill: #555; font-size: 12.5px; }
+.years .grid { stroke: #ddd; }
+.years .base { stroke: #888; }
+.years .year { stroke: #aaa; stroke-dasharray: 2 3; }
+.years .cross { stroke: #222; }
+.years .winter { fill: #2b4a66; opacity: 0.07; }
+.years .weather { fill: #dca52a; }
+.years .area { stroke: #fff; stroke-width: 1; }
+.years .trend { fill: none; stroke-linejoin: round; stroke-width: 2.2; }
+.years .support { opacity: 0.4; stroke-width: 1.6; } /* the town's choice: a line for each policy */
+.years .support.rival { opacity: 0.85; stroke-width: 2.4; }
+.years .support.stands-out { opacity: 1; stroke-width: 3.4; }
+.years .below { opacity: 0.035; }
+.years text.side { fill: #666; font-size: 12px; paint-order: stroke; stroke: #fff; stroke-width: 3px; }
+.years text.on-strip { fill: #fff; font-size: 12px; font-weight: 600; }
+#subject-key, #subject-lines ul {
 	list-style: none;
-	margin: 4px 0 8px;
-	padding: 0;
 }
-#village-lives li i, #industry-years li i {
+#subject-key { padding-top: 6px; }
+#subject-key li, #subject-lines li {
+	align-items: baseline;
+	display: flex;
+	gap: 8px;
+}
+#subject-key li.aside, #subject-key li.web-key {
+	color: #555;
+	display: block;
+	font-size: 14px;
+}
+#subject-key li.unseen { color: #767676; }
+#subject-key i:not(.coin):not(.fas):not([class^="line-"]), #subject-lines i:not(.coin), .class-color {
 	border-radius: 3px;
 	display: inline-block;
+	flex: none;
 	height: 12px;
+	position: relative;
+	top: 1px;
 	width: 12px;
 }
-.lives-poor { background: #d9b06a; fill: #d9b06a; }
-.lives-settled { background: #a8702a; fill: #a8702a; }
-.lives-rich { background: #5f3a12; fill: #5f3a12; }
-#village-army, #village-who { /* the men at arms, and who lives there, drawn by drawArmy and drawWho in village-ui.js */
-	background: rgba(255, 255, 255, 0.96);
-	border-radius: 10px;
-	margin-bottom: 12px;
-	padding: 10px 16px;
-}
-.army-row {
-	align-items: center;
-	display: grid;
-	gap: 8px;
-	grid-template-columns: 140px minmax(0, 1fr) 34px;
-	margin-top: 8px;
-}
-.army-row i {
-	background: #a8702a;
-	border-radius: 0 4px 4px 0;
-	display: block;
-	height: 18px;
-}
-.army-row i.low { background: #b3261e; } /* what there's too little of */
-.army-row b { text-align: right; }
-#village-industry { padding-bottom: 10px; }
-#industry-now p { margin-bottom: 0; }
-.with-steel { background: #6b2407; fill: #6b2407; } /* and the shops without: a light one of the artisans' color in Who lives here */
-.without-steel { background: #e59a6f; fill: #e59a6f; }
-.industry-row {
-	align-items: center;
-	display: grid;
-	gap: 8px;
-	grid-template-columns: 96px minmax(0, 1fr) 62px;
-	margin-top: 6px;
-}
-.industry-row div {
-	display: flex;
-	gap: 2px;
-	height: 14px;
-}
-.industry-row i {
-	border-radius: 3px;
-	flex: 0 0 0;
-}
-.industry-row b { text-align: right; }
-#village-army p, #industry-now p {
-	border-top: 1px solid #e4e4e4;
-	margin: 12px 0 0;
-	padding-top: 8px;
-}
-.who-fold {
-	background: none;
-	border: 0;
-	color: inherit;
-	display: block;
-	margin: -10px -16px;
-	padding: 10px 16px;
-	text-align: left;
-	width: calc(100% + 32px);
-}
-.who-fold i {
-	font-size: 0.8em;
-	width: 1em;
-}
-.who-fold span { /* who they are, while the table is folded */
-	display: block;
-	margin-left: 1.15em;
-}
-.who-bar {
-	display: flex;
-	gap: 2px;
-	height: 28px;
-	margin: 18px 0 8px;
-}
-.who-bar i {
-	border-radius: 4px;
-	color: #fff;
-	flex: 0 0 0;
-	font-style: normal;
-	font-weight: 600;
-	line-height: 28px;
-	min-width: 4px;
-	overflow: hidden;
-	text-indent: 8px;
-}
-#village-who table { width: 100%; }
-#village-who th {
-	color: #555;
-	font-weight: 400;
-	line-height: 1.2;
-	padding: 0 0 4px 6px;
-	text-align: right;
-	vertical-align: bottom;
-}
-#village-who td {
-	border-top: 1px solid #e4e4e4;
-	padding: 5px 0 5px 6px;
+#money-held .class-color { margin: 0 6px; top: 0; } /* as wide as the trades' pictures */
+#subject-key b {
+	min-width: 2.9em;
 	text-align: right;
 	white-space: nowrap;
 }
-#village-who td small { /* how many more than a year ago: lined up under each other */
-	color: #555;
-	display: inline-block;
-	min-width: 2.2em;
-}
-#village-who td:first-child {
-	padding-left: 0;
+#subject-key .policy {
+	align-items: baseline;
+	background: none;
+	border: 0;
+	border-radius: 6px;
+	color: inherit;
+	display: flex;
+	gap: 8px;
+	margin: 0 -8px;
+	min-height: 38px;
+	padding: 6px 8px;
 	text-align: left;
+	width: calc(100% + 16px);
 }
-#village-who td i, #money-held td i[class^="who-"] {
-	border-radius: 3px;
-	display: inline-block;
-	height: 12px;
-	width: 12px;
+#subject-key .policy[aria-pressed="true"] { background: #eee7dc; }
+#subject-key .chosen {
+	color: #1d7a33;
+	font-size: 14px;
+	font-weight: 600;
+	white-space: nowrap;
+}
+#subject-lines {
+	border-top: 1px solid #e4e4e4;
+	margin: 10px 15px 0;
+	padding: 8px 0 0;
+}
+#subject-lines p { margin: 0 0 4px; }
+#subject-lines ul { margin: 2px 0 0; padding: 0; }
+.choices-title { display: block; margin-top: 12px; }
+.choices {
+	align-items: center;
+	display: grid;
+	font-size: 13px;
+	gap: 4px 6px;
+	line-height: 1.2;
+	margin: 6px 0;
+}
+.choices div {
+	background: #f1ece2;
+	border-radius: 5px;
+	padding: 4px 5px;
+	text-align: center;
+}
+.choices .named {
+	background: none;
+	color: #555;
+}
+#subject-links {
+	align-items: center;
+	display: flex;
+	flex-wrap: wrap;
+	gap: 6px;
+	padding-top: 8px;
+}
+#subject-links:empty { display: none; }
+#subject-links span {
+	color: #555;
+	flex-basis: 100%;
+	font-size: 14px;
+}
+#subject-links button {
+	background: #fff;
+	border: 1px solid #adb5bd;
+	border-radius: 8px;
+	color: inherit;
+	font-size: 15px;
+	min-height: 36px;
+	padding: 3px 12px;
+}
+#subject-list {
+	background: rgba(255, 255, 255, 0.96);
+	margin-bottom: 16px;
+}
+.subject-group { border-top: 2px solid #dee2e6; }
+.subject-group .fold-btn {
+	min-height: 44px;
+	padding: 8px 10px;
+	text-align: left;
+	width: 100%;
+}
+.subject-group .folded-goods { font-size: 14px; }
+.subject-row {
+	align-items: center;
+	background: none;
+	border: 0;
+	border-top: 1px solid #dee2e6;
+	color: inherit;
+	display: grid;
+	gap: 0 8px;
+	grid-template-columns: 40px minmax(0, 1fr) 120px 130px 140px;
+	min-height: 46px;
+	padding: 5px 12px;
+	text-align: left;
+	width: 100%;
+}
+.subject-row:hover { background: #f4f1ea; }
+.subject-row.chosen { background: #e4ecf7; }
+.subject-row .name { line-height: 1.2; }
+.subject-row .value {
+	text-align: right;
+	white-space: nowrap;
+}
+.subject-row .tag { text-align: center; }
+.subject-row .level { white-space: nowrap; }
+.subject-row .tag.wide {
+	grid-column: 4 / 6;
+	text-align: right;
+}
+.subject-row .spark svg { display: block; }
+@media (max-width: 767px) { /* from edge to edge, like the Market's graph */
+	#subject {
+		border-radius: 0;
+		margin: 0 -15px 12px;
+	}
+	#subject-title { min-height: 2.4em; }
+	#subject-words { min-height: 4.5em; }
+	#village-events { padding: 0; }
+	.subject-row {
+		grid-template-columns: 34px minmax(0, 1fr) 48px auto 104px;
+		padding: 5px 4px;
+	}
+	.subject-row .level {
+		font-size: 14.5px;
+		padding: 0 6px;
+	}
 }
 @media (max-width: 379px) {
-	#village-who table { font-size: 0.9em; } /* or the last column runs up to the edge of the box */
+	.subject-row {
+		gap: 0 6px;
+		grid-template-columns: 34px minmax(0, 1fr) 36px auto 96px;
+	}
+	.subject-row .name, .subject-row .value { font-size: 15px; }
+	.subject-row .level {
+		font-size: 12.5px;
+		padding: 0 4px;
+	}
 }
-#money-held td { white-space: nowrap; } /* or on a phone a name ends up under its picture, and a share under its bar */
-#money-held td i[class^="who-"] { margin: 0 6px; } /* as wide as the trades' pictures */
-@media (max-width: 430px) {
-	#money-held { font-size: 0.9em; }
-}
-.who-worker { background: #2a78d6; }
-.who-craftsman { background: #0f8a6a; }
-.who-artisan { background: #c2410c; }
-.who-soldier { background: #4a3aa7; }
 
 /* something to read again on the Letters tab: the whole row opens it, which is easier on a phone than a small button */
 .read-row {

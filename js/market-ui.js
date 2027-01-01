@@ -764,8 +764,8 @@ function drawTradeButton(button, good, here) {
 }
 
 // above the graph: what the player knows is going on and what Jones expects, each with the goods it makes more or less of (events.js)
-function drawEvents() {
-	setHTML($('#market-events'), eventsKnown(player).map(event => {
+function drawEvents(box=$('#market-events') ) { // the Village tab shows them too
+	setHTML(box, eventsKnown(player).map(event => {
 		let {title, now, expect, guests, comforts, accident, trades} = YEAR_EVENTS[event.name], coming = phaseOf(event) == 'coming';
 		if(coming) return '<div class="market-event coming">Jones expects ' + textFor(expect, event) + '</div>';
 		let goods = changedGoods(event).filter( ([good])=> good != 'labor' && isOpen(player, 'goods', good) ).map( ([good, share])=> '<span class="event-good ' + (share > 1 ? 'more' : 'less') + '" title="' +

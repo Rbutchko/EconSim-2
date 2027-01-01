@@ -39,39 +39,89 @@ function logPrices(village) {
 	while(village.priceLog[0].tick < ticks - PRICE_LOG_TICKS)
 		village.priceLog.shift();
 	let last = village.livesLog[village.livesLog.length-1];
-	if(!last || ticks - last.tick >= LIVES_EVERY) village.livesLog.push(Object.assign({tick: ticks}, livesOf(village) ) );
-	while(village.livesLog[0].tick < ticks - LIVES_LOG_TICKS)
-		village.livesLog.shift();
+	if(!last || ticks - last.tick >= LIVES_EVERY) noteLives(village);
+	nextDealings(village);
+	voteIfDue(village);
 }
 
-// ---- how the families live ----
-// How many families are {poor, settled, rich} today, by the game's own rules for what they spend on: a poor one keeps all it has for food, a
-// settled one has enough put by to buy clothes, shoes and treats, and a rich one could pay for arms (Pop.wantsToArm) or for a new family
-// (hasMoneyToInvest). The author, 2026-12-29: "That should matter, as rich pops buy armor, and pops that are too poor dont reproduce fast"
+// ---- how the town is doing ----
+// Counted now and then, and kept for three years, for the graphs on the Village tab (the author, 2027-01-01: "all the cool and relevent things that are going on
+// in the village, that may in the future impact prices, or the state of wars"). Only numbers, so a server can send them to a player's page one day
 const LIVES_EVERY = 15;       // ticks between two counts: every family is looked at, and their lives change slowly
 const LIVES_LOG_TICKS = 900;  // three years of them
-// and how many live by what: a row of "Who lives here" on the Village tab each. Another kind of family goes here, in kindOf, in WHO (village-ui.js) and with a
-// color in styles.css
+// what a family lives by. Another kind of family goes here, in kindOf, and in CLASSES (politics.js) and CLASS_LOOKS (village-subjects.js)
 const KINDS = ['worker', 'craftsman', 'artisan', 'soldier'];
 const kindOf = (pop)=> pop.isSoldier ? 'soldier' : !pop.workshop ? 'worker' : inGuild(pop.workshop) ? 'artisan' : 'craftsman';
+// How well a family lives, from the bottom up. Each is counted once, at the highest it has
+//   0: it can't pay for a season's food (foodShort in politics.js)   1: food, and little else   2: some clothes, shoes or treats
+//   3: clothes and shoes   4: its own arms too, a full set
+const STEPS = 5;
+function stepOf(pop, foodPrice) {
+	if(foodShort(pop, foodPrice) > 0) return 0;
+	if(pop.isSoldier || pop.hasAll(SOLDIER_KIT) ) return 4; // men at arms all have theirs, however worn
+	let {lacking} = pop;
+	return !lacking.includes('clothes') && !lacking.includes('shoes') ? 3 : lacking.length < Object.keys(pop.comfortCost).length ? 2 : 1;
+}
+
+// How many of a trade's shops are busy, slow or idle, by the share of the days they worked in about the last season. Of the ways to tell how a trade is doing that we
+// tried, this one is the steadiest, and busy trades more often have more shops a year later. What they have in stock jumps around, and tells little about that.
+// See notes/village-stats.md
+const WORK_COUNTS = 5; // how many counts back that is: a season
+const WORK_IDLE = 0.1; // less than this share of the days is idle, and GUILD_BUSY (masters.js) or more is busy
+function shareWorked(firm) {
+	let then = firm.lotsLog[0] || {tick: ticks - firm.ticks, lots: 0}; // a new one: since it opened
+	return (firm.lotsEver - then.lots) / Math.max(LIVES_EVERY, ticks - then.tick);
+}
+
+// All of it: {kinds: {kind: families}, steps: {kind: [families on each step]}, shod: {kind: with shoes}, money: {kind, and noble: all they have}, food: foodLasts,
+// gdp: gdpOf, trades: {type: {busy, slow, idle, worked: the average share of the days}}, steel: {shops: that could use steel tools, have: and have them},
+// politics: politicalCount, with each class's power and the support for each policy}
 function livesOf(village) {
-	let lives = {poor: 0, settled: 0, rich: 0, kinds: {}, steel: {shops: 0, have: 0, pieces: 0}}; // steel: the shops that could use steel tools, how many have them, and the pieces
-	for(let kind of KINDS) lives.kinds[kind] = 0;
-	for(let firm of village.firms() ) {
-		if(firm.type() in STEEL_SHOPS) {
-			lives.steel.shops++;
-			lives.steel.have += firm.hasSteel ? 1 : 0;
-			lives.steel.pieces += firm.inventory.steel;
+	let lives = {kinds: {}, steps: {}, shod: {}, money: {noble: 0}, food: foodLasts(village), gdp: gdpOf(village), trades: {}, steel: {shops: 0, have: 0}, politics: politicalCount(village)};
+	for(let kind of KINDS) {
+		lives.kinds[kind] = lives.shod[kind] = lives.money[kind] = 0;
+		lives.steps[kind] = Array(STEPS).fill(0);
+	}
+	let foodPrice = village.priceOf('food');
+	for(let firm of village.firmList) {
+		let type = firm.typeName;
+		if(firm.bankrupt) continue;
+		if(type == 'noble') lives.money.noble += firm.inventory.money;
+		else if(type == 'pop') {
+			let kind = kindOf(firm);
+			lives.kinds[kind]++;
+			lives.steps[kind][stepOf(firm, foodPrice)]++;
+			lives.shod[kind] += firm.lacking.includes('shoes') ? 0 : 1;
+			lives.money[kind] += firm.inventory.money;
 		}
-		if(firm.type() != 'pop' || firm.bankrupt) continue;
-		lives.kinds[kindOf(firm)]++;
-		let spare = firm.inventory.money - firm.rainyDay();
-		lives[spare <= 0 ? 'poor' : spare >= EXPAND_SAVINGS * expansionCost(firm) || firm.wantsToArm() ? 'rich' : 'settled']++;
+		else {
+			let trade = lives.trades[type] = lives.trades[type] || {busy: 0, slow: 0, idle: 0, worked: 0}, share = shareWorked(firm);
+			trade[share >= GUILD_BUSY ? 'busy' : share >= WORK_IDLE ? 'slow' : 'idle']++;
+			trade.worked += share;
+			if(type in STEEL_SHOPS) {
+				lives.steel.shops++;
+				lives.steel.have += firm.hasSteel ? 1 : 0;
+			}
+		}
+	}
+	for(let type in lives.trades) {
+		let trade = lives.trades[type];
+		trade.worked /= trade.busy + trade.slow + trade.idle;
 	}
 	return lives;
 }
-// the count from a year before a tick, or undefined if there's none that old
-const yearBefore = (village, tick)=> village.livesLog.filter(entry => entry.tick <= tick - YEAR_LENGTH).pop();
+function noteLives(village) {
+	let lives = Object.assign({tick: ticks}, livesOf(village) );
+	village.livesLog.push(lives);
+	addStanding(lives, politicsOf(village) ); // goes by the log, this count too
+	while(village.livesLog[0].tick < ticks - LIVES_LOG_TICKS)
+		village.livesLog.shift();
+	for(let firm of village.firmList) {
+		if(firm.typeName == 'pop' || firm.typeName == 'noble') continue;
+		firm.lotsLog.push({tick: ticks, lots: firm.lotsEver});
+		if(firm.lotsLog.length > WORK_COUNTS) firm.lotsLog.shift();
+	}
+}
 
 // ---- the size of the economy ----
 // A village's gdp (the author, 2026-12-29): the finished goods bought there in a year, by families, nobles and men at arms, at their usual prices.

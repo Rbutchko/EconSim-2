@@ -446,7 +446,7 @@ if(process.env.VARIANTS_FILE) Object.assign(VARIANTS, JSON.parse(fs.readFileSync
 // edits: [{file, from, to}], text replaced in the loaded copy of js/ (the files on disk don't change). Each must be found
 function load(edits=[]) {
 	const order = fs.readFileSync(REPO + '/index.html', 'utf8').match(/js\/[\w-]+\.js/g);
-	const files = ['main', 'villages', 'ways', 'needs', 'events', 'firms', 'nobles', 'masters', 'pricing', 'trade', 'buy', 'market', 'village-report', 'trips', 'happenings', 'scenes', 'disasters', 'letters', 'road', 'people', 'player']
+	const files = ['main', 'villages', 'ways', 'needs', 'events', 'firms', 'nobles', 'masters', 'pricing', 'trade', 'buy', 'market', 'village-report', 'politics', 'trips', 'happenings', 'scenes', 'disasters', 'letters', 'road', 'people', 'player']
 		.sort( (a, b)=> order.indexOf('js/' + a + '.js') - order.indexOf('js/' + b + '.js') );
 	const code = files.map(f => {
 		let text = fs.readFileSync(REPO + '/js/' + f + '.js', 'utf8').replace(/\r\n/g, '\n'); // the files have Windows line endings

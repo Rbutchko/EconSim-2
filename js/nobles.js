@@ -77,6 +77,7 @@ class Noble extends Firm {
 		this.expandCost = {};
 
 		this.luxury = NOBLE_LUXURIES.map(()=> 0); // sets of each step of luxuries it uses each period
+		this.fineryUsed = 0; // the finery its household used in the last one
 		this.soldiers = []; // the pops serving as men at arms
 	}
 	tick() {
@@ -93,6 +94,7 @@ class Noble extends Firm {
 	}
 	runHousehold() {
 		let needs = this.householdNeeds();
+		this.fineryUsed = Math.min(needs.finery, this.stock('finery') ); // its power comes from that, see politics.js
 		for(let resource in needs)
 			this.pay(resource, Math.min(needs[resource], this.stock(resource) ) );
 	}
