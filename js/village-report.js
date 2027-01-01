@@ -171,7 +171,7 @@ function classReport(village) {
 
 // What keeps the nobles from having more men at arms: {serving, canPay, willing, masters, nobles}
 // canPay: how many they could keep, as in Noble.sizeArmy. willing: households that would serve if they were asked
-// masters: artisans and craftsmen who own the arms too, but stay in their shops. Only the artisans' sons serve
+// masters: artisans and craftsmen who own the arms too, but stay in their shops. Only their sons serve
 function armyReport(village) {
 	let {nobles} = village, pay = nobles.length ? nobles[0].soldierPay() : 0;
 	let armed = village.firms().filter(pop => pop.type() == 'pop' && !pop.bankrupt && !pop.isSoldier && pop.hasAll(SOLDIER_KIT) );

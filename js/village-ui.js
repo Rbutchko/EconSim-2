@@ -57,7 +57,7 @@ function armyWords() {
 	let text;
 	if(short == 'men')
 		text = '<b>Short of ' + (masters ? 'men' : 'arms') + '.</b> The ' + who + ' could pay ' + more + ' more, but ' + (willing ? 'only ' + willing + ' more would serve' : 'nobody else would serve') + '. ' +
-			(masters ? (masters == 1 ? '1 family with a shop owns' : masters + ' families with a shop own') + ' arms too, but they stay in it, and only artisans\' sons serve' : 'Nobody else owns a full set of arms') + '.';
+			(masters ? (masters == 1 ? '1 family with a shop owns' : masters + ' families with a shop own') + ' arms too, but they stay in it, and only their sons serve' : 'Nobody else owns a full set of arms') + '.';
 	else if(short == 'coin')
 		text = '<b>Short of coin.</b> ' + willing + ' more ' + (willing == 1 ? 'family is' : 'families are') + ' armed and willing, but the ' + who + ' can pay ' + (more ? 'only ' + more + ' of them' : 'no more men') + '.';
 	else

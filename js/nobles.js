@@ -30,8 +30,8 @@ const LUXURY_GROWTH = 6;    // most sets of each it adds in one period, so the t
 const NOBLE_SPENDING = 0.05;
 const GUEST_SPENDING = 0.25; // and with guests in the house
 
-// Men at arms are pops rich enough to own their own arms, and the children of artisans whose trade has no room for another workshop, who
-// come with their family's (sendToServe in masters.js). They serve the noble instead of working, and buy their
+// Men at arms are pops rich enough to own their own arms, and the children of craftsmen, and of artisans whose trade has no room for another
+// workshop, who come with their family's (sendToServe in masters.js). They serve the noble instead of working, and buy their
 // food, comforts and new gear out of the pay. If the noble can't pay or their gear runs out, they go back to work.
 const SOLDIER_KIT = {'armor': 5, 'arrows': 20};    // a full set: what a pop must own to join, and tries to keep up
 const SOLDIER_UPKEEP = {'armor': 1, 'arrows': 10}; // worn out and shot every upkeep period
