@@ -44,6 +44,7 @@ class Pop extends Firm {
 		this.upkeepsPaid = 0;
 		this.usualEarnings = null; // running average of that, null until the first upkeep
 		this.familyPoints = 0;     // towards its next child, see FAMILY_POINTS
+		this.couldntFind = {};     // good or need -> the tick it last had the money for more of it, and there was none left to buy
 	}
 	doProduction() { // it works when hired, see below
 		return false;

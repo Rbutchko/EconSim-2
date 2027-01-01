@@ -42,6 +42,8 @@
 	<script src="js/descriptions.js"></script>
 	<script src="js/village-report.js"></script>
 	<script src="js/politics.js"></script>
+	<script src="js/village-subjects.js"></script>
+	<script src="js/village-graphs.js"></script>
 	<script src="js/village-ui.js"></script>
 	<script src="js/happenings.js"></script>
 	<script src="js/scenes.js"></script>
@@ -238,20 +240,24 @@
 				<h5>People to visit</h5>
 				<div id="people-list"></div>
 			</div>
-			<h5 id="village-title"></h5>
 			<p id="village-note" class="small mb-2"></p>
-			<div id="village-records">
-				<div id="village-health"></div>
-				<div id="village-lives"></div>
-				<div id="village-who"></div>
-				<div id="village-politics"><div id="politics-years"></div><div id="politics-now"></div></div>
-				<div id="village-industry"><div id="industry-years"></div><div id="industry-now"></div></div>
-				<div id="village-army"></div>
-				<ul id="village-news"></ul>
-				<div id="web-frame"><div id="trade-web"></div></div>
-				<p id="web-key" class="small">Lines lead from a trade to those who need what it makes. How much is left to sell:
-					<span><i class="line-none"></i> almost none</span> <span><i class="line-low"></i> running low</span> <span><i class="line-enough"></i> enough</span> <span><i class="line-plenty"></i> plenty</span></p>
-				<div id="trade-detail"></div>
+			<div id="village-records"><!-- laid out like the Market: a subject and its graph, and the list to pick it from (village-subjects.js) -->
+				<div id="subject">
+					<div id="subject-header">
+						<h5 id="subject-title"></h5>
+						<div><button id="subject-before" class="btn btn-outline-secondary" aria-label="The subject before"><i class="fas fa-chevron-left"></i></button>
+							<button id="subject-after" class="btn btn-outline-secondary" aria-label="The next subject"><i class="fas fa-chevron-right"></i></button></div>
+					</div>
+					<div id="subject-strip"></div>
+					<p id="subject-words"></p>
+					<div id="village-events"></div>
+					<div id="subject-graph"></div>
+					<ul id="subject-key"></ul>
+					<div id="subject-lines"></div>
+					<div id="subject-links"></div>
+				</div>
+				<p id="records-note" class="small mb-2"></p>
+				<div id="subject-list"></div>
 			</div>
 			<div id="village-testing">
 				<h5>Where the goods are</h5>

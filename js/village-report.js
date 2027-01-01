@@ -86,19 +86,23 @@ function moneyReport(village) {
 // after, in all three towns, see notes/town-numbers.md
 const middleOf = (numbers)=> numbers.sort( (a, b)=> a - b)[Math.floor(numbers.length / 2)];
 
-// What a typical family earns, as a share of a decent living: its own food, clothes, shoes and treats, at their usual prices. Historians call
-// it the welfare ratio. Only families that work for wages, and after the food that work takes. null while nobody has earned anything yet
-function livingEarned(village) {
-	let earnings = village.firms().filter(firm => firm.type() == 'pop' && firm.works() && firm.usualEarnings !== null).map(pop => pop.usualEarnings);
+// What a decent living costs an upkeep period: a family's own food, clothes, shoes and treats, at their usual prices. What a typical family earns, as a share of it,
+// historians call the welfare ratio
+function livingCost(village) {
 	let needs = Object.assign({}, RECIPES.pop.upkeepCost, COMFORTS);
-	let living = Object.keys(needs).reduce( (sum, good)=> sum + needs[good] * village.usualPriceOf(good), 0);
-	return earnings.length && living > 0 ? middleOf(earnings) / living : null;
+	return Object.keys(needs).reduce( (sum, good)=> sum + needs[good] * village.usualPriceOf(good), 0);
 }
 
 // How many seasons all the food in the village would last its households, whoever has it, with the grain and flour made into bread.
 // They eat what they like to have at home in a season (Pop.store). In a bad year they eat less, so this isn't how long until it's gone
 function foodLasts(village) {
-	let {mill, baker} = RECIPES, held = holdings(village.firms() ), households = village.count('pop');
+	let {mill, baker} = RECIPES, held = {bread: 0, meat: 0, flour: 0, wheat: 0}, households = village.count('pop');
+	for(let {inventory} of village.firmList) {
+		held.bread += inventory.bread;
+		held.meat += inventory.meat;
+		held.flour += inventory.flour;
+		held.wheat += inventory.wheat;
+	}
 	let flour = held.flour + held.wheat * mill.producedGoods.flour / mill.produceCost.wheat;
 	let food = held.bread + held.meat + flour * baker.producedGoods.bread / baker.produceCost.flour;
 	return households ? food / households / RECIPES.pop.store.food : null;
@@ -142,16 +146,27 @@ function nobleWealth(village) {
 	return {money, share: all > 0 ? money / all : 0};
 }
 
-// Who lives there, by what they do (KINDS in market.js): [{kind, count, growth, savings, armed}]. growth: how many more than a year ago, null in the
-// first year. savings: what the middle one has put by, not counting what's in an artisan's shop. armed: how many own a full set of arms; men at arms
-// all have theirs, however worn
-function whoLives(village) {
-	let pops = village.firms().filter(firm => firm.type() == 'pop' && !firm.bankrupt), then = yearBefore(village, ticks);
-	return KINDS.map(kind => {
-		let them = pops.filter(pop => kindOf(pop) == kind);
-		return {kind, count: them.length, growth: then ? them.length - then.kinds[kind] : null, savings: them.length ? middleOf(them.map(pop => pop.inventory.money) ) : null,
-			armed: them.filter(pop => pop.isSoldier || pop.hasAll(SOLDIER_KIT) ).length};
-	});
+// How each class is doing today, besides what livesOf counts: {kind: {count, earns, books, lived, money, ready, couldntFind}}
+// earns: what the middle family earns after the food its work takes, as a share of a decent living (livingCost). null for the men at arms, who are paid by the nobles
+// books: families with a book. lived: how many have lived well for long enough to grow (FAMILY_POINTS), money: have the money for a child, and ready: both
+// couldntFind: {good or need: how many had the money for more on the last market day, and found none left}
+function classReport(village) {
+	let living = livingCost(village), pops = village.firms().filter(firm => firm.type() == 'pop' && !firm.bankrupt);
+	return Object.fromEntries(KINDS.map(kind => {
+		let them = pops.filter(pop => kindOf(pop) == kind), earnings = kind == 'soldier' ? [] : them.filter(pop => pop.usualEarnings !== null).map(pop => pop.usualEarnings), couldntFind = {};
+		let hasMoney = (pop)=> pop.inventory.money - pop.rainyDay() >= EXPAND_SAVINGS * expansionCost(pop);
+		for(let pop of them)
+			for(let good in pop.couldntFind)
+				if(ticks - pop.couldntFind[good] <= TRADE_INTERVAL) couldntFind[good] = (couldntFind[good] || 0) + 1;
+		return [kind, {
+			count: them.length, couldntFind,
+			earns: earnings.length && living > 0 ? middleOf(earnings) / living : null,
+			books: them.filter(pop => pop.has('books', 1) ).length,
+			lived: them.filter(pop => pop.familyPoints >= FAMILY_POINTS).length,
+			money: them.filter(hasMoney).length,
+			ready: them.filter(pop => hasMoney(pop) && pop.mayGrow() ).length
+		}];
+	}) );
 }
 
 // What keeps the nobles from having more men at arms: {serving, canPay, willing, masters, nobles}
@@ -163,4 +178,26 @@ function armyReport(village) {
 	let willing = armed.filter(pop => wouldServe(pop) ).length;
 	let canPay = nobles.reduce( (sum, noble)=> sum + Math.max(noble.soldiers.length, Math.floor(noble.inventory.money / (pay * PAY_IN_RESERVE) ) ), 0);
 	return {serving: village.menAtArms(), canPay, willing, masters: armed.length - willing, nobles: nobles.length};
+}
+
+// ---- the write-up ----
+// Everything the Village tab shows of a village (village-subjects.js), as plain numbers and names, so a server can send it to a player's page one day:
+// {village: its name, tick, log: livesLog up to now, with a count for now at the end, classes: classReport, houses: noble houses, nobles: nobleWealth, bread: priceReport, trades: {type: tradeReport},
+// missing: missingTrades, steel: steelReport, army: armyReport, politics: politicsOf, decisions}
+function writeUp(village) {
+	let politics = politicsOf(village), now = Object.assign({tick: ticks}, livesOf(village) );
+	addStanding(now, politics);
+	return {
+		village: village.name, tick: ticks, politics,
+		log: village.livesLog.filter(({tick})=> tick < ticks).concat(now),
+		classes: classReport(village),
+		houses: village.nobles.length,
+		nobles: nobleWealth(village),
+		bread: priceReport(village, 'bread'),
+		trades: Object.fromEntries(TRADES.map(type => [type, tradeReport(village, type)]) ),
+		missing: village.missingTrades(),
+		steel: steelReport(village),
+		army: armyReport(village),
+		decisions: village.decisions.slice()
+	};
 }

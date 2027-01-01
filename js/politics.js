@@ -1,5 +1,5 @@
 // Politics by class (the author, 2027-01-01): what a town would decide, from how much power each class has and how much it wants or doesn't want each thing.
-// The first stage of it: it only reads the economy, works out a decision and shows it on the Village tab (drawPolitics in village-ui.js). Nothing is carried
+// The first stage of it: it only reads the economy, works out a decision and shows it on the Village tab (The town's choice, in village-subjects.js). Nothing is carried
 // out yet, so nothing in here changes a town. What was measured, and what's left to decide, is in notes/class-politics.md. No DOM in here.
 //
 //   power: the luxuries a class used up in the last year
@@ -141,7 +141,7 @@ const POLICIES = {
 		}
 	},
 	tolls: {
-		name: 'Put tolls on finished goods from outside',
+		name: 'Put tolls on finished goods',
 		wants: {
 			artisan: (village)=> atStake(village, 'artisan', 'sold', GUILD_GOODS, cheaperElsewhere),
 			worker: (village)=> -atStake(village, 'worker', 'bought', GUILD_GOODS, cheaperElsewhere) // the nobles pay more for their finery too, but the tolls are theirs
@@ -189,6 +189,11 @@ function politicsOf(village, gifts={}) {
 	}).sort( (a, b)=> b.score - a.score);
 	let best = policies[0].score > 0 ? policies[0] : {id: null, score: 0}, kept = chosenBy(village), keeps = policies.find(policy => policy.id == kept) || {score: 0};
 	return {power, policies, choice: best.score - keeps.score >= MOMENTUM ? best.id : kept};
+}
+// for livesLog, with what politicalCount put there: {power: {class: its share}, support: {policy: its score} }, both null until there's anything to go by
+function addStanding({politics: count}, politics) {
+	count.power = politics && politics.power;
+	count.support = politics && Object.fromEntries(politics.policies.map( ({id, score})=> [id, score]) );
 }
 // Hunger counts as it was in the worst season: a town decides as the year ends, with the harvest just in, when last spring's hunger would hardly show.
 // {hungry: the share of workers' families, short: the food all families were short of}

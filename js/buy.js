@@ -55,8 +55,11 @@ function buyFromSellers(firm, purchaseCosts, resource, amount, maxPrice=Infinity
 		if(seller[AVAILABLE] == 0)
 			purchaseCosts[good].shift();
 	}
-	if(amount > 0 && !offer)
+	if(amount > 0 && !offer) {
 		noteShortage(firm.village, resource, amount);
+		let price = firm.typeName == 'pop' ? firm.village.priceOf(resource) : 0;
+		if(price > 0 && spendableMoney(firm) >= price) firm.couldntFind[resource] = ticks; // a family with the money for it, see classReport
+	}
 }
 
 // Tops the firm up to `amount` of a need people like a mix of (MIXES in needs.js, and what this village likes more, in villages.js),

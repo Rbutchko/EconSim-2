@@ -68,6 +68,8 @@ class Firm {
 		this.comfortCost = null; // a household's, see Pop
 		this.batchSize = 1;      // how many times its trade's recipe a batch is, see makeBigger in firms.js
 		this.master = null;      // a workshop's, see masters.js
+		this.lotsEver = 0;       // made since it opened, and
+		this.lotsLog = [];       // how many that was at the last counts of the village: [{tick, lots}], see shareWorked in market.js
 		this.lots = 0;           // made since the last upkeep, and a workshop's usual number, see noteWork in masters.js
 		this.shortDays = 0;      // since then, that it stood still because something it needs wasn't for sale
 		this.year = [];          // both, for each upkeep period of the last year, see noteWork in masters.js
@@ -156,6 +158,7 @@ class Firm {
 		}
 		throwOutExcess(this);
 		this.lots++;
+		this.lotsEver++;
 		if(this.heldUp && this.heldUp.why == 'none') this.shortDays--;
 		this.lastMade = ticks;
 		return true;
