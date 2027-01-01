@@ -1,33 +1,45 @@
-# Hunters on the map (2027-01-01)
+# The yearly hunt (2027-01-01)
 
-The first of five stages to bring nobles, hamlets and war to the map (the author's outline). "For now they dont actually have to do anything, they just have to go, spend some time out, and come back regularly."
-The rules are at the end of `js/parties.js`. The part before that, a party that travels, is for the nobles too.
+Hunters are the first of five stages to bring nobles, hamlets and war to the map (the author's outline). The rules are at the end of `js/parties.js`. The part before that, a party that travels, is for the nobles too.
 
-- **Who goes:** each hunters' lodge sends one party, with its town as its faction. They go into the dark forest, 11 to 20 ticks away, stay 15 ticks and walk home.
-- **How often:** every 150 to 300 ticks, so once or twice a year. Twice a season would "clutter the whole map with hunters constantly being out". About two parties are out at a time, in the whole valley.
-- **What it does:** back from a hunt, the lodge makes 40% more for 60 ticks, and 10% less the rest of the time (the author: "breifly just cuase an event that increases hunter productivity. Slightly nerf the hunters so that
-  things ultimately more or less even out").
-- **The penalty:** none of its own. Without a return there's no good time.
+- **Who goes:** as fall begins, the best time for meat and skins, the hunters' lodges of each town send out one party together, with its town as its faction.
+- **Where:** one of the 8 dark forest hexagons that are quickest to get to. They take twice as long as a cart, stay 15 ticks and walk home: 59 to 107 ticks in all. So they come home in late fall or the first half of winter.
+- **Until they're back:** every lodge in the town does a little worse each day, down to 25% less a year after the last return. It never gets worse than that.
+- **When they're back:** the lodges are as good as new, and make half as much again for a season. It's one of the year's events, `hunters return` in `js/events.js`, so it shows above the graph on the Market tab,
+  and Jones tells of the other towns' once the news can have come by cart. At most once a year.
+- **Why:** whoever sees hunters on their way home, or sees that they never come, can trade on it (the author).
 - **Who sees them:** a player whose cart is within 3 hexagons. With everything unlocked, all of them show.
-- **Not yet:** the player's own lodges send nobody out, and work as before.
+- **The lodges themselves** work, hire and sell as before, so a hunt takes no extra work from the town. A player's own lodge takes part like the others.
+- **Not yet:** nobody can beat them on the road, so for now they always come home.
 
 ## Measured
 
-6 worlds of 12 years, from year 5 on, with nobody playing. Lots: how many a lodge makes a tick.
+6 worlds of 12 years, from year 5 on, with nobody playing. First: each lodge sent its own party, once or twice a year.
 
-| | lodges | lots | meat sold a market day | skins sold | families | men at arms |
-| --- | --- | --- | --- | --- | --- | --- |
-| Riverside, before | 5.0 | 0.90 | 240 | 159 | 510 | 49 |
-| Riverside, now | 5.0 | 0.89 | 240 | 161 | 525 | 53 |
-| Crestwood, before | 1.8 | 0.87 | 144 | 92 | 403 | 26 |
-| Crestwood, now | 2.4 | 0.86 | 177 | 114 | 408 | 31 |
-| Red Rock, before | 5.0 | 0.88 | 107 | 53 | 232 | 27 |
-| Red Rock, now | 5.0 | 0.86 | 110 | 56 | 233 | 29 |
+| | lodges | meat sold a market day | skins sold | families |
+| --- | --- | --- | --- | --- |
+| Riverside, before hunters traveled | 5.0 | 240 | 159 | 510 |
+| Riverside, first | 5.0 | 240 | 161 | 525 |
+| Riverside, now | 5.0 | 234 | 156 | 506 |
+| Crestwood, before hunters traveled | 1.8 | 144 | 92 | 403 |
+| Crestwood, first | 2.4 | 177 | 114 | 408 |
+| Crestwood, now | 2.0 | 152 | 99 | 414 |
+| Red Rock, before hunters traveled | 5.0 | 107 | 53 | 232 |
+| Red Rock, first | 5.0 | 110 | 56 | 233 |
+| Red Rock, now | 5.0 | 102 | 51 | 233 |
 
-- **Crestwood's gain is most likely chance:** its worlds differ by more than that, from 1 to 3 lodges.
-- **13% less instead of 10%** cost Riverside 6% of its meat, and 8% less changed nothing that shows.
-- **A bigger boost** (80%, with 46% less) cost Crestwood a third of its lodges: in the long poor time they close.
-- **If none ever came back,** at 23% less, Crestwood would lose half of its lodges. Riverside and Red Rock would keep theirs, and sell 6 and 12% less meat.
-- **If the catch only came home with the party,** and the lodge had nothing to sell till then, a lodge couldn't keep enough to live on. That's why the lodge goes on working.
-- **Speed:** no difference that shows. Ways are worked out once and kept.
-- **Does a town die out more often?** No. 32 games of 10 years with hunters and 32 without, and no town was lost in any. The fewest families a town ever had were 107 with them and 95 without.
+What it does to prices when the hunters of one fall are lost: 10 worlds, each run twice. Price without their return over the price with it. In brackets: may be chance.
+
+| | winter | spring | summer | next fall |
+| --- | --- | --- | --- | --- |
+| Skins in Riverside | (1.0) | 1.5 | 1.4 | (0.9) |
+| Skins in Crestwood | (1.0) | 1.3 | 1.5 | (1.0) |
+| Skins in Red Rock | 1.3 | 1.7 | 1.6 | (1.3) |
+| Meat in Riverside | 1.2 | (1.3) | (1.2) | (1.1) |
+| Meat in Crestwood | (1.0) | (1.0) | (1.0) | (1.0) |
+| Meat in Red Rock | 1.05 | (1.1) | (1.0) | (1.0) |
+
+- **40% or 60% more instead of 50%** made no difference beyond chance.
+- **A deeper decline,** to 35% less, with 70% more after a return, gave about the same meat and skins, and Crestwood fewer lodges (1.6).
+- **If none ever came back,** Crestwood would keep 1.4 lodges of 2.0, and Red Rock would sell 13% less meat. The other towns' lodges would stay open.
+- **Earlier tries:** when the catch only came home with the party, and the lodge had nothing to sell till then, a lodge couldn't keep enough to live on. That's why the lodges go on working.

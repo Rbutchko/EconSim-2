@@ -211,7 +211,7 @@ function ticksToGo() {
 // A tap says who they are. (WIP, claude's words)
 let chosenParty = null; // the id of the one that's told about
 const PARTY_LOOKS = {
-	hunters: {icon: 'hunter', words: (party)=> 'Hunters from ' + party.faction + (party.isGoingHome() ? ', on their way home' : party.trip ? ', on their way to hunt' : ', hunting here') + ' (WIP)'}
+	hunters: {icon: 'hunter', words: (party)=> 'Hunters from ' + party.faction + (party.isGoingHome() ? ', on their way home with meat and skins' : party.trip ? ', on their way to hunt' : ', hunting here') + ' (WIP)'}
 };
 const partyPoint = (party)=> party.trip ? pointAlong(tripLine(party.trip), alongTrip(party.trip, party.roadDone() ) ) : hexAt(party.hexagon);
 function drawParties() {

@@ -70,6 +70,11 @@ now: The hunters come home early, with more than they can carry. (WIP)
 expect: a good year for deer (WIP)
 coming: "The oaks are so full of acorns that the branches hang. You know who likes acorns? Deer. The hunters will have a fall to remember." (WIP)
 
+# hunters return
+title: The hunters are back
+now: The hunters of {village} came home, and there's meat and skins to spare. (WIP)
+elsewhere: "The hunters are back in {village}, with their packs full. Meat won't be dear there for a while." (WIP)
+
 # rich vein
 title: A rich vein
 now: The miners in {village} have struck a seam as wide as a door. (WIP)

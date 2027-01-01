@@ -8,22 +8,24 @@ let partiesSoFar = 0;
 
 // The quickest way from one hexagon to another for people who know the land, as a trip like the cart's (wayTo in player.js): {steps, length}, or null if there's
 // none. Each is worked out once and kept, since parties take the same ones again and again
+// pace: 2 takes twice as long as a cart
 const partyWays = {};
-function partyWay(from, to) {
-	let key = hexKey(from) + ', ' + hexKey(to);
+function partyWay(from, to, pace=1) {
+	let key = [hexKey(from), hexKey(to), pace].join(', ');
 	if(!(key in partyWays) ) {
 		let way = quickestWay(null, [{hexagon: from, ticks: 0}], to);
-		partyWays[key] = way && {length: way.ticks, steps: way.hexagons.slice(1).map( (hexagon, i)=> ({from: way.hexagons[i], to: hexagon, ticks: stepTicks(null, way.hexagons[i], hexagon), start: 0}) )};
+		partyWays[key] = way && {length: way.ticks * pace, steps: way.hexagons.slice(1).map( (hexagon, i)=> ({from: way.hexagons[i], to: hexagon, ticks: stepTicks(null, way.hexagons[i], hexagon) * pace, start: 0}) )};
 	}
 	return partyWays[key];
 }
 
 class Party {
 	// kind: who they are, like 'hunters'. They start out from their town
-	constructor(kind, village) {
+	constructor(kind, village, pace=1) {
 		this.id = partiesSoFar++;
 		this.kind = kind;
 		this.faction = village.name;
+		this.pace = pace;
 		this.home = hexOf(village);
 		this.hexagon = this.home; // where they are, or the last place they stood
 		this.trip = null;         // on the way: {steps, length}
@@ -31,7 +33,7 @@ class Party {
 		this.gone = false;        // they're home, and no longer on the map
 	}
 	goTo(hexagon) {
-		this.trip = partyWay(this.hexagon, hexagon);
+		this.trip = partyWay(this.hexagon, hexagon, this.pace);
 		this.goal = hexagon;
 		this.arrivesAt = ticks + this.trip.length;
 	}
@@ -62,27 +64,27 @@ class Party {
 
 // every tick, see step() in main.js
 function updateParties() {
+	if(ticks % YEAR_LENGTH == (FALL - 1) * SEASON_LENGTH) sendHunters();
 	if(!parties.length) return;
 	for(let party of parties) party.tick();
 	if(parties.some(party => party.gone) ) parties = parties.filter(party => !party.gone);
 }
 
 // ---- hunters ----
-// Once or twice a year each hunters' lodge sends a party into the dark forest near its town (the author: twice a season would "clutter the whole map with hunters constantly
-// being out"). When they come back, the lodge does better for a while, and the rest of the time a little worse than it used to, "so that things ultimately more or
-// less even out". The lodge itself works, hires and sells as before, so a trip takes no extra work from the town. Hunters who never came back would leave their
-// lodge without the good times. What was tried is in notes/hunters.md
-const HUNT_EVERY = [150, 300]; // ticks from setting out to setting out again: at least, and at most
+// As fall begins, the best time for meat and skins, the hunters' lodges of each town send out one party together, into the dark forest nearby. Until they're back the
+// lodges do a little worse every day, down to a limit. Then they're as good as new, and there's meat and skins to spare for a season: 'hunters return' in events.js,
+// at most once a year (the author, 2027-01-01: "a trade that has goods collectors (so far just hunters) suffers a slowly declining (up to some cap) level of
+// productivity until hunters return"). So whoever sees them on the road, or sees that they never come, can trade on it. The lodges themselves work, hire and sell as
+// before, so a hunt takes no extra work from the town. A player's own lodge takes part like the others. What was tried is in notes/hunters.md
 const HUNT_STAYS = 15;         // ticks in the forest
-const HUNT_REACH = 20;         // the farthest they go, in ticks
-const GOOD_HUNT = 1.4;         // times what the lodge makes, after they've come back
-const GOOD_HUNT_LASTS = 60;    // ticks
-const USUAL_HUNT = 0.9;        // and the rest of the time
+const HUNTERS_PACE = 2;        // on foot and looking for tracks, twice as long as a cart takes ("I would also make hunters slower")
+const HUNT_AGO_LEAST = 0.75;   // times what the lodges usually make, when they've waited for so long that it gets no worse
+const HUNT_AGO_LONG = 300;     // that's so many ticks after the hunters last came home
 
 class Hunters extends Party {
-	constructor(lodge) {
-		super('hunters', lodge.village);
-		this.lodge = lodge;
+	constructor(village) {
+		super('hunters', village, HUNTERS_PACE);
+		this.village = village;
 		this.leavesAt = 0;
 	}
 	arrive() {
@@ -91,15 +93,16 @@ class Hunters extends Party {
 			return;
 		}
 		this.gone = true;
-		this.lodge.party = null;
-		this.lodge.goodUntil = ticks + GOOD_HUNT_LASTS;
+		this.village.hunters = null;
+		this.village.huntersBack = ticks;
+		startEvent('hunters return', this.village);
 	}
 	wait() {
 		if(ticks >= this.leavesAt) this.goTo(this.home);
 	}
 }
 
-// the hexagons of dark forest around a town where they hunt, off the roads
+// The hexagons of dark forest where a town hunts, off the roads: the quickest to get to, of those that are closest on the map
 const huntingGrounds = {};
 function woodsNear(village) {
 	if(!(village.name in huntingGrounds) ) {
@@ -107,30 +110,28 @@ function woodsNear(village) {
 		GROUND.forEach( (line, i)=> {
 			for(let j=0; j<line.length; j++) {
 				let hexagon = [GROUND_ROW + i, GROUND_COLUMN + j];
-				if(line[j] != 'd' || roads.has(hexKey(hexagon) ) || hexesApart(home, hexagon) * ROAD_TICKS > HUNT_REACH) continue; // no way could be quick enough
-				let way = partyWay(home, hexagon);
-				if(way && way.length <= HUNT_REACH) woods.push(hexagon);
+				if(line[j] == 'd' && !roads.has(hexKey(hexagon) ) ) woods.push(hexagon);
 			}
 		});
-		huntingGrounds[village.name] = woods;
+		huntingGrounds[village.name] = woods.sort( (a, b)=> hexesApart(home, a) - hexesApart(home, b) ).slice(0, 24).filter(hexagon => partyWay(home, hexagon) )
+			.sort( (a, b)=> partyWay(home, a).length - partyWay(home, b).length).slice(0, 8);
 	}
 	return huntingGrounds[village.name];
 }
 
-// Not from a player's own lodge yet (holdings.js), nor from a village that's on no map, as in some of the tools. Those work as they always did
-const canHunt = (lodge)=> !lodge.owner && !!placeCalled(lodge.village.name) && woodsNear(lodge.village).length > 0;
-// how much of its usual work a lodge gets done
-const huntingLuck = (lodge)=> !canHunt(lodge) ? 1 : ticks < lodge.goodUntil ? GOOD_HUNT : USUAL_HUNT;
-// every tick, for each lodge (Hunter in firms.js)
-function sendHunters(lodge) {
-	if(!canHunt(lodge) ) return;
-	if(lodge.nextHunt === null) lodge.nextHunt = ticks + random(0, HUNT_EVERY[1]); // so they don't all go at once
-	if(lodge.party || ticks < lodge.nextHunt) return;
-	let woods = woodsNear(lodge.village);
-	lodge.nextHunt = ticks + random(...HUNT_EVERY);
-	lodge.party = new Hunters(lodge);
-	lodge.party.goTo(woods[random(0, woods.length - 1)]);
-	parties.push(lodge.party);
+// not from a village that's on no map, as in some of the tools. Lodges there work as they always did
+const canHunt = (village)=> !!placeCalled(village.name);
+// how much of its usual work a lodge there gets done. The season after the hunters' return is counted with the other events
+const huntingLuck = (village)=> !canHunt(village) ? 1 : 1 - (1 - HUNT_AGO_LEAST) * Math.min(1, (ticks - (village.huntersBack || 0) ) / HUNT_AGO_LONG);
+function sendHunters() {
+	for(let village of villages) {
+		if(village.hunters || !canHunt(village) || !village.count('hunter') ) continue;
+		let woods = woodsNear(village);
+		if(!woods.length) continue;
+		village.hunters = new Hunters(village);
+		village.hunters.goTo(woods[random(0, woods.length - 1)]);
+		parties.push(village.hunters);
+	}
 }
 
 // ---- who sees them ----
