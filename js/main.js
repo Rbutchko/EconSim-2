@@ -66,6 +66,7 @@ class Firm {
 		this.steelWorn = 0;       // of them, not yet a whole piece
 		this.store = this.storeCost = null; // see buyStore in buy.js
 		this.comfortCost = null; // a household's, see Pop
+		this.batchSize = 1;      // how many times its trade's recipe a batch is, see makeBigger in firms.js
 		this.master = null;      // a workshop's, see masters.js
 		this.lots = 0;           // made since the last upkeep, and a workshop's usual number, see noteWork in masters.js
 		this.shortDays = 0;      // since then, that it stood still because something it needs wasn't for sale
@@ -99,11 +100,12 @@ class Firm {
 		this.inventory.money = roundMoney(this.inventory.money - money);
 		child.inventory.money = money;
 		this.timesExpanded++;
+		if(hasMaster(child) ) findMaster(child, this);
 		return child;
 	}
-	// may it start new firms of its own? A workshop with a master grows through the master's family instead, see masters.js
+	// may it start new firms of its own? An artisan's workshop grows through the family instead, see masters.js
 	mayGrow() {
-		return !hasMaster(this);
+		return !inGuild(this);
 	}
 	payUpkeep() {
 		let rises = !NO_UPKEEP_RISE.includes(this.type() );
@@ -302,7 +304,7 @@ const UPKEEP_RISE_OVER = 600;
 // without needing more tools. Going without never closes one, or a shortage of leather would do what a shortage of tools did.
 // The trades that make food, tools and lumber are left out: made leaner like this, they had too few firms left in a bad year.
 const WEAR = {
-	tanner: {clothes: 1}, cobbler: {clothes: 1}, mint: {clothes: 1},
+	tanner: {clothes: 2}, cobbler: {clothes: 1}, mint: {clothes: 1},
 	tailor: {leather: 1}, armorer: {leather: 1}, bookmaker: {leather: 1}
 };
 const WEAR_MAX_PRICE = 1.5; // they buy it at up to this many times its usual price
@@ -327,12 +329,8 @@ function start(numFirms=startFirms, villageSetup=VILLAGE_SETUP) {
 		village.marketPrices = Object.assign({}, STARTING_PRICES);
 		villages.push(village);
 		for(let type in START_MIX) {
-			let count = START_MIX[type] && Math.max(1, Math.round(START_MIX[type] * numFirms/100) );
-			if(!count && !RECIPES[type]) { // none yet, but the nobles have to know what one needs
-				let num = currentFirmNum;
-				RECIPES[type] = makeFirm(type, 10);
-				currentFirmNum = num;
-			}
+			let count = START_MIX[type] && Math.max(1, Math.round(START_MIX[type] * numFirms/100 / (CRAFT_TRADES.includes(type) ? CRAFT_SIZE : 1) ) );
+			if(!count && !RECIPES[type]) RECIPES[type] = sampleOf(type); // none yet, but the nobles have to know what one needs
 			for(let i=0; i<count; i++) {
 				let firm = newFirm(type, village);
 				if(!firm) break; // the village has no room for more
@@ -374,10 +372,19 @@ function newFirm(firmType, village, sellPrice=10) {
 	AIs[idx] = makeFirm(firmType, sellPrice);
 	AIs[idx].village = village;
 	Object.assign(AIs[idx], village.recipes[firmType]); // a trade that works another way here, see villages.js
-	RECIPES[firmType] = RECIPES[firmType] || AIs[idx]; // one of each, to read what the trade needs and makes, see nobles.js
+	if(!RECIPES[firmType]) // one of each, to read what the trade needs and makes, see nobles.js
+		RECIPES[firmType] = CRAFT_TRADES.includes(firmType) ? sampleOf(firmType) : AIs[idx];
+	if(CRAFT_TRADES.includes(firmType) ) makeBigger(AIs[idx], CRAFT_SIZE);
 	village.counts[firmType] = village.count(firmType) + 1;
 	village.firmList.push(AIs[idx]);
 	return AIs[idx];
+}
+
+// a firm of this type that's only there to read its recipe
+function sampleOf(firmType) {
+	let num = currentFirmNum, sample = makeFirm(firmType, 10);
+	currentFirmNum = num;
+	return sample;
 }
 
 // Most trades are only a recipe: their class has a constructor and nothing else. Those are all made as plain Firms, with their trade's recipe

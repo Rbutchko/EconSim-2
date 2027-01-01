@@ -16,6 +16,7 @@ Artisans are the guilds' members: tailors, cobblers, bookmakers, armorers, brewe
   high profit on the day (the author: "consistent uptime seems a better measure"). Days when something it needs wasn't for sale are left out, but they're rare: at most 6%. An idle shop mostly has its shelves full, or finds
   a lot not worth its inputs. The guilds' lowest price is still 25% over cost.
 - **Artisans' sons serve.** When the trade has no work for another shop, the child takes the family's arms and joins a noble who has a place. Other volunteers still serve too, and pay and armor are as they were.
+  Artisans themselves don't any more, see the end.
 - **The owner is paid** the going wage for work in their own shop, and **nobody hires when they're full.**
 - **No more bonuses** for Crestwood's tailors and cobblers and Red Rock's smiths. Red Rock's armorers keep theirs. Crestwood's ranches graze: 4 wheat and 10 labor for a run, not 16 and 5.
 
@@ -50,3 +51,29 @@ No town was lost, and no errors.
 - **Steel that makes a fifth more from the same material:** every shop wants it. It cuts the metal in armor, and metal is meant to be a necessity.
 - **A shop that can't expand saves for steel, whatever it would earn:** good sellers open another shop and never buy steel, so trade doesn't bring any.
 - **30% profit before a new shop opens:** 36 artisans in Crestwood and not 59, and each with three times the savings. Days worked does the same without hanging on a price.
+
+## Only the sons serve
+
+Until now an artisan could also join the men at arms himself, when the pay beat his shop. He got the shop straight back 94% of the time: it goes to the richest free family, and that was still his. So about 20 men at arms in the three
+towns owned a shop too. The author took that rule out: artisans stay in their shops, and their sons serve. Other families who own arms still can.
+
+Years 5 to 20, 24 worlds each, before (master 2f5bad4) and after.
+
+| | Riverside | Crestwood | Red Rock |
+| --- | --- | --- | --- |
+| men at arms | 57 to 49 | 32 to 32 | 32 to 32 |
+| of them artisans' sons, joining at once | 24 to 26 | 9 to 13 | 16 to 21 |
+| of them artisans | 23 to 0 | 11 to 0 | 10 to 0 |
+| of them others with arms | 10 to 23 | 11 to 19 | 6 to 11 |
+| artisans who work in their shops | 61 to 77 | 28 to 31 | 18 to 23 |
+| shops | 74 to 77 | 31 to 31 | 22 to 22 |
+| families | 627 to 597 | 437 to 428 | 265 to 261 |
+| time with a steelsmith | 7 to 7% | 17 to 22% | 11 to 15% |
+| armor sold a year | 1619 to 1529 | 858 to 879 | 801 to 809 |
+
+- **Only Riverside's army shrinks,** by 8 men (give or take 2). Hardly more sons join there, 7.7 a year and not 7.5. In the other two towns sons and other families fill every place the artisans left.
+- **Sons and places miss each other.** In Riverside 6 or 7 sons a year find no noble with a place, and become ordinary families without arms. Yet about half the time a place is free and hardly anyone is armed and willing.
+- **More artisans, but not more shops.** Nearly all of the gain is men who owned a shop while they served, and now count as artisans.
+- **Steelsmiths, armor's price and the other towns' armor sales** change no more than chance. Riverside's 30 fewer families are at the edge of chance (give or take 14), and its bread is a little cheaper.
+- A town lost over 30% of its families within three years 7 times in the 72 towns, and 6 times before.
+- **Red Rock doesn't have the most men at arms,** which the author wants. For its size it does: 12 for every 100 families, against 8 in Riverside and 7 in Crestwood.

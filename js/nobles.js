@@ -53,9 +53,9 @@ const FOUND_EVERY_YEARS = 1;
 const VITAL_TRADES = ['farm', 'mill', 'baker', 'forester', 'mine', 'refinery', 'smith'];
 const PAY_IN_RESERVE = 10;     // take on another only with this many upkeep periods' pay for all of them in the purse
 
-// would this household serve for this pay? It needs a full set of arms, and a master has to earn less in the shop, see masters.js
-function wouldServe(pop, pay) {
-	return !pop.isSoldier && !pop.bankrupt && pop.hasAll(SOLDIER_KIT) && (!pop.workshop || leavesShopFor(pop, pay) );
+// would this household serve? It needs a full set of arms. A master stays in the shop, and only sends his sons, see masters.js
+function wouldServe(pop) {
+	return !pop.isSoldier && !pop.bankrupt && pop.hasAll(SOLDIER_KIT) && !pop.workshop;
 }
 
 // the noble with the most money who could pay one more man at arms, if any could. The same reserve as in sizeArmy
@@ -155,7 +155,7 @@ class Noble extends Firm {
 		if(this.soldiers.length > 0 && !this.has('money', reserve * this.soldiers.length / 2) )
 			this.dismiss(this.soldiers[this.soldiers.length-1]);
 
-		let volunteers = this.village.firms().filter(pop => pop.type()=='pop' && wouldServe(pop, pay) );
+		let volunteers = this.village.firms().filter(pop => pop.type()=='pop' && wouldServe(pop) );
 		volunteers.sort( (a, b)=> b.inventory.money - a.inventory.money); // the richest first
 		for(let volunteer of volunteers.slice(0, RECRUITS) ) {
 			if(this.has('money', reserve * (this.soldiers.length+1) ) )
@@ -211,8 +211,6 @@ class Noble extends Firm {
 		}
 	}
 	recruit(pop) {
-		if(pop.workshop)
-			leaveShop(pop);
 		pop.isSoldier = true;
 		this.soldiers.push(pop);
 	}
@@ -255,13 +253,18 @@ const steelBuyers = (village)=> Math.max(1, Math.ceil(STEEL_BUYERS * village.fir
 const steelNeeded = (village)=> steelBuyers(village) * STEEL_SET / STEEL_LASTS;
 // what a mill takes every upkeep period
 const millCost = (village)=> UPKEEP_RISE * village.costOf(RECIPES.steelsmith.upkeepCost);
-function steelsmithWouldLive(village) {
+// what a set has to cost then, with one more steelsmith than now. null if the price of something in it isn't known
+function steelSetCost(village) {
 	let {cost} = lotValue('steelsmith', village), sales = steelNeeded(village) / (village.count('steelsmith') + 1);
-	if(!(cost > 0) ) return false;
-	let set = STEEL_SET * (cost + millCost(village) / sales) * (1 + GUILD_MARGIN);
-	let buyers = village.firms().filter(shop => STEEL_SHOPS[shop.type()] && shop.plainCost && shop.usualLots !== null && shop.master
-		&& steelWorth(shop) >= STEEL_PAYS * set && (shop.hasSteel || shop.master.inventory.money - shop.master.rainyDay() >= set) );
-	return buyers.length >= steelBuyers(village);
+	return cost > 0 ? STEEL_SET * (cost + millCost(village) / sales) * (1 + GUILD_MARGIN) : null;
+}
+// would a set at this price pay for the shop, and has the family the money? The Village tab asks too, see steelReport
+const steelWouldPay = (shop, set)=> STEEL_SHOPS[shop.type()] && shop.plainCost && shop.usualLots !== null && shop.master && steelWorth(shop) >= STEEL_PAYS * set;
+const canPaySteel = (shop, set)=> shop.hasSteel || shop.master.inventory.money - shop.master.rainyDay() >= set;
+function steelsmithWouldLive(village) {
+	let set = steelSetCost(village);
+	if(set === null) return false;
+	return village.firms().filter(shop => steelWouldPay(shop, set) && canPaySteel(shop, set) ).length >= steelBuyers(village);
 }
 
 // what one lot of a trade would cost in inputs and bring in, at the village's prices. 0 cost: an input's price isn't known

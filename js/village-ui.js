@@ -25,7 +25,7 @@ const WEB_COLUMNS = 5, ROW_HEIGHT = 134, CARD_WIDTH = 168, CARD_HEIGHT = 110; //
 // who uses a good, besides the trades that make something out of it
 const OTHER_USERS = {'bread': 'pop', 'meat': 'pop', 'ale': 'pop', 'wool': 'pop', 'clothes': 'pop', 'shoes': 'pop', 'books': 'noble', 'armor': 'noble', 'tools': 'all', 'steel': 'all'};
 
-let records = null;     // the write-up on the page: {village, tick, trades: type -> tradeReport, goods, money, living: livingSigns, army: armyReport, people: whoLives}
+let records = null;     // the write-up on the page: {village, tick, trades: type -> tradeReport, goods, money, living: livingSigns, army: armyReport, people: whoLives, steel: steelReport, lives: an entry like livesLog's}
 let chosenTrade = null; // the one described below the web
 let recipes = {};       // type -> {uses: [goods], makes: [goods]}
 
@@ -79,8 +79,6 @@ function villageHealth(village, living=livingSigns(village) ) {
 	signs.push(soldiers == 0 ? {score: -1, text: 'No men at arms: the noble can\'t afford any'}
 		: soldiers >= households * WELL_GUARDED ? {score: 1, text: soldiers + ' men at arms: the noble has money to spare'}
 		: {score: 0, text: soldiers + (soldiers == 1 ? ' man' : ' men') + ' at arms'});
-	if(knowsGood('steel') )
-		signs.push({score: 0, text: 'Steel tools: ' + Math.round(steelShare(village)*100) + '% of the shops that could use them have a set'});
 	let missing = village.missingTrades();
 	signs.push(missing.length == 0 ? {score: 0, text: 'Every trade is still working'}
 		: {score: -Math.min(2, missing.length), text: 'No ' + missing.map(type => village.called[type] || type).join(' or ') + ' left'});
@@ -125,43 +123,52 @@ const LIVES = [ // from the bottom of the graph up
 	{kind: 'rich', name: 'Rich', about: 'they could pay for armor, or for a child to start a family'}
 ];
 const LIVES_HEIGHT = 200;
-let livesDrawn = null; // {tick, village, width}: what's on the page now
 
 function drawLives() {
-	let log = viewed.livesLog.filter(entry => entry.tick <= records.tick), width = Math.round($('#village-lives').width() );
-	$('#village-lives').toggle(log.length > 1);
-	if(log.length < 2 || width < 50 || livesDrawn && livesDrawn.tick == records.tick && livesDrawn.village == viewed && livesDrawn.width == width) return;
-	livesDrawn = {tick: records.tick, village: viewed, width};
+	let all = (entry)=> entry.poor + entry.settled + entry.rich;
+	drawOverYears($('#village-lives'), {
+		height: LIVES_HEIGHT,
+		layers: LIVES.map( ({kind})=> ({kind: 'lives-' + kind, count: (entry)=> entry[kind]}) ),
+		title: (entry, now)=> 'How the ' + all(entry) + ' families live' + (now ? '' : 'd in ' + dateOf(entry.tick) ),
+		key: (entry)=> LIVES.slice().reverse().map( ({kind, name, about})=> '<li><i class="lives-' + kind + '"></i> <b>' + entry[kind] + ' ' + name.toLowerCase() + '</b>: ' + about + '</li>').join('')
+	});
+}
 
-	let area = {left: 34, right: width - 4, top: 8, bottom: LIVES_HEIGHT - 24};
-	let first = log[0].tick, now = log[log.length-1], all = (entry)=> entry.poor + entry.settled + entry.rich;
-	let most = Math.max(...log.map(all), 1), step = [10, 20, 50, 100, 200, 500, 1000].find(size => most / size <= 5) || 2000, top = Math.ceil(most / step) * step;
+// A graph over the last years, out of the village's livesLog and up to the write-up: {height, layers: [{kind, count: entry -> how many}] from the bottom up, and the words of a time,
+// title and key: (entry, is it now?) -> html}. A finger or the mouse on it tells of that time
+function drawOverYears(box, {height, layers, title, key}) {
+	let log = viewed.livesLog.filter(entry => entry.tick < records.tick).concat(records.lives), width = Math.round(box.width() ), drawn = box.data('years');
+	box.toggle(log.length > 1);
+	if(log.length < 2 || width < 50 || drawn && drawn.tick == records.tick && drawn.village == viewed && drawn.width == width) return;
+	box.data('years', {tick: records.tick, village: viewed, width}); // what's on the page now
+
+	let area = {left: 34, right: width - 4, top: 8, bottom: height - 24};
+	let first = log[0].tick, now = log[log.length-1], all = (entry)=> layers.reduce( (sum, {count})=> sum + count(entry), 0), lines = Math.round( (area.bottom - area.top) / 34);
+	let most = Math.max(...log.map(all), 1), step = [1, 2, 5, 10, 20, 50, 100, 200, 500, 1000].find(size => most / size <= lines) || 2000, top = Math.ceil(most / step) * step;
 	let x = (tick)=> area.left + (tick - first) / (now.tick - first) * (area.right - area.left), y = (count)=> area.bottom - count / top * (area.bottom - area.top);
 	let svg = '';
 	for(let count = 0; count <= top; count += step)
 		svg += '<line class="grid" x1="' + area.left + '" x2="' + area.right + '" y1="' + y(count) + '" y2="' + y(count) + '"/><text x="' + (area.left - 6) + '" y="' + (y(count) + 4) + '" text-anchor="end">' + count + '</text>';
 	let under = log.map(()=> 0);
-	for(let {kind} of LIVES) {
-		let over = under.map( (count, i)=> count + log[i][kind]);
+	for(let {kind, count: countOf} of layers) {
+		let over = under.map( (count, i)=> count + countOf(log[i]) );
 		let line = (counts)=> counts.map( (count, i)=> round(x(log[i].tick), 1) + ' ' + round(y(count), 1) );
-		svg += '<path class="lives-' + kind + '" d="M' + line(over).concat(line(under).reverse() ).join('L') + 'Z"/>';
+		svg += '<path class="' + kind + '" d="M' + line(over).concat(line(under).reverse() ).join('L') + 'Z"/>';
 		under = over;
 	}
 	for(let tick = Math.ceil(first / YEAR_LENGTH) * YEAR_LENGTH; tick <= now.tick; tick += YEAR_LENGTH)
 		if(x(tick) < area.right - 20)
-			svg += '<line class="year" x1="' + x(tick) + '" x2="' + x(tick) + '" y1="' + area.top + '" y2="' + (area.bottom + 5) + '"/><text x="' + (x(tick) + 4) + '" y="' + (LIVES_HEIGHT - 6) + '">Year ' + yearOf(tick) + '</text>';
-	let key = (entry)=> LIVES.slice().reverse().map( ({kind, name, about})=> '<li><i class="lives-' + kind + '"></i> <b>' + entry[kind] + ' ' + name.toLowerCase() + '</b>: ' + about + '</li>').join('');
-	let title = (entry)=> 'How the ' + all(entry) + ' families live' + (entry == now ? '' : 'd in ' + dateOf(entry.tick) );
-	$('#village-lives').html('<b class="lives-title">' + title(now) + '</b> (WIP)<svg width="' + width + '" height="' + LIVES_HEIGHT + '" role="img" aria-label="' + title(now) + '">' + svg +
-		'<line class="cross" y1="' + area.top + '" y2="' + area.bottom + '" visibility="hidden"/></svg><ul>' + key(now) + '</ul>');
+			svg += '<line class="year" x1="' + x(tick) + '" x2="' + x(tick) + '" y1="' + area.top + '" y2="' + (area.bottom + 5) + '"/><text x="' + (x(tick) + 4) + '" y="' + (height - 6) + '">Year ' + yearOf(tick) + '</text>';
+	box.html('<b class="years-title">' + title(now, true) + '</b> (WIP)<svg width="' + width + '" height="' + height + '" role="img" aria-label="' + title(now, true) + '">' + svg +
+		'<line class="cross" y1="' + area.top + '" y2="' + area.bottom + '" visibility="hidden"/></svg><ul>' + key(now, true) + '</ul>');
 
 	// a finger or the mouse on the graph: the words tell of that time instead
 	let tell = (entry, there)=> {
-		$('#village-lives .lives-title').html(title(entry) );
-		$('#village-lives ul').html(key(entry) );
-		$('#village-lives .cross').attr({x1: x(entry.tick), x2: x(entry.tick), visibility: there ? 'visible' : 'hidden'});
+		box.find('.years-title').html(title(entry, entry == now) );
+		box.find('ul').html(key(entry, entry == now) );
+		box.find('.cross').attr({x1: x(entry.tick), x2: x(entry.tick), visibility: there ? 'visible' : 'hidden'});
 	};
-	$('#village-lives svg').on('pointerdown pointermove', (evt)=> {
+	box.find('svg').on('pointerdown pointermove', (evt)=> {
 		let at = evt.clientX - evt.currentTarget.getBoundingClientRect().left;
 		tell(log.reduce( (near, entry)=> Math.abs(x(entry.tick) - at) < Math.abs(x(near.tick) - at) ? entry : near), true);
 	}).on('pointerleave', (evt)=> evt.pointerType == 'mouse' && tell(now, false) ); // what a finger pointed at stays, until the next write-up
@@ -169,14 +176,14 @@ function drawLives() {
 
 // ---- the men at arms, and what keeps the nobles from having more ---- (WIP, claude's words)
 function drawArmy() {
-	let {serving, canPay, willing, unwilling, nobles} = records.army;
+	let {serving, canPay, willing, masters, nobles} = records.army;
 	let armed = serving + willing, most = Math.max(canPay, armed, 1), more = canPay - serving, who = nobles == 1 ? 'noble' : 'nobles';
 	let short = more == willing ? '' : willing < more ? 'men' : 'coin';
 	let bar = (name, count, low)=> '<div class="army-row"><span>' + name + '</span><div><i' + (low ? ' class="low"' : '') + ' style="width: ' + round(count / most * 100, 1) + '%"></i></div><b>' + count + '</b></div>';
 	let text;
 	if(short == 'men')
-		text = '<b>Short of ' + (unwilling ? 'willing men' : 'arms') + '.</b> The ' + who + ' could pay ' + more + ' more, but ' + (willing ? 'only ' + willing + ' more would serve' : 'nobody else would serve') + '. ' +
-			(unwilling ? (unwilling == 1 ? '1 armed artisan does' : unwilling + ' armed artisans do') + ' better in their own ' + (unwilling == 1 ? 'shop' : 'shops') : 'Nobody else owns a full set of arms') + '.';
+		text = '<b>Short of ' + (masters ? 'men' : 'arms') + '.</b> The ' + who + ' could pay ' + more + ' more, but ' + (willing ? 'only ' + willing + ' more would serve' : 'nobody else would serve') + '. ' +
+			(masters ? (masters == 1 ? '1 family with a shop owns' : masters + ' families with a shop own') + ' arms too, but they stay in it, and only artisans\' sons serve' : 'Nobody else owns a full set of arms') + '.';
 	else if(short == 'coin')
 		text = '<b>Short of coin.</b> ' + willing + ' more ' + (willing == 1 ? 'family is' : 'families are') + ' armed and willing, but the ' + who + ' can pay ' + (more ? 'only ' + more + ' of them' : 'no more men') + '.';
 	else
@@ -187,17 +194,60 @@ function drawArmy() {
 }
 
 // ---- who lives there, by what they do. Opens on a click (the author, 2026-12-30) ----
-const WHO = {'worker': 'Workers', 'artisan': 'Artisans', 'soldier': 'Men at arms'};
+const WHO = {'worker': 'Workers', 'craftsman': 'Craftsmen', 'artisan': 'Artisans', 'soldier': 'Men at arms'};
+const WHO_ONE = {'worker': 'worker', 'craftsman': 'craftsman', 'artisan': 'artisan', 'soldier': 'man at arms'};
 let whoShown = false;
+const changeWords = (growth)=> (growth < 0 ? '&minus;' : '+') + Math.abs(growth);
 
 function drawWho() {
 	let {people} = records, all = people.reduce( (sum, group)=> sum + group.count, 0);
-	let html = '<button class="who-fold" aria-expanded="' + whoShown + '"><i class="fas fa-chevron-' + (whoShown ? 'down' : 'right') + '"></i> <b>Who lives here</b> (WIP)</button>';
+	let html = '<button class="who-fold" aria-expanded="' + whoShown + '"><i class="fas fa-chevron-' + (whoShown ? 'down' : 'right') + '"></i> <b>Who lives here</b> (WIP)' +
+		(whoShown ? '' : '<span>' + people.map( ({kind, count})=> count + ' ' + (count == 1 ? WHO_ONE[kind] : WHO[kind]).toLowerCase() ).join(', ') + '</span>') + '</button>';
 	if(whoShown)
 		html += '<div class="who-bar" aria-hidden="true">' + people.filter(group => group.count).map( ({kind, count})=> '<i class="who-' + kind + '" style="flex-grow: ' + count + '">' + (count > all / 5 ? Math.round(count / all * 100) + '%' : '') + '</i>').join('') + '</div>' +
-			'<table><tr><th></th><th>Families</th><th>Typical savings</th><th>Own arms</th></tr>' +
-			people.map( ({kind, count, savings, armed})=> '<tr><td><i class="who-' + kind + '"></i> ' + WHO[kind] + '</td><td>' + count + '</td><td>' + (count ? coins(savings, 2) : '&ndash;') + '</td><td>' + armed + '</td></tr>').join('') + '</table>';
+			'<table><tr><th></th><th>Families, in a year</th><th>Typical savings</th><th>Own arms</th></tr>' +
+			people.map( ({kind, count, growth, savings, armed})=> '<tr><td><i class="who-' + kind + '"></i> ' + WHO[kind] + '</td><td>' + count + (growth === null ? '' : ' <small>' + changeWords(growth) + '</small>') + '</td><td>' + (count ? coins(savings, 2) : '&ndash;') + '</td><td>' + armed + '</td></tr>').join('') + '</table>';
 	setHTML($('#village-who'), html);
+}
+
+// ---- how far the town is industrialized: the shops with steel tools, and what keeps it from more ---- (WIP, claude's words)
+// Not until the player knows of steel. The author, 2026-12-31: "information that would be useful for seeing this new dimension"
+const INDUSTRY_HEIGHT = 130;
+
+function drawIndustry() {
+	$('#village-industry').toggle(knowsGood('steel') );
+	if(!knowsGood('steel') ) return;
+	let since = (now, then)=> now == then ? ', as many as a year before' : (now > then ? ', up ' : ', down ') + Math.abs(now - then) + ' in a year';
+	drawOverYears($('#industry-years'), {
+		height: INDUSTRY_HEIGHT,
+		layers: [{kind: 'with-steel', count: ({steel})=> steel.have}, {kind: 'without-steel', count: ({steel})=> steel.shops - steel.have}],
+		title: ({tick, steel}, now)=> 'Industry' + (now ? '' : ' in ' + dateOf(tick) ) + ': ' + steel.have + ' of ' + steel.shops + ' shops ' + (now ? 'have' : 'had') + ' steel tools',
+		key: ({tick, steel})=> {
+			let then = yearBefore(viewed, tick), before = then && then.steel;
+			return '<li><i class="with-steel"></i> <b>' + steel.have + ' with steel</b>' + (before && (steel.have || before.have) ? since(steel.have, before.have) : '') + (steel.pieces ? ': ' + steel.pieces + (steel.pieces == 1 ? ' piece' : ' pieces') : '') + '</li>' +
+				'<li><i class="without-steel"></i> <b>' + steel.shops + ' that could use it</b>' + (before ? since(steel.shops, before.shops) : '') + '</li>';
+		}
+	});
+	let {trades} = records.steel, most = Math.max(...trades.map(trade => trade.count), 1);
+	setHTML($('#industry-now'), trades.filter(trade => trade.count).map( ({type, count, steel})=> '<div class="industry-row"><span>' + tradeName(type) + '</span><div style="width: ' + round(count / most * 100, 1) + '%">' +
+		[['with-steel', steel], ['without-steel', count - steel]].map( ([kind, many])=> many ? '<i class="' + kind + '" style="flex-grow: ' + many + '"></i>' : '').join('') + '</div><b>' + steel + ' of ' + count + '</b></div>').join('') + '<p>' + steelWords(records.steel) + '</p>');
+}
+
+// whether the town has a steelsmith and what steel costs, or what's missing. By the rules the families and the nobles go by, see steelReport
+function steelWords({makers, forSale, set, would, could, needed, mostly, mill}) {
+	let price = set === null ? '' : coins(set, 2), shops = (count)=> (count || 'no') + (count == 1 ? ' shop' : ' shops'), more = (count)=> count + (count == 1 ? ' more shop' : ' more shops');
+	let short = (could ? 'only ' + could + (could == 1 ? ' has' : ' have') : would == 1 ? 'it doesn\'t have' : 'none of them has') + ' the money';
+	if(makers) {
+		let text = '<b>' + (makers == 1 ? 'One steelsmith' : makers + ' steelsmiths') + '.</b> ';
+		if(set === null) return text + 'No steel has been for sale yet.';
+		text += forSale ? 'A set of tools costs ' + price + ' today. ' : 'No steel is for sale right now. The last was ' + price + ' a set. ';
+		return text + (would == 0 ? 'It wouldn\'t pay for any other shop.' : could == would ? more(would) + ' would buy one.' : 'It would pay for ' + more(would) + ', but ' + short + '.');
+	}
+	if(set === null) return '<b>No steelsmith.</b> Not everything it needs has been sold here, so nobody can tell what steel would cost.';
+	let text = (why)=> '<b>No steelsmith' + why + '</b> A set of tools would cost ' + price, takes = ' It takes ' + needed + ' before a noble opens a steel mill.';
+	if(could >= needed) return text(', but there could be.') + ', and ' + shops(could) + ' would buy one. If it stays that way, a noble will open a steel mill.';
+	if(would >= needed) return text(': too few have the money.') + '. It would pay for ' + shops(would) + ', but ' + short + '.' + takes;
+	return text(': steel would be too dear.') + ', and ' + shops(could) + ' would buy one.' + takes + ' Cheaper ' + mostly.join(' and ') + (mill ? ', or more shops to share the mill,' : '') + ' would help.';
 }
 
 function canSeeRecords() {
@@ -219,15 +269,17 @@ function drawVillageTab() {
 	}
 	if(!records || records.village != viewed || ticks - records.tick >= RECORDS_EVERY) {
 		records = {village: viewed, tick: ticks, trades: {}, goods: goodsReport(viewed), money: moneyReport(viewed), living: livingSigns(viewed),
-			army: armyReport(viewed), people: whoLives(viewed)};
+			army: armyReport(viewed), people: whoLives(viewed), steel: steelReport(viewed),
+			lives: Object.assign({tick: ticks}, livesOf(viewed) )};
 		for(let type of TRADES)
 			records.trades[type] = tradeReport(viewed, type);
 	}
 	$('#village-note').html('Written up in ' + dateOf(records.tick) + ', and again every ' + RECORDS_EVERY + ' ticks.');
 	drawHealth();
 	drawLives();
-	drawArmy();
 	drawWho();
+	drawIndustry();
+	drawArmy();
 	drawWeb();
 	if(seesEverything() )
 		drawTestingTables();
@@ -353,7 +405,7 @@ function describeTrade(type) {
 	if(report.waiting) states.push(report.waiting + ' waiting to sell what they have');
 	let working = report.count - report.stopped - report.waiting;
 	if(working > 0) states.unshift(working + ' working');
-	return '<b>' + tradeName(type) + ':</b> ' + report.count + (report.cap ? ', and there is only room for ' + report.cap : '') + '. ' + states.join(', ') + '.' + (report.steel === null || !report.count || !knowsGood('steel') ? '' : ' ' + report.steel + ' of them ' + (report.steel == 1 ? 'has' : 'have') + ' steel tools, so the same work makes a third more. (WIP)') + '<br>' +
+	return '<b>' + tradeName(type) + ':</b> ' + report.count + (report.cap ? ', and there is only room for ' + report.cap : '') + '. ' + states.join(', ') + '.' + (report.steel === null || !report.count || !knowsGood('steel') ? '' : ' ' + (report.steel ? report.steel + ' of them ' + (report.steel == 1 ? 'has' : 'have') + ' steel tools, so' : 'None of them has steel tools. With a set,') + ' the same work makes ' + Math.round(STEEL_MORE*100) + '% more. (WIP)') + '<br>' +
 		report.makes.filter(made => knowsGood(made.good) ).map(made => 'Left to sell: ' + whole(made.amount) + ' ' + made.good + '. ').join('') +
 		'They hold ' + (goods.map(good => '<span class="held">' + getSprite(good, 'xs') + ' ' + whole(report.holds[good]) + ' ' + good + '</span>').join(' ') || 'nothing') + '.';
 }

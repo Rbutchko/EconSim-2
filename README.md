@@ -160,7 +160,8 @@ the one in the best farming village ended up with three quarters of its money, a
 
 **Who can serve.** Armor takes a lot of metal and is expensive. A pop buys a full set (5 armor and 20 arrows) once it has the
 money for two. At home it loses one piece a year, so a family that owns a set stays armed for a long time.
-The children of artisans whose trade has no room for another shop serve too, with the family's arms (`sendToServe` in `js/masters.js`): they join at once, if a noble has a place. As a rough guide,
+The children of artisans whose trade has no room for another shop serve too, with the family's arms (`sendToServe` in `js/masters.js`): they join at once, if a noble has a place.
+The artisans themselves stay in their shops (the author, 2026-12-31). As a rough guide,
 at the English musters of 1539 there was armor for about a quarter of the able men, varying a lot from place to place.
 
 **What they're paid.** Men at arms stop working and live on the noble's pay: the gear they wear out (1 armor and 10 arrows every
@@ -254,7 +255,7 @@ to the page's address.
   starts. It stays night where the player arrives next (Red Rock, usually), and turns to day when they set out from there. While it's
   night, pictures with a night version (`nightArt` in `PLACES`) show it everywhere: the scene, the page behind, the banner and the Map tab.
 - **The Village tab** (`js/village-report.js` works it out, `village-ui.js` draws it) shows the trades as a web of who supplies whom, with
-  the few things that stand out above it. Click a trade for its details. It's written up every 15 ticks (`RECORDS_EVERY`), so there's time to read it. How the village is doing also counts what a typical family earns, the food in store and the nobles' share of the savings (`livingSigns`, `notes/town-numbers.md`). Below it, a graph shows how many families were poor, getting by and rich over the last three years (`drawLives`). Then come the men at arms, and whether coin, arms or willing men keep the nobles from having more (`armyReport`), and, on a click, who lives there: workers, artisans and men at arms, their savings and their arms (`whoLives`). The story opens it for Riverside only, and only while you're there. When testing it also shows where all goods and money are.
+  the few things that stand out above it. Click a trade for its details. It's written up every 15 ticks (`RECORDS_EVERY`), so there's time to read it. How the village is doing also counts what a typical family earns, the food in store and the nobles' share of the savings (`livingSigns`, `notes/town-numbers.md`). Below it, a graph shows how many families were poor, getting by and rich over the last three years (`drawLives`). Then comes who lives there: how many workers, craftsmen, artisans and men at arms, and, on a click, how each has grown in a year, their savings and their arms (`whoLives`). Once the player knows of steel, Industry shows how many shops have steel tools over those three years and in each trade, what a set costs, and what keeps the town from having a steelsmith, by the rule the nobles go by (`steelReport`). Last come the men at arms, and whether coin, arms or willing men keep the nobles from having more (`armyReport`). The story opens it for Riverside only, and only while you're there. When testing it also shows where all goods and money are.
 - **Testing.** The buttons at the bottom of the page unlock everything and let the story go on, give you 5 gold, and unlock your own firms with four warehouses. `?skipstory` starts without the story.
 - **Messages** (`js/messages-ui.js`). Letters you've sent, and scenes (`js/scenes.js`, with their words in `story/scenes.txt`) about what you see the first time you
   arrive somewhere. They wait at the top of the page until you open them, with an arrow to the next one. A scene
@@ -346,18 +347,26 @@ and the `chart-band` styles, in commit 2459d6f.
 
 ## Who feeds whom
 
-Land is the limit: a village can have at most 40 farms, 8 mines and 8 ranches, with more of each where the land suits it
-(Riverside, the best land, 60 farms, 12 mines, 17 ranches and 20 mints; Crestwood 46 farms and 14 ranches; Red Rock 14 mines, but only 31 farms and 5 ranches).
+Land is the limit: a village can have at most 40 farms, 8 mines, 8 ranches and 10 foresters, with more of each where the land suits it
+(Riverside, the best land, 60 farms, 12 mines, 17 ranches, 20 foresters and 20 mints; Crestwood 46 farms and 14 ranches; Red Rock 14 mines, but only 31 farms, 5 ranches and 8 foresters).
 Each village also has a specialty: Riverside the best farmland, so it exports grain; Crestwood wood and wool, with sheep that
 graze, so a ranch there takes 4 wheat and 10 labor for a run and not 16 and 5 (`recipes` in `js/villages.js`); and Red Rock ore and coal. Its armorers still make half again as much (`SPECIALTY`).
 The other bonuses for crafts are gone (the author wants every town to be able to industrialize). Only Riverside has bookmakers: a trade whose cap is 0 never opens in that village. A good that nobody there makes has no price,
-shown as a dash, until someone sells some: a player who brings the first books picks the price on the graph. Tailors, cobblers, bookmakers, armorers, brewers and steelsmiths each have a master: a household that
+shown as a dash, until someone sells some: a player who brings the first books picks the price on the graph. Every shop belongs to a family, its master, and only the land doesn't: farms, mines, ranches, hunters, foresters and mints pay rent to the nobles.
+
+**Artisans**, the guild members, are the tailors, cobblers, bookmakers, armorers, brewers and steelsmiths. An artisan's household
 gets what the workshop earns beyond what it needs, and whose family opens a new workshop only once it is truly wealthy
 (savings, the cost of a new shop and a full set of arms; `js/masters.js`), and only when its own shop is busy (see below). Their guilds set a living: they sell for at least
-25% more than their inputs cost (`GUILD_MARGIN` in `js/pricing.js`), where other firms take 5%. A master
+25% more than their inputs cost (`GUILD_MARGIN` in `js/pricing.js`), where other firms take 5%. An artisan
 works in the shop first, for the going wage, and hires out only the time that's left. One who earns less than a typical worker closes the shop
-and works for wages, unless it's the last of its trade in the village (`notes/artisan-rules.md`). A master may leave the
-shop to serve as a man at arms if that pays better; the shop then passes to the richest free household. Mints are limited to 10 by royal licence
+and works for wages, unless it's the last of its trade in the village (`notes/artisan-rules.md`). When a master dies, the shop passes to the richest free household.
+An artisan never serves as a man at arms, only his sons do.
+
+**Craftsmen** are the millers, bakers, refiners, smiths, tanners, fletchers and colliers (`notes/craftsmen.md`). They work in their shop first too, for the going wage, and get what it earns beyond what it keeps. But they have no guild: they sell
+for 5% over their costs, and the shop first saves enough to open another (`savedToExpand`), which goes to the richest family without one, for as much of its price as they have saved. So craftsmen are better off than workers and poorer
+than artisans, and fewer own arms. Their shops are twice the size of the plain recipe (`CRAFT_SIZE` in `js/firms.js`), and the player's own firms aren't.
+
+Mints are limited to 10 by royal licence
 (`FIRM_CAPS` in `js/villages.js`). Their excess profits go to the nobles as rent. Farms are small and many,
 mills are big and few, and bakers sit in between. Smiths, refineries and bakers burn lumber or coal, whichever
 is cheaper: one coal does the work of two lumber (`fuel` in `js/needs.js`). Colliers burn wood into it, 45 lumber for about 32 coal, which hardly ever pays only to keep warm. Red Rock
@@ -372,7 +381,7 @@ the price back (`wantsSteel` in `js/masters.js`).
 A steelsmith's pieces take little (2 tools, 1 coal, 1 leather, 2 clothes and a little work), but the mill burns 250 coal and 300 ore every upkeep period, however little it makes, and each piece has to bring in its share of that (`millShare` in
 `js/pricing.js`). So steel is dear where few shops buy it and cheaper where many do. No town starts with a steelsmith. A noble founds one only when half the town's shops that could use steel would and could pay what it would cost
 (`steelsmithWouldLive` in `js/nobles.js`), which a town on its own seldom reaches: it takes growing big, or a merchant who brings raw goods in and takes finished goods out (`notes/steel-mills.md`). No shop needs steel to open or
-to work, and no town is better or worse at it than another. The Village tab tells what share of the shops that could use a set have one.
+to work, and no town is better or worse at it than another. The Village tab shows how many shops of each trade have a set, and why there's no steelsmith (`steelReport` in `js/village-report.js`).
 
 **What an artisan's family does with its money** (`modeOf` in `js/masters.js`): with nothing to spare it gets by. If steel tools would pay, it buys those first. If the shop worked at least half the days of the last year (`GUILD_BUSY`), it
 sets up a child in another one. Otherwise the child takes the family's arms and serves a noble who has a place.
