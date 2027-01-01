@@ -67,11 +67,11 @@ function goodsReport(village) {
 	});
 }
 
-// who holds the village's money: [{name, count, money, share}], most first
+// who holds the village's money: [{name, count, money, share}], most first. The households by what they live by (KINDS in market.js), without what's in their shops
 function moneyReport(village) {
 	let groups = {};
 	for(let firm of village.firms() ) {
-		let name = firm.isSoldier ? 'soldier' : firm.type();
+		let name = firm.type() == 'pop' ? kindOf(firm) : firm.type();
 		let group = groups[name] = groups[name] || {name, count: 0, money: 0};
 		group.count++;
 		group.money += firm.inventory.money;
