@@ -234,6 +234,7 @@ function ticksToGo() {
 // A tap says who they are. (WIP, claude's words)
 let chosenParty = null; // the id of the one that's told about
 const cartsInWords = (goods)=> Object.keys(goods).map(good => Math.round(goods[good] * weightOf(good) / CART_SIZE) + ' carts of ' + good).join(' and ');
+const factionColor = (name)=> VILLAGE_COLORS[villages.findIndex(village => village.name == name)];
 const PARTY_LOOKS = {
 	hunters: {icon: 'hunter', words: (party)=> 'Hunters from ' + party.faction + (party.isGoingHome() ? ', on their way home with meat and skins' : party.trip ? ', on their way to hunt' : ', hunting here') + ' (WIP)'},
 	noble: {icon: 'rider', words: (party)=> 'A noble of ' + party.faction + (party.load ? ', on their way home with ' + cartsInWords(party.load) : party.trip ? ', on their way to collect what\'s owed' : ', collecting what\'s owed here') + ' (WIP)'}
@@ -250,7 +251,7 @@ function drawParties() {
 	for(let party of seen) {
 		let mark = box.children('[data-party="' + party.id + '"]'), {icon, words} = PARTY_LOOKS[party.kind], told = chosenParty == party.id;
 		if(!mark.length) mark = $('<button class="party" data-party="' + party.id + '">' + getSprite(icon, 'sm') + '<span></span></button>')
-			.css('border-color', VILLAGE_COLORS[villages.findIndex(village => village.name == party.faction)]).appendTo(box);
+			.css('border-color', factionColor(party.faction) ).appendTo(box);
 		mark.css(placeAt(partyPoint(party) ) ).css('transition-duration', tickLength() + 'ms').attr('aria-label', words(party) ).toggleClass('told', told);
 		setHTML(mark.children('span'), told ? words(party) : '');
 		if(told) keepInView(mark.children('span') );
@@ -289,6 +290,8 @@ function drawMap() {
 	});
 	SPOTS.forEach( (spot, i)=> {
 		$('#spot-' + i).toggle(spotsOpen().includes(spot) ).toggleClass('chosen', chosenPlace == spot).toggleClass('found', !spot.hamlet && (player.at == spot || hasHappened(player, spot.moment) || seesEverything() ) ); // no hamlet is painted yet, so it keeps its icon
+		let hamlet = hamlets.find(hamlet => hamlet.place == spot);
+		if(hamlet) $('#spot-' + i).children('img').css('border-color', factionColor(hamlet.owner) ); // whoever owns it now (the author, 2027-01-01)
 		$('.spot-road-' + i).toggle(spotsOpen().includes(spot) );
 	});
 	drawParties();

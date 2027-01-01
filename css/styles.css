@@ -619,9 +619,9 @@ html.map-open { /* the page behind it stays where it is, and a swipe down doesn'
 	color: #fff;
 }
 .place.hamlet img { /* what it makes, until it's painted */
-	border: 2px solid #fff;
+	border: 3px solid; /* in the color of the town that owns it */
 	border-radius: 6px;
-	width: 24px;
+	width: 26px;
 }
 .place.found img { /* the place itself is there to see */
 	display: none;
