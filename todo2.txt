@@ -739,6 +739,8 @@ quests and gifts
     > hired militia could set themselves up with loot to get armor and become men at arms or even...
     > hunters, maybe woodcutters, go on the overworld map. Maybe an overworld ecosystem with wolves? The overworld interacts with village firms. Suggest just hunters at first
     > bandits as a new kind of firm, perhaps arranged like an artisan. Fewer needs, you don't need a full web to sustain them. How do they offload stolen goods? Smuggling? AI merchant caravans? Do they get money players lose to crime events?
+    > bandits are on the map (jan 1, js/parties.js, notes/bandits.md): one band, and what it takes is destroyed. for later: "I feel bandits will get their own full village and market eventually" (the author)
+    > for later with bandits: they stop the player once they belong to a faction ("We just have them ignore you for now, as we havent had you become part of a faction yet"), nobles attack the camp ("not yet is right"), and poor families join them
     > maybe more men at arms, so it's easier to have an impact on them (the author, 2026-12-29, "just thinking")
 
 

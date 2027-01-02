@@ -82,7 +82,7 @@ class Noble extends Firm {
 		this.luxury = NOBLE_LUXURIES.map(()=> 0); // sets of each step of luxuries it uses each period
 		this.fineryUsed = 0; // the finery its household used in the last one
 		this.soldiers = []; // the pops serving as men at arms
-		this.away = null;   // its party, while it's out to collect from a hamlet or on patrol, see parties.js
+		this.away = {collecting: null, patrol: null}; // its parties while they're out: the noble who collects from a hamlet, and a brother on patrol, see parties.js
 		this.lastRound = null; // the tick it last went on patrol
 		this.collected = {}; // good -> what it has brought home from there and not sold yet: {left, aDay}
 	}

@@ -235,11 +235,19 @@ function ticksToGo() {
 let chosenParty = null; // the id of the one that's told about
 const cartsInWords = (goods)=> Object.keys(goods).map(good => Math.round(goods[good] * weightOf(good) / CART_SIZE) + ' carts of ' + good).join(' and ');
 const menInWords = (men)=> men ? ' with ' + men + (men == 1 ? ' man' : ' men') + ' at arms' : '';
-const factionColor = (name)=> VILLAGE_COLORS[villages.findIndex(village => village.name == name)];
+const factionColor = (name)=> name == BANDITS ? '#222' : VILLAGE_COLORS[villages.findIndex(village => village.name == name)];
 const PARTY_LOOKS = {
 	hunters: {icon: 'hunter', words: (party)=> 'Hunters from ' + party.faction + (party.isGoingHome() ? ', on their way home with meat and skins' : party.trip ? ', on their way to hunt' : ', hunting here') + ' (WIP)'},
-	noble: {icon: 'rider', words: (party)=> 'A noble of ' + party.faction + menInWords(party.men() ) + (party.place ? (party.isGoingHome() ? ', on their way home from a patrol' : party.trip ? (party.place.road ? ', on patrol along ' : ', on patrol to ') + placeName(party.place) : ', on patrol here') : party.load ? ', on their way home with ' + cartsInWords(party.load) : party.trip ? ', on their way to collect what\'s owed' : ', collecting what\'s owed here') + ' (WIP)'}
+	noble: {icon: 'rider', words: (party)=> 'A noble of ' + party.faction + menInWords(party.men() ) + (party.place ? (party.isGoingHome() ? ', on their way home from a patrol' : party.trip ? (party.place.road ? ', on patrol along ' : ', on patrol to ') + placeName(party.place) : ', on patrol here') : party.load ? ', on their way home with ' + cartsInWords(party.load) : party.trip ? ', on their way to collect what\'s owed' : ', collecting what\'s owed here') + ' (WIP)'},
+	bandits: {icon: 'bandit', words: (party)=> party.men() + ' bandits' + (party.load ? ', on their way back with what they took' : party.isGoingHome() ? ', on their way back with nothing' : party.trip ? ', looking for someone to rob' : ', robbing the people here') + ' (WIP)'}
 };
+// while they chase or fight, that's all there is to say
+function partyInWords(party) {
+	let other = party.fight ? party.fight.against(party) : party.chasing && party.chasing.who;
+	let who = ({kind, faction}, start)=> kind == 'bandits' ? (start ? party.men() + ' bandits' : 'bandits')
+		: kind == 'hunters' ? (start ? 'H' : 'h') + 'unters from ' + faction : (start ? 'A' : 'a') + ' noble of ' + faction + (start ? menInWords(party.men() ) : '');
+	return other ? who(party, true) + (party.fight ? ', fighting ' : ', after ') + who(other) + ' (WIP)' : PARTY_LOOKS[party.kind].words(party);
+}
 // words near the side of the map move over, so they can all be read
 function keepInView(words) {
 	let {left, right} = words.css('margin-left', 0)[0].getBoundingClientRect(), view = mapView().getBoundingClientRect();
@@ -250,11 +258,11 @@ function drawParties() {
 	let seen = parties.filter(party => seesEverything() || seesParty(player, party) ), box = $('#map-parties');
 	box.children().each( (i, mark)=> { if(!seen.some(party => party.id == mark.dataset.party) ) mark.remove(); });
 	for(let party of seen) {
-		let mark = box.children('[data-party="' + party.id + '"]'), {icon, words} = PARTY_LOOKS[party.kind], told = chosenParty == party.id;
-		if(!mark.length) mark = $('<button class="party" data-party="' + party.id + '">' + getSprite(icon, 'sm') + '<span></span></button>')
+		let mark = box.children('[data-party="' + party.id + '"]'), {icon} = PARTY_LOOKS[party.kind], words = partyInWords(party), told = chosenParty == party.id;
+		if(!mark.length) mark = $('<button class="party" data-party="' + party.id + '">' + getSprite(icon, 'sm') + getSprite('fight', 'sm') + '<span></span></button>')
 			.css('border-color', factionColor(party.faction) ).appendTo(box);
-		mark.css(placeAt(partyPoint(party) ) ).css('transition-duration', tickLength() + 'ms').attr('aria-label', words(party) ).toggleClass('told', told);
-		setHTML(mark.children('span'), told ? words(party) : '');
+		mark.css(placeAt(partyPoint(party) ) ).css('transition-duration', tickLength() + 'ms').attr('aria-label', words).toggleClass('told', told).toggleClass('fighting', !!party.fight);
+		setHTML(mark.children('span'), told ? words : '');
 		if(told) keepInView(mark.children('span') );
 	}
 }
@@ -353,7 +361,7 @@ function describeSpot(spot) {
 // who collects there, and while they're there, what's waiting to be collected. (WIP, claude's words)
 function hamletInWords(spot) {
 	let hamlet = hamlets.find(hamlet => hamlet.place == spot), store = hamlet && hamlet.store();
-	return !hamlet ? '' : '<br>The nobles of ' + hamlet.owner + ' collect here.' + (player.at == spot || seesEverything() ? (hamlet.isHalfFull() ? ' There\'s ' + cartsInWords(store) + ' waiting for them.' : ' They were here not long ago.') : '') + ' (WIP)';
+	return !hamlet ? '' : '<br>The nobles of ' + hamlet.owner + ' collect here.' + (player.at == spot || seesEverything() ? (hamlet.isHalfFull() ? ' There\'s ' + cartsInWords(store) + ' waiting for them.' : hamlet.robbed == hamlet.emptied ? ' Bandits took everything ' + (ticks - hamlet.robbed) + ' ticks ago.' : ' They were here not long ago.') : '') + ' (WIP)';
 }
 
 // just a hexagon: what's there, and how a cart gets through it

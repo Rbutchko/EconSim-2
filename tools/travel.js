@@ -215,6 +215,7 @@ console.log('Hunters');
 	const w = world(false, 100), {run, player, villages, step, ticks, land} = w, apart = run('hexesApart'), parties = ()=> run('parties').filter(party => party.kind == 'hunters'), trips = new Map();
 	expect('hexagons apart: as many as it takes to walk there', [[[0, 0], [0, 3], 3], [[0, 0], [-3, 1], 3], [[-1, 0], [0, 0], 1], [[-28, -1], [-12, 14], 23]].every( ([from, to, many])=> apart(from, to) == many && apart(to, from) == many) );
 	let steady = true, allowed = true, seen = true, most = 0;
+	run('camp = null'); // without bandits
 	const last = new Map(), YEAR = run('YEAR_LENGTH'), luck = village => run('huntingLuck')(village), back = village => run('yearEvents')().filter(event => event.name == 'hunters return' && event.village == village.name);
 	for(let i=0; i<3*YEAR; i++) {
 		step();
@@ -247,6 +248,7 @@ console.log('Hamlets');
 	const near = place => villages.filter(village => village.name != 'Riverside').sort( (a, b)=> run('roadLength')(a, place) - run('roadLength')(b, place) )[0].name;
 	expect('every hamlet stands where a cart can go, and belongs to the closer of the two towns that start with some', hamlets.length == 5 && hamlets.every( ({place, owner})=> land(place.hexagon).ticks && owner == near(place) ) );
 	let right = true, alone = true, home = 0, full = true;
+	run('camp = null'); // without bandits
 	const out = new Map();
 	for(let i=0; i<600; i++) {
 		const had = new Map(nobles().map(party => [party, Object.assign({}, party.noble.inventory)]) );
@@ -277,21 +279,23 @@ console.log('Patrols');
 {
 	const w = world(false, 100), {run, villages, step, ticks, land} = w, [riverside,, redRock] = villages, patrols = new Map(), nobles = ()=> run('parties').filter(party => party.kind == 'noble');
 	let together = true;
+	run('camp = null'); // without bandits
 	for(let i=0; i<600; i++) {
 		step();
 		for(const party of nobles() ) {
-			if(party.men() != party.noble.soldiers.length || party.noble.away != party) together = false;
+			if(party.men() != (party.faction == 'Riverside' ? party.noble.soldiers.length : Math[party.place ? 'floor' : 'ceil'](party.noble.soldiers.length / 2) ) || party.noble.away[party.place ? 'patrol' : 'collecting'] != party) together = false;
 			if(party.place && !patrols.has(party) ) patrols.set(party, ticks() );
 		}
 	}
-	const quiet = [...patrols.keys()], rounds = noble => quiet.filter(party => party.noble == noble).length;
-	expect('a noble on the road has its men along', together);
-	expect('in quiet years each free noble goes out once a year, to one place after the other', riverside.nobles.every(noble => rounds(noble) >= 1 && rounds(noble) <= 2) && new Set(quiet.map(party => party.place.name) ).size == 2);
-	expect('where a cart can go, and back home', quiet.every(party => land(party.place.hexagon).ticks) && quiet.some(party => party.gone && !party.noble.away) );
+	const quiet = [...patrols.keys()].filter(party => party.faction == 'Riverside'), others = [...patrols.keys()].filter(party => party.faction != 'Riverside'), rounds = noble => quiet.filter(party => party.noble == noble).length;
+	expect('a noble on the road has the men along: half of them, or all in a town without hamlets', together);
+	expect('in the other towns a brother patrols the hamlets while the noble collects', others.length > 4 && others.some(party => !party.place.road) );
+	expect('in quiet years each free noble goes out twice a year, to one place after the other', riverside.nobles.every(noble => rounds(noble) >= 3 && rounds(noble) <= 4) && new Set(quiet.map(party => party.place.name) ).size == 2);
+	expect('where a cart can go, and back home', quiet.every(party => land(party.place.hexagon).ticks) && quiet.some(party => party.gone) );
 
 	// an enemy, seen on the way
 	const tell = run('tellOfSightings'), danger = run('dangerOn'), road = run('patrolled')(riverside).find(place => place.name == 'the road to Red Rock'), seen = ()=> ({who: -1, hexagon: road.hexagon, at: ticks()});
-	const send = ()=> { for(const noble of riverside.nobles) { noble.away = null; noble.lastRound = ticks(); } run('parties = []'); return run('patrolFrom')(riverside.nobles[0]); };
+	const send = ()=> { for(const noble of riverside.nobles) { noble.away.patrol = null; noble.lastRound = ticks(); } run('parties = []'); return run('patrolFrom')(riverside.nobles[0]); };
 	expect('with nobody seen and the round done, they stay at home', send() === null);
 	tell(riverside, [seen()]);
 	expect('they ride out to where enemies were seen', danger(riverside, road.hexagon) == 1 && send().place.name == road.name);
@@ -308,6 +312,70 @@ console.log('Patrols');
 	expect('enemies on the same road see each other, and their towns only know once they are home', one.seen.length == 1 && two.seen.length == 1 && !redRock.sightings.some(({who})=> who == two.id) );
 	one.comeHome();
 	expect('and then they do', redRock.sightings.some(({who})=> who == two.id) && !riverside.sightings.some(({who})=> who == one.id) );
+}
+
+console.log('Bandits');
+{
+	const w = world(false, 100), {run, player, villages, step, ticks} = w, [riverside,, redRock] = villages, camp = run('camp'), hexOf = run('hexOf'), same = run('sameHex');
+	const hamlet = name => run('hamlets').find(({place})=> place.name == name), pasture = hamlet('The pasture'), on = (limit, until)=> { for(let i=0; i<limit && !until(); i++) step(); return until(); };
+	const money = ()=> [...villages.flatMap(village => village.firms() ), player].reduce( (sum, one)=> sum + one.inventory.money, 0);
+	expect('one band, at war with everyone', run('areEnemies')('Bandits', 'Riverside') && run('areEnemies')('Red Rock', 'Bandits') && !run('areEnemies')('Riverside', 'Red Rock') );
+	on(900, ()=> camp.out && camp.out.hamlet.robbed === ticks() - 1);
+	const {hamlet: first} = camp.out, town = villages.find(village => village.name == first.owner), heard = ()=> town.sightings.some(({at})=> at == first.robbed);
+	expect('it rides out to rob a hamlet', first.robbed == first.emptied && ticks() - first.robbed <= 1);
+	expect('whose town hears of it when somebody gets there', !heard() && on(100, heard) && ticks() - first.robbed >= run('partyWay')(first.place.hexagon, hexOf(town) ).length);
+	let before = null;
+	on(900, ()=> { const grew = before && camp.raids > before.raids && ticks() % run('YEAR_LENGTH') != 1; if(!grew) before = {men: camp.men, raids: camp.raids}; return grew; });
+	expect('a raid makes the band bigger', camp.men == before.men + run('RAID_BRINGS') );
+
+	// two parties, and nobody else
+	const meet = (party, men)=> {
+		run('wars.length = 0'); run('parties = []'); run('messengers = []'); run('hamlets').forEach(hamlet => { hamlet.emptied = ticks() - 149; });
+		camp.men = men; camp.sightings = []; camp.out = null;
+		const band = new (run('Band'))(pasture);
+		run('parties').push(party, band);
+		return band;
+	};
+	const play = (until, limit=200)=> { const log = []; for(let i=0; i<limit && !until(); i++) { run('ticks++'); run('parties').slice().forEach(party => { if(!party.gone) party.tick(); }); log.push(run('parties').filter(party => !party.gone).map(party => party.fight ? 'fight' : '') ); } return log; };
+	const hunters = new (run('Hunters'))(redRock);
+	redRock.hunters = hunters;
+	hunters.hexagon = [-6, 19];
+	hunters.goTo(hunters.home);
+	let band = meet(hunters, 8);
+	const log = play(()=> hunters.gone);
+	expect('it fights hunters it meets, for a while, and they never come home', hunters.gone && !redRock.hunters && log.filter(line => line.includes('fight') ).length == run('FIGHT_TAKES') && band.load);
+
+	const noble = redRock.nobles[0], ride = (soldiers, goal)=> {
+		noble.soldiers = Array.from({length: 2 * soldiers}, ()=> ({}) );
+		const party = new (run('NobleParty'))(noble, goal);
+		party.home = hexOf(redRock);
+		party.arrive = function() { if(same(this.hexagon, this.home) ) this.comeHome(); else this.goTo(this.home); };
+		return party;
+	};
+	let party = ride(20, pasture.place.hexagon), raids = camp.raids;
+	band = meet(party, 9);
+	play(()=> band.gone);
+	expect('a noble with more men beats it, and it is gone for half a year, with a third fewer men', band.gone && camp.men == 6 && camp.backAt - ticks() == run('BEATEN_AWAY') && camp.raids == raids);
+	party = ride(2, pasture.place.hexagon);
+	party.hexagon = pasture.place.hexagon; party.trip = null; party.load = {'wool': 400}; party.goTo(party.home);
+	band = meet(party, 9);
+	band.trip = null; band.hexagon = [-5, 17]; band.goTo(pasture.place.hexagon);
+	play(()=> band.load || party.gone);
+	expect('a weaker one with goods loses them, and rides home without', band.load && band.load.wool == 400 && !Object.keys(party.load).length && !party.gone);
+	party = ride(20, pasture.place.hexagon);
+	band = meet(party, 9);
+	band.load = {'wool': 100}; band.hexagon = pasture.place.hexagon; band.trip = null; band.goTo(band.home);
+	play(()=> band.gone || party.gone);
+	expect('whoever beats it takes what it had home', band.gone && party.load && party.load.wool == 100 && party.isGoingHome() );
+	// too far behind it, near the camp already
+	party = ride(20, band.home);
+	party.hexagon = hexOf(redRock); party.trip = null; party.goTo(band.home);
+	band = meet(party, 9); band.load = {}; band.trip = null; band.hexagon = pasture.place.hexagon; band.goTo(band.home);
+	party.chaseLeft = 5;
+	play(()=> band.gone || party.gone, 400);
+	expect('nobody chases for long', party.chaseLeft >= 0 && !party.chasing);
+	const coins = money(); camp.out = null; camp.backAt = 0;
+	expect('and what it takes puts no coins into the world or out of it', Math.abs(money() - coins) < 1);
 }
 
 console.log('The pictures of the land');
