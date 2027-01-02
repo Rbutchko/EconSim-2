@@ -239,14 +239,14 @@ const factionColor = (name)=> name == BANDITS ? '#222' : VILLAGE_COLORS[villages
 const PARTY_LOOKS = {
 	hunters: {icon: 'hunter', words: (party)=> 'Hunters from ' + party.faction + (party.isGoingHome() ? ', on their way home with meat and skins' : party.trip ? ', on their way to hunt' : ', hunting here') + ' (WIP)'},
 	noble: {icon: 'rider', words: (party)=> 'A noble of ' + party.faction + menInWords(party.men() ) + (party.place ? (party.isGoingHome() ? ', on their way home from a patrol' : party.trip ? (party.place.road ? ', on patrol along ' : ', on patrol to ') + placeName(party.place) : ', on patrol here') : party.load ? ', on their way home with ' + cartsInWords(party.load) : party.trip ? ', on their way to collect what\'s owed' : ', collecting what\'s owed here') + ' (WIP)'},
-	bandits: {icon: 'bandit', words: (party)=> party.men() + ' bandits' + (party.load ? ', on their way back with what they took' : party.isGoingHome() ? ', on their way back with nothing' : party.trip ? ', looking for someone to rob' : ', robbing the people here') + ' (WIP)'}
+	bandits: {icon: 'bandit', words: (party)=> party.men() + ' bandits' + (party.isGoingHome() ? ', on their way back with ' + (party.load ? 'what they took' : 'nothing') : party.trip ? ', looking for someone to rob' : party.target.hamlet ? ', robbing the people here' : ', lying in wait') + ' (WIP)'}
 };
 // while they chase or fight, that's all there is to say
 function partyInWords(party) {
 	let other = party.fight ? party.fight.against(party) : party.chasing && party.chasing.who;
 	let who = ({kind, faction}, start)=> kind == 'bandits' ? (start ? party.men() + ' bandits' : 'bandits')
 		: kind == 'hunters' ? (start ? 'H' : 'h') + 'unters from ' + faction : (start ? 'A' : 'a') + ' noble of ' + faction + (start ? menInWords(party.men() ) : '');
-	return other ? who(party, true) + (party.fight ? ', fighting ' : ', after ') + who(other) + ' (WIP)' : PARTY_LOOKS[party.kind].words(party);
+	return other ? who(party, true) + (party.fight ? ', fighting ' : ', after ') + who(other) + ' (WIP)' : party.search ? who(party, true) + ', looking for tracks (WIP)' : PARTY_LOOKS[party.kind].words(party);
 }
 // words near the side of the map move over, so they can all be read
 function keepInView(words) {

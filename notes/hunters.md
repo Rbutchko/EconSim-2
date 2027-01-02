@@ -8,7 +8,7 @@ Hunters are the first of five stages to bring nobles, hamlets and war to the map
 - **When they're back:** the lodges are as good as new, and make half as much again for a season. It's one of the year's events, `hunters return` in `js/events.js`, so it shows above the graph on the Market tab,
   and Jones tells of the other towns' once the news can have come by cart. At most once a year.
 - **Why:** whoever sees hunters on their way home, or sees that they never come, can trade on it (the author).
-- **Who sees them:** a player whose cart is within 3 hexagons. With everything unlocked, all of them show.
+- **Who sees them:** a player whose cart is within 2 hexagons. With everything unlocked, all of them show.
 - **The lodges themselves** work, hire and sell as before, so a hunt takes no extra work from the town. A player's own lodge takes part like the others.
 - **Not yet:** nobody can beat them on the road, so for now they always come home.
 

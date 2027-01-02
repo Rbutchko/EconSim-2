@@ -2,8 +2,8 @@
 
 The third of five stages to bring nobles, hamlets and war to the map (the author's outline). The rules are in `js/parties.js`. Nobody fights yet: that's the fourth.
 
-**Since then, with the bandits** (`notes/bandits.md`): a noble has half the men along, as a brother patrols while the other one collects, and the quiet rounds are twice a year, to where there's the most to lose. The rest holds, but for what was
-measured.
+**Since then, with the bandits** (`notes/bandits.md`): a noble has half the men along, as a brother patrols while the other one collects, and the quiet rounds are twice a year, to where there's the most to lose. Where they go is by chance, and the better the place the likelier, and on a road it's never quite the same stretch. They see 2 hexagons, and look
+for tracks where enemies were seen (`notes/marks.md`). The rest holds, but for what was measured.
 
 - **Men at arms** ride along with their noble, all of the house's, to collect and on patrol ("for now nobles just march with all their men at arms"). They're paid and fed as if they were at home.
 - **When:** a noble who's free collects if there's enough to collect, then goes on patrol if that's worth it, and stays at home otherwise ("When not collecting rent they patroll or stay at home").
