@@ -149,8 +149,7 @@ sink: whatever the noble spends goes back to the people selling, and without the
 
 Each village has one noble house (`NOBLE_HOUSES`), Riverside three: the smaller villages can't support two and still keep
 men at arms. In Riverside each capped firm pays the rest of its rent to one of them, so some houses are richer than others,
-and they compete for the same fine goods. Once a year every family also pays the nobles a share of its savings beyond what it keeps for hard times,
-10 or 30% as the town votes (`TAX_RATES` in `js/politics.js`), or the money piles up with the artisans. See `notes/savings-tax.md`. A noble spends on a household (food, armor and `finery`) and on men
+and they compete for the same fine goods. A noble spends on a household (food, armor and `finery`) and on men
 at arms. Finery is a mix, like the pops' treats: ten ale and ten sets of clothes to five pairs of shoes and two books, when each costs what it's
 worth, and less of whichever is dear (the author, 2026-12-26). See `notes/fine-goods.md`.
 
@@ -158,6 +157,8 @@ worth, and less of whichever is dear (the author, 2026-12-26). See `notes/fine-g
 richer it is. They come in steps: first more finery, up to a point, and after that show,
 with armor. Only fine goods, so the money goes to the craftsmen, never to bread. This keeps the rents moving. When nobles lived the same however rich they were,
 the one in the best farming village ended up with three quarters of its money, and prices there collapsed.
+Families with a shop do the same with what they have beyond hard times, a child, its shop and a set of arms (`buyFinery` in `js/masters.js`), or the money piles up with
+the artisans. See `notes/family-luxuries.md`.
 
 **Who can serve.** Armor takes a lot of metal and is expensive. A pop buys a full set (5 armor and 20 arrows) once it has the
 money for two. At home it loses one piece a year, so a family that owns a set stays armed for a long time.
@@ -256,7 +257,7 @@ to the page's address.
   starts. It stays night where the player arrives next (Red Rock, usually), and turns to day when they set out from there. While it's
   night, pictures with a night version (`nightArt` in `PLACES`) show it everywhere: the scene, the page behind, the banner and the Map tab.
 - **The Village tab** is laid out like the Market (`notes/village-stats.md`): a list of subjects, each with a small graph and a tag, and the one that's picked above it, with its words and then its graph over three years. The town (families, food, GDP, savings, and
-  industry once the player knows of steel), how each class lives, political power, what the town would decide (`js/politics.js`, nothing is carried out yet), the tax on savings, which it does vote on, the men at arms, and every trade with how busy its shops were. The trades together are a web of who supplies
+  industry once the player knows of steel), how each class lives, political power, what the town would decide (`js/politics.js`, nothing is carried out yet), the men at arms, and every trade with how busy its shops were. The trades together are a web of who supplies
   whom. `js/village-report.js` writes it all up as plain numbers every 15 ticks (`writeUp`, `RECORDS_EVERY`), so there's time to read it, `village-subjects.js` has what each subject says, `village-graphs.js` draws the graphs and `village-ui.js` the page. The story opens it
   for Riverside only, and only while you're there. When testing it also shows where all goods and money are.
 - **Testing.** The buttons at the bottom of the page unlock everything and let the story go on, give you 5 gold, and unlock your own firms with four warehouses. `?skipstory` starts without the story.

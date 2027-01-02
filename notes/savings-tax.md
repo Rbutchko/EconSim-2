@@ -1,4 +1,7 @@
-# A tax on savings, low or high by vote (2027-01-01)
+# A tax on savings, low or high by vote (2027-01-01): tried, and not in the game
+
+Rich families buy luxuries instead, which drains the same pile without it, see [family-luxuries.md](family-luxuries.md) (the author: "Lets swap in luxuries"). The tax, its vote and its page on the Village tab are finished on the branch `claude/savings-tax-vote`, for when wars
+have to be paid for. Below is how it was there.
 
 The author: money piles up with artisans and craftsmen, and "should be taxed, to stop it pooling there". A license was turned down first: a guild that earns too little to open another shop "could just accumulate money forever", and a price
 "might be nothing compared to its savings". So it's a share of savings. And: "higher taxes are good for war, our middle class pops oppose them and want them reduced. They can be high or low (switch between two numbers we determine)".
@@ -49,6 +52,7 @@ The author expected men at arms to skyrocket. They don't change more than chance
 
 ## What was tried
 
+- **Half the rates for craftsmen** (the author's idea, 20 worlds): they end up with the same savings (192, 432 and 101 gold, and 149, 417 and 108 with full rates), as the towns vote it high more often.
 - **10 and 20%** (8 worlds, years 5 to 12): artisans' savings are 1647, 1357 and 816 gold, where 10 and 30% had 1491, 1348 and 610, and no tax 2542, 1988 and 808. Men at arms are about the same. But the tax stayed high in Riverside in 83% of years, so the vote decided little there. Riverside's nobles held over 30% of savings in 18 of 64 years.
 - **30% all the time** (6 worlds of 10 years, years 7 to 10): artisans have 700, 890 and 471 gold. Riverside has 10% fewer families, the others 6%, which may be chance.
 - **The king takes his 40% of it, as of rents**: at 20%, 52 men at arms in Riverside instead of 56. So he gets nothing.

@@ -702,7 +702,8 @@ quests and gifts
       workers. good: import food, ban export of wheat and raw materials. bad: (left empty)
       craftsmen. bad: against spending money on militia, further limiting entrance to guilds. good: protectionism, investment, favorable tolls and monopolies
       nobles. good: invest in army, obtain hamlets. bad: raise taxes (but taxes right now are too bad)
-      > (claude's note) the first of these is built: low or high taxes on savings, see notes/savings-tax.md
+    > "how should a noble impose taxes here? So far nobles just collect rents from their property" (the author, 2027-01-01, just thinking)
+      > (suggested by claude) a war levy: the nobles ask for money for one war, and the town votes yes or no. or market dues, a small cut of every sale, traveling merchants' too. nothing decided
     > skilled labor could be the pop side of the equation- with books as the key
     > how to have cyclical success, so one town doesn't dominate the others forever? Perhaps losing wars -> nobility lose political influence, money influence (but this wouldn't happen because they benefit from resource export?) -> artisans gain relative power -> artisans lead to better policies -> better policies lead to military victories -> military victories lead to nobles taking power -> worse policies -> losing wars
 - the idea behind guilds and politics (the author, jan 1). he dictated this one, without punctuation. claude set it out in points, and left nothing out
@@ -1124,10 +1125,9 @@ local or global events
     > testing: startDisaster(village, kind, 0) starts one at once. after one ends, the next can come a year later even before year 12 (DISASTER_FIRST only counts for the first)
 
 FINISHED GOODS, NOBLES AND GUILDS
-- a tax on savings, low or high by the town's yearly vote (the author, 2027-01-01: money piles up with artisans and craftsmen, and "should be taxed, to stop it pooling there"). built, see notes/savings-tax.md
-    > each family pays the nobles 10 or 30% a year of what it has beyond the money it keeps for food. nobles want it high, artisans and craftsmen low. it's the first vote that's carried out
-    > what we know: artisans' savings are a quarter to two fifths smaller, and people buy 6 to 13% more. men at arms don't skyrocket, they stay about as many: it brings in 85 to 220 gold a year, and a man at arms costs about 20, mostly worn-out gear
-    > to watch: riverside has 6% fewer families, and its nobles hold over 30% of everyone's savings in two years of five
+- money piles up with artisans and craftsmen (the author, 2027-01-01). built: rich families with a shop buy luxuries with what they have no better use for, like nobles do (notes/family-luxuries.md)
+    > what we know: artisans' savings are a third to two fifths smaller, and men at arms and families stay about as many. artisans get a bigger say in politics, in crestwood twice as much
+    > a yearly tax on savings, low or high by the town's vote, was built first and works about as well (notes/savings-tax.md). the author chose luxuries. the tax is kept on the branch claude/savings-tax-vote
 - how do finished goods pay off for merchants? (a problem for later, when players reach them)
     > measured (3 worlds, years 5 to 7): rents sent to the king are huge: 130,000 to 310,000 bread a year from riverside, 15,000 to 70,000 from the others. nobles keep 7 to 30% of their village's money in the purse, and buy only 0 to 33 sets of luxuries. so there's money enough, it just doesn't reach the craftsmen
     > letters can't replace the king's share as the money sink yet: a player sends hundreds of coins, the king takes a hundred thousand

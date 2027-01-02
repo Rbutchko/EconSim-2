@@ -44,6 +44,9 @@ class Pop extends Firm {
 		this.upkeepsPaid = 0;
 		this.usualEarnings = null; // running average of that, null until the first upkeep
 		this.familyPoints = 0;     // towards its next child, see FAMILY_POINTS
+		this.fineryDue = {};       // what it lives in style on, once it's rich: good -> how much it has the money for and hasn't bought yet, see buyFinery in masters.js
+		this.fineryBought = 0;     // since the last upkeep,
+		this.fineryUsed = 0;       // and in the upkeep period before that. Its class's power counts it, see politics.js
 		this.couldntFind = {};     // good or need -> the tick it last had the money for more of it, and there was none left to buy
 	}
 	doProduction() { // it works when hired, see below
@@ -106,6 +109,8 @@ class Pop extends Firm {
 			buyResources(this, purchaseCosts, SOLDIER_KIT);
 		if(this.wantsBook() )
 			buyResources(this, purchaseCosts, {'books': 1});
+		if(this.workshop && !this.isSoldier)
+			buyFinery(this, purchaseCosts);
 	}
 	// Only after living well enough for a while (FAMILY_POINTS), and a master's family only once it's wealthy, see masters.js
 	mayGrow() {
@@ -156,6 +161,8 @@ class Pop extends Firm {
 			if(!wearOut(this, resource, this.comfortCost[resource], COMFORT_LASTS) )
 				this.lacking.push(resource);
 		}
+		this.fineryUsed = this.fineryBought;
+		this.fineryBought = 0;
 		this.familyPoints++; // it has eaten
 		for(let good of FAMILY_GOODS)
 			if(!this.lacking.includes(good) ) this.familyPoints++;
