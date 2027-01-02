@@ -127,7 +127,7 @@ class Party {
 	tick() {
 		if(this.fight && this.fight.goesOn(this) ) return;
 		leaveMark(this);
-		if(wars.length || (camp && camp.out) || this.search) lookAround(this);
+		if(wars.length || banditsAreOut() || this.search) lookAround(this);
 		if(this.gone || this.fight) return;
 		if(!this.trip) return this.chasing || this.search ? undefined : this.wait();
 		if(ticks < this.arrivesAt) return;
@@ -649,49 +649,66 @@ function patrolFrom(noble) {
 const somewhereOn = (way)=> way[random(Math.floor(way.length / 4), Math.floor(way.length * 3 / 4) )];
 
 // ---- bandits ----
-// One band at the old charcoal burners' camp, a faction of its own. Its chief rides out with all of its men, mostly to where there's the most to take for the time it takes, and goes
-// after whoever is weaker on the way (the author, 2027-01-01). It runs from stronger nobles, and for a while stays away from where it saw them. What it takes is
+// Three bands from the old charcoal burners' camp, a faction of their own, each with its own prowling grounds: "One close, two farther away" and "Still one base" (the author,
+// 2027-01-01). They share the camp's men. Each rides out mostly to where there's the most to take for the time it takes, and goes after whoever is weaker on the way. It runs from stronger nobles, and for a while stays away from where it saw them. What it takes is
 // destroyed once it's home, and only feeds the band: "count a successful raid, and then destroy the goods and reward the bandits- dont have them sell in a specific town".
 // So no town's prices or money change. Later "bandits will get their own full village and market". They leave players alone for now, "as we havent had you become part of a
 // faction yet". What was tried is in notes/bandits.md
 const BAND_PACE = 1.25;    // faster than hunters, slower than nobles and players
-const BAND_STARTS = 6;    // men
-const BAND_LEAST = 3;      // so it always gets going again. The player meets three of them at the camp, see 'hideout' in road.js
-const RAID_BRINGS = 2;     // more men join after every raid that brings something home
-const BAND_LEAVES = 0.25;  // and this part goes away every winter. So a big band needs many raids, and there's no need for a limit
-const BEATEN_LOSES = 1 / 3; // part of the men
-const BEATEN_AWAY = 150;   // ticks until a beaten chief is seen again: "Half a year works still" (the author)
+const CAMP_STARTS = 24;    // men, for all the bands
+const CAMP_LEAST = 15;     // so it always gets going again. The player meets three of them at the camp, see 'hideout' in road.js
+const RAID_BRINGS = 4;     // more men join after every raid that brings something home
+const CAMP_LEAVES = 0.25;  // and this part goes away every winter. So a big camp needs many raids, and there's no need for a limit
+const BEATEN_LOSES = 1 / 3; // part of the band's men
+const BEATEN_AWAY = 150;   // ticks until a beaten band is seen again: "Half a year works still" (the author)
 const BAND_RESTS = 15;     // ticks at the camp between raids
 const ROBBING_TAKES = 5;   // ticks in a hamlet
-const BAND_TAKES = 2;      // raids that bring something before it goes home
-const BAND_ROAMS = 200;    // ticks after which it goes home with whatever it has
+// takes: raids that bring something before it goes home. roams: ticks after which it goes home with whatever it has. The far ones "should stay out until they get something or lose a
+// fight or something" (the author), so they prowl: when there's nothing to rob they lie in wait on the ways the nobles take, and when they've run from someone they go on
+const BANDS = [
+	{hamlets: ['The pasture'], hunters: 'Red Rock', takes: 2, roams: 200},
+	{hamlets: ['The oasis', 'The forest\'s edge'], hunters: 'Crestwood', takes: 1, roams: 600, prowls: true},
+	{hamlets: ['The crossroads', 'The diggings'], hunters: 'Riverside', takes: 1, roams: 600, prowls: true}
+];
+const RUNS_FOR = 50;       // ticks after they last saw someone stronger, until those who prowl go on
 // A place it has robbed it leaves alone for a year, and lies in wait on the way the nobles take home from there instead. And in fall for the hunters, where each town hunts
 const ROBBED_LATELY = 300; // ticks
 const LURKS = 45;          // ticks it lies in wait
 const LURKING_PAYS = 0.5;  // how likely somebody comes along, as far as it knows
 const HUNTERS_CARRY = {'meat': 400, 'skins': 100}; // what it hopes to find on them
 
-let camp = null; // {name, hexagon, men, raids: how many brought something home, out: the band when it's out, backAt, sightings}
+let camp = null; // {name, hexagon, men, raids: how many brought something home, sightings, bands: [{ground: one of BANDS, id, out: the Band when it's out, backAt}]}
+const banditsAreOut = ()=> !!camp && camp.bands.some(({out})=> out);
+const bandSize = ()=> Math.round(camp.men / BANDS.length); // as it rides out
 function startBandits() {
 	let place = SPOTS.find(({name})=> name == 'The hideout');
-	camp = !hamlets.length ? null : {name: place.name, hexagon: place.hexagon, men: BAND_STARTS, raids: 0, out: null, backAt: ticks + BAND_RESTS, sightings: [], id: partiesSoFar++};
+	camp = !hamlets.length ? null : {name: place.name, hexagon: place.hexagon, men: CAMP_STARTS, raids: 0, sightings: [],
+		bands: BANDS.map(ground => ({ground, id: partiesSoFar++, out: null, backAt: ticks + BAND_RESTS}) )};
 }
 
 class Band extends Party {
 	// target: {hexagon, hamlet, if it's there to rob one, and stays: how long}
-	constructor(target) {
+	constructor(band, target) {
 		super('bandits', camp, BAND_PACE);
-		this.id = camp.id; // the same ones each time
+		this.band = band;
+		this.ground = band.ground;
+		this.size = bandSize();
+		this.id = band.id; // the same ones each time
 		this.faction = BANDITS;
 		this.target = target;
 		this.leavesAt = 0;
 		this.setOutAt = ticks;
 		this.taken = 0; // how many raids have brought something so far
-		camp.out = this;
+		this.ranAt = 0; // when they last saw someone to run from
+		band.out = this;
 		this.setOut(target.hexagon, target.stays);
 	}
+	setOut(hexagon, stays) {
+		super.setOut(hexagon, stays);
+		if(this.ground.prowls) this.homeBy = Infinity; // no one waits for them
+	}
 	isFull() {
-		return this.taken >= BAND_TAKES;
+		return this.taken >= this.ground.takes;
 	}
 	take(goods) {
 		this.taken++;
@@ -700,29 +717,32 @@ class Band extends Party {
 	}
 	// to the next place, or home
 	goOn() {
-		this.target = this.isFull() || ticks - this.setOutAt > BAND_ROAMS ? null : nextRaid(this.hexNow() );
+		let {prowls, roams} = this.ground;
+		this.running = null;
+		this.target = this.isFull() || ticks - this.setOutAt > roams ? null : nextRaid(this.ground, this.hexNow(), this.seen) || (prowls ? {hexagon: this.hexNow(), stays: LURKS} : null);
 		if(this.target) this.setOut(this.target.hexagon, this.target.stays);
 		else this.rideTo(this.home);
 	}
 	men() {
-		return camp.men;
+		return this.size;
 	}
 	strength() {
-		return camp.men;
+		return this.size;
 	}
-	// hunters, and nobles who have something with them
+	// its own grounds' hunters, and nobles who have something with them
 	hunts(other) {
-		return this.isLooking() && other.strength() < camp.men && (other.kind == 'hunters' || !!other.load && Object.keys(other.load).length > 0);
+		return this.isLooking() && other.strength() < this.size && (other.kind == 'hunters' ? other.faction == this.ground.hunters : !!other.load && Object.keys(other.load).length > 0);
 	}
 	follows(mark) {
-		return mark.kind == 'hunters';
+		return mark.kind == 'hunters' && mark.faction == this.ground.hunters;
 	}
 	isLooking() {
 		return !this.isFull() && !this.running && !this.isGoingHome();
 	}
 	sees(other) {
-		if( (other.load && other.kind != 'army') || other.strength() <= camp.men) return; // one who brings goods home won't go after them
+		if( (other.load && other.kind != 'army') || other.strength() <= this.size) return; // one who brings goods home won't go after them
 		let he = hexKey(other.hexNow() );
+		this.ranAt = ticks;
 		if(this.running == he) return;
 		this.running = he;
 		this.chasing = this.search = null;
@@ -734,13 +754,17 @@ class Band extends Party {
 		this.goOn();
 	}
 	loses() {
-		camp.men = Math.max(BAND_LEAST, camp.men - Math.round(camp.men * BEATEN_LOSES) );
+		camp.men = Math.max(CAMP_LEAST, camp.men - Math.round(this.size * BEATEN_LOSES) );
 		this.leaveMap(BEATEN_AWAY);
 	}
 	leaveMap(time) {
 		this.gone = true;
-		camp.out = null;
-		camp.backAt = ticks + time;
+		this.band.out = null;
+		this.band.backAt = ticks + time;
+	}
+	tick() {
+		super.tick();
+		if(this.ground.prowls && this.running && ticks - this.ranAt > RUNS_FOR && this.trip && !this.gone && !this.fight) this.goOn();
 	}
 	arrive() {
 		if(!sameHex(this.hexagon, this.home) && this.running) return this.goTo(this.home, aroundEnemies(this) );
@@ -765,18 +789,19 @@ class Band extends Party {
 	}
 }
 const townCalled = (name)=> villages.find(village => village.name == name);
-// where it could go now: {hexagon, hamlet, stays, hopes: what it could take, at the prices of the town that owns it}
-function raidTargets() {
+// where a band could go now: {hexagon, hamlet, stays, hopes: what it could take, at the prices of the town that owns it}
+function raidTargets({hamlets: names, hunters, prowls}) {
 	let targets = [];
 	for(let hamlet of hamlets) {
-		if(!hamlet.isHalfFull() ) continue;
+		let isFull = hamlet.isHalfFull();
+		if(!names.includes(hamlet.place.name) || !isFull && !prowls) continue;
 		let town = townCalled(hamlet.owner), {hexagon} = hamlet.place, hopes = town.costOf(hamlet.store() );
-		if(hamlet.robbed === null || ticks - hamlet.robbed >= ROBBED_LATELY) targets.push({hexagon, hamlet, stays: ROBBING_TAKES, hopes});
+		if(isFull && (hamlet.robbed === null || ticks - hamlet.robbed >= ROBBED_LATELY) ) targets.push({hexagon, hamlet, stays: ROBBING_TAKES, hopes});
 		else targets.push({hexagon: somewhereOn(partyWay(hexagon, hexOf(town) ).steps).to, stays: LURKS, hopes: hopes * LURKING_PAYS});
 	}
 	if(Math.floor(ticks % YEAR_LENGTH / SEASON_LENGTH) == FALL - 1)
 		for(let village of villages) {
-			let woods = isOnMap(village) && village.count('hunter') < camp.men ? woodsNear(village) : [];
+			let woods = village.name == hunters && isOnMap(village) && village.count('hunter') < bandSize() ? woodsNear(village) : [];
 			if(woods.length) targets.push({hexagon: woods[random(0, woods.length - 1)], stays: LURKS, hopes: village.costOf(HUNTERS_CARRY) * LURKING_PAYS});
 		}
 	return targets;
@@ -791,11 +816,13 @@ function sendWord({owner, place: {hexagon}}, {id, kind}) {
 
 function updateBandits() {
 	if(!camp) return;
-	if(ticks % YEAR_LENGTH == 0) camp.men = Math.max(BAND_LEAST, camp.men - Math.round(camp.men * BAND_LEAVES) );
-	if(camp.out || ticks < camp.backAt) return;
-	let target = nextRaid(camp.hexagon);
-	if(target) parties.push(new Band(target) );
-	else camp.backAt = ticks + BAND_RESTS; // nothing worth it now
+	if(ticks % YEAR_LENGTH == 0) camp.men = Math.max(CAMP_LEAST, camp.men - Math.round(camp.men * CAMP_LEAVES) );
+	for(let band of camp.bands) {
+		if(band.out || ticks < band.backAt) continue;
+		let target = nextRaid(band.ground, camp.hexagon);
+		if(target) parties.push(new Band(band, target) );
+		else band.backAt = ticks + BAND_RESTS; // nothing worth it now
+	}
 }
 
 function hearMessengers() {
@@ -805,8 +832,10 @@ function hearMessengers() {
 }
 
 // one of them, by chance: the more they hope for, and the less time it takes to get there and then home, the likelier
-function nextRaid(from) {
-	return pickByChance(raidTargets(), ({hexagon, hopes, stays})=> hopes * (1 - dangerOn(camp, hexagon) )
+// seen: what the band has seen since it left
+function nextRaid(ground, from, seen=[]) {
+	let news = Object.assign({}, camp, {sightings: camp.sightings.concat(seen)});
+	return pickByChance(raidTargets(ground), ({hexagon, hopes, stays})=> hopes * (1 - dangerOn(news, hexagon) )
 		/ (wayBetween(from, hexagon, BAND_PACE).length + partyWay(hexagon, camp.hexagon, BAND_PACE).length + stays) );
 }
 

@@ -336,7 +336,7 @@ to the page's address.
   (`PLACES` in `js/villages.js`, `js/parties.js`, `notes/hamlets.md`).
 - **Patrols.** Nobles out on the map have their men at arms along. In every house one collects, and a brother rides out where enemies were seen, by what there is to lose there, and twice a year on a quiet round
   (`js/parties.js`, `notes/patrols.md`).
-- **Bandits.** A band from the charcoal burners' camp robs hamlets, hunters and nobles with goods, and loses to whoever has more men. It leaves players alone for now
+- **Bandits.** Three bands from the charcoal burners' camp, one close and two far, rob hamlets, hunters and nobles with goods, and lose to whoever has more men. They leave players alone for now
   (`js/parties.js`, `notes/bandits.md`).
 - **Marks.** Everyone out on the map leaves marks that fade, and whoever looks for enemies follows the freshest. Players don't see them yet (`js/parties.js`, `notes/marks.md`).
 - **War.** A town can vote to go to war for another town's hamlet. Its army marches there, and the other one's comes once they hear of it. Whoever holds the hamlet when the war ends keeps it

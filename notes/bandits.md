@@ -3,7 +3,43 @@
 Between patrols and war, at the author's suggestion: "treat them as permanently at war with everyone else, and then use them as a jumping off point for war". The rules are in `js/parties.js`, after the patrols. The camp is the old charcoal
 burners' camp, `The hideout` in `PLACES`.
 
-- **One band,** with a chief who takes all the men along. It starts with 6.
+## Three bands (later the same day)
+
+"multiple bands of bandits, with different prowling grounds", "One close, two farther away", "Still one base", and "We should probably buff bandits as well, a larger camp since it sending out three parties" (the author). `BANDS` in `js/parties.js`.
+
+| | Hamlets | Hunters | Goes home |
+|---|---|---|---|
+| The near one | the pasture | Red Rock's | after two raids that brought something, or 200 ticks |
+| The northern one | the oasis and the forest's edge | Crestwood's | once it has something |
+| The western one | the crossroads and the diggings | Riverside's | once it has something |
+
+- **The far ones stay out:** "the far bands should stay out until they get something or lose a fight or something, and then head home". With nothing to rob yet, they lie in wait on the way the nobles take home from their hamlets. When they've run from someone stronger and haven't seen him for 50 ticks,
+  they go on. After two years with nothing they go home anyway.
+- **The camp** has 24 men at first and never fewer than 15. A band rides out with a third of them. Four join for each raid that brought something, and a quarter leave every winter.
+- **A beaten band** loses a third of its men and is gone for half a year. The other two go on.
+- **Hunters** are only chased by the band on whose grounds they hunt. Without that, all three came across Red Rock's on their way, and those hardly ever got home.
+- Everyone at the camp knows what a band has seen once it's back.
+
+**Measured**, 8 worlds of 9 years with one band and with three:
+
+| | One band | Three |
+|---|---|---|
+| Robberies a year, years 1 to 3 | 1.7 | 3.1 |
+| Robberies a year after that | 0.5 | 2.2 |
+| Hamlets, nobles, hunters robbed | 42, 14, 9 | 102, 51, 26 |
+| Of Red Rock, Crestwood, Riverside | 57, 6, 2 | 150, 19, 10 |
+| Fights lost | 20 | 26: near 7, north 4, west 15 |
+| Men at arms from year 4, in Riverside, Crestwood, Red Rock | 46, 27, 33 | 52, 24, 27 |
+| Families | 463, 369, 236 | 484, 351, 220 |
+
+The pasture was robbed 42 times, the oasis 27, the crossroads 17, the forest's edge 11 and the diggings 5. Red Rock holds three of the five hamlets at first, so it loses the most. The camp had 21 to 31 men on average, and 40 at most.
+
+**Tried:** 18 men, never fewer than 9 and two for each raid: after the third year the bands were as weak as the one is now, and robbed once a year. 30, 21 and six: the camp grew to 62, and hardly anybody could beat them.
+
+## The rules for every band
+
+What's below was written for one band, with 6 men at first. Where it differs, the above holds.
+
 - **Where to:** by chance, and the more there is to take for the time it takes, the likelier. That's one of these:
   - a hamlet whose store is half full, unless the band has robbed it within a year
   - the way the nobles take home from a hamlet it has robbed, to lie in wait there for 45 ticks
