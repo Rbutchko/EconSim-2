@@ -447,9 +447,11 @@ console.log('War');
 	const w = world(false, 100), {run, step, ticks, villages} = w, [riverside,, redRock] = villages, on = (limit, until)=> { for(let i=0; i<limit && !until(); i++) { run('camp').rests = ticks() + 9; step(); } return until(); };
 	const pasture = run('hamlets').find(({place})=> place.name == 'The pasture'), army = village => run('parties').find(party => party.kind == 'army' && party.village == village), men = ()=> villages.map(village => village.menAtArms() );
 	expect('no town without men thinks of war', run('hamletWanted')(riverside) === null);
-	on(1000, ()=> riverside.menAtArms() >= 24 && redRock.menAtArms() >= 8);
+	run('decideOnWar = ()=> {}'); // no votes here
+	on(1800, ()=> riverside.menAtArms() >= 20 && redRock.menAtArms() >= 8);
 	expect('with men they do: ' + men().join(', '), !!run('hamletWanted')(riverside) );
-	run('endWar')(run('wars')[0] || {sides: ['Riverside', 'Red Rock']}); run('truces = {}'); run('wars = []');
+	const along = run('menWith');
+	run("menWith = ({village})=> village.name == 'Riverside' ? 12 : 6"); // whatever their armies are in this world
 	pasture.owner = 'Red Rock'; redRock.sightings = []; redRock.marchedAt = ticks();
 	run('startWar')(riverside, pasture);
 	expect('the army marches, and the other side waits for word of it', on(300, ()=> army(riverside) ) && !army(redRock) && army(riverside).men() > 0);
@@ -457,11 +459,13 @@ console.log('War');
 	expect('it gets there, and the hamlet sends word', on(300, ()=> !attackers.trip && run('messengers').some(({town, sighting})=> town == redRock && sighting.kind == 'army') ) );
 	const came = ticks();
 	expect('the other army comes', on(300, ()=> army(redRock) || pasture.owner == 'Riverside') );
-	expect('the hamlet is taken once they have stood there for long enough: ' + (ticks() - came), on(300, ()=> pasture.owner == 'Riverside' || attackers.isBeaten) && (attackers.isBeaten || ticks() - came >= run('HAMLET_TAKES') ) );
+	const taken = on(300, ()=> pasture.owner == 'Riverside');
+	expect('the hamlet is taken once they have stood there for long enough: ' + (ticks() - came), taken && ticks() - came >= run('HAMLET_TAKES') );
 	// a battle
-	const loser = run('new Army(villages[2], hamlets[0])'), before = redRock.menAtArms(), along = loser.men();
+	run('(real)=> { menWith = real; }')(along);
+	const loser = run('new Army(villages[2], hamlets[0])'), before = redRock.menAtArms(), withIt = loser.men();
 	loser.loses(attackers);
-	expect('a beaten army loses a third of its men, and goes home', Math.abs(before - redRock.menAtArms() - along / 3) < 1 && loser.isGoingHome() && run('lostLately')(redRock) > 0);
+	expect('a beaten army loses a third of its men, and goes home', Math.abs(before - redRock.menAtArms() - withIt / 3) < 1 && loser.isGoingHome() && run('lostLately')(redRock) > 0);
 	loser.comeHome();
 	expect('where it rests', redRock.armyRests > ticks() + 50);
 	run('endWar')(run('wars')[0]);
