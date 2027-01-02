@@ -685,6 +685,17 @@ html.map-open { /* the page behind it stays where it is, and a swipe down doesn'
 	margin: 0;
 	width: 24px;
 }
+.party img + img { /* crossed swords in the corner, while they fight */
+	display: none;
+	height: 20px;
+	position: absolute;
+	right: -10px;
+	top: -11px;
+	width: 20px;
+}
+.party.fighting img + img {
+	display: block;
+}
 .party::after { /* big enough for a finger */
 	content: '';
 	inset: -9px;

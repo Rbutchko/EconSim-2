@@ -1,0 +1,12 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">
+<!-- a bandit with a hood and a cloth over the face, drawn with code by Claude (2027-01-01). For now, until the author has one -->
+<rect width="64" height="64" fill="#3b2f2a"/>
+<path d="M6 64c1-14 9-21 26-21s25 7 26 21z" fill="#26352b"/>
+<path d="M32 6c-13 0-19 11-19 23 0 9 4 17 8 21h22c4-4 8-12 8-21C51 17 45 6 32 6z" fill="#34493a"/>
+<path d="M32 14c-9 0-12 7-12 15 0 9 5 17 12 17s12-8 12-17c0-8-3-15-12-15z" fill="#14100e"/>
+<path d="M22 27c0-5 4-8 10-8s10 3 10 8v4H22z" fill="#d9a67e"/>
+<path d="M21 31c7 3 15 3 22 0 0 9-5 16-11 16s-11-7-11-16z" fill="#8f2a2a"/>
+<path d="M25 24l5 1.500M39 24l-5 1.500" stroke="#3a2416" stroke-width="2" stroke-linecap="round"/>
+<circle cx="28" cy="28" r="1.700" fill="#1a1210"/><circle cx="36" cy="28" r="1.700" fill="#1a1210"/>
+<path d="M26 37c4 1.500 8 1.500 12 0" stroke="#6d1d1d" stroke-width="1.500" fill="none"/>
+</svg>

@@ -10,7 +10,7 @@ The second of five stages to bring nobles, hamlets and war to the map (the autho
   for three hamlets is always on the road, and the stores are often full: each hamlet is visited about once a year.
 - **At home** the noble sells it over 25 market days, at what it goes for in town, and for 3% less each day some is left. The king takes nothing of it yet.
 - **A player** finds a hamlet by coming close to it, like a road, and there they see how much is waiting. They can't trade there. Nobles on the road show like the hunters do.
-- **Not yet:** nobles don't take men along, and nobody fights over a hamlet.
+- **Not yet:** no town takes a hamlet from another. Nobles have men along since the patrols (`notes/patrols.md`), and bandits rob hamlets (`notes/bandits.md`).
 
 ## Measured
 

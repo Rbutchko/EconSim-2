@@ -1,5 +1,6 @@
 // Parties: people of the towns who travel the land, hexagon by hexagon (ways.js). Hunters are the first ones (the author, 2027-01-01: "having hunters go on the
-// world map, and come back"), then nobles who collect from hamlets. A party has a faction, its town's, and a player only sees the ones close to their cart.
+// world map, and come back"), then nobles who collect from hamlets and go on patrol, and bandits. A party has a faction, its town's, and a player only sees the ones close to
+// their cart.
 // No DOM in here, so it also runs in Node; map-ui.js draws them.
 
 // ---- traveling ----
@@ -12,11 +13,13 @@ let partiesSoFar = 0;
 const partyWays = {};
 function partyWay(from, to, pace=1) {
 	let key = [hexKey(from), hexKey(to), pace].join(', ');
-	if(!(key in partyWays) ) {
-		let way = quickestWay(null, [{hexagon: from, ticks: 0}], to);
-		partyWays[key] = way && {length: way.ticks * pace, steps: way.hexagons.slice(1).map( (hexagon, i)=> ({from: way.hexagons[i], to: hexagon, ticks: stepTicks(null, way.hexagons[i], hexagon) * pace, start: 0}) )};
-	}
+	if(!(key in partyWays) ) partyWays[key] = wayBetween(from, to, pace);
 	return partyWays[key];
+}
+// the same, but not kept, for who turns off somewhere on the way
+function wayBetween(from, to, pace=1) {
+	let way = quickestWay(null, [{hexagon: from, ticks: 0}], to);
+	return way && {length: way.ticks * pace, steps: way.hexagons.slice(1).map( (hexagon, i)=> ({from: way.hexagons[i], to: hexagon, ticks: stepTicks(null, way.hexagons[i], hexagon) * pace, start: 0}) )};
 }
 
 class Party {
@@ -33,11 +36,23 @@ class Party {
 		this.arrivesAt = 0;
 		this.gone = false;        // they're home, and no longer on the map
 		this.seen = [];           // the enemies they've seen on the way, see sightings below
+		this.load = null;         // what they've collected or taken: good -> amount
+		this.fight = null;        // the one they're in, see fights below
+		this.chasing = null;      // who they're after: {who, trip}
+		this.chaseLeft = CHASE_LASTS;
 	}
+	// On the way already, they turn at the next hexagon
 	goTo(hexagon) {
-		this.trip = partyWay(this.hexagon, hexagon, this.pace);
+		if(this.trip) {
+			let {step, done} = this.stepNow(), way = wayBetween(step.to, hexagon, this.pace);
+			this.trip = {steps: [step].concat(way.steps), length: step.ticks + way.length};
+			this.arrivesAt = ticks + this.trip.length - done;
+		}
+		else {
+			this.trip = partyWay(this.hexagon, hexagon, this.pace);
+			this.arrivesAt = ticks + this.trip.length;
+		}
 		this.goal = hexagon;
-		this.arrivesAt = ticks + this.trip.length;
 	}
 	isGoingHome() {
 		return !!this.trip && sameHex(this.goal, this.home);
@@ -46,12 +61,17 @@ class Party {
 	roadDone() {
 		return this.trip.length - (this.arrivesAt - ticks);
 	}
+	// the step they're on, and how many ticks of it are behind them
+	stepNow() {
+		let done = this.roadDone(), {steps} = this.trip, number = 0;
+		while(number < steps.length - 1 && done >= steps[number].ticks) done -= steps[number++].ticks;
+		return {step: steps[number], done};
+	}
 	// the hexagon they're in now. On the way from one to the next, the closest
 	hexNow() {
 		if(!this.trip) return this.hexagon;
-		let done = this.roadDone(), {steps} = this.trip, number = 0;
-		while(number < steps.length - 1 && done >= steps[number].ticks) done -= steps[number++].ticks;
-		return done < steps[number].ticks / 2 ? steps[number].from : steps[number].to;
+		let {step, done} = this.stepNow();
+		return done < step.ticks / 2 ? step.from : step.to;
 	}
 	// nobody in town knows what they've seen until they're back
 	comeHome() {
@@ -59,21 +79,29 @@ class Party {
 		tellOfSightings(this.village, this.seen);
 	}
 	tick() {
-		if(wars.length) lookAround(this);
-		if(!this.trip) return this.wait();
+		if(this.fight && this.fight.goesOn(this) ) return;
+		if(wars.length || (camp && camp.out) ) lookAround(this);
+		if(this.gone || this.fight) return;
+		if(!this.trip) return this.chasing ? undefined : this.wait();
 		if(ticks < this.arrivesAt) return;
 		this.hexagon = this.goal;
 		this.trip = null;
-		this.arrive();
+		if(!this.chasing) this.arrive();
 	}
 	arrive() {} // for each kind: what they do when they get somewhere
 	wait() {}   // and every tick they stay there
+	strength() { return 0; }          // in a fight the stronger side wins
+	hunts(other) { return false; }    // would they go after these enemies?
+	sees(other) {}                    // what they do when enemies come close
+	wins(other) {}                    // after a fight
+	loses(other) {}
 }
 
 // every tick, see step() in main.js
 function updateParties() {
 	if(ticks % YEAR_LENGTH == (FALL - 1) * SEASON_LENGTH) sendHunters();
 	sendNobles();
+	updateBandits();
 	if(!parties.length) return;
 	for(let party of parties) party.tick();
 	if(parties.some(party => party.gone) ) parties = parties.filter(party => !party.gone);
@@ -81,16 +109,25 @@ function updateParties() {
 
 // ---- sightings ----
 // Parties see the enemies who come close, as a player sees parties, and tell of them when they're home. Until then nobody in town knows. An old sighting counts for less
-// every day. Who an enemy is comes with the wars, and bandits later, so for now there's nobody to see. For later: players who report for their faction (the author)
+// every day. For later: players who report for their faction (the author)
+const BANDITS = 'Bandits'; // their faction, "permanently at war with everyone else" (the author, 2027-01-01)
 let wars = []; // two towns each, like ['Riverside', 'Red Rock']
-const areEnemies = (one, other)=> wars.some(sides => one != other && sides.includes(one) && sides.includes(other) );
+const areEnemies = (one, other)=> one != other && (one == BANDITS || other == BANDITS || wars.some(sides => sides.includes(one) && sides.includes(other) ) );
 const SIGHTING_LASTS = 150; // ticks until it's forgotten
 
 function lookAround(party) {
+	let prey = null, closest = Infinity;
 	for(let other of parties) {
-		if(!areEnemies(party.faction, other.faction) || hexesApart(party.hexNow(), other.hexNow() ) > PARTY_SIGHT) continue;
+		if(other.gone || !areEnemies(party.faction, other.faction) ) continue;
+		let away = hexesApart(party.hexNow(), other.hexNow() );
+		if(away > PARTY_SIGHT) continue;
 		party.seen = party.seen.filter(sighting => sighting.who != other.id).concat({who: other.id, hexagon: other.hexNow(), at: ticks}); // where they were last
+		if(other.fight) continue;
+		party.sees(other);
+		if(party.hunts(other) && away < closest) [prey, closest] = [other, away];
 	}
+	if(prey && closest <= FIGHT_REACH) return new Fight(party, prey);
+	if(prey || party.chasing) chase(party, prey);
 }
 function tellOfSightings(village, seen) {
 	village.sightings = village.sightings.filter(({who, at})=> ticks - at < SIGHTING_LASTS && !seen.some(sighting => sighting.who == who && sighting.at >= at) ).concat(seen);
@@ -108,6 +145,82 @@ function isOnWay(village, hexagon, sighting) {
 	return !!way && way.steps.some(step => hexesApart(step.to, sighting.hexagon) <= PARTY_SIGHT);
 }
 
+// ---- chases and fights ----
+// A party that sees enemies it's stronger than goes after them, if it can head them off before long: "Nobles should chase, but not infinitely. They still have a timeline
+// generally to get home by" (the author, 2027-01-01). Then it goes on with what it was doing. Wars will use the same
+const CHASE_LASTS = 30; // ticks on one trip. About what a noble takes on a road to catch bandits who are 3 hexagons ahead
+const FIGHT_REACH = 1;  // hexagons: next to each other
+const FIGHT_TAKES = 10; // ticks. "The battle takes some time" (the author)
+
+function chase(party, prey) {
+	let was = party.chasing;
+	if(was && (was.who != prey || --party.chaseLeft <= 0) ) return endChase(party);
+	if(party.chaseLeft <= 0 || party.letGo == prey.trip) return;
+	if(was && was.trip == prey.trip && party.trip) return; // still on the way to where they'll meet
+	let where = headOff(party, prey);
+	if(!where) {
+		party.letGo = prey.trip;
+		return was && endChase(party);
+	}
+	if(!was) party.errand = party.trip ? party.goal : party.hexagon;
+	party.chasing = {who: prey, trip: prey.trip};
+	if(party.trip || !sameHex(where, party.hexagon) ) party.goTo(where);
+}
+// back to what they were doing
+function endChase(party) {
+	party.chasing = null;
+	if(party.trip || !sameHex(party.errand, party.hexagon) ) party.goTo(party.errand);
+	else party.arrive();
+}
+// the first hexagon on their way that the party gets to before they do. null if there's none close enough
+function headOff(party, prey) {
+	let now = party.trip && party.stepNow(), from = now ? now.step.to : party.hexagon, first = now ? now.step.ticks - now.done : 0;
+	let isInTime = (hexagon, time)=> {
+		let way = wayBetween(from, hexagon, party.pace);
+		return !!way && first + way.length <= time;
+	};
+	if(!prey.trip) return isInTime(prey.hexagon, party.chaseLeft) ? prey.hexagon : null;
+	let there = -prey.roadDone(); // when they get to the end of each step
+	for(let step of prey.trip.steps) {
+		there += step.ticks;
+		if(there > party.chaseLeft) return null;
+		if(there > 0 && isInTime(step.to, there) ) return step.to;
+	}
+	return null;
+}
+
+// Both stand still until it's over. The side with more men wins (the author: "for now it just compares men at arms")
+class Fight {
+	constructor(one, other) {
+		[this.winner, this.loser] = one.strength() > other.strength() ? [one, other] : [other, one];
+		this.startedAt = ticks;
+		this.endsAt = ticks + FIGHT_TAKES;
+		one.fight = other.fight = this;
+	}
+	// every tick, for both sides
+	goesOn(party) {
+		if(ticks >= this.endsAt) {
+			this.end();
+			return party.gone;
+		}
+		if(ticks > this.startedAt) {
+			party.arrivesAt++;
+			party.leavesAt++;
+		}
+		return true;
+	}
+	end() {
+		let {winner, loser} = this;
+		winner.fight = loser.fight = null;
+		winner.wins(loser); // and takes what they have
+		loser.loses(winner);
+		if(winner.chasing) endChase(winner);
+	}
+	against(party) {
+		return party == this.winner ? this.loser : this.winner;
+	}
+}
+
 // ---- hunters ----
 // As fall begins, the best time for meat and skins, the hunters' lodges of each town send out one party together, into the dark forest nearby. Until they're back the
 // lodges do a little worse every day, down to a limit. Then they're as good as new, and there's meat and skins to spare for a season: 'hunters return' in events.js,
@@ -123,6 +236,15 @@ class Hunters extends Party {
 	constructor(village) {
 		super('hunters', village, HUNTERS_PACE);
 		this.leavesAt = 0;
+		this.men = village.count('hunter'); // one from each lodge
+	}
+	strength() {
+		return this.men;
+	}
+	// they don't come back, so their town waits for the good season in vain: "hunters were beaten by bandits and wont return" (the author)
+	loses() {
+		this.gone = true;
+		this.village.hunters = null;
 	}
 	arrive() {
 		if(!sameHex(this.hexagon, this.home) ) {
@@ -174,7 +296,7 @@ function sendHunters() {
 // ---- hamlets ----
 // A few farms with no market and no families of their own yet: goods that gather in a store, for a town's nobles to come and collect (the author, 2027-01-01: "artificial
 // things that have goods to be collected on a timer", and "whoever owns a hamlet gets the right to collect there"). Where they are and what they make is in PLACES in
-// villages.js. Nothing stops anyone from collecting yet. What they do to prices is in notes/hamlets.md
+// villages.js. Bandits rob them, see below. What they do to prices is in notes/hamlets.md
 const HAMLET_HOLDS = 150; // the store has room for what it makes in so many ticks
 
 let hamlets = []; // {place, owner: the town whose nobles collect there, emptied: when they last did, expected: the party on its way there}
@@ -185,6 +307,7 @@ class Hamlet {
 		this.owner = place.hamlet.owner;
 		this.emptied = ticks;
 		this.expected = null;
+		this.robbed = null; // when bandits last emptied it
 	}
 	// good -> how much is waiting. It only needs working out when somebody asks
 	store() {
@@ -208,31 +331,54 @@ function startHamlets() {
 }
 
 // ---- nobles on horseback ----
-// A noble who goes out takes all the men at arms of the house along (the author, 2027-01-01: "for now nobles just march with all their men at arms"). They're paid and fed as
-// if they were at home. A noble who's free collects if there's enough to collect, goes on patrol if that's worth it, and stays at home otherwise ("When not collecting
-// rent they patroll or stay at home")
+// Nobles take their men at arms along, who are paid and fed as if they were at home. In every house there are two who ride out: one collects from the hamlets, and a brother
+// goes on patrol (the author, 2027-01-01: "We dont need other noble houses to have multiple nobles- brothers are a thing"). Each has half the men, so that there are some for the
+// other. In a town without hamlets there's nothing to collect, and the one on patrol has them all
 class NobleParty extends Party {
-	constructor(noble, hexagon) {
+	constructor(noble, hexagon, errand='collecting') {
 		super('noble', noble.village);
 		this.noble = noble;
-		noble.away = this;
+		this.does = errand;
+		noble.away[errand] = this;
 		this.goTo(hexagon);
 	}
 	men() {
-		return this.noble.soldiers.length;
+		let all = this.noble.soldiers.length, half = Math.floor(all / 2);
+		return !hamletsOf(this.village).length ? all : this.does == 'patrol' ? half : all - half;
+	}
+	strength() {
+		return this.men();
+	}
+	// Any noble who isn't bringing goods home goes after weaker bandits. Other towns' nobles, once there are wars
+	hunts(other) {
+		return !this.load && other.faction == BANDITS && other.strength() < this.strength();
+	}
+	// what they had with them is the winner's, who takes it home to sell
+	wins(other) {
+		this.beaten = other.id;
+		if(!other.load) return;
+		this.load = other.load;
+		this.chasing = null;
+		this.goTo(this.home);
+	}
+	loses() {
+		this.load = {};
+		this.chasing = null;
+		this.goTo(this.home);
 	}
 	comeHome() {
 		super.comeHome();
-		this.noble.away = null;
+		this.noble.away[this.does] = null;
+		this.village.sightings = this.village.sightings.filter(({who})=> who != this.beaten);
+		if(this.load) this.noble.bringHome(this.load);
 	}
 }
 function sendNobles() {
 	for(let village of villages) {
 		if(!isOnMap(village) ) continue;
 		for(let noble of village.nobles) {
-			if(noble.away) continue;
-			let party = collectFrom(noble) || patrolFrom(noble);
-			if(party) parties.push(party);
+			for(let party of [!noble.away.collecting && collectFrom(noble), !noble.away.patrol && patrolFrom(noble)])
+				if(party) parties.push(party);
 		}
 	}
 }
@@ -247,15 +393,15 @@ class Collector extends NobleParty {
 	constructor(noble, hamlet) {
 		super(noble, hamlet.place.hexagon);
 		this.hamlet = hamlet;
-		this.load = null; // good -> amount, on the way home
 		hamlet.expected = this;
 	}
 	arrive() {
-		if(this.load) {
-			this.comeHome();
-			this.noble.bringHome(this.load);
-		}
+		if(this.load) this.comeHome();
 		else this.leavesAt = ticks + COLLECTING_TAKES;
+	}
+	comeHome() {
+		super.comeHome();
+		if(this.hamlet.expected == this) this.hamlet.expected = null; // they turned back before they got there
 	}
 	wait() {
 		if(ticks < this.leavesAt) return;
@@ -283,15 +429,16 @@ function collectFrom(noble) {
 // ---- nobles on patrol ----
 // One ride out to a place, a short stay, and back. Where: to one of the town's hamlets, or half the way to another town. That's picked like a hamlet to collect from: what
 // the town would likely lose there, which is what's there to take and how likely the enemies seen are to be there still, for the time it takes. When: once that's more than
-// what it costs to be out, so there are many patrols in bad years and few in quiet ones. And until there's anyone to see, a quiet round once a year for each noble, to the
-// place that has gone longest without a visit. (the author, 2027-01-01: "that is a good at least part of the solution. We can try that")
+// what it costs to be out, so there are many patrols in bad years and few in quiet ones. (the author, 2027-01-01: "that is a good at least part of the solution. We can try that")
+// When nobody has been seen, a quiet round twice a year for each noble, to where there's the most to lose and nobody has been for a while. That's before anyone has robbed it:
+// "Patrolling a place where the enemy raided before is a bit closing the barn door when the horse bolted" (the author)
 const PATROL_STAYS = 10;              // ticks where they go
-const QUIET_ROUND_EVERY = 300;        // ticks
+const QUIET_ROUND_EVERY = 150;        // ticks
 const ROAD_CARRIES = {'wheat': 200};  // what there is to take on a road: about a cart of grain, until there are carts to rob
 
 class Patrol extends NobleParty {
 	constructor(noble, place) {
-		super(noble, place.hexagon);
+		super(noble, place.hexagon, 'patrol');
 		this.place = place;
 		this.leavesAt = this.lookedAt = 0;
 		noble.lastRound = ticks;
@@ -323,19 +470,123 @@ function patrolled(village) {
 const costOfBeingOut = (noble, time)=> 0;
 
 function patrolFrom(noble) {
-	let {village} = noble, isQuiet = !village.sightings.length;
+	let {village} = noble, isQuiet = !village.sightings.some(({at})=> ticks - at < SIGHTING_LASTS);
 	if(noble.lastRound === null) noble.lastRound = ticks - Math.round(QUIET_ROUND_EVERY * (1 - (village.nobles.indexOf(noble) + 1) / village.nobles.length) ); // so they don't all go at once
-	if(isQuiet && ticks - noble.lastRound < QUIET_ROUND_EVERY) return null;
-	let free = patrolled(village).filter(({name})=> !parties.some(party => party.place && party.faction == village.name && party.place.name == name) ), best = null, most = 0;
-	for(let place of free) {
+	let isDue = ticks - noble.lastRound >= QUIET_ROUND_EVERY;
+	if(isQuiet && !isDue) return null;
+	let best = null, most = 0;
+	for(let place of patrolled(village) ) {
+		if(parties.some(party => party.place && party.faction == village.name && party.place.name == place.name) ) continue;
 		let time = 2 * partyWay(hexOf(village), place.hexagon).length + PATROL_STAYS;
-		let gain = (village.costOf(place.holds) * dangerOn(village, place.hexagon) - costOfBeingOut(noble, time) ) / time;
+		let danger = dangerOn(village, place.hexagon), since = ticks - (village.visited[place.name] || 0);
+		if(isDue) danger = Math.max(danger, Math.min(1, since / HAMLET_HOLDS) / 2); // nobody knows, and less the longer it's been
+		let gain = (village.costOf(place.holds) * danger - costOfBeingOut(noble, time) ) / time;
 		if(gain > most) [best, most] = [place, gain];
 	}
-	if(!best && ticks - noble.lastRound >= QUIET_ROUND_EVERY)
-		for(let place of free)
-			if(!best || (village.visited[place.name] || 0) < (village.visited[best.name] || 0) ) best = place;
 	return best && new Patrol(noble, best);
+}
+
+// ---- bandits ----
+// One band at the old charcoal burners' camp, a faction of its own. Its chief rides out with all of its men to where there's the most to take for the time it takes, and goes
+// after whoever is weaker on the way (the author, 2027-01-01). Around stronger nobles it turns back, and for a while stays away from where it saw them. What it takes is
+// destroyed once it's home, and only feeds the band: "count a successful raid, and then destroy the goods and reward the bandits- dont have them sell in a specific town".
+// So no town's prices or money change. Later "bandits will get their own full village and market". They leave players alone for now, "as we havent had you become part of a
+// faction yet". What was tried is in notes/bandits.md
+const BAND_PACE = 1.5;     // faster than hunters, slower than nobles and players
+const BAND_STARTS = 6;     // men
+const BAND_LEAST = 3;      // the three the player meets at the camp, see 'hideout' in road.js
+const RAID_BRINGS = 2;     // more men join after every raid that brings something home
+const BAND_LEAVES = 0.25;  // and this part goes away every winter. So a big band needs many raids, and there's no need for a limit
+const BEATEN_LOSES = 1 / 3; // part of the men
+const BEATEN_AWAY = 150;   // ticks until a beaten chief is seen again
+const BAND_RESTS = 15;     // ticks at the camp between raids
+const ROBBING_TAKES = 5;   // ticks in a hamlet
+
+let camp = null; // {name, hexagon, men, raids: how many brought something home, out: the band when it's out, backAt, sightings}
+function startBandits() {
+	let place = SPOTS.find(({name})=> name == 'The hideout');
+	camp = !hamlets.length ? null : {name: place.name, hexagon: place.hexagon, men: BAND_STARTS, raids: 0, out: null, backAt: ticks + BAND_RESTS, sightings: [], id: partiesSoFar++};
+}
+
+class Band extends Party {
+	constructor(hamlet) {
+		super('bandits', camp, BAND_PACE);
+		this.id = camp.id; // the same ones each time
+		this.faction = BANDITS;
+		this.hamlet = hamlet;
+		this.leavesAt = 0;
+		camp.out = this;
+		this.goTo(hamlet.place.hexagon);
+	}
+	men() {
+		return camp.men;
+	}
+	strength() {
+		return camp.men;
+	}
+	// hunters, and nobles who have something with them
+	hunts(other) {
+		return !this.load && other.strength() < camp.men && (other.kind == 'hunters' || !!other.load && Object.keys(other.load).length > 0);
+	}
+	sees(other) {
+		if(this.load || this.isGoingHome() || other.strength() <= camp.men) return;
+		this.chasing = null;
+		this.goTo(this.home);
+	}
+	wins(other) {
+		this.load = other.load || {};
+		this.chasing = null;
+		this.goTo(this.home);
+	}
+	loses() {
+		camp.men = Math.max(BAND_LEAST, camp.men - Math.round(camp.men * BEATEN_LOSES) );
+		this.leaveMap(BEATEN_AWAY);
+	}
+	leaveMap(time) {
+		this.gone = true;
+		camp.out = null;
+		camp.backAt = ticks + time;
+	}
+	arrive() {
+		if(!sameHex(this.hexagon, this.home) ) {
+			this.leavesAt = ticks + ROBBING_TAKES;
+			return;
+		}
+		this.comeHome();
+		this.leaveMap(BAND_RESTS);
+		if(!this.load) return;
+		camp.raids++;
+		camp.men += RAID_BRINGS;
+	}
+	wait() {
+		if(ticks < this.leavesAt) return;
+		if(this.hamlet.isHalfFull() ) {
+			this.load = this.hamlet.empty();
+			this.hamlet.robbed = ticks;
+			let town = villages.find(village => village.name == this.hamlet.owner), {hexagon} = this.hamlet.place;
+			messengers.push({town, at: ticks + partyWay(hexagon, hexOf(town) ).length, sighting: {who: this.id, hexagon, at: ticks} });
+		}
+		this.goTo(this.home);
+	}
+}
+
+// people of a robbed hamlet on their way to tell their town of it
+let messengers = []; // {town, at: when they get there, sighting}
+
+function updateBandits() {
+	for(let {town, sighting} of messengers.filter(({at})=> ticks >= at) ) tellOfSightings(town, [sighting]);
+	messengers = messengers.filter(({at})=> ticks < at);
+	if(!camp) return;
+	if(ticks % YEAR_LENGTH == 0) camp.men = Math.max(BAND_LEAST, camp.men - Math.round(camp.men * BAND_LEAVES) );
+	if(camp.out || ticks < camp.backAt) return;
+	let best = null, most = 0;
+	for(let hamlet of hamlets) {
+		if(!hamlet.isHalfFull() ) continue;
+		let way = partyWay(camp.hexagon, hamlet.place.hexagon, BAND_PACE), town = villages.find(village => village.name == hamlet.owner);
+		let worth = town.costOf(hamlet.store() ) * (1 - dangerOn(camp, hamlet.place.hexagon) ) / (2 * way.length + ROBBING_TAKES);
+		if(worth > most) [best, most] = [hamlet, worth];
+	}
+	if(best) parties.push(new Band(best) );
 }
 
 // ---- who sees them ----

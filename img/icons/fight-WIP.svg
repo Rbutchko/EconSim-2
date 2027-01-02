@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">
+<!-- crossed swords, over a fight on the map, drawn with code by Claude (2027-01-01). For now, until the author has one -->
+<circle cx="32" cy="32" r="31" fill="#a8242f" stroke="#fff" stroke-width="2"/>
+<g><path d="M14 12l5 1 26 28-4 4-28-27z" fill="#eef1f5"/><path d="M14 12l29 31-2 2-28-27z" fill="#b9c2cd"/>
+<path d="M36 48l12-12" stroke="#f0c94a" stroke-width="4" stroke-linecap="round"/><path d="M44 44l7 7" stroke="#3a2416" stroke-width="5" stroke-linecap="round"/></g>
+<g transform="matrix(-1 0 0 1 64 0)"><path d="M14 12l5 1 26 28-4 4-28-27z" fill="#eef1f5"/><path d="M14 12l29 31-2 2-28-27z" fill="#b9c2cd"/>
+<path d="M36 48l12-12" stroke="#f0c94a" stroke-width="4" stroke-linecap="round"/><path d="M44 44l7 7" stroke="#3a2416" stroke-width="5" stroke-linecap="round"/></g>
+</svg>
