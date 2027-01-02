@@ -112,9 +112,10 @@ function whatStandsOut() {
 	return news.length ? news.slice(0, 2).map(({text})=> text).join(' ') : 'Every trade had at least some work this season.';
 }
 
-// ---- politics ---- (how it's worked out is in politics.js. Nothing is carried out yet)
+// ---- politics ---- (how it's worked out is in politics.js. Only war is carried out yet)
 // each policy has its own color, apart from the classes', and a short name for a tag
 const POLICY_LOOKS = {
+	war: {short: 'war', color: '#a8321f'},
 	food: {short: 'bring in food', color: '#c98500'},
 	handouts: {short: 'feed the hungry', color: '#a3195b'},
 	materials: {short: 'raw materials in', color: '#8a6a55'},
@@ -124,6 +125,7 @@ const POLICY_LOOKS = {
 };
 // why each class is for or against it, and {share}: how much of its living is at stake
 const WHY_WANTED = {
+	war: {noble: 'what the hamlet makes would bring them {share} of what the land does now (WIP)', craftsman: 'the hamlet makes raw materials they need, or they fear for their sons. It comes to {share} of what they live on (WIP)', artisan: 'it\'s their sons who would serve, and they have much to lose (WIP)'},
 	food: {worker: 'food is cheaper elsewhere. They\'d save {share} of what they spend', noble: 'their farms\' grain would sell for less. {share} of what the land brings in is at stake'},
 	handouts: {worker: '{share} of their families couldn\'t pay for a season\'s food at the year\'s worst', noble: 'seeing them through it would take {share} of their money'},
 	materials: {craftsman: 'raw materials are cheaper elsewhere. They\'d save {share} of what they spend', noble: 'what the land gives would sell for less. {share} of what it brings in is at stake'},
@@ -133,7 +135,7 @@ const WHY_WANTED = {
 };
 let chosenPolicy = null; // the one explained with the graph. null: what the town chose, or with nothing chosen what it wants most
 
-const policyName = (id)=> id ? POLICIES[id].name : 'Nothing';
+const policyName = (id)=> !id ? 'Nothing' : policyNow(id).hamlet ? 'Go to war for ' + hamletName(policyNow(id).hamlet) : POLICIES[id].name;
 const policyShort = (id)=> id ? POLICY_LOOKS[id].short : 'nothing';
 const standingChoice = ()=> records.decisions.length ? lastOf(records.decisions).choice : null;
 const policyNow = (id)=> records.politics.policies.find(policy => policy.id == id);
@@ -149,12 +151,15 @@ function votersOf(id, sign) {
 	return CLASSES.filter(name => votes[name] * sign > 0.0005).sort( (a, b)=> (votes[b] - votes[a]) * sign);
 }
 function whoWants(id) {
+	if(policyNow(id).closed) return 'They can\'t go to war now.'; // too few men, nobody to attack, or attacked themselves
 	let [wanting, against] = [1, -1].map(sign => votersOf(id, sign).map(name => 'the ' + nameOfClass(name) ) );
 	return capitalizeFirst(wanting.length ? listed(wanting) + ' want it' : 'nobody wants it') + (against.length ? ', and ' + listed(against) + ' are against.' : ', and nobody is against.');
 }
 // how it stands against the others: something else only wins if it's well ahead (MOMENTUM)
 function howItStands(id) {
-	let standing = standingChoice(), rival = strongestRival(), lead = supportFor(rival) - supportFor(standing), enough = MOMENTUM * 100, name = '"' + policyName(rival).toLowerCase() + '"';
+	let standing = standingChoice(), rival = strongestRival(), lead = supportFor(rival) - supportFor(standing), enough = momentumOf(standing) * 100, name = '"' + policyName(rival).toLowerCase() + '"';
+	if(policyNow(id).closed) return '';
+	if(standing == 'war') return lead > 0 ? 'But they want ' + name + ' more, so there will be peace as the year ends.' : 'It goes on for as long as it\'s what they want most.';
 	if(id != standing && standing) return 'It has ' + signed(supportFor(id) ) + ' points, and what they chose has ' + signed(supportFor(standing) ) + '. To win it has to be ' + enough + ' ahead as the year ends.';
 	if(!standing) return 'It has ' + signed(supportFor(id) ) + ' points, and needs ' + enough + ' to win.';
 	return lead >= enough ? 'But ' + name + ' is ' + Math.round(lead) + ' points ahead, enough to win the next vote.'
@@ -262,7 +267,7 @@ const SUBJECTS = {
 			value: '', tag: policyShort(standing), tone: 'even', spark: overTime(entry => supportFor(standing || mostWanted()[0], entry) ),
 			name: records.village + '\'s choice', title: standing ? policyName(standing).toLowerCase() : decisions.length ? 'nothing, as no side was strong enough' : 'no vote yet',
 			since: 'next vote as year ' + Math.ceil(thisYear / VOTE_EVERY) * VOTE_EVERY + ' ends',
-			words: (shown == standing ? '' : '<b>' + policyName(shown) + ':</b> ') + whoWants(shown) + ' ' + howItStands(shown),
+			words: warInWords(records.village) + (shown == standing ? '' : '<b>' + policyName(shown) + ':</b> ') + whoWants(shown) + ' ' + howItStands(shown),
 			graph: {draw: drawSupport}
 		};
 	}},

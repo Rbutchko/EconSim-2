@@ -365,6 +365,7 @@ function start(numFirms=startFirms, villageSetup=VILLAGE_SETUP) {
 	}
 	startHamlets();
 	startBandits();
+	startPeace();
 }
 
 // returns the new firm, or undefined if the village has no room for more of that type
