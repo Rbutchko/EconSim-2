@@ -187,8 +187,8 @@ function stepTicks(player, from, to) {
 	return !ticks ? Infinity : knowsRoad(player, from, to) ? ROAD_TICKS : ticks;
 }
 // starts: [{hexagon, ticks}], where they can start, and the ticks it takes to get to that first. Returns {ticks, hexagons}, the
-// first one being where they start, or null if there's no way
-function quickestWay(player, starts, goal) {
+// first one being where they start, or null if there's no way. shuns: hexagon -> how many ticks they'd go round rather than through it
+function quickestWay(player, starts, goal, shuns=null) {
 	if(!knownLand(player, goal).ticks) return null;
 	let best = {}, waiting = []; // hexagon -> {ticks, hexagon, from}; ticks -> the ones to look at then, in the order they were found
 	let reach = (hexagon, ticks, from)=> {
@@ -208,7 +208,7 @@ function quickestWay(player, starts, goal) {
 			}
 			for(let next of hexesAround(spot.hexagon) ) {
 				let ticks = stepTicks(player, spot.hexagon, next);
-				if(ticks < Infinity) reach(next, now + ticks, spot);
+				if(ticks < Infinity) reach(next, now + ticks + (shuns ? shuns(next) : 0), spot);
 			}
 		}
 	return null;

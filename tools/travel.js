@@ -357,10 +357,24 @@ console.log('Bandits');
 		party.arrive = function() { if(same(this.hexagon, this.home) ) this.comeHome(); else this.goTo(this.home); };
 		return party;
 	};
-	let party = ride(20, pasture.place.hexagon), raids = camp.raids;
-	band = meet(party, 15);
-	play(()=> band.gone);
-	expect('a noble with more men beats it, and it is gone for a season, with a third fewer men', band.gone && camp.men == 10 && camp.backAt - ticks() == run('BEATEN_AWAY') && camp.raids == raids);
+	// 20 men at one place come upon 15 bandits at another, with so many ticks left for more than the ride home
+	const upon = (left, at, there)=> {
+		const party = ride(20, at);
+		party.trip = null; party.hexagon = at; party.goTo(there);
+		party.homeBy = ticks() + run('partyWay')(at, party.home).length + left;
+		band = meet(party, 15);
+		band.trip = null; band.hexagon = there; band.goTo(pasture.place.hexagon);
+		return party;
+	};
+	let party = upon(200, [-10, 3], [-10, 5]), raids = camp.raids;
+	play(()=> band.gone, 400);
+	expect('a noble with more men who sees it early chases it down, and it is gone for half a year, with a third fewer men', band.gone && camp.men == 10 && camp.backAt - ticks() == run('BEATEN_AWAY') && run('BEATEN_AWAY') == 150 && camp.raids == raids);
+	party = upon(5, [-7, 15], [-6, 17]);
+	party.trip = null; party.goTo(party.home);
+	const due = party.homeBy;
+	let back = 0;
+	play(()=> { if(party.gone && !back) back = ticks(); return band.gone && party.gone; }, 500);
+	expect('one who sees it late lets it go, and is home in time, while it runs home', camp.men == 15 && band.gone && back && back <= due);
 	party = ride(2, pasture.place.hexagon);
 	party.hexagon = pasture.place.hexagon; party.trip = null; party.load = {'wool': 400}; party.goTo(party.home);
 	band = meet(party, 9);
@@ -377,9 +391,9 @@ console.log('Bandits');
 	party = ride(20, band.home);
 	party.hexagon = hexOf(redRock); party.trip = null; party.goTo(band.home);
 	band = meet(party, 9); band.load = {}; band.trip = null; band.hexagon = pasture.place.hexagon; band.goTo(band.home);
-	party.chaseLeft = 5;
+	party.homeBy = ticks() + 40;
 	play(()=> band.gone || party.gone, 400);
-	expect('nobody chases for long', party.chaseLeft >= 0 && !party.chasing);
+	expect('nobody chases for long', !party.chasing && camp.men == 9);
 	const coins = money(); camp.out = null; camp.backAt = 0;
 	expect('and what it takes puts no coins into the world or out of it', Math.abs(money() - coins) < 1);
 }
@@ -396,7 +410,8 @@ console.log('Marks and searches');
 	const left = all();
 	expect('a party leaves marks where it goes, not in every hexagon', left.length > 2 && left.every(mark => been.some(hexagon => same(hexagon, mark.hexagon) ) ) && left.every( (mark, i)=> !i || apart(mark.hexagon, left[i - 1].hexagon) >= 2) );
 	// someone stronger comes the same way, when it's far out of sight
-	const hunter = make('noble', 'Red Rock', [-12, 14], [-10, 12]);
+	const hunter = make('noble', 'Red Rock', [-12, 14], [-10, 12]), TIME = 60;
+	hunter.homeBy = ticks() + 300;
 	hunter.hunts = ()=> true; hunter.follows = mark => mark.faction == 'Bandits'; hunter.isLooking = ()=> true;
 	expect('which are all there is to see of it by then', apart(hunter.hexNow(), prey.hexNow() ) > run('PARTY_SIGHT') );
 	run('parties').push(prey, hunter);
@@ -406,11 +421,12 @@ console.log('Marks and searches');
 	expect('whoever looks for it follows them, and catches up', searched && !!hunter.fight);
 	const late = make('noble', 'Red Rock', [-12, 14], [-10, 12]);
 	Object.assign(late, {hunts: hunter.hunts, follows: hunter.follows, isLooking: hunter.isLooking});
+	late.homeBy = ticks() + TIME;
 	run('parties = []'); run('parties').push(late);
 	run('marks').forEach(here => here.forEach(mark => { mark.at = ticks() - 5; }) );
 	let spent = 0;
 	for(let i=0; i<150; i++) { run('ticks++'); late.tick(); if(late.search) spent++; }
-	expect('but not for longer than any chase: ' + spent, spent > 0 && spent <= run('CHASE_LASTS') && !late.search && same(late.hexNow(), [-10, 12]) );
+	expect('but not for longer than they have: ' + spent, spent > 0 && spent <= TIME && !late.search && !late.chasing);
 	run('wars.length = 0'); clear();
 	const own = make('noble', 'Red Rock', [-12, 14], [-1, 1]);
 	for(let i=0; i<10; i++) { run('ticks++'); own.tick(); }

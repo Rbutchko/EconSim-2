@@ -239,7 +239,7 @@ const factionColor = (name)=> name == BANDITS ? '#222' : VILLAGE_COLORS[villages
 const PARTY_LOOKS = {
 	hunters: {icon: 'hunter', words: (party)=> 'Hunters from ' + party.faction + (party.isGoingHome() ? ', on their way home with meat and skins' : party.trip ? ', on their way to hunt' : ', hunting here') + ' (WIP)'},
 	noble: {icon: 'rider', words: (party)=> 'A noble of ' + party.faction + menInWords(party.men() ) + (party.place ? (party.isGoingHome() ? ', on their way home from a patrol' : party.trip ? (party.place.road ? ', on patrol along ' : ', on patrol to ') + placeName(party.place) : ', on patrol here') : party.load ? ', on their way home with ' + cartsInWords(party.load) : party.trip ? ', on their way to collect what\'s owed' : ', collecting what\'s owed here') + ' (WIP)'},
-	bandits: {icon: 'bandit', words: (party)=> party.men() + ' bandits' + (party.isGoingHome() ? ', on their way back with ' + (party.load ? 'what they took' : 'nothing') : party.trip ? ', looking for someone to rob' : party.target.hamlet ? ', robbing the people here' : ', lying in wait') + ' (WIP)'}
+	bandits: {icon: 'bandit', words: (party)=> party.men() + ' bandits' + (party.running ? ', running from someone stronger' : party.isGoingHome() ? ', on their way back with ' + (party.load ? 'what they took' : 'nothing') : party.trip ? ', looking for someone to rob' : party.target.hamlet ? ', robbing the people here' : ', lying in wait') + ' (WIP)'}
 };
 // while they chase or fight, that's all there is to say
 function partyInWords(party) {

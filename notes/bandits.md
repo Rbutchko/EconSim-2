@@ -3,38 +3,46 @@
 Between patrols and war, at the author's suggestion: "treat them as permanently at war with everyone else, and then use them as a jumping off point for war". The rules are in `js/parties.js`, after the patrols. The camp is the old charcoal
 burners' camp, `The hideout` in `PLACES`.
 
-- **One band,** with a chief who takes all the men along. It starts with 12.
+- **One band,** with a chief who takes all the men along. It starts with 6.
 - **Where to:** by chance, and the more there is to take for the time it takes, the likelier. That's one of these:
   - a hamlet whose store is half full, unless the band has robbed it within a year
   - the way the nobles take home from a hamlet it has robbed, to lie in wait there for 45 ticks
   - in fall, the dark forest where a town's hunters go, if the band has more men than they are
   It stays away for a while from where it saw stronger nobles. After a raid it goes on to the next place, and home after two that brought something, or after 200 ticks.
 - **Chasing:** the band goes after hunters and nobles with goods if it has more men, and turns back when it sees a stronger noble. Any noble who isn't bringing goods home goes after the band if it has more men. They head the others off: they ride
-  to the first place on their way that they get to sooner. "Nobles should chase, but not infinitely. They still have a timeline generally to get home by", so it's 60 ticks at most on one trip, with the time they spend searching (`notes/marks.md`).
-- **Speed:** a cart and a noble take 1, bandits 1.5, and hunters 2. Nobles with goods needn't be slower: the band heads them off.
+  to the first place on their way that they get to sooner. "Nobles should chase, but not infinitely. They still have a timeline generally to get home by", and "a noble is on a timetable to be home by, so they only fully chase
+  them down if caught them early" (the author). Every trip has a time to be home by: the way there, the stay, the way back and 20 ticks to spare. A chase or a search goes on for as long as the noble can still make that. Afterwards he goes on with his
+  errand if there's time for it, and home if not. Armies can have such a time too.
+- **Running:** "bandits should run from fights they think they cant win". When the band sees a stronger noble it turns round and goes home, off the roads and round him and the towns. If he could get in the way, it first goes 6 hexagons to where he'd be
+  furthest behind. It does so with goods too. Who runs has to be caught up with, while others fight as soon as they're next to each other.
+- **Speed:** a cart and a noble take 1, bandits 1.25 (1.5 at first: "lets just make them a bit faster"), and hunters 2. Nobles with goods needn't be slower: the band heads them off.
 - **Fights** start next to each other and take 10 ticks. The side with more men wins. Hunters count as one man for each lodge, so 3 to 5.
-- **Who loses:** beaten hunters never come home that year, so there's no good season after their return. A beaten noble loses the goods and nothing else for now. A beaten band loses a third of its men, and is gone for a season. Whoever beats it
+- **Who loses:** beaten hunters never come home that year, so there's no good season after their return. A beaten noble loses the goods and nothing else for now. A beaten band loses a third of its men, and is gone for half a year. Whoever beats it
   takes what it had home and sells it.
 - **What it takes** is destroyed at the camp: "count a successful raid, and then destroy the goods and reward the bandits- dont have them sell in a specific town as it m8ght throw off balence numbers". So no coins come into the world or leave it.
-  Four men join for each raid that brought something, once the band is home.
-- **How big it gets:** a quarter of the men leave every winter, and never below eight. So a big band needs many raids, and there's no limit to set.
+  Two men join for each raid that brought something, once the band is home.
+- **How big it gets:** a quarter of the men leave every winter, and never below three. So a big band needs many raids, and there's no limit to set.
 - **News:** somebody from a robbed hamlet goes and tells its town, and nobles patrol by that as by any sighting.
 - **Brothers:** in every house one noble collects and a brother patrols, each with half the men ("We dont need other noble houses to have multiple nobles- brothers are a thing"). In Riverside, without hamlets, there's nothing to collect, so the one on
   patrol has them all.
 - **Before the barn door:** a quiet round goes to where there's the most to lose, and nobody has been for a while, twice a year for each house. "Patrolling a place where the enemy raided before is a bit closing the barn door when the horse bolted".
 - **Players** are left alone, "as we havent had you become part of a faction yet". They see bandits near their cart like everyone else, with crossed swords over a fight. The story at the camp is as it was.
 - **Not yet:** nobles don't attack the camp, and "bandits will get their own full village and market eventually".
-- **No road to the camp:** "we should remove the road to the hideout" (the author). From Red Rock it takes a cart 63 ticks in place of 30, and from Riverside 129 in place of 72, or 141 for a player who hasn't seen the forest. Bandits take half as long again.
+- **No road to the camp:** "we should remove the road to the hideout" (the author). From Red Rock it takes a cart 63 ticks in place of 30, and from Riverside 129 in place of 72, or 141 for a player who hasn't seen the forest. Bandits take a quarter longer.
 
 ## Measured
 
 8 worlds of 9 years, with nobody playing.
 
-- **Robbed:** 38 hamlets, so one every two years: 18 times the pasture, 14 the oasis, 3 the forest's edge, 2 the crossroads and 1 the diggings. Also 25 nobles with goods, and 21 parties of hunters, all of them Red Rock's: it's the closest town, with three of the five hamlets.
-  Riverside's hunters are 177 ticks from the camp, and carry too little to ride that far for. Weighing what there is to take less made no difference.
-- **Beaten:** the band lost 39 fights. It had 28 men at most, and in four of the worlds it stayed at eight from the sixth year on.
-- **The towns,** averages of years 3 to 8 in 4 worlds, as it was before and now: men at arms in Red Rock 24 and 25, in Crestwood 22 and 23, in Riverside 46 and 48. Families and prices are within chance.
-- **Speed:** 9.4 ms a tick before and 8.7 now, so no slower.
+- **Robbed:** 31 hamlets: 16 times the pasture, 6 the oasis, 5 the crossroads, 4 the forest's edge and never the diggings. Also 16 nobles with goods, and 8 parties of hunters, all of them Red Rock's: it's the closest town, with three of the five hamlets.
+  Riverside's hunters are far from the camp, and carry too little to ride that far for.
+- **When:** in the first three years, while the towns have few men at arms, 3 robberies in two years. From the fourth on, 2 in five years.
+- **Beaten:** the band lost 25 fights, so one in three years, and one in two years from the fourth on. It had 11 men at most, and mostly 3 later.
+- **Chases:** it met stronger nobles 50 times. Those with 50 ticks or more to spare caught it 14 times of 31, the others 4 of 19.
+- **A bigger band:** never fewer than 6 and three more for each raid didn't rob more. 12 at first, never fewer than 8 and four more for each raid, tried before it ran as well as now, grew to 28 men and hardly ever lost, so the numbers are the ones from the plan.
+- **The towns,** averages of years 3 to 8 in 8 worlds, before marks and now: men at arms in Red Rock 24 and 30, more in each of the worlds, as it's robbed less. In Crestwood 21 and 18, in Riverside 44 and 42: both within chance, as Crestwood goes from 5 to 31 between
+  worlds. Families and prices are about the same, and no town died out.
+- **Speed:** 9.4 ms a tick before and 8.2 now, so no slower.
 
 ## Measured with the first version
 
