@@ -16,14 +16,16 @@ class Village {
 	// output: firm type -> how much those firms make here compared to normal, e.g. {'farm': 0.8, 'mine': 1.5}
 	// caps: replaces the normal limits, e.g. {'farm': 35}. 0 for a trade there never is, e.g. {'bookmaker': 0}
 	// nobles: how many noble houses, if not NOBLE_HOUSES
+	// size: how many firms and families it starts with, compared to normal (START_MIX in main.js), e.g. 1.5: half as many again
 	// gifts: goods its first firms start with on top of the usual, e.g. {'ranch': {'wheat': 600}}
 	// likes: what people there like more than others do, e.g. {'ale': 3}: three times its usual share of the mix (MIXES in needs.js)
 	// called: what a trade is called there, if not by its usual name, e.g. {'coalmine': 'coal mine'}
 	// recipes: trades that work another way there: firm type -> what to replace in its recipe, e.g. {'ranch': {produceCost: {'wheat': 4, 'labor': 10} } }
 	// knownFor: what the player is told about it
-	constructor({name, output={}, caps={}, nobles=NOBLE_HOUSES, gifts={}, likes={}, called={}, recipes={}, knownFor=''}) {
+	constructor({name, output={}, caps={}, nobles=NOBLE_HOUSES, size=1, gifts={}, likes={}, called={}, recipes={}, knownFor=''}) {
 		this.name = name;
 		this.houses = nobles;
+		this.size = size;
 		this.knownFor = knownFor;
 		this.output = output;
 		this.caps = Object.assign({}, FIRM_CAPS, caps);
@@ -144,6 +146,7 @@ const VILLAGE_SETUP = [
 //   output: firm type -> how much those firms make here compared to normal
 //   caps: the most firms of a type it can have, if not the normal limits (FIRM_CAPS). 0 for a trade there never is
 //   nobles: how many noble houses, if not NOBLE_HOUSES
+//   size: how much bigger than normal it starts, e.g. 1.5: half as many firms and families again
 //   gifts: goods its first firms start with on top of the usual, by firm type
 //   likes: goods people there like more than others do, and how many times their usual share of the mix (MIXES in needs.js). Under 1 is less.
 //     Red Rock likes its ale (the author, 2026-12-26). Books are prized where nobody makes them, see notes/fine-goods.md
@@ -198,7 +201,9 @@ const PLACES = [
 			knownFor: 'wheat',
 			output: {'farm': 1.45, 'forester': 0.96, 'mine': 0.7},
 			caps: {'farm': 60, 'mine': 12, 'ranch': 17, 'forester': 20, 'mint': 20},
-			nobles: 3
+			nobles: 3,
+			size: 1.5 // it has the most land, and a trade pays the nobles no rent until its land is all in use. With a normal start they had nothing for two or three
+			          // years, and no men at arms (the author, 2027-01-01: "Maybe have the starting start with more of the slots filled?")
 		}
 	},
 	{
