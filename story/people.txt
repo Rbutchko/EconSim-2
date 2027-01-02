@@ -26,7 +26,7 @@ He taps the pin with one finger. "Men who cut a pin want you stopped somewhere q
 
 ## tells hideout
 intro: Jones doesn't come out to meet you this time. He's standing in the shadow of the barn, and he looks up the road and down it before he beckons you over, without a word. Then he takes you in by the back door. (WIP)
-unlocks: There is a new place on the Map tab: the old camp Jones told you about. The roads there go from Red Rock and Riverside. You can also visit the armorer in Riverside now. (WIP)
+unlocks: There is a new place on the Map tab: the old camp Jones told you about. No road goes there any more. You can also visit the armorer in Riverside now. (WIP)
 
 Jones waits until the door is shut before he says anything.
 

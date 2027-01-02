@@ -336,6 +336,7 @@ to the page's address.
   (`js/parties.js`, `notes/patrols.md`).
 - **Bandits.** A band from the charcoal burners' camp robs hamlets, hunters and nobles with goods, and loses to whoever has more men. It leaves players alone for now
   (`js/parties.js`, `notes/bandits.md`).
+- **Marks.** Everyone out on the map leaves marks that fade, and whoever looks for enemies follows the freshest. Players don't see them yet (`js/parties.js`, `notes/marks.md`).
 - **Placeholder art.** Pictures in `img/places` with WIP in their name are placeholders, and say so on the page. To replace one, add the final
   picture without WIP in its name and change the `art` line in `js/scenes.js`.
 - **Where and when.** The top bar shows the village's name on its picture (`drawStatus` in `js/map-ui.js`), and the season. On wider screens the season

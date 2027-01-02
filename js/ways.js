@@ -114,15 +114,12 @@ function hexesApart([row, column], [toRow, toColumn]) {
 }
 
 // ---- roads ----
-// The hexagons every road goes through, as they're painted. The ones to the hideout aren't painted: nobody uses them any more, and
-// the player only knows them once the story tells of the place.
+// The hexagons every road goes through, as they're painted. There's none to the hideout (the author, 2027-01-01: "we should remove the road to the hideout")
 // There's one road from Crestwood to Red Rock, and the one from Riverside meets it at a crossroads (the author, 2026-12-28)
 const WAYS = {
 	'Riverside to Crestwood': [[0, 0], [-1, 0], [-2, 1], [-3, 1], [-4, 1], [-5, 0], [-6, 1], [-7, 1], [-8, 2], [-9, 2], [-10, 3], [-11, 2], [-12, 2], [-13, 1], [-14, 1], [-15, 0], [-16, 0], [-17, -1], [-18, -1], [-19, -2], [-20, -2], [-21, -2], [-22, -2], [-23, -2], [-24, -2], [-25, -2], [-26, -1], [-27, -2], [-28, -1]],
 	'Riverside to Red Rock': [[0, 0], [-1, 0], [-2, 1], [-3, 1], [-4, 1], [-5, 0], [-6, 1], [-7, 1], [-8, 2], [-9, 2], [-10, 3], [-10, 4], [-10, 5], [-10, 6], [-11, 6], [-11, 7], [-11, 8], [-11, 9], [-11, 10], [-11, 11], [-12, 12], [-12, 13], [-12, 14]],
-	'Crestwood to Red Rock': [[-28, -1], [-27, -2], [-26, -1], [-25, -2], [-24, -2], [-23, -2], [-22, -2], [-21, -2], [-20, -2], [-19, -2], [-18, -1], [-17, -1], [-16, 0], [-15, 0], [-14, 1], [-13, 1], [-12, 2], [-11, 2], [-10, 3], [-10, 4], [-10, 5], [-10, 6], [-11, 6], [-11, 7], [-11, 8], [-11, 9], [-11, 10], [-11, 11], [-12, 12], [-12, 13], [-12, 14]],
-	'Red Rock to The hideout': [[-12, 14], [-11, 14], [-10, 15], [-10, 16], [-10, 17], [-9, 17], [-8, 18], [-8, 19], [-7, 19], [-6, 20], [-6, 21]],
-	'Riverside to The hideout': [[0, 0], [-1, 0], [-2, 1], [-3, 1], [-3, 2], [-3, 3], [-3, 4], [-3, 5], [-3, 6], [-3, 7], [-3, 8], [-3, 9], [-3, 10], [-3, 11], [-3, 12], [-3, 13], [-3, 14], [-3, 15], [-3, 16], [-4, 17], [-5, 17], [-6, 18], [-6, 19], [-6, 20], [-6, 21]]
+	'Crestwood to Red Rock': [[-28, -1], [-27, -2], [-26, -1], [-25, -2], [-24, -2], [-23, -2], [-22, -2], [-21, -2], [-20, -2], [-19, -2], [-18, -1], [-17, -1], [-16, 0], [-15, 0], [-14, 1], [-13, 1], [-12, 2], [-11, 2], [-10, 3], [-10, 4], [-10, 5], [-10, 6], [-11, 6], [-11, 7], [-11, 8], [-11, 9], [-11, 10], [-11, 11], [-12, 12], [-12, 13], [-12, 14]]
 };
 // Other roads that are painted, to places the story hasn't got to yet. The player knows of one where they've been close enough to see it
 const TRACKS = [
@@ -139,7 +136,7 @@ function layRoad(hexagons, road) {
 		(ROADS[key] = ROADS[key] || []).push(road);
 	}
 }
-for(let name in WAYS) layRoad(WAYS[name], {ends: name.split(' to '), painted: !name.includes('The hideout')});
+for(let name in WAYS) layRoad(WAYS[name], {ends: name.split(' to '), painted: true});
 for(let track of TRACKS) layRoad(track, {ends: null, painted: true});
 
 // the hexagons of the road from one place to another, by their names. None if there isn't one
@@ -190,8 +187,8 @@ function stepTicks(player, from, to) {
 	return !ticks ? Infinity : knowsRoad(player, from, to) ? ROAD_TICKS : ticks;
 }
 // starts: [{hexagon, ticks}], where they can start, and the ticks it takes to get to that first. Returns {ticks, hexagons}, the
-// first one being where they start, or null if there's no way
-function quickestWay(player, starts, goal) {
+// first one being where they start, or null if there's no way. shuns: hexagon -> how many ticks they'd go round rather than through it
+function quickestWay(player, starts, goal, shuns=null) {
 	if(!knownLand(player, goal).ticks) return null;
 	let best = {}, waiting = []; // hexagon -> {ticks, hexagon, from}; ticks -> the ones to look at then, in the order they were found
 	let reach = (hexagon, ticks, from)=> {
@@ -211,7 +208,7 @@ function quickestWay(player, starts, goal) {
 			}
 			for(let next of hexesAround(spot.hexagon) ) {
 				let ticks = stepTicks(player, spot.hexagon, next);
-				if(ticks < Infinity) reach(next, now + ticks, spot);
+				if(ticks < Infinity) reach(next, now + ticks + (shuns ? shuns(next) : 0), spot);
 			}
 		}
 	return null;

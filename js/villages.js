@@ -233,7 +233,7 @@ const PLACES = [
 		name: 'The hideout', hexagon: [-6, 21], icon: 'camp',
 		art: 'hideout-WIP.svg',
 		moment: 'hideout',
-		about: 'An old charcoal burners\' camp in the hills, between Red Rock and Riverside. Jones says there have been fires there at night. (WIP)'
+		about: 'An old charcoal burners\' camp in the hills, between Red Rock and Riverside. No road goes there any more. Jones says there have been fires there at night. (WIP)'
 	},
 	{
 		name: 'The crossroads', hexagon: [-10, 3], icon: 'wheat',

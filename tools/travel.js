@@ -163,7 +163,8 @@ console.log('What they know of the land');
 	w.run('player.open.places = ["The hideout"]');
 	player.travelTo(riverside);
 	go(w);
-	expect('once they\'re told, there\'s the old road: ' + player.timeToTravel(w.run('SPOTS')[0]), player.timeToTravel(w.run('SPOTS')[0]) == roadTicks('Riverside', 'The hideout') );
+	const camp = player.timeToTravel(w.run('SPOTS')[0]);
+	expect('once they\'re told, they can go there, without a road for the last part: ' + camp, camp > 100 && camp < 160 && !w.run('knowsRoad')(player, [-3, 2], [-3, 3]) );
 	player.travelTo(w.run('SPOTS')[0]);
 	go(w);
 	expect('and what happens there', nameOf(player.happening) == 'hideout' && !player.travelTo(riverside) );
@@ -320,19 +321,20 @@ console.log('Bandits');
 	const hamlet = name => run('hamlets').find(({place})=> place.name == name), pasture = hamlet('The pasture'), on = (limit, until)=> { for(let i=0; i<limit && !until(); i++) step(); return until(); };
 	const money = ()=> [...villages.flatMap(village => village.firms() ), player].reduce( (sum, one)=> sum + one.inventory.money, 0);
 	expect('one band, at war with everyone', run('areEnemies')('Bandits', 'Riverside') && run('areEnemies')('Red Rock', 'Bandits') && !run('areEnemies')('Riverside', 'Red Rock') );
-	on(900, ()=> camp.out && camp.out.hamlet.robbed === ticks() - 1);
-	const {hamlet: first} = camp.out, town = villages.find(village => village.name == first.owner), heard = ()=> town.sightings.some(({at})=> at == first.robbed);
+	const robbed = ()=> run('hamlets').find(hamlet => hamlet.robbed === ticks() - 1);
+	on(1500, robbed);
+	const first = robbed(), town = villages.find(village => village.name == first.owner), heard = ()=> town.sightings.some(({at})=> at == first.robbed);
 	expect('it rides out to rob a hamlet', first.robbed == first.emptied && ticks() - first.robbed <= 1);
 	expect('whose town hears of it when somebody gets there', !heard() && on(100, heard) && ticks() - first.robbed >= run('partyWay')(first.place.hexagon, hexOf(town) ).length);
-	let before = null;
-	on(900, ()=> { const grew = before && camp.raids > before.raids && ticks() % run('YEAR_LENGTH') != 1; if(!grew) before = {men: camp.men, raids: camp.raids}; return grew; });
-	expect('a raid makes the band bigger', camp.men == before.men + run('RAID_BRINGS') );
+	const targets = run('raidTargets')();
+	expect('it leaves that one alone for a year, and looks for who comes from there', !targets.some(target => target.hamlet == first) && run('hamlets').some(hamlet => hamlet != first && hamlet.robbed === null) );
 
 	// two parties, and nobody else
 	const meet = (party, men)=> {
 		run('wars.length = 0'); run('parties = []'); run('messengers = []'); run('hamlets').forEach(hamlet => { hamlet.emptied = ticks() - 149; });
 		camp.men = men; camp.sightings = []; camp.out = null;
-		const band = new (run('Band'))(pasture);
+		const band = new (run('Band'))({hexagon: pasture.place.hexagon, hamlet: pasture, stays: 5});
+		if(run('hexesApart')(band.home, pasture.place.hexagon) > 1) { band.trip = null; band.goTo(pasture.place.hexagon); } // the quickest way
 		run('parties').push(party, band);
 		return band;
 	};
@@ -341,9 +343,12 @@ console.log('Bandits');
 	redRock.hunters = hunters;
 	hunters.hexagon = [-6, 19];
 	hunters.goTo(hunters.home);
-	let band = meet(hunters, 8);
+	let band = meet(hunters, 8), before = {men: camp.men, raids: camp.raids};
 	const log = play(()=> hunters.gone);
 	expect('it fights hunters it meets, for a while, and they never come home', hunters.gone && !redRock.hunters && log.filter(line => line.includes('fight') ).length == run('FIGHT_TAKES') && band.load);
+	band.taken = 2; band.trip = null; band.goTo(band.home);
+	play(()=> band.gone);
+	expect('a raid makes the band bigger', camp.raids == before.raids + 2 && camp.men == before.men + 2 * run('RAID_BRINGS') );
 
 	const noble = redRock.nobles[0], ride = (soldiers, goal)=> {
 		noble.soldiers = Array.from({length: 2 * soldiers}, ()=> ({}) );
@@ -352,10 +357,24 @@ console.log('Bandits');
 		party.arrive = function() { if(same(this.hexagon, this.home) ) this.comeHome(); else this.goTo(this.home); };
 		return party;
 	};
-	let party = ride(20, pasture.place.hexagon), raids = camp.raids;
-	band = meet(party, 9);
-	play(()=> band.gone);
-	expect('a noble with more men beats it, and it is gone for half a year, with a third fewer men', band.gone && camp.men == 6 && camp.backAt - ticks() == run('BEATEN_AWAY') && camp.raids == raids);
+	// 20 men at one place come upon 15 bandits at another, with so many ticks left for more than the ride home
+	const upon = (left, at, there)=> {
+		const party = ride(20, at);
+		party.trip = null; party.hexagon = at; party.goTo(there);
+		party.homeBy = ticks() + run('partyWay')(at, party.home).length + left;
+		band = meet(party, 15);
+		band.trip = null; band.hexagon = there; band.goTo(pasture.place.hexagon);
+		return party;
+	};
+	let party = upon(200, [-10, 3], [-10, 5]), raids = camp.raids;
+	play(()=> band.gone, 400);
+	expect('a noble with more men who sees it early chases it down, and it is gone for half a year, with a third fewer men', band.gone && camp.men == 10 && camp.backAt - ticks() == run('BEATEN_AWAY') && run('BEATEN_AWAY') == 150 && camp.raids == raids);
+	party = upon(5, [-7, 15], [-6, 17]);
+	party.trip = null; party.goTo(party.home);
+	const due = party.homeBy;
+	let back = 0;
+	play(()=> { if(party.gone && !back) back = ticks(); return band.gone && party.gone; }, 500);
+	expect('one who sees it late lets it go, and is home in time, while it runs home', camp.men == 15 && band.gone && back && back <= due);
 	party = ride(2, pasture.place.hexagon);
 	party.hexagon = pasture.place.hexagon; party.trip = null; party.load = {'wool': 400}; party.goTo(party.home);
 	band = meet(party, 9);
@@ -363,6 +382,7 @@ console.log('Bandits');
 	play(()=> band.load || party.gone);
 	expect('a weaker one with goods loses them, and rides home without', band.load && band.load.wool == 400 && !Object.keys(party.load).length && !party.gone);
 	party = ride(20, pasture.place.hexagon);
+	party.trip = null; party.hexagon = [-4, 19]; party.goTo(pasture.place.hexagon);
 	band = meet(party, 9);
 	band.load = {'wool': 100}; band.hexagon = pasture.place.hexagon; band.trip = null; band.goTo(band.home);
 	play(()=> band.gone || party.gone);
@@ -371,11 +391,51 @@ console.log('Bandits');
 	party = ride(20, band.home);
 	party.hexagon = hexOf(redRock); party.trip = null; party.goTo(band.home);
 	band = meet(party, 9); band.load = {}; band.trip = null; band.hexagon = pasture.place.hexagon; band.goTo(band.home);
-	party.chaseLeft = 5;
+	party.homeBy = ticks() + 40;
 	play(()=> band.gone || party.gone, 400);
-	expect('nobody chases for long', party.chaseLeft >= 0 && !party.chasing);
+	expect('nobody chases for long', !party.chasing && camp.men == 9);
 	const coins = money(); camp.out = null; camp.backAt = 0;
 	expect('and what it takes puts no coins into the world or out of it', Math.abs(money() - coins) < 1);
+}
+
+console.log('Marks and searches');
+{
+	const w = world(false, 100), {run, ticks, villages: [riverside,, redRock]} = w, hexOf = run('hexOf'), same = run('sameHex'), apart = run('hexesApart');
+	const make = (kind, faction, from, to)=> { const party = new (run('Party'))(kind, redRock); party.faction = faction; party.hexagon = from; party.goTo(to); return party; };
+	const clear = ()=> { run('camp = null'); run('parties = []'); run('marks.clear()'); };
+	const all = ()=> [...run('marks').values()].flat();
+	clear();
+	const way = run('partyWay')([-12, 14], [-1, 1]), prey = make('bandits', 'Bandits', [-12, 14], [-1, 1]), been = [];
+	for(let i=0; i<30; i++) { run('ticks++'); prey.tick(); been.push(prey.hexNow() ); }
+	const left = all();
+	expect('a party leaves marks where it goes, not in every hexagon', left.length > 2 && left.every(mark => been.some(hexagon => same(hexagon, mark.hexagon) ) ) && left.every( (mark, i)=> !i || apart(mark.hexagon, left[i - 1].hexagon) >= 2) );
+	// someone stronger comes the same way, when it's far out of sight
+	const hunter = make('noble', 'Red Rock', [-12, 14], [-10, 12]), TIME = 60;
+	hunter.homeBy = ticks() + 300;
+	hunter.hunts = ()=> true; hunter.follows = mark => mark.faction == 'Bandits'; hunter.isLooking = ()=> true;
+	expect('which are all there is to see of it by then', apart(hunter.hexNow(), prey.hexNow() ) > run('PARTY_SIGHT') );
+	run('parties').push(prey, hunter);
+	run("wars.push(['Red Rock', 'Bandits'])");
+	let searched = false;
+	for(let i=0; i<120 && !hunter.fight; i++) { run('ticks++'); if(prey.trip) prey.tick(); hunter.tick(); searched = searched || !!hunter.search; }
+	expect('whoever looks for it follows them, and catches up', searched && !!hunter.fight);
+	const late = make('noble', 'Red Rock', [-12, 14], [-10, 12]);
+	Object.assign(late, {hunts: hunter.hunts, follows: hunter.follows, isLooking: hunter.isLooking});
+	late.homeBy = ticks() + TIME;
+	run('parties = []'); run('parties').push(late);
+	run('marks').forEach(here => here.forEach(mark => { mark.at = ticks() - 5; }) );
+	let spent = 0;
+	for(let i=0; i<150; i++) { run('ticks++'); late.tick(); if(late.search) spent++; }
+	expect('but not for longer than they have: ' + spent, spent > 0 && spent <= TIME && !late.search && !late.chasing);
+	run('wars.length = 0'); clear();
+	const own = make('noble', 'Red Rock', [-12, 14], [-1, 1]);
+	for(let i=0; i<10; i++) { run('ticks++'); own.tick(); }
+	for(let i=0; i<run('MARK_LASTS') + 3; i++) { run('ticks++'); run('fadeMarks')(); }
+	expect('marks fade', !all().length && !run('marks').size);
+	const picks = Array.from({length: 2000}, ()=> run('pickByChance')([{worth: 3}, {worth: 1}, {worth: 0}], one => one.worth).worth), many = worth => picks.filter(pick => pick == worth).length;
+	expect('the better places are likelier, and the worthless never picked: ' + many(3) + ' and ' + many(1), many(3) > 1350 && many(3) < 1650 && !many(0) && run('pickByChance')([{worth: 0}], one => one.worth) === null);
+	const ways = Array.from({length: 300}, ()=> { const party = new (run('Party'))('noble', riverside); party.rideTo([-28, -1]); return party.trip.length; }), quickest = Math.min(...ways);
+	expect('sometimes they go a longer way, but not by much', quickest == run('partyWay')([0, 0], [-28, -1]).length && ways.some(length => length > quickest) && ways.filter(length => length > quickest).length < 150 && Math.max(...ways) <= quickest * 1.25);
 }
 
 console.log('The pictures of the land');
