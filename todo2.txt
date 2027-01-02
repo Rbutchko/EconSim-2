@@ -723,6 +723,8 @@ quests and gifts
 
 - WAR, SOLDIERS AND BANDITS (jan 1, except where it says otherwise)
     > a city's men at arms protect its trade around its village in patrols, typically focusing on the roads. (They might also attack an enemy city) They also charge tolls if you run across them
+    > sightings (jan 1): hunters and nobles tell their town of the enemies they've seen, and patrols go by that (js/parties.js). for later: "Eventually you will report for your faction, and other overworld gathering people will potentially also share" (the author)
+    > patrols cost nothing yet: "we will introduce extra costs for being out of the village" (the author, jan 1). they go in costOfBeingOut in js/parties.js
     > if you set up your holding outside of a city, you have to defend it from other players of a rival faction. If you are on the same square as another player of a rival faction, you have an encounter. Same with one of their carts. Or if you run into one of their raids, or your raid runs into their carts. You can take a lot of their stuff
     > personally leading troops- no combat yet (as I can tell) but deciding where your mercenaries go and looking for opponents
     > probably at alpha just a permanent state of war conducted entirely by players (with some patrols fighting incidentally)

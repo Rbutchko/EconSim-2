@@ -332,6 +332,8 @@ to the page's address.
   (`js/parties.js`, `notes/hunters.md`).
 - **Hamlets.** Five places without a market, whose stores fill with grain, ore, or wool and skins. The nobles of the town each belongs to ride out to collect, and sell it at home
   (`PLACES` in `js/villages.js`, `js/parties.js`, `notes/hamlets.md`).
+- **Patrols.** A noble out on the map has its men at arms along. A free one rides out where enemies were seen, by what there is to lose there, and once a year on a quiet round
+  (`js/parties.js`, `notes/patrols.md`).
 - **Placeholder art.** Pictures in `img/places` with WIP in their name are placeholders, and say so on the page. To replace one, add the final
   picture without WIP in its name and change the `art` line in `js/scenes.js`.
 - **Where and when.** The top bar shows the village's name on its picture (`drawStatus` in `js/map-ui.js`), and the season. On wider screens the season
