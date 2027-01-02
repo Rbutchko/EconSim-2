@@ -424,7 +424,7 @@ function drawWarehouseButton(button, warehouse, good, price) {
 	if(order) text = 'Stop ' + side + 'ing ' + (order.times ? (order.times.length > 1 ? 'at ' + order.times.length + ' times' : 'in ' + timeOfYear(order.times[0]) ) : 'at ' + coins(order.price) );
 	else if(taken) [text, can] = [(taken == 'holds' ? 'Holds ' + warehouse.good : capitalize(warehouse.good) + ' on its way'), false];
 	else if(!price) [text, can] = ['None for sale yet', false];
-	else if(sells) text = 'Sell ' + (holds || 'what comes in') + ' <span class="btn-price">at ' + coins(todaysPrice(good) ) + '</span>' + (holds ? gainWords(holds * todaysPrice(good) - warehouse.cost) : '');
+	else if(sells) text = 'Sell ' + (holds || 'what comes in') + ' <span class="btn-price">at ' + coins(todaysPrice(good) ) + '</span>' + (holds ? gainWords(holds * todaysPrice(good) * keptFrom(warehouse.village, good) - warehouse.cost) : '');
 	else if(warehouse.room(good) == 0) [text, can] = [warehouse.amount() == warehouse.size() ? 'Full' : 'Full, with what\'s on its way', false];
 	else if(warehouse.holding.money < todaysPrice(good) ) [text, can] = ['No money in the holding', false];
 	else text = 'Buy ' + warehouse.room(good) + ' <span class="btn-price">at ' + coins(todaysPrice(good) ) + '</span>';
@@ -588,12 +588,12 @@ function chainCost(warehouse) {
 function outlookWords(warehouse) {
 	let outlook = outlookOf(warehouse);
 	if(!outlook) return '';
-	let {amount, parts, cost, sells, gain} = outlook, {sell} = warehouse.orders;
+	let {amount, parts, cost, sells, kept, gain} = outlook, {sell} = warehouse.orders;
 	let others = [WINTER, SPRING, SUMMER, FALL].filter(season => season != currentSeason).map(season => [season, outlookOf(warehouse, season).gain]), varies = others.some( ([season, other])=> Math.abs(other - gain) > 0.02 * cost);
 	return '<div class="outlook"><small>Expected for ' + amount + ' ' + warehouse.good + (varies ? ' made in ' + getSeasonName(currentSeason) : '') + ' (WIP)</small>' +
 		panelCells(Object.keys(parts).sort( (a, b)=> parts[b] - parts[a]).map(good => [capitalize(good), coins(parts[good], 2)]).concat([
 			['Costs in all', '<b>' + coins(cost, 2) + '</b>', 'outlook-sum'], ['For each', '<b>' + coins(cost / amount, 2) + '</b>'],
-			['Sells for' + (sell && !sell.times ? '' : ', usually'), coins(sells, 2)], [gain < 0 ? 'Loses' : 'Makes', gainOrLoss(gain), 'outlook-sum'] ]) ) +
+			['Sells for' + (sell && !sell.times ? '' : ', usually') + (kept < 1 ? ', after the market tax' : ''), coins(sells, 2)], [gain < 0 ? 'Loses' : 'Makes', gainOrLoss(gain), 'outlook-sum'] ]) ) +
 		(varies ? '<div><small>' + capitalize(others.map( ([season, other])=> getSeasonName(season) + ' ' + gainOrLoss(other) ).join(', ') ) + '</small></div>' : '') + yearWords(warehouse) + dearestWords(warehouse) +
 		'<button class="btn btn-sm btn-outline-dark show-steps" aria-expanded="' + stepsShown + '"><i class="fas fa-chevron-' + (stepsShown ? 'down' : 'right') + '"></i> Step by step</button>' + (stepsShown ? stepsTable(warehouse) : '') + '</div>';
 }

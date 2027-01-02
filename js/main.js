@@ -444,6 +444,7 @@ function step() {
 		for(let holding of village.holdings)
 			holding.tick();
 		if(village.ticksToMarket() > 0) continue;
+		feedHungry(village);
 		for(let firm of village.firms() )
 			firm.toMarket();
 		for(let holding of village.holdings)

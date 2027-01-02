@@ -1,6 +1,6 @@
 # Politics by class, the first stage (2027-01-01)
 
-**Since then, war is in the game** and carried out (`notes/war.md`), so "the try at war" below is no longer in the tool, and the tool's war is the real one. Everything else is still only shown.
+**Since then, war is in the game** and carried out (`notes/war.md`), so "the try at war" below is no longer in the tool, and the tool's war is the real one. So are a market tax and food for the hungry, which each have a vote of their own (`notes/market-tax.md`). Everything else is still only shown, and the numbers below are from before all that.
 
 The author: "start calculating and displaying political power, and having the political power make a decision". So the towns now work out what they'd decide, and the Village tab shows it (as a graph since [village-stats.md](village-stats.md)). Nothing is carried
 out yet, and the towns play out exactly as before (5 worlds of 12 to 15 years, every price and every firm's goods the same). It takes a few percent more CPU at most. The rules are in `js/politics.js`, and the tests are
@@ -16,7 +16,7 @@ out yet, and the towns play out exactly as before (5 worlds of 12 to 15 years, e
 | Policy | For | Against |
 |---|---|---|
 | Bring in food | workers, if it's cheaper elsewhere | nobles, whose farms would get less |
-| Give food to the hungry | workers, by how many can't pay for a season's food | nobles, by what it takes of their money |
+| Give food to the hungry (since then a vote of its own) | workers, by how many can't pay for a season's food | nobles, by what it takes of their money |
 | Bring in raw materials | craftsmen, if they're cheaper elsewhere | nobles, as with food |
 | Sell the craftsmen's goods abroad | craftsmen, if they're dearer elsewhere | workers (bread), artisans (metal and leather) |
 | Put tolls on finished goods | artisans, if theirs are cheaper elsewhere | workers, who buy clothes and shoes |

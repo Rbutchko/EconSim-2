@@ -49,7 +49,7 @@ function chooseHarvest(firm) {
 	firm.harvesting = true;
 	let worth = 0;
 	for(let good in firm.harvest.goods)
-		worth += harvestExtra(firm, good) * firm.sell[good];
+		worth += harvestExtra(firm, good) * firm.sell[good] * keptFrom(firm.village, good);
 	firm.harvesting = worth > 0 && worth >= firm.village.costOf(firm.harvest.cost) * (1 + marginOf(firm) );
 	firm.produceCost = firm.harvesting ? firm.harvestCost : firm.usualCost;
 }
@@ -59,12 +59,12 @@ function harvestExtra(firm, resource, season=currentSeason) {
 	return firm.harvest.goods[resource] * (0.95 + 0.1*firm.efficiency) * firm.productivity() * firm.village.outputOf(firm.type() ) * eventsOn(firm, resource, season);
 }
 
-// what one lot should earn at the firm's current prices, all its products together
+// what one lot should earn at the firm's current prices, all its products together, after the market tax (keptFrom in politics.js)
 // (the mint's output is money, at price 1)
 function lotRevenue(firm) {
 	let revenue = 0;
 	for(let resource in firm.producedGoods) // not a household's grain: what a run of work brings is its wage
-		revenue += expectedOutput(firm, resource) * firm.sell[resource];
+		revenue += expectedOutput(firm, resource) * firm.sell[resource] * keptFrom(firm.village, resource);
 	return revenue;
 }
 
@@ -85,7 +85,7 @@ function millShare(firm) {
 }
 function costPrice(firm, resource) {
 	if(firm.lastLotCost === null) return MIN_PRICE;
-	let output = expectedOutput(firm, resource);
+	let output = expectedOutput(firm, resource) * keptFrom(firm.village, resource); // what's sold as tax brings nothing in
 	let fromOthers = Object.keys(firm.producedGoods).length > 1 ? lotRevenue(firm) - output * firm.sell[resource] : 0;
 	return ( (firm.lastLotCost + millShare(firm) ) * (1 + marginOf(firm) ) - fromOthers) / output;
 }

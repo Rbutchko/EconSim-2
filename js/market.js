@@ -75,7 +75,7 @@ function shareWorked(firm) {
 
 // All of it: {kinds: {kind: families}, steps: {kind: [families on each step]}, shod: {kind: with shoes}, money: {kind, and noble: all they have}, food: foodLasts,
 // gdp: gdpOf, trades: {type: {busy, slow, idle, worked: the average share of the days}}, steel: {shops: that could use steel tools, have: and have them},
-// politics: politicalCount, with each class's power and the support for each policy}
+// politics: politicalCount, with each class's power and the support for each policy and law}
 function livesOf(village) {
 	let lives = {kinds: {}, steps: {}, shod: {}, money: {noble: 0}, food: foodLasts(village), gdp: gdpOf(village), trades: {}, steel: {shops: 0, have: 0}, politics: politicalCount(village)};
 	for(let kind of KINDS) {

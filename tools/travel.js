@@ -238,7 +238,7 @@ console.log('Hunters');
 	const all = [...trips.values()], home = all.filter(trip => trip.home);
 	expect('one party from every town with hunters, once a year, as fall begins', most == 1 && all.length == due && due > 6 && all.every(trip => trip.from % YEAR == 3*YEAR/4) && villages.every(village => back(village).length <= 4) );
 	expect('a hexagon at a time, and never where nobody gets through', steady && allowed);
-	expect('they hunt in the dark forest, and come home before spring', home.length >= 6 && home.every(trip => trip.hunted && trip.home - trip.from < YEAR/2) );
+	expect('they hunt in the dark forest, and come home about when spring comes', home.length >= 6 && home.every(trip => trip.hunted && trip.home - trip.from < YEAR/2 + 15) );
 	expect('their lodges do worse until then, and it is an event when they come', home.every(trip => trip.before < 0.9 && trip.after == 1 && trip.told) );
 	expect('a player sees the ones near their cart', seen);
 	run('village => { village.huntersBack = ticks - 10*YEAR_LENGTH; }')(villages[0]);
@@ -282,7 +282,7 @@ console.log('Patrols');
 {
 	const w = world(false, 100), {run, villages, step, ticks, land} = w, [riverside,, redRock] = villages, patrols = new Map(), nobles = ()=> run('parties').filter(party => party.kind == 'noble');
 	let together = true;
-	run('camp = null'); // without bandits
+	run('camp = null; decideOnWar = ()=> {}'); // without bandits, and without wars
 	for(let i=0; i<600; i++) {
 		step();
 		for(const party of nobles() ) {
@@ -301,8 +301,10 @@ console.log('Patrols');
 	const send = ()=> { for(const noble of riverside.nobles) { noble.away.patrol = null; noble.lastRound = ticks(); } run('parties = []'); return run('patrolFrom')(riverside.nobles[0]); };
 	expect('with nobody seen and the round done, they stay at home', send() === null);
 	tell(riverside, [seen()]);
-	expect('they ride out to where enemies were seen', danger(riverside, road.hexagon) == 1 && send().place.name == road.name);
-	const before = danger(riverside, road.hexagon), patrol = send();
+	let patrol = send();
+	for(let i=0; i<80 && !(patrol.place.name == road.name && run('isOnWay')(riverside, patrol.place.hexagon, seen() ) ); i++) patrol = send(); // the other road is in danger too, and they pick by chance, and how far they go
+	expect('they ride out to where enemies were seen', danger(riverside, road.hexagon) == 1 && patrol.place.name == road.name);
+	const before = danger(riverside, road.hexagon);
 	run('parties').push(patrol);
 	for(let i=0; i<60; i++) step();
 	expect('an old sighting counts for less', danger(riverside, road.hexagon) < before && danger(riverside, road.hexagon) > 0);

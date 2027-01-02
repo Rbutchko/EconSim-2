@@ -45,7 +45,11 @@ class Village {
 		this.livesLog = [];     // how it's doing, counted now and then, oldest first, see livesOf in market.js
 		this.dealings = newDealings(); // what each class bought and sold over about the last year, see politics.js
 		this.notesDeals = false; // is this a market day it notes them?
-		this.decisions = [];    // [{year, choice}], what it chose at the last votes, and as which years ended, oldest first, see politics.js
+		this.decisions = [];    // [{year, choice, tax, bread}], what it chose at the last votes, and as which years ended, oldest first, see politics.js
+		this.laws = {tax: false, bread: false}; // what it voted for besides: a high market tax, and bread for the hungry, see LAWS there
+		this.taxRate = TAX_RATES.low; // the share of a sale the nobles take, which goes by that
+		this.taxDue = 0;        // taken on this market day and not yet paid to them
+		this.taxed = this.fed = 0; // all the nobles have had from it so far, and given to the hungry
 		this.rentsCollected = {}; // firm type -> rent collected so far, see nobles.js
 		this.paidToKing = 0;    // the part of it that left the village
 		this.nobles = [];       // the noble houses, set by start()

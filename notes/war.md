@@ -23,7 +23,7 @@ the plan's pick stands. The rules are in `js/parties.js`, and the vote is in `js
 
 Everyone hears who is at war: the map says it for each town. Lines that announce a war or a peace are for the author to write.
 
-**For later:** the peace treaties, with tolls on the loser's merchants as something the winner demands ("tolls are a peace concession or war demand"); militia; feeding an army; a market tax by vote.
+**For later:** the peace treaties, with tolls on the loser's merchants as something the winner demands ("tolls are a peace concession or war demand"); militia; feeding an army. (A market tax by vote, the other thing that waited, is in the game: `notes/market-tax.md`.)
 
 ## Measured
 

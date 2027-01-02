@@ -704,6 +704,9 @@ quests and gifts
       nobles. good: invest in army, obtain hamlets. bad: raise taxes (but taxes right now are too bad)
     > "how should a noble impose taxes here? So far nobles just collect rents from their property" (the author, 2027-01-01, just thinking)
       > (suggested by claude) a war levy: the nobles ask for money for one war, and the town votes yes or no. or market dues, a small cut of every sale, traveling merchants' too. nothing decided
+      > built: market dues, 2 or 5% by the town's vote, and not on food (notes/market-tax.md). nobles want it high, for men at arms, and craftsmen and artisans don't (the author, 2027-01-01)
+    > built: food for the hungry is a vote of its own, and the nobles pay for it ("we should have votes to distribute bread actually use noble money to do that")
+      > not decided: a militia the nobles hire themselves, which the tax could pay for. the tax alone doesn't make armies bigger, as few families have arms
     > skilled labor could be the pop side of the equation- with books as the key
     > how to have cyclical success, so one town doesn't dominate the others forever? Perhaps losing wars -> nobility lose political influence, money influence (but this wouldn't happen because they benefit from resource export?) -> artisans gain relative power -> artisans lead to better policies -> better policies lead to military victories -> military victories lead to nobles taking power -> worse policies -> losing wars
 - the idea behind guilds and politics (the author, jan 1). he dictated this one, without punctuation. claude set it out in points, and left nothing out
