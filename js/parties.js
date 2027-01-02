@@ -55,6 +55,7 @@ class Party {
 		this.seen = [];           // the enemies they've seen on the way, see sightings below
 		this.load = null;         // what they've collected or taken: good -> amount
 		this.fight = null;        // the one they're in, see fights below
+		this.isBeaten = false;    // on the way home after they've lost one? An army lets those go
 		this.chasing = null;      // who they're after: {who, trip}
 		this.search = null;       // or looking for, see searches below
 		this.homeBy = 0;          // when they should be home, see setOut
@@ -150,6 +151,8 @@ function updateParties() {
 	if(ticks % YEAR_LENGTH == (FALL - 1) * SEASON_LENGTH) sendHunters();
 	sendNobles();
 	updateBandits();
+	sendArmies();
+	hearMessengers();
 	fadeMarks();
 	if(!parties.length) return;
 	for(let party of parties) party.tick();
@@ -160,8 +163,8 @@ function updateParties() {
 // Parties see the enemies who come close, as a player sees parties, and tell of them when they're home. Until then nobody in town knows. An old sighting counts for less
 // every day. For later: players who report for their faction (the author)
 const BANDITS = 'Bandits'; // their faction, "permanently at war with everyone else" (the author, 2027-01-01)
-let wars = []; // two towns each, like ['Riverside', 'Red Rock']
-const areEnemies = (one, other)=> one != other && (one == BANDITS || other == BANDITS || wars.some(sides => sides.includes(one) && sides.includes(other) ) );
+let wars = []; // {sides: two towns, like ['Riverside', 'Red Rock'], ...}, see startWar
+const areEnemies = (one, other)=> one != other && (one == BANDITS || other == BANDITS || wars.some(({sides})=> sides.includes(one) && sides.includes(other) ) );
 const SIGHTING_LASTS = 150; // ticks until it's forgotten
 
 function lookAround(party) {
@@ -170,7 +173,7 @@ function lookAround(party) {
 		if(other.gone || !areEnemies(party.faction, other.faction) ) continue;
 		let away = hexesApart(party.hexNow(), other.hexNow() );
 		if(away > PARTY_SIGHT) continue;
-		party.seen = party.seen.filter(sighting => sighting.who != other.id).concat({who: other.id, hexagon: other.hexNow(), at: ticks}); // where they were last
+		party.seen = party.seen.filter(sighting => sighting.who != other.id).concat({who: other.id, kind: other.kind, hexagon: other.hexNow(), at: ticks}); // where they were last
 		if(other.fight) continue;
 		party.sees(other);
 		if(party.search && party.search.who == other.id && !party.hunts(other) ) endChase(party); // it's more than they can take on
@@ -489,13 +492,12 @@ class NobleParty extends Party {
 		this.setOut(hexagon, stays);
 	}
 	men() {
-		let all = this.noble.soldiers.length, half = Math.floor(all / 2);
-		return !hamletsOf(this.village).length ? all : this.does == 'patrol' ? half : all - half;
+		return menWith(this.noble, this.does);
 	}
 	strength() {
 		return this.men();
 	}
-	// Any noble who isn't bringing goods home goes after weaker bandits. Other towns' nobles, once there are wars
+	// Any noble who isn't bringing goods home goes after weaker bandits. Other towns are left to the army, see wars
 	hunts(other) {
 		return !this.load && other.faction == BANDITS && other.strength() < this.strength();
 	}
@@ -511,6 +513,7 @@ class NobleParty extends Party {
 		this.goTo(this.home);
 	}
 	loses() {
+		this.isBeaten = true;
 		this.load = {};
 		this.chasing = this.search = null;
 		this.goTo(this.home);
@@ -521,6 +524,11 @@ class NobleParty extends Party {
 		this.village.sightings = this.village.sightings.filter(({who})=> who != this.beaten);
 		if(this.load) this.noble.bringHome(this.load);
 	}
+}
+// how many men ride along with the noble who's out collecting, or with the brother on patrol
+function menWith({village, soldiers}, errand) {
+	let all = soldiers.length, half = Math.floor(all / 2);
+	return !hamletsOf(village).length ? all : errand == 'patrol' ? half : all - half;
 }
 function sendNobles() {
 	for(let village of villages) {
@@ -622,6 +630,7 @@ function patrolled(village) {
 const costOfBeingOut = (noble, time)=> 0;
 
 function patrolFrom(noble) {
+	if(warOf(noble.village) ) return null; // the brothers march together
 	let {village} = noble, isQuiet = !village.sightings.some(({at})=> ticks - at < SIGHTING_LASTS);
 	if(noble.lastRound === null) noble.lastRound = ticks - Math.round(QUIET_ROUND_EVERY * (1 - (village.nobles.indexOf(noble) + 1) / village.nobles.length) ); // so they don't all go at once
 	let isDue = ticks - noble.lastRound >= QUIET_ROUND_EVERY;
@@ -712,7 +721,7 @@ class Band extends Party {
 		return !this.isFull() && !this.running && !this.isGoingHome();
 	}
 	sees(other) {
-		if(other.load || other.strength() <= camp.men) return; // one who brings goods home won't go after them
+		if( (other.load && other.kind != 'army') || other.strength() <= camp.men) return; // one who brings goods home won't go after them
 		let he = hexKey(other.hexNow() );
 		if(this.running == he) return;
 		this.running = he;
@@ -750,8 +759,7 @@ class Band extends Party {
 		if(hamlet && hamlet.isHalfFull() ) {
 			this.take(hamlet.empty() );
 			hamlet.robbed = ticks;
-			let town = townCalled(hamlet.owner);
-			messengers.push({town, at: ticks + partyWay(hexagon, hexOf(town) ).length, sighting: {who: this.id, hexagon, at: ticks} });
+			sendWord(hamlet, this);
 		}
 		this.goOn();
 	}
@@ -774,12 +782,14 @@ function raidTargets() {
 	return targets;
 }
 
-// people of a robbed hamlet on their way to tell their town of it
+// people of a hamlet with enemies in it, on their way to tell their town
 let messengers = []; // {town, at: when they get there, sighting}
+function sendWord({owner, place: {hexagon}}, {id, kind}) {
+	let town = townCalled(owner);
+	messengers.push({town, at: ticks + partyWay(hexagon, hexOf(town) ).length, sighting: {who: id, kind, hexagon, at: ticks} });
+}
 
 function updateBandits() {
-	for(let {town, sighting} of messengers.filter(({at})=> ticks >= at) ) tellOfSightings(town, [sighting]);
-	messengers = messengers.filter(({at})=> ticks < at);
 	if(!camp) return;
 	if(ticks % YEAR_LENGTH == 0) camp.men = Math.max(BAND_LEAST, camp.men - Math.round(camp.men * BAND_LEAVES) );
 	if(camp.out || ticks < camp.backAt) return;
@@ -788,10 +798,166 @@ function updateBandits() {
 	else camp.backAt = ticks + BAND_RESTS; // nothing worth it now
 }
 
+function hearMessengers() {
+	if(!messengers.length) return;
+	for(let {town, sighting} of messengers.filter(({at})=> ticks >= at) ) tellOfSightings(town, [sighting]);
+	messengers = messengers.filter(({at})=> ticks < at);
+}
+
 // one of them, by chance: the more they hope for, and the less time it takes to get there and then home, the likelier
 function nextRaid(from) {
 	return pickByChance(raidTargets(), ({hexagon, hopes, stays})=> hopes * (1 - dangerOn(camp, hexagon) )
 		/ (wayBetween(from, hexagon, BAND_PACE).length + partyWay(hexagon, camp.hexagon, BAND_PACE).length + stays) );
+}
+
+// ---- wars ----
+// Two towns, over one hamlet at a time. The one whose people vote for war (POLICIES in politics.js) attacks, and while it's at war the brothers who would patrol ride together
+// as one army, with half the town's men, or all of them where there's nothing to collect. They have to stand in the hamlet for a while with no enemy army around. Its people go and
+// tell their town, and so do hunters and nobles who have seen the army on the way home, and then that town's army comes. Either can take the hamlet back for as long as the war
+// lasts. It ends when those who started it no longer vote for it. Whoever holds the hamlet then keeps it, and the two leave each other alone for some years. All from the author's
+// notes of 2027-01-01; what was tried is in notes/war.md. For later: peace treaties, militia, and feeding an army
+const WAR_NEEDS = 10;       // men at arms before a town thinks of starting one
+const HAMLET_TAKES = 80;    // ticks: "80 ticks is better, 20 is really short" (the author)
+const ARMY_GUARDS = 60;     // ticks where the enemy was seen
+const ARMY_RESTS = 30;      // ticks at home before it marches again
+const BEATEN_RESTS = 75;    // and after it's lost a battle: a season
+const BATTLE_COSTS = 1 / 3; // part of the beaten army that loses its arms and goes home to work
+const TRUCE_YEARS = 5;
+const WAR_SPIRIT = 0.1;     // how much more everyone in the town that started a war wants it at first. It halves every year
+
+const warOf = (village)=> wars.find(({sides})=> sides.includes(village.name) );
+const sidesOf = (one, other)=> [one, other].sort().join(' and ');
+let truces = {}; // two towns -> the tick until which they don't fight
+function startPeace() {
+	wars = [];
+	truces = {};
+}
+// by: the town that wants the hamlet
+function startWar(village, hamlet) {
+	wars.push({sides: [village.name, hamlet.owner], by: village.name, hamlet, since: ticks});
+}
+function endWar(war) {
+	wars = wars.filter(other => other != war);
+	truces[sidesOf(...war.sides)] = ticks + TRUCE_YEARS * YEAR_LENGTH;
+	for(let army of parties) // everyone goes home
+		if(army.kind == 'army' && war.sides.includes(army.faction) && !army.fight && !army.isGoingHome() ) army.goTo(army.home);
+}
+// how strongly people still feel about a war their town began
+const warSpirit = (village)=> { let war = warOf(village); return war && war.by == village.name ? WAR_SPIRIT * 0.5 ** ( (ticks - war.since) / YEAR_LENGTH) : 0; };
+// what a year of a hamlet brings, at a town's prices: a full store, as nobles come about once a year
+function yearOfHamlet(village, {place: {hamlet: {makes}}}) {
+	return village.costOf(Object.fromEntries(Object.keys(makes).map(good => [good, makes[good] * HAMLET_HOLDS]) ) );
+}
+// the hamlet a town would go to war for: what brings the most home for the time it takes, like for the nobles who collect. In a war it's one of that enemy's. null for none
+function hamletWanted(village) {
+	let war = warOf(village);
+	if(!isOnMap(village) || (war ? war.by != village.name : village.menAtArms() < WAR_NEEDS) ) return null; // whoever is attacked has no choice
+	let worth = (hamlet)=> yearOfHamlet(village, hamlet) / (2 * partyWay(hexOf(village), hamlet.place.hexagon).length + COLLECTING_TAKES);
+	return hamlets.filter( ({owner})=> owner != village.name && (war ? war.sides.includes(owner) : !warOf(townCalled(owner) ) && !(truces[sidesOf(village.name, owner)] > ticks) ) )
+		.reduce( (best, hamlet)=> !best || worth(hamlet) > worth(best) ? hamlet : best, null);
+}
+// after a vote. Another hamlet of the same enemy may be next
+function decideOnWar(village, wantsWar) {
+	let war = warOf(village), hamlet = wantsWar ? hamletWanted(village) : null;
+	if(!war) return hamlet && startWar(village, hamlet);
+	if(war.by != village.name) return;
+	if(hamlet) war.hamlet = hamlet;
+	else endWar(war);
+}
+
+class Army extends Party {
+	constructor(village, hamlet) {
+		super('army', village);
+		this.nobles = village.nobles;
+		for(let noble of this.nobles) noble.away.patrol = this;
+		this.hamlet = hamlet;
+		this.standsSince = 0; // in the hamlet, with no enemy army around
+		this.setOut(hamlet.place.hexagon, this.isGuarding() ? ARMY_GUARDS : HAMLET_TAKES + TIME_TO_SPARE);
+	}
+	isGuarding() {
+		return this.hamlet.owner == this.faction;
+	}
+	men() {
+		return this.nobles.reduce( (sum, noble)=> sum + menWith(noble, 'patrol'), 0);
+	}
+	strength() {
+		return this.men();
+	}
+	// After an enemy army that isn't bigger. It doesn't turn off its way for anyone else, but takes what those have who come next to it: nobles who collect, hunters, "as they will
+	// report the location of enemy armies" (the author), and bandits
+	hunts(other) {
+		if(this.isBeaten || other.isBeaten) return false;
+		return other.kind == 'army' ? other.strength() <= this.strength() : other.strength() < this.strength() && hexesApart(this.hexNow(), other.hexNow() ) <= FIGHT_REACH;
+	}
+	follows(mark) {
+		return !this.isBeaten && mark.kind == 'army';
+	}
+	isLooking() {
+		return !this.isBeaten && this.isGuarding() && !this.isGoingHome();
+	}
+	sees(other) {
+		if(other.kind == 'army' && !other.isBeaten) this.standsSince = ticks;
+	}
+	// what they had with them, and on with what they were doing
+	wins(other) {
+		this.load = this.load || {};
+		for(let good in other.load) this.load[good] = (this.load[good] || 0) + other.load[good];
+	}
+	// Some lose their arms, and go back to work. The rest go home
+	loses(other) {
+		let all = this.village.menAtArms(), lost = 0;
+		for(let noble of this.nobles)
+			for(let soldier of noble.soldiers.slice(0, Math.round(menWith(noble, 'patrol') * BATTLE_COSTS) ) ) {
+				for(let good in SOLDIER_KIT) soldier.get(good, -Math.min(soldier.stock(good), SOLDIER_KIT[good]) );
+				noble.dismiss(soldier);
+				lost++;
+			}
+		this.village.lostMen = Math.min(1, lostLately(this.village) + lost / Math.max(1, all) );
+		this.village.lostAt = ticks;
+		this.isBeaten = true;
+		this.load = null;
+		this.chasing = this.search = null;
+		this.goTo(this.home);
+	}
+	arrive() {
+		if(sameHex(this.hexagon, this.home) ) return this.comeHome();
+		this.standsSince = this.leavesAt = ticks;
+		if(!this.isGuarding() ) sendWord(this.hamlet, this);
+	}
+	wait() {
+		let stood = ticks - this.standsSince;
+		if(!this.isGuarding() && stood >= HAMLET_TAKES && warOf(this.village) ) this.takeHamlet();
+		else if(warOf(this.village) && this.isInTime() && (!this.isGuarding() || stood < ARMY_GUARDS) ) return;
+		this.rideTo(this.home);
+	}
+	takeHamlet() {
+		this.hamlet.taken = {from: this.hamlet.owner, at: ticks};
+		this.hamlet.owner = this.faction;
+		this.hamlet.expected = null; // the nobles who were on their way to collect find nothing
+	}
+	comeHome() {
+		super.comeHome();
+		for(let noble of this.nobles) {
+			noble.away.patrol = null;
+			if(this.load) noble.bringHome(Object.fromEntries(Object.keys(this.load).map(good => [good, Math.floor(this.load[good] / this.nobles.length)]) ) );
+		}
+		this.village.armyRests = ticks + (this.isBeaten ? BEATEN_RESTS : ARMY_RESTS);
+	}
+}
+// how much of its army a town has lost in battles, and it hurts less as time goes by: 0 to 1
+const lostLately = (village)=> village.lostMen * Math.max(0, 1 - (ticks - village.lostAt) / YEAR_LENGTH);
+// Whoever doesn't hold the hamlet goes to take it. The other side waits for word of an enemy army. Both first wait for the last patrol to come home
+function sendArmies() {
+	for(let war of wars)
+		for(let name of war.sides) {
+			let village = townCalled(name);
+			if(ticks < village.armyRests || village.nobles.some(noble => noble.away.patrol) ) continue;
+			let news = village.sightings.find(({kind, at})=> kind == 'army' && at > village.marchedAt);
+			if(war.hamlet.owner == name && !news) continue;
+			if(!village.nobles.some(noble => menWith(noble, 'patrol') ) ) continue;
+			village.marchedAt = ticks;
+			parties.push(new Army(village, war.hamlet) );
+		}
 }
 
 // ---- who sees them ----

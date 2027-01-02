@@ -54,8 +54,9 @@ function world({seed}) {
 		const before = count();
 		real(village);
 		const after = count();
+		const finery = run('MIXES.finery'); // rich families use that up as they buy it, see buyFinery
 		for(const good in after)
-			if(Math.abs(after[good] - before[good]) > 0.01) say(good + ' went from ' + before[good] + ' to ' + after[good]);
+			if(Math.abs(after[good] - before[good]) > 0.01 && !(good in finery && after[good] < before[good]) ) say(good + ' went from ' + before[good] + ' to ' + after[good]);
 	});
 	const rules = ()=> {
 		if(!(holding.money >= 0) ) say('the holding has ' + holding.money);

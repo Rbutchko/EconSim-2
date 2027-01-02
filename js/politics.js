@@ -1,13 +1,13 @@
 // Politics by class (the author, 2027-01-01): what a town would decide, from how much power each class has and how much it wants or doesn't want each thing.
-// The first stage of it: it only reads the economy, works out a decision and shows it on the Village tab (The town's choice, in village-subjects.js). Nothing is carried
-// out yet, so nothing in here changes a town. What was measured, and what's left to decide, is in notes/class-politics.md. No DOM in here.
+// It reads the economy, works out a decision and shows it on the Village tab (The town's choice, in village-subjects.js). Only war is carried out so far (decideOnWar in
+// parties.js), so nothing else in here changes a town. What was measured, and what's left to decide, is in notes/class-politics.md. No DOM in here.
 //
 //   power: the luxuries a class used up in the last year
 //   wants: a class's interests are fixed (POLICIES below; the author: "we can hardcode what a class wants"). How much it wants each is worked out from
 //     its dealings, prices elsewhere, and hunger
 //   the vote: power times want, for and against. A town keeps what it chose last until something else clearly beats it
 //
-// Once a town can carry a decision out, war, peace, holdings, tribute and monopolies get a place in POLICIES too. There's nothing to measure yet
+// Peace, tribute and monopolies get a place in POLICIES once there are treaties. Tolls on another town's merchants go there too: "tolls are a peace concession or war demand" (the author)
 
 // The men at arms' luxuries count for the nobles, who pay for them
 const CLASSES = ['worker', 'craftsman', 'artisan', 'noble'];
@@ -107,9 +107,36 @@ const RAW_MATERIALS = ['ore', 'lumber', 'coal', 'wool', 'skins'];
 const CRAFT_GOODS = ['flour', 'bread', 'metal', 'tools', 'leather', 'arrows']; // the craftsmen's
 const GUILD_GOODS = ['clothes', 'shoes', 'ale', 'armor', 'books', 'steel']; // the artisans'
 
+// War (the author, 2027-01-01): nobles want the hamlet's goods, less if they have fewer men than the town that holds it, and craftsmen want its raw materials. Artisans and
+// craftsmen want peace, as it's their sons who serve: the more of them are rich, the more there is to lose, and the more men a town has lost, the more they're against it.
+// Workers have no say in it until there's a militia that pays them
+const FEARS_WAR = 0.25; // how much a class that's all rich would be against it
+function fearOfWar(village, kind) {
+	let families = village.firmList.filter(pop => pop.typeName == 'pop' && !pop.bankrupt && kindOf(pop) == kind);
+	let rich = families.filter(pop => pop.inventory.money - pop.rainyDay() >= EXPAND_SAVINGS * expansionCost(pop) || pop.wantsToArm() );
+	return Math.min(1, (families.length ? rich.length / families.length * FEARS_WAR : 0) + lostLately(village) );
+}
+
+// what it would bring the nobles, next to what the land does
+function landToWin(village) {
+	let hamlet = hamletWanted(village), theirs = townCalled(hamlet.owner).menAtArms();
+	return Math.min(1, yearOfHamlet(village, hamlet) / Math.max(1, village.dealings.land.got) ) * Math.min(1, village.menAtArms() / Math.max(1, theirs) );
+}
+
 // Each policy, and how much each class that cares wants it: 0 to 1, the share of its living that's at stake. Below 0 it's against.
+// about: the hamlet it's for. Without one they can't choose it now. also: what everyone wants it for besides, in the same numbers.
 // Who wants what is the author's (2027-01-01). Who's against it is ours, whoever pays for it: take a line out, and that class no longer minds
 const POLICIES = {
+	war: {
+		name: 'Go to war for a hamlet',
+		about: hamletWanted,
+		also: warSpirit,
+		wants: {
+			noble: landToWin,
+			craftsman: (village)=> atStake(village, 'craftsman', 'bought', RAW_MATERIALS.filter(good => good in hamletWanted(village).place.hamlet.makes), cheaperElsewhere) - fearOfWar(village, 'craftsman'),
+			artisan: (village)=> -fearOfWar(village, 'artisan')
+		}
+	},
 	food: {
 		name: 'Bring in food',
 		wants: {
@@ -160,11 +187,13 @@ const POLICIES = {
 // Momentum (the author, 2027-01-01: "a momentum effect stopping immediate changes sounds good"): a town keeps what it chose, or nothing, until something else
 // beats it by this much. 1 would be a whole town wanting it more than anything. How often they vote is every year for now: "that will be a play and feel thing,
 // once we actually do these actions"
+// A war has no momentum but its spirit, which fades (warSpirit in parties.js): it goes on for as long as it's what they want most
 const VOTE_EVERY = 1; // years
 const MOMENTUM = 0.03;
+const momentumOf = (id)=> id == 'war' ? 0 : MOMENTUM;
 
 // The politics of a town, from the counts of the last year: {power: {class: its share, 0 to 1}, policies: [{id, wants: {class: -1 to 1}, votes: {class: power
-// times want}, score}], the most wanted first, choice: the id of what they'd
+// times want}, extra: what everyone wants it for besides, score, hamlet, closed: if they can't choose it now}], the most wanted first, choice: the id of what they'd
 // choose if they voted now, or null for nothing}. null until there's anything to go by
 // gifts: {class: money a merchant puts behind it, in a year}. It counts as the luxuries it would buy there. Nobody can give any yet
 function politicsOf(village, gifts={}) {
@@ -179,16 +208,17 @@ function politicsOf(village, gifts={}) {
 	if(!(all > 0) ) return null;
 	for(let name of CLASSES) power[name] /= all;
 	let policies = Object.keys(POLICIES).map(id => {
-		let wants = {}, votes = {}, score = 0;
+		let {about, also} = POLICIES[id], hamlet = about && about(village), wants = {}, votes = {}, extra = also ? also(village) : 0, score = extra;
+		if(about && !hamlet) return {id, closed: true, wants, votes, extra: 0, score: 0};
 		for(let name in POLICIES[id].wants) {
 			wants[name] = POLICIES[id].wants[name](village, worst);
 			votes[name] = power[name] * wants[name];
 			score += votes[name];
 		}
-		return {id, wants, votes, score};
+		return {id, hamlet, wants, votes, extra, score};
 	}).sort( (a, b)=> b.score - a.score);
-	let best = policies[0].score > 0 ? policies[0] : {id: null, score: 0}, kept = chosenBy(village), keeps = policies.find(policy => policy.id == kept) || {score: 0};
-	return {power, policies, choice: best.score - keeps.score >= MOMENTUM ? best.id : kept};
+	let best = policies.find( ({closed, score})=> !closed && score > 0) || {id: null, score: 0}, keeps = policies.find( ({id, closed})=> id == chosenBy(village) && !closed) || {id: null, score: 0};
+	return {power, policies, choice: best.score - keeps.score >= momentumOf(keeps.id) ? best.id : keeps.id};
 }
 // for livesLog, with what politicalCount put there: {power: {class: its share}, support: {policy: its score} }, both null until there's anything to go by
 function addStanding({politics: count}, politics) {
@@ -213,5 +243,6 @@ function voteIfDue(village) {
 	if(year < 1 || year % VOTE_EVERY || (last && last.year == year) ) return;
 	let politics = politicsOf(village);
 	village.decisions.push({year, choice: politics && politics.choice});
+	decideOnWar(village, chosenBy(village) == 'war');
 	if(village.decisions.length > DECISIONS_KEPT) village.decisions.shift();
 }

@@ -339,6 +339,8 @@ to the page's address.
 - **Bandits.** A band from the charcoal burners' camp robs hamlets, hunters and nobles with goods, and loses to whoever has more men. It leaves players alone for now
   (`js/parties.js`, `notes/bandits.md`).
 - **Marks.** Everyone out on the map leaves marks that fade, and whoever looks for enemies follows the freshest. Players don't see them yet (`js/parties.js`, `notes/marks.md`).
+- **War.** A town can vote to go to war for another town's hamlet. Its army marches there, and the other one's comes once they hear of it. Whoever holds the hamlet when the war ends keeps it
+  (`js/parties.js`, `notes/war.md`).
 - **Placeholder art.** Pictures in `img/places` with WIP in their name are placeholders, and say so on the page. To replace one, add the final
   picture without WIP in its name and change the `art` line in `js/scenes.js`.
 - **Where and when.** The top bar shows the village's name on its picture (`drawStatus` in `js/map-ui.js`), and the season. On wider screens the season

@@ -59,7 +59,11 @@ class Village {
 		this.holdings = [];     // players' warehouses here, which trade also while the player is away, see holdings.js
 		this.disaster = null;   // going on or coming, see disasters.js
 		this.events = [];       // the weather and other events going on here, see events.js
-		this.sightings = [];    // enemies its people have told of: {who, hexagon, at}, see parties.js
+		this.sightings = [];    // enemies its people have told of: {who, kind, hexagon, at}, see parties.js
+		this.marchedAt = 0;     // when its army last set out, and until when it rests
+		this.armyRests = 0;
+		this.lostMen = 0;       // the part of its men at arms it lost in battle, and when, see lostLately in parties.js
+		this.lostAt = 0;
 		this.visited = {};      // a place its nobles ride to -> the tick they were last there
 		this.counts = {};       // firm type -> how many there are, kept up to date by newFirm() and step()
 		this.firmList = [];     // its firms, oldest first, kept up to date the same way

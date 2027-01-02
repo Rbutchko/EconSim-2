@@ -1,5 +1,7 @@
 # Politics by class, the first stage (2027-01-01)
 
+**Since then, war is in the game** and carried out (`notes/war.md`), so "the try at war" below is no longer in the tool, and the tool's war is the real one. Everything else is still only shown.
+
 The author: "start calculating and displaying political power, and having the political power make a decision". So the towns now work out what they'd decide, and the Village tab shows it (as a graph since [village-stats.md](village-stats.md)). Nothing is carried
 out yet, and the towns play out exactly as before (5 worlds of 12 to 15 years, every price and every firm's goods the same). It takes a few percent more CPU at most. The rules are in `js/politics.js`, and the tests are
 `node tools/politics.js` (`--event all` for the events).
