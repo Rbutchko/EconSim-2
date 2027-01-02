@@ -239,13 +239,21 @@ const factionColor = (name)=> name == BANDITS ? '#222' : VILLAGE_COLORS[villages
 const PARTY_LOOKS = {
 	hunters: {icon: 'hunter', words: (party)=> 'Hunters from ' + party.faction + (party.isGoingHome() ? ', on their way home with meat and skins' : party.trip ? ', on their way to hunt' : ', hunting here') + ' (WIP)'},
 	noble: {icon: 'rider', words: (party)=> 'A noble of ' + party.faction + menInWords(party.men() ) + (party.place ? (party.isGoingHome() ? ', on their way home from a patrol' : party.trip ? (party.place.road ? ', on patrol along ' : ', on patrol to ') + placeName(party.place) : ', on patrol here') : party.load ? ', on their way home with ' + cartsInWords(party.load) : party.trip ? ', on their way to collect what\'s owed' : ', collecting what\'s owed here') + ' (WIP)'},
-	bandits: {icon: 'bandit', words: (party)=> party.men() + ' bandits' + (party.running ? ', running from someone stronger' : party.isGoingHome() ? ', on their way back with ' + (party.load ? 'what they took' : 'nothing') : party.trip ? ', looking for someone to rob' : party.target.hamlet ? ', robbing the people here' : ', lying in wait') + ' (WIP)'}
+	bandits: {icon: 'bandit', words: (party)=> party.men() + ' bandits' + (party.running ? ', running from someone stronger' : party.isGoingHome() ? ', on their way back with ' + (party.load ? 'what they took' : 'nothing') : party.trip ? ', looking for someone to rob' : party.target.hamlet ? ', robbing the people here' : ', lying in wait') + ' (WIP)'},
+	army: {icon: 'rider', words: (party)=> 'The army of ' + party.faction + menInWords(party.men() ) + (party.isBeaten ? ', on their way home after losing a battle' : party.isGoingHome() ? ', on their way home' : party.trip ? (party.isGuarding() ? ', on their way to defend ' : ', on their way to take ') + hamletName(party.hamlet) : party.isGuarding() ? ', guarding the people here' : ', taking ' + hamletName(party.hamlet) ) + ' (WIP)'}
 };
+// by its name once you know it's there
+const hamletName = ({place})=> spotsOpen().includes(place) ? placeName(place) : 'a hamlet';
+// who a town is at war with, and over what. Everyone in the valley hears of it
+function warInWords(name) {
+	let war = wars.find(({sides})=> sides.includes(name) );
+	return war ? 'At war with ' + war.sides.find(side => side != name) + ' over ' + hamletName(war.hamlet) + '. ' : '';
+}
 // while they chase or fight, that's all there is to say
 function partyInWords(party) {
 	let other = party.fight ? party.fight.against(party) : party.chasing && party.chasing.who;
 	let who = ({kind, faction}, start)=> kind == 'bandits' ? (start ? party.men() + ' bandits' : 'bandits')
-		: kind == 'hunters' ? (start ? 'H' : 'h') + 'unters from ' + faction : (start ? 'A' : 'a') + ' noble of ' + faction + (start ? menInWords(party.men() ) : '');
+		: kind == 'hunters' ? (start ? 'H' : 'h') + 'unters from ' + faction : kind == 'army' ? (start ? 'T' : 't') + 'he army of ' + faction + (start ? menInWords(party.men() ) : '') : (start ? 'A' : 'a') + ' noble of ' + faction + (start ? menInWords(party.men() ) : '');
 	return other ? who(party, true) + (party.fight ? ', fighting ' : ', after ') + who(other) + ' (WIP)' : party.search ? who(party, true) + ', looking for tracks (WIP)' : PARTY_LOOKS[party.kind].words(party);
 }
 // words near the side of the map move over, so they can all be read
@@ -361,7 +369,7 @@ function describeSpot(spot) {
 // who collects there, and while they're there, what's waiting to be collected. (WIP, claude's words)
 function hamletInWords(spot) {
 	let hamlet = hamlets.find(hamlet => hamlet.place == spot), store = hamlet && hamlet.store();
-	return !hamlet ? '' : '<br>The nobles of ' + hamlet.owner + ' collect here.' + (player.at == spot || seesEverything() ? (hamlet.isHalfFull() ? ' There\'s ' + cartsInWords(store) + ' waiting for them.' : hamlet.robbed == hamlet.emptied ? ' Bandits took everything ' + (ticks - hamlet.robbed) + ' ticks ago.' : ' They were here not long ago.') : '') + ' (WIP)';
+	return !hamlet ? '' : '<br>The nobles of ' + hamlet.owner + ' collect here.' + (hamlet.taken ? ' They took it from ' + hamlet.taken.from + ' in year ' + yearOf(hamlet.taken.at) + '.' : '') + (wars.some(war => war.hamlet == hamlet) ? ' ' + listed(wars.find(war => war.hamlet == hamlet).sides) + ' are at war over it.' : '') + (player.at == spot || seesEverything() ? (hamlet.isHalfFull() ? ' There\'s ' + cartsInWords(store) + ' waiting for them.' : hamlet.robbed == hamlet.emptied ? ' Bandits took everything ' + (ticks - hamlet.robbed) + ' ticks ago.' : ' They were here not long ago.') : '') + ' (WIP)';
 }
 
 // just a hexagon: what's there, and how a cart gets through it
@@ -417,6 +425,7 @@ function describePlace(village) {
 	$('#place-info').html(!hasSeen(village) ? 'You\'ve never been here.' + roadInWords(village) : 'Known for its ' + village.knownFor + '<br>' +
 		[here ? 'You are here. Click where to go on the map.' : news ? 'You left ' + ago + (ago == 1 ? ' tick' : ' ticks') + ' ago.' : '', roadInWords(village).replace('<br>', '')].filter(line => line).map(line => line + '<br>').join('') +
 		households + ' households, ' + soldiers + (soldiers == 1 ? ' man' : ' men') + ' at arms' + (current ? '' : ' then') +
+		(warInWords(village.name) ? '<br>' + warInWords(village.name) + '(WIP)' : '') +
 		(signOf(player, village) ? '<div class="village-trouble mt-2"><i class="fas fa-exclamation-triangle"></i> ' + signOf(player, village) + '</div>' : '') );
 	drawTravelButton(village);
 }

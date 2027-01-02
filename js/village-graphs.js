@@ -123,17 +123,18 @@ function drawSupport(box) {
 	svg += '<text class="side" x="' + (area.left + 5) + '" y="' + (y(0) - 5) + '">more for</text><text class="side" x="' + (area.left + 5) + '" y="' + (y(0) + 14) + '">more against</text>';
 	show(svg, 'Support for each policy in ' + records.village + ', over the last years', (tick, isNow)=> {
 		let entry = records.log.find(entry => entry.tick == tick), held = votes.filter(({at})=> at <= tick).pop();
-		return timeLine(tick, isNow, 'Now. Tap one to see who wants it') + mostWanted(entry).map(id => '<li><button class="policy" data-policy="' + id + '" aria-pressed="' + (id == shown) + '"><i style="background: ' + POLICY_LOOKS[id].color + '"></i><b>' + signed(supportFor(id, entry) ) + '</b><span>' + POLICIES[id].name +
+		return timeLine(tick, isNow, 'Now. Tap one to see who wants it') + mostWanted(entry).map(id => '<li><button class="policy" data-policy="' + id + '" aria-pressed="' + (id == shown) + '"><i style="background: ' + POLICY_LOOKS[id].color + '"></i><b>' + signed(supportFor(id, entry) ) + '</b><span>' + policyName(id) +
 			(held && id == held.choice ? ' <span class="chosen"><i class="fas fa-check"></i> ' + (isNow ? 'chosen' : 'kept to') + '</span>' : '') + '</span></button></li>').join('') +
-			'<li class="aside">Points are the power for it, less the power against. A dot is a vote, and the strip shows what they kept to. Nothing is carried out yet.</li>';
+			'<li class="aside">Points are the power for it, less the power against. A dot is a vote, and the strip shows what they kept to. Only war is carried out yet. (WIP)</li>';
 	});
 	$('#subject-lines').html('<b>' + policyName(shown) + '</b>' + reasonsFor(shown) + choicesMade() );
 }
 // who wants it and who doesn't, and why, for under the graph
 function reasonsFor(id) {
-	let {wants, votes} = policyNow(id);
+	let {wants, votes, extra, closed} = policyNow(id);
+	if(closed) return '';
 	return '<ul>' + ([1, -1].map(sign => votersOf(id, sign).map(name => '<li><i style="background: ' + CLASS_LOOKS[name].color + '"></i><span><b>' + CLASS_LOOKS[name].name + (sign > 0 ? ' for' : ' against') +
-		(Math.abs(votes[name]) >= 0.005 ? ', ' + signed(votes[name] * 100) : '') + ':</b> ' + WHY_WANTED[id][name].replace('{share}', inPercent(Math.abs(wants[name]) ) ) + '.</span></li>').join('') ).join('') || '<li>Nobody here cares about it now.</li>') + '</ul>';
+		(Math.abs(votes[name]) >= 0.005 ? ', ' + signed(votes[name] * 100) : '') + ':</b> ' + WHY_WANTED[id][name].replace('{share}', inPercent(Math.abs(wants[name]) ) ) + '.</span></li>').join('') ).join('') + (extra >= 0.005 ? '<li><i></i><span><b>Everyone, ' + signed(extra * 100) + ':</b> they began this war, and it still stirs them, less every year. (WIP)</span></li>' : '') || '<li>Nobody here cares about it now.</li>') + '</ul>';
 }
 // what this town chose at the last votes, and the others whose records the player has seen
 function choicesMade() {

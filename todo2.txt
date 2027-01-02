@@ -730,6 +730,7 @@ quests and gifts
     > if you set up your holding outside of a city, you have to defend it from other players of a rival faction. If you are on the same square as another player of a rival faction, you have an encounter. Same with one of their carts. Or if you run into one of their raids, or your raid runs into their carts. You can take a lot of their stuff
     > personally leading troops- no combat yet (as I can tell) but deciding where your mercenaries go and looking for opponents
     > probably at alpha just a permanent state of war conducted entirely by players (with some patrols fighting incidentally)
+    > tolls are for the peace treaties, after war (jan 1): "tolls are a peace concession or war demand. We will be Charging tolls on your merchants, you can't charge tolls on ours" (the author)
     > trade advantages for winning sides (like tributes etc.). Only our merchants can trade in x goods, you can't charge tolls on our merchants
     > can only invest in production in your faction. (Why they have an incentive to help you)
     > political restrictions on enemy capital- keeping them locked to low capital industries
