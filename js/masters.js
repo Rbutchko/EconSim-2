@@ -165,7 +165,7 @@ function hasRoomForAnother(shop) {
 function steelWorth(shop) {
 	let {village} = shop, cost = shop.plainCost, wage = village.priceOf('labor'), sales = 0, materials = 0;
 	for(let good in shop.plainGoods)
-		sales += expectedOutput(shop, good) * shop.sell[good];
+		sales += expectedOutput(shop, good) * shop.sell[good] * keptFrom(village, good);
 	for(let good in cost)
 		if(good != 'labor') materials += cost[good] * village.priceOf(good);
 	let busy = Math.max(0, (Math.min(1, shop.usualLots / UPKEEP_PERIOD) - GUILD_BUSY) / (1 - GUILD_BUSY) );

@@ -1,6 +1,7 @@
 // Politics by class (the author, 2027-01-01): what a town would decide, from how much power each class has and how much it wants or doesn't want each thing.
-// It reads the economy, works out a decision and shows it on the Village tab (The town's choice, in village-subjects.js). Only war is carried out so far (decideOnWar in
-// parties.js), so nothing else in here changes a town. What was measured, and what's left to decide, is in notes/class-politics.md. No DOM in here.
+// It reads the economy, works out a decision and shows it on the Village tab (The town's choice, in village-subjects.js). Of the town's choice only war is carried out so far (decideOnWar in
+// parties.js). Besides that it votes on two laws of their own, and both are carried out: LAWS, at the bottom. What was measured, and what's left to decide, is in
+// notes/class-politics.md and notes/market-tax.md. No DOM in here.
 //
 //   power: the luxuries a class used up in the last year
 //   wants: a class's interests are fixed (POLICIES below; the author: "we can hardcode what a class wants"). How much it wants each is worked out from
@@ -31,9 +32,11 @@ function foodShort(pop, price) {
 	return price > 0 ? Math.max(0, RECIPES.pop.store.food - pop.stock('food') - pop.inventory.money / price) : 0;
 }
 
-// for livesLog (market.js), with the other counts there: {luxuries: {class: how many}, hungry: workers' families, short: the food all families are short of}
+// for livesLog (market.js), with the other counts there: {luxuries: {class: how many}, hungry: workers' families, short: the food all families are short of,
+// laws: which it has, taxed and fed: what the nobles have had from the market tax and given to the hungry so far, yearTaxed and yearFed: in the last year}
 function politicalCount(village) {
-	let count = {luxuries: {}, hungry: 0, short: 0}, price = village.priceOf('food');
+	let {taxed, fed} = village, before = village.livesLog.find( ({tick})=> tick >= ticks - YEAR_LENGTH), then = before ? before.politics : {taxed: 0, fed: 0};
+	let count = {luxuries: {}, hungry: 0, short: 0, laws: Object.assign({}, village.laws), taxed, fed, yearTaxed: taxed - then.taxed, yearFed: fed - then.fed}, price = village.priceOf('food');
 	for(let name of CLASSES) count.luxuries[name] = 0;
 	for(let firm of village.firmList) {
 		if(firm.bankrupt || (firm.typeName != 'pop' && firm.typeName != 'noble') ) continue;
@@ -144,14 +147,6 @@ const POLICIES = {
 			noble: (village)=> -atStake(village, 'land', 'sold', ['wheat', 'meat'], cheaperElsewhere) // their farms' rents
 		}
 	},
-	// what it would take to see everyone through a season, out of the nobles' purse
-	handouts: {
-		name: 'Give food to the hungry',
-		wants: {
-			worker: (village, {hungry})=> hungry,
-			noble: (village, {short})=> -Math.min(1, short * village.priceOf('food') / Math.max(1, nobleWealth(village).money) )
-		}
-	},
 	materials: {
 		name: 'Bring in raw materials',
 		wants: {
@@ -194,7 +189,7 @@ const momentumOf = (id)=> id == 'war' ? 0 : MOMENTUM;
 
 // The politics of a town, from the counts of the last year: {power: {class: its share, 0 to 1}, policies: [{id, wants: {class: -1 to 1}, votes: {class: power
 // times want}, extra: what everyone wants it for besides, score, hamlet, closed: if they can't choose it now}], the most wanted first, choice: the id of what they'd
-// choose if they voted now, or null for nothing}. null until there's anything to go by
+// choose if they voted now, or null for nothing, laws: {id: how it stands, see lawStands}}. null until there's anything to go by
 // gifts: {class: money a merchant puts behind it, in a year}. It counts as the luxuries it would buy there. Nobody can give any yet
 function politicsOf(village, gifts={}) {
 	let log = village.livesLog.filter(entry => entry.tick > ticks - YEAR_LENGTH), power = {};
@@ -218,12 +213,13 @@ function politicsOf(village, gifts={}) {
 		return {id, hamlet, wants, votes, extra, score};
 	}).sort( (a, b)=> b.score - a.score);
 	let best = policies.find( ({closed, score})=> !closed && score > 0) || {id: null, score: 0}, keeps = policies.find( ({id, closed})=> id == chosenBy(village) && !closed) || {id: null, score: 0};
-	return {power, policies, choice: best.score - keeps.score >= momentumOf(keeps.id) ? best.id : keeps.id};
+	return {power, policies, choice: best.score - keeps.score >= momentumOf(keeps.id) ? best.id : keeps.id,
+		laws: Object.fromEntries(Object.keys(LAWS).map(id => [id, lawStands(village, id, power, worst)]) )};
 }
 // for livesLog, with what politicalCount put there: {power: {class: its share}, support: {policy: its score} }, both null until there's anything to go by
 function addStanding({politics: count}, politics) {
 	count.power = politics && politics.power;
-	count.support = politics && Object.fromEntries(politics.policies.map( ({id, score})=> [id, score]) );
+	count.support = politics && Object.fromEntries(politics.policies.map( ({id, score})=> [id, score]).concat(Object.entries(politics.laws).map( ([id, {score}])=> [id, score]) ) );
 }
 // Hunger counts as it was in the worst season: a town decides as the year ends, with the harvest just in, when last spring's hunger would hardly show.
 // {hungry: the share of workers' families, short: the food all families were short of}
@@ -234,7 +230,8 @@ function worstSeason(log) {
 }
 const meanOf = (log, number)=> log.reduce( (sum, entry)=> sum + number(entry), 0) / log.length;
 
-// Every VOTE_EVERY years, as the year ends, each town votes: {year, choice}, the last ones in village.decisions
+// Every VOTE_EVERY years, as the year ends, each town votes: {year, choice, and for each law whether it has it}, the last ones in village.decisions. The laws come after the choice,
+// so a war that has just begun counts
 const DECISIONS_KEPT = 5;
 // what it chose last: the id of a policy, or null for nothing
 const chosenBy = (village)=> village.decisions.length ? village.decisions[village.decisions.length-1].choice : null;
@@ -244,5 +241,107 @@ function voteIfDue(village) {
 	let politics = politicsOf(village);
 	village.decisions.push({year, choice: politics && politics.choice});
 	decideOnWar(village, chosenBy(village) == 'war');
+	if(politics) voteOnLaws(village);
+	Object.assign(village.decisions[village.decisions.length-1], village.laws);
 	if(village.decisions.length > DECISIONS_KEPT) village.decisions.shift();
+}
+
+// ---- laws ----
+// Two votes of their own, beside the town's choice (the author, 2027-01-01): a town can only choose one thing a year, and then it couldn't feed anyone while it's at war. Each is there or not.
+// It comes with MOMENTUM points for it, goes with as many against, and otherwise stays as it was. Measured in notes/market-tax.md
+//   tax: a high market tax in place of a low one. "An increased tax (2 vs 5) would be something nobles wanted and craftsmen opposed"
+//   bread: the nobles feed the hungry out of their own money
+// wants: as in POLICIES, from -1 to 1
+const LAWS = {
+	tax: {
+		name: 'A high market tax',
+		wants: {
+			noble: menItWouldPay,
+			craftsman: (village)=> -shareTaxed(village, 'craftsman'),
+			artisan: (village)=> -shareTaxed(village, 'artisan')
+		}
+	},
+	// what it would take to see everyone through a season, out of the nobles' purse
+	bread: {
+		name: 'Feed the hungry',
+		wants: {
+			worker: (village, {hungry})=> hungry,
+			noble: (village, {short})=> -Math.min(1, short * village.priceOf('food') / Math.max(1, nobleWealth(village).money) )
+		}
+	}
+};
+// how a law stands: {wants, votes: {class: power times want}, score, passes: would they have it if they voted now?}
+function lawStands(village, id, power, worst) {
+	let {wants: who} = LAWS[id], wants = {}, votes = {}, score = 0;
+	for(let name in who) {
+		wants[name] = who[name](village, worst);
+		votes[name] = power[name] * wants[name];
+		score += votes[name];
+	}
+	return {id, wants, votes, score, passes: score >= MOMENTUM || (village.laws[id] && score > -MOMENTUM)};
+}
+function voteOnLaws(village) {
+	let {laws} = politicsOf(village);
+	for(let id in LAWS) village.laws[id] = laws[id].passes;
+	village.taxRate = village.laws.tax ? TAX_RATES.high : TAX_RATES.low;
+}
+
+// ---- the market tax ----
+// The nobles take a share of everything sold at the market but work and food (the author, 2027-01-01: "a market tax low or high sounds promising", and "2% is the low end, it would go to
+// 5% on high tax"). The seller pays it, a player too. Shops reckon with it in what they ask and in whether a lot is worth making (keptFrom), or they'd sell at a loss. The king gets none of it.
+// Food is left out because its tax mostly comes out of the farms' rents, which the nobles get anyway, and bread got dearer
+const TAX_RATES = {low: 0.02, high: 0.05};
+const UNTAXED = new Set(['money', 'labor', 'wheat', 'flour', 'bread', 'meat']);
+const isTaxed = (good)=> !UNTAXED.has(good);
+// the part of a price that's left to whoever sells it
+const keptFrom = (village, good)=> isTaxed(good) ? 1 - village.taxRate : 1;
+// what's due on a sale, for doTrade
+function taxOn(village, good, cost) {
+	if(!isTaxed(good) ) return 0;
+	let due = roundMoney(cost * village.taxRate);
+	village.taxDue += due;
+	return due;
+}
+// after each market day every house gets the same part. Nobles spend it like their rents
+function collectTax(village) {
+	let {nobles, taxDue} = village;
+	village.taxDue = 0;
+	village.taxed += taxDue;
+	for(let noble of nobles) noble.inventory.money = roundMoney(noble.inventory.money + taxDue / nobles.length);
+}
+
+const PERIODS_A_YEAR = YEAR_LENGTH / UPKEEP_PERIOD;
+// what a class, or the land, sold in the last year that's taxed. Only one market day in so many is noted, see nextDealings
+const taxedSales = (village, dealer)=> Object.entries(village.dealings[dealer].sold).reduce( (sum, [good, money])=> sum + (isTaxed(good) ? money : 0), 0) * DEALS_EVERY / TRADE_INTERVAL;
+// how much more of what a class's families earn a high tax would take than a low one. They can pass some of it on to their buyers, but that's not how they see it
+function shareTaxed(village, kind) {
+	let earned = village.firmList.reduce( (sum, pop)=> sum + (pop.typeName == 'pop' && !pop.bankrupt && kindOf(pop) == kind ? Math.max(0, pop.usualEarnings || 0) : 0), 0) * PERIODS_A_YEAR;
+	return Math.min(1, (TAX_RATES.high - TAX_RATES.low) * taxedSales(village, kind) / Math.max(1, earned) );
+}
+// How many more men at arms it would pay the nobles for, next to those they have. At war they want all they can get. In peace no more than they could use: for the families with arms who wait to
+// serve, and to make up for the men they lost in the last year. So war pushes the tax up, and it comes down again in peace
+function menItWouldPay(village) {
+	let {nobles} = village, more = (TAX_RATES.high - TAX_RATES.low) * DEALERS.reduce( (sum, dealer)=> sum + taxedSales(village, dealer), 0), serving = village.menAtArms();
+	let men = nobles.length ? more / (nobles[0].soldierPay() * PERIODS_A_YEAR) : 0;
+	if(!warOf(village) )
+		men = Math.min(men, village.firmList.filter(pop => pop.typeName == 'pop' && wouldServe(pop) ).length + lostLately(village) * serving);
+	return Math.min(1, men / Math.max(1, serving) );
+}
+
+// ---- bread for the hungry ----
+// Where that's the law, each market day opens with the nobles giving every family that has neither food nor the money for it the price of MEALS_GIVEN upkeeps of food, which it then buys like
+// anyone. So it costs them nothing while nobody goes hungry. Each family goes to the house it belongs to, like rents, and a house gives no more than FEED_SPENDING of its money in a day
+const MEALS_GIVEN = 2;
+const FEED_SPENDING = 0.5;
+function feedHungry(village) {
+	if(!village.laws.bread || !village.nobles.length) return;
+	let {nobles} = village, price = village.priceOf('food'), meals = MEALS_GIVEN * RECIPES.pop.upkeepCost.food, left = nobles.map(noble => noble.inventory.money * FEED_SPENDING);
+	for(let pop of village.firmList) {
+		if(pop.typeName != 'pop' || pop.bankrupt || pop.isSoldier) continue;
+		let gift = roundMoney( (meals - pop.stock('food') ) * price - pop.inventory.money), house = pop.firmNum % nobles.length;
+		if(!(gift > 0) || gift > left[house]) continue;
+		nobles[house].give(pop, 'money', gift);
+		left[house] -= gift;
+		village.fed += gift;
+	}
 }

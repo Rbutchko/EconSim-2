@@ -190,8 +190,10 @@ function drawMarketTable() {
 function likelyGain(good, price, amount=player.inventory[good]) {
 	let cargo = player.cargo[good];
 	if(!cargo || !(player.inventory[good] > 0) || !price || !(amount > 0) ) return '';
-	return gainWords(amount * price * EASY_SELL - cargo.cost * amount / cargo.amount);
+	return gainWords(amount * price * EASY_SELL * keptFrom(viewed, good) - cargo.cost * amount / cargo.amount);
 }
+// what the town takes of a sale (politics.js). Nothing for a good that isn't taxed
+const taxWords = (village, good)=> isTaxed(good) ? ['Whoever sells ' + good + ' here pays the nobles ' + Math.round(village.taxRate * 100) + '% of the price. (WIP)'] : [];
 function gainWords(gain) {
 	return '<br><small class="likely ' + (gain < 0 ? 'loss' : 'gain') + '">' + (gain < 0 ? 'down ' : 'up ') + coins(Math.abs(gain), 2) + '</small>';
 }
@@ -755,7 +757,7 @@ function drawTradeButton(button, good, here) {
 		return setHTML(button, 'Cancel the plans' + likelyGain(good, price) ).prop('disabled', false)
 			.removeClass('btn-dark btn-outline-dark btn-success sold').addClass('btn-warning');
 	let text = order ? 'Cancel ' + (order.side == 'sell' ? 'selling ' : 'buying ') + order.amount + (order.planned ? ' at ' + coins(order.price) + (order.side == 'sell' ? ' or more' : ' or less') : '') + likelyGain(good, order.planned ? order.price / EASY_SELL : price, order.side == 'sell' ? order.amount : 0)
-		: !here ? '&ndash;' : amount > 0 ? (side == 'sell' ? 'Sell ' : 'Buy ') + amount + ' <span class="btn-price"><span class="btn-about">for about </span>' + coins(amount * price * (side == 'sell' ? EASY_SELL : 1), 2) + '</span>' + likelyGain(good, price, side == 'sell' ? amount : 0)
+		: !here ? '&ndash;' : amount > 0 ? (side == 'sell' ? 'Sell ' : 'Buy ') + amount + ' <span class="btn-price"><span class="btn-about">for about </span>' + coins(amount * price * (side == 'sell' ? EASY_SELL * keptFrom(viewed, good) : 1), 2) + '</span>' + likelyGain(good, price, side == 'sell' ? amount : 0)
 		: side == 'buy' && player.roomFor(good) == 0 ? noRoomWords(good) : !price ? (side == 'sell' && plansOpen() ? 'Pick a price on the graph (WIP)' : 'None sold here (WIP)') : 'Can\'t afford it';
 	setHTML(button, text)
 		.prop('disabled', !order && amount == 0)
@@ -786,7 +788,7 @@ function drawGoodDetail() {
 			' <small class="d-block">' + coins(report.price) + ', usually about ' + coins(report.usual) + '</small>';
 	$('#good-title').html(getSprite(chosenGood) + ' ' + title);
 	drawGoodStrip(chosenGood);
-	$('#good-why').html(seenUntil(viewed) == ticks ? whyPrice(viewed, chosenGood).join(' ') : 'You\'d have to be in ' + viewed.name + ' to find out why.');
+	$('#good-why').html(seenUntil(viewed) == ticks ? whyPrice(viewed, chosenGood).concat(taxWords(viewed, chosenGood) ).join(' ') : 'You\'d have to be in ' + viewed.name + ' to find out why.');
 	drawYearBar();
 	drawGoodChart(chosenGood, seenUntil);
 }

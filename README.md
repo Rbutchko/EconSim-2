@@ -257,7 +257,7 @@ to the page's address.
   starts. It stays night where the player arrives next (Red Rock, usually), and turns to day when they set out from there. While it's
   night, pictures with a night version (`nightArt` in `PLACES`) show it everywhere: the scene, the page behind, the banner and the Map tab.
 - **The Village tab** is laid out like the Market (`notes/village-stats.md`): a list of subjects, each with a small graph and a tag, and the one that's picked above it, with its words and then its graph over three years. The town (families, food, GDP, savings, and
-  industry once the player knows of steel), how each class lives, political power, what the town would decide (`js/politics.js`, nothing is carried out yet), the men at arms, and every trade with how busy its shops were. The trades together are a web of who supplies
+  industry once the player knows of steel), how each class lives, political power, what the town would decide (`js/politics.js`, only war is carried out yet), the market tax and bread for the hungry (two votes that are), the men at arms, and every trade with how busy its shops were. The trades together are a web of who supplies
   whom. `js/village-report.js` writes it all up as plain numbers every 15 ticks (`writeUp`, `RECORDS_EVERY`), so there's time to read it, `village-subjects.js` has what each subject says, `village-graphs.js` draws the graphs and `village-ui.js` the page. The story opens it
   for Riverside only, and only while you're there. When testing it also shows where all goods and money are.
 - **Testing.** The buttons at the bottom of the page unlock everything and let the story go on, give you 5 gold, and unlock your own firms with four warehouses. `?skipstory` starts without the story.
@@ -341,6 +341,9 @@ to the page's address.
 - **Marks.** Everyone out on the map leaves marks that fade, and whoever looks for enemies follows the freshest. Players don't see them yet (`js/parties.js`, `notes/marks.md`).
 - **War.** A town can vote to go to war for another town's hamlet. Its army marches there, and the other one's comes once they hear of it. Whoever holds the hamlet when the war ends keeps it
   (`js/parties.js`, `notes/war.md`).
+- **The market tax.** Whoever sells at a market, the player too, pays that town's nobles a share of the price: 2%, or 5% if the town votes for it. Food and work are free of it. Each price's words say so
+  (`TAX_RATES` in `js/politics.js`, `notes/market-tax.md`).
+- **Bread for the hungry.** If a town votes for it, its nobles give families without food or money enough to buy some, on every market day (`feedHungry` in `js/politics.js`, `notes/market-tax.md`).
 - **Placeholder art.** Pictures in `img/places` with WIP in their name are placeholders, and say so on the page. To replace one, add the final
   picture without WIP in its name and change the `art` line in `js/scenes.js`.
 - **Where and when.** The top bar shows the village's name on its picture (`drawStatus` in `js/map-ui.js`), and the season. On wider screens the season

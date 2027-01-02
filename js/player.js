@@ -756,7 +756,7 @@ class Player extends Firm {
 	}
 	afterMarket() {
 		for(let good in this.sold)
-			this.filled(good, this.sold[good], this.sold[good] * this.sell[good]);
+			this.filled(good, this.sold[good], this.sold[good] * this.sell[good] * keptFrom(this.village, good) );
 		for(let good in this.orders) {
 			let order = this.orders[good];
 			if(!order.startPrice) continue;

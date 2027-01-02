@@ -61,7 +61,7 @@ function load(seed) {
 	return run;
 }
 
-// one world: a list of {town, year, power, wants: {policy: {class: want}}, scores, choice, gold: what it would take to win, see goldToWin}
+// one world: a list of {town, year, power, wants: {policy: {class: want}}, scores, laws: {law: has it}, choice, gold: what it would take to win, see goldToWin}
 function runWorld({seed, event, town}) {
 	const run = load(seed), step = run('step'), villages = run('villages'), politicsOf = run('politicsOf'), politics = [];
 	const {once, daily, from=0} = EVENTS[event] || {}, village = villages.find(v => v.name == town);
@@ -72,9 +72,9 @@ function runWorld({seed, event, town}) {
 		step();
 		if( (tick + 1) % YEAR != 3 || tick + 1 < 5 * YEAR) continue; // a market day after the year ends, when they've voted
 		for(const v of villages) {
-			const {power, policies} = politicsOf(v);
+			const {power, policies, laws} = politicsOf(v), votes = policies.concat(Object.values(laws) ); // the laws have votes of their own
 			politics.push({town: v.name, year: (tick - 2) / YEAR, power, choice: run('chosenBy')(v) || 'nothing',
-				wants: Object.fromEntries(policies.map(policy => [policy.id, policy.wants]) ), scores: Object.fromEntries(policies.map(policy => [policy.id, policy.score]) ),
+				wants: Object.fromEntries(votes.map(policy => [policy.id, policy.wants]) ), scores: Object.fromEntries(votes.map(policy => [policy.id, policy.score]) ), laws: Object.assign({}, v.laws),
 				bread: v.usualPrices.bread, clothes: v.usualPrices.clothes, artisans: v.firms().filter(firm => firm.type() in run('STEEL_SHOPS') ).length, families: v.count('pop'), army: v.menAtArms(), gold: event ? null : goldToWin(run, v)});
 		}
 	}
@@ -100,6 +100,7 @@ function describe(title, years) {
 	console.log('\n' + title);
 	console.log('  power: ' + Object.keys(years[0].power).map(name => name + ' ' + percent(mean(years.map(year => year.power[name]) ) ) ).join(', ') );
 	console.log('  years under each choice: ' + counted(years.map(year => year.choice) ) );
+	console.log('  years with a high market tax ' + years.filter(year => year.laws.tax).length + ', with bread for the hungry ' + years.filter(year => year.laws.bread).length + ', of ' + years.length);
 	for(const id in years[0].wants)
 		console.log('  ' + id.padEnd(10) + two(mean(years.map(year => year.scores[id]) ) ) + '   ' + Object.keys(Object.assign({}, ...years.map(year => year.wants[id]) ) ).map(name => name + two(mean(years.filter(year => name in year.wants[id]).map(year => year.wants[id][name]) ) ) ).join(', ') );
 	if(years[0].gold) console.log('  gold a year to win: ' + Object.keys(years[0].gold).map(name => { const needed = years.map(year => year.gold[name] === null ? Infinity : year.gold[name]).sort( (a, b)=> a - b); return name + ' ' + needed[Math.floor(needed.length / 2)]; }).join(', ') );

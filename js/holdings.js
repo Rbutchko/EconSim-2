@@ -612,7 +612,7 @@ class Warehouse extends Firm {
 		this.inventory.labor = 0;
 		if(this.bought > 0) this.cost += this.carried(this.bought); // part of what those cost now
 		this.bought = 0;
-		if(sold > 0) this.traded('sell', sold, sold * this.orders.sell.price);
+		if(sold > 0) this.traded('sell', sold, sold * this.orders.sell.price * keptFrom(this.village, this.good) );
 		for(let side in this.orders) { // one for a time is over once it's done, or after a while, and comes again next year
 			let order = this.orders[side];
 			if(order.until && (this.isDone(side) || ticks >= order.until) ) this.nextYear(order);
@@ -963,13 +963,14 @@ function costSteps(box, good, season=currentSeason, seen=[]) {
 	return steps.concat({box, adds: own});
 }
 // For a warehouse that lines bring its goods to: what a full one should cost, sell for and leave, or null.
-// {amount, parts: {good: money}, cost, price (for one), sells, gain}. Without a price to sell at, it's the usual one here
+// {amount, parts: {good: money}, cost, price (for one), kept (the part of it that's left after the market tax), sells, gain}. Without a price to sell at, it's the usual one here
 function outlookOf(warehouse, season=currentSeason) {
 	let {good, holding, orders: {sell}} = warehouse, lines = holding.openLines();
 	if(!good || warehouse.side() == 'buy' || !lines.some(line => line.to == warehouse) || (!sell && lines.some(line => line.from == warehouse) ) ) return null;
 	let amount = warehouse.size(), parts = costParts(warehouse, good, season), cost = 0, price = sell && !sell.times ? sell.price : warehouse.village.usualPriceOf(good);
 	for(let thing in parts) cost += parts[thing] *= amount;
-	return {amount, parts, cost, price, sells: price * amount, gain: price * amount - cost};
+	let kept = keptFrom(warehouse.village, good), sells = price * amount * kept;
+	return {amount, parts, cost, price, kept, sells, gain: sells - cost};
 }
 
 // ---- does a chain work? (the author, 2026-12-25) ----
@@ -1053,12 +1054,12 @@ function stopOf(box, seen=[]) {
 	return {box, why, good, calm: why == 'hands' || why == 'off'};
 }
 
-// what one of a warehouse's good costs in all, so selling it for more is a profit: by its chain, or else what was paid for what it
+// what one of a warehouse's good costs in all, with the market tax on it, so selling it for more is a profit: by its chain, or else what was paid for what it
 // holds. null if it isn't selling, or nothing is known yet
 function breakEven(warehouse, good) {
 	if(warehouse.good != good || warehouse.side() != 'sell') return null;
-	let outlook = outlookOf(warehouse);
-	return outlook ? outlook.cost / outlook.amount : warehouse.amount() > 0 ? warehouse.cost / warehouse.amount() : null;
+	let outlook = outlookOf(warehouse), each = outlook ? outlook.cost / outlook.amount : warehouse.amount() > 0 ? warehouse.cost / warehouse.amount() : null;
+	return each && each / keptFrom(warehouse.village, good);
 }
 
 // the same for the season it's cheapest to make in and the one it's dearest in (the author, 2026-12-25): [{cost, seasons}], the cheapest first.
@@ -1067,7 +1068,7 @@ function breakEvens(warehouse, good) {
 	let now = breakEven(warehouse, good);
 	if(!now) return [];
 	if(!outlookOf(warehouse) ) return [{cost: now}];
-	let costs = [WINTER, SPRING, SUMMER, FALL].map(season => { let {cost, amount} = outlookOf(warehouse, season); return {season, cost: cost / amount}; });
+	let costs = [WINTER, SPRING, SUMMER, FALL].map(season => { let {cost, amount, kept} = outlookOf(warehouse, season); return {season, cost: cost / amount / kept}; });
 	return apart(costs);
 }
 
@@ -1082,8 +1083,8 @@ function mostToPay(trader, good) {
 	let paid = hires ? Math.min(trader.price() || Infinity, usual) : trader.orders.buy && !trader.orders.buy.times ? Math.min(trader.orders.buy.price, usual) : usual;
 	let ends = holding.warehouses.filter(warehouse => outlookOf(warehouse) && boxesBehind(warehouse).some(mine) );
 	let most = [WINTER, SPRING, SUMMER, FALL].map(season => ({season, cost: Math.min(...ends.map(end => {
-		let {cost, amount, price} = outlookOf(end, season), part = costSteps(end, end.good, season).reduce( (sum, {box, adds})=> sum + (mine(box) && adds[good] || 0), 0);
-		return part > 0 ? paid * (part + price - cost / amount) / part : Infinity; // what's left of the price once all the rest is paid
+		let {cost, amount, price, kept} = outlookOf(end, season), part = costSteps(end, end.good, season).reduce( (sum, {box, adds})=> sum + (mine(box) && adds[good] || 0), 0);
+		return part > 0 ? paid * (part + price * kept - cost / amount) / part : Infinity; // what's left of the price once all the rest is paid
 	}) )}) ).filter( ({cost})=> isFinite(cost) && cost > 0);
 	return !most.length ? [] : apart(most);
 }

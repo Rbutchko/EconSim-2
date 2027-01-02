@@ -286,7 +286,7 @@ const millCost = (village)=> UPKEEP_RISE * village.costOf(RECIPES.steelsmith.upk
 // what a set has to cost then, with one more steelsmith than now. null if the price of something in it isn't known
 function steelSetCost(village) {
 	let {cost} = lotValue('steelsmith', village), sales = steelNeeded(village) / (village.count('steelsmith') + 1);
-	return cost > 0 ? STEEL_SET * (cost + millCost(village) / sales) * (1 + GUILD_MARGIN) : null;
+	return cost > 0 ? STEEL_SET * (cost + millCost(village) / sales) * (1 + GUILD_MARGIN) / keptFrom(village, 'steel') : null;
 }
 // would a set at this price pay for the shop, and has the family the money? The Village tab asks too, see steelReport
 const steelWouldPay = (shop, set)=> STEEL_SHOPS[shop.type()] && shop.plainCost && shop.usualLots !== null && shop.master && steelWorth(shop) >= STEEL_PAYS * set;
@@ -306,7 +306,7 @@ function lotValue(type, village) {
 		cost += recipe.produceCost[resource] * price;
 	}
 	for(let resource in recipe.producedGoods)
-		revenue += (recipe.producedGoods[resource] + recipe.variance / 2) * village.outputOf(type) * (resource == 'money' ? 1 : worthOf(resource, village) );
+		revenue += (recipe.producedGoods[resource] + recipe.variance / 2) * village.outputOf(type) * (resource == 'money' ? 1 : worthOf(resource, village) * keptFrom(village, resource) );
 	return {cost, revenue};
 }
 

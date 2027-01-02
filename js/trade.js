@@ -96,10 +96,11 @@ function doTrades(village) {
 		village.lastSold[resource] = ticks;
 	}
 	village.foodPrice = null;
+	collectTax(village);
 	logPrices(village);
 }
 
-// at `price` each: the price of the batch it comes from
+// at `price` each: the price of the batch it comes from. The seller pays the market tax out of it (politics.js), so buyers and price charts see one price
 function doTrade(seller, buyer, resource, amount, price=seller.sell[resource]) {
 	let cost = roundMoney(price * amount);
 	if(!seller.has(resource, amount) || !buyer.has('money', cost) ) {
@@ -109,7 +110,7 @@ function doTrade(seller, buyer, resource, amount, price=seller.sell[resource]) {
 
 	seller.give(buyer, resource, amount);
 	// rounded to avoid floating point drift
-	seller.inventory.money = roundMoney(seller.inventory.money + cost);
+	seller.inventory.money = roundMoney(seller.inventory.money + cost - taxOn(seller.village, resource, cost) );
 	buyer.inventory.money = roundMoney(buyer.inventory.money - cost);
 
 	let roundTrades = seller.village.roundTrades;

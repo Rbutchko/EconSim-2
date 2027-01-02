@@ -1,5 +1,7 @@
 # A tax on savings, low or high by vote (2027-01-01): tried, and not in the game
 
+(A tax on what's sold at the market, with a vote much like this one, came after it: [market-tax.md](market-tax.md).)
+
 Rich families buy luxuries instead, which drains the same pile without it, see [family-luxuries.md](family-luxuries.md) (the author: "Lets swap in luxuries"). The tax, its vote and its page on the Village tab are finished on the branch `claude/savings-tax-vote`, for when wars
 have to be paid for. Below is how it was there.
 
