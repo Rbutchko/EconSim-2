@@ -217,8 +217,10 @@ console.log('Hunters');
 	let steady = true, allowed = true, seen = true, most = 0;
 	run('camp = null'); // without bandits
 	const last = new Map(), YEAR = run('YEAR_LENGTH'), luck = village => run('huntingLuck')(village), back = village => run('yearEvents')().filter(event => event.name == 'hunters return' && event.village == village.name);
+	let due = 0; // now and then a town has none left for a while
 	for(let i=0; i<3*YEAR; i++) {
 		step();
+		if(ticks() % YEAR == 3*YEAR/4) due += villages.filter(village => village.count('hunter') ).length;
 		for(const village of villages) most = Math.max(most, parties().filter(party => party.faction == village.name).length);
 		for(const party of parties() ) {
 			const at = party.hexNow();
@@ -233,7 +235,7 @@ console.log('Hunters');
 		for(const [party, trip] of trips) if(party.gone && !trip.home) Object.assign(trip, {home: ticks(), after: luck(trip.village), told: back(trip.village).some(event => event.starts == ticks() )});
 	}
 	const all = [...trips.values()], home = all.filter(trip => trip.home);
-	expect('one party from every town, once a year, as fall begins', most == 1 && all.length >= 9 && all.every(trip => trip.from % YEAR == 3*YEAR/4) && villages.every(village => back(village).length <= 4) );
+	expect('one party from every town with hunters, once a year, as fall begins', most == 1 && all.length == due && due > 6 && all.every(trip => trip.from % YEAR == 3*YEAR/4) && villages.every(village => back(village).length <= 4) );
 	expect('a hexagon at a time, and never where nobody gets through', steady && allowed);
 	expect('they hunt in the dark forest, and come home before spring', home.length >= 6 && home.every(trip => trip.hunted && trip.home - trip.from < YEAR/2) );
 	expect('their lodges do worse until then, and it is an event when they come', home.every(trip => trip.before < 0.9 && trip.after == 1 && trip.told) );

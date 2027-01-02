@@ -112,7 +112,7 @@ function whatStandsOut() {
 	return news.length ? news.slice(0, 2).map(({text})=> text).join(' ') : 'Every trade had at least some work this season.';
 }
 
-// ---- politics ---- (how it's worked out is in politics.js. Nothing is carried out yet)
+// ---- politics ---- (how it's worked out is in politics.js. Only the tax on savings is carried out yet)
 // each policy has its own color, apart from the classes', and a short name for a tag
 const POLICY_LOOKS = {
 	food: {short: 'bring in food', color: '#c98500'},
@@ -129,14 +129,16 @@ const WHY_WANTED = {
 	materials: {craftsman: 'raw materials are cheaper elsewhere. They\'d save {share} of what they spend', noble: 'what the land gives would sell for less. {share} of what it brings in is at stake'},
 	goods: {craftsman: 'what they make sells for more elsewhere. They get {share} less than they could', worker: 'bread would get dearer. That puts {share} of what they spend at stake', artisan: 'the metal and leather they work with would get dearer. That puts {share} of what they spend at stake'},
 	tolls: {artisan: 'goods like theirs are cheaper elsewhere, and could take {share} of their sales\' worth', worker: 'clothes and shoes from outside would save them {share} of what they spend'},
-	exports: {noble: 'what the land gives sells for more elsewhere. They get {share} less than they could', worker: 'bread would get dearer. That puts {share} of what they spend at stake', craftsman: 'raw materials would get dearer. That puts {share} of what they spend at stake', artisan: 'raw materials would get dearer. That puts {share} of what they spend at stake'}
+	exports: {noble: 'what the land gives sells for more elsewhere. They get {share} less than they could', worker: 'bread would get dearer. That puts {share} of what they spend at stake', craftsman: 'raw materials would get dearer. That puts {share} of what they spend at stake', artisan: 'raw materials would get dearer. That puts {share} of what they spend at stake'},
+	// a high tax on savings, which has a vote of its own
+	tax: {noble: 'it would get them {share} more men at arms', craftsman: 'it would take {share} more of what their families earn', artisan: 'it would take {share} more of what their families earn'}
 };
 let chosenPolicy = null; // the one explained with the graph. null: what the town chose, or with nothing chosen what it wants most
 
 const policyName = (id)=> id ? POLICIES[id].name : 'Nothing';
 const policyShort = (id)=> id ? POLICY_LOOKS[id].short : 'nothing';
 const standingChoice = ()=> records.decisions.length ? lastOf(records.decisions).choice : null;
-const policyNow = (id)=> records.politics.policies.find(policy => policy.id == id);
+const policyNow = (id)=> id == 'tax' ? records.politics.tax : records.politics.policies.find(policy => policy.id == id); // tax: a high one
 // Support is counted in points: 100 would be a whole town wanting it more than anything
 const supportFor = (id, entry=today() )=> id && entry.politics.support ? entry.politics.support[id] * 100 : 0;
 const signed = (points)=> (Math.round(points) > 0 ? '+' : Math.round(points) < 0 ? '&minus;' : '') + Math.abs(Math.round(points) );
@@ -160,6 +162,12 @@ function howItStands(id) {
 	return lead >= enough ? 'But ' + name + ' is ' + Math.round(lead) + ' points ahead, enough to win the next vote.'
 		: lead > 0 ? capitalizeQuote(name) + ' is a little ahead, but it has to lead by ' + enough + ' points to win.'
 		: 'Next comes ' + name + ', ' + (lead > -0.5 ? 'just' : countOf(Math.round(-lead), 'point') ) + ' behind, and it has to lead by ' + enough + ' to win.';
+}
+// the tax on savings has a vote of its own, between high and low
+function howTaxStands() {
+	let points = records.politics.tax.score * 100, enough = MOMENTUM * 100, high = today().politics.tax == 'high';
+	return high ? (points <= -enough ? 'It has ' + signed(points) + ' points, low enough to lose the next vote.' : 'It has ' + signed(points) + ' points, and stays until it falls to ' + signed(-enough) + '.')
+		: points >= enough ? 'It has ' + signed(points) + ' points, enough to win the next vote.' : 'It has ' + signed(points) + ' points, and needs ' + enough + ' to win.';
 }
 const capitalizeQuote = (text)=> text[0] + capitalizeFirst(text.slice(1) );
 
@@ -241,7 +249,7 @@ const SUBJECTS = {
 		return Object.assign(growthLook(way, 'richer', 'poorer'), {
 			value: coins(money, 1), way, spark: overTime(({money})=> money.noble), since: inAYear(money, then),
 			title: way > 0 ? 'richer than a year ago' : way < 0 ? 'poorer than a year ago' : then ? 'about as rich as a year ago' : 'living on rents',
-			words: capitalizeFirst(countOf(records.houses, 'house') ) + '. They live on rents from the land, and hold ' + inPercent(records.nobles.share) + ' of everyone\'s savings. That pays for the ' + countOf(records.army.serving, 'man', 'men') + ' at arms.',
+			words: capitalizeFirst(countOf(records.houses, 'house') ) + '. They live on rents from the land and the tax on savings, and hold ' + inPercent(records.nobles.share) + ' of everyone\'s savings. That pays for the ' + countOf(records.army.serving, 'man', 'men') + ' at arms.',
 			graph: {numbers: IN_GOLD, number: ({money})=> inGold(money.noble)}
 		});
 	}},
@@ -264,6 +272,16 @@ const SUBJECTS = {
 			since: 'next vote as year ' + Math.ceil(thisYear / VOTE_EVERY) * VOTE_EVERY + ' ends',
 			words: (shown == standing ? '' : '<b>' + policyName(shown) + ':</b> ') + whoWants(shown) + ' ' + howItStands(shown),
 			graph: {draw: drawSupport}
+		};
+	}},
+	tax: {group: 'power', icon: 'bank', name: 'Tax on savings', open: ()=> !!records.politics, look() {
+		let {tax, paid} = today().politics, then = aYearAgo() && aYearAgo().politics.tax, rate = inPercent(TAX_RATES[tax]), all = sumOf(Object.values(paid) ), votes = records.decisions.filter(({tax})=> tax);
+		return {
+			value: rate, way: then && then != tax ? (tax == 'high' ? 1 : -1) : 0, tag: tax, tone: 'even', spark: overTime(({politics})=> TAX_RATES[politics.tax]),
+			title: tax, since: 'next vote as year ' + Math.ceil(yearOf(records.tick) / VOTE_EVERY) * VOTE_EVERY + ' ends',
+			words: 'As each year ends, families pay the nobles ' + rate + ' of what they\'ve saved beyond the money they keep for food. ' + (all ? 'Last time that was ' + coins(all, 1) + '. ' : '') + '<b>A high tax, ' + inPercent(TAX_RATES.high) + ':</b> ' + whoWants('tax') + ' ' + howTaxStands(),
+			lines: [reasonsFor('tax'), votes.length ? '<b>The last votes:</b> ' + votes.map(({year, tax})=> 'year ' + year + ' ' + tax).join(', ') + '.' : ''],
+			graph: {numbers: IN_GOLD, parts: Object.keys(noTax() ).map(kind => ({name: CLASS_LOOKS[kind].name, color: CLASS_LOOKS[kind].color, about: 'paid as the last year ended', number: ({politics})=> inGold(politics.paid[kind])}) )}
 		};
 	}},
 	soldier: {group: 'power', icon: 'soldier', name: 'Men at arms', look() {
