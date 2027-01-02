@@ -399,9 +399,9 @@ console.log('Bandits');
 	expect('nobody chases for long', !party.chasing && camp.men == 27);
 	// the far bands
 	run('parties = []'); camp.sightings = [];
-	const far = new (run('Band'))(camp.bands[1], {hexagon: hamlet('The oasis').place.hexagon, stays: 5});
-	party = ride(20, hamlet('The oasis').place.hexagon);
-	party.trip = null; party.hexagon = hexOf(redRock); party.goTo([-26, 17]);
+	const far = new (run('Band'))(camp.bands[1], {hexagon: hamlet('The forest\'s edge').place.hexagon, stays: 5});
+	party = ride(20, hamlet('The forest\'s edge').place.hexagon);
+	party.trip = null; party.hexagon = hexOf(redRock); party.goTo([-24, 6]);
 	run('parties').push(party, far);
 	play(()=> far.running || far.gone, 300);
 	const ran = !!far.running; party.gone = true;

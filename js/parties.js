@@ -664,11 +664,12 @@ const BEATEN_AWAY = 150;   // ticks until a beaten band is seen again: "Half a y
 const BAND_RESTS = 15;     // ticks at the camp between raids
 const ROBBING_TAKES = 5;   // ticks in a hamlet
 // takes: raids that bring something before it goes home. roams: ticks after which it goes home with whatever it has. The far ones "should stay out until they get something or lose a
-// fight or something" (the author), so they prowl: when there's nothing to rob they lie in wait on the ways the nobles take, and when they've run from someone they go on
+// fight or something" (the author), so they prowl: when there's nothing to rob they lie in wait on the ways the nobles take, and when they've run from someone they go on.
+// And theirs "should be smaller, as it is easier for the close one to cover more ground" (the author)
 const BANDS = [
-	{hamlets: ['The pasture'], hunters: 'Red Rock', takes: 2, roams: 200},
-	{hamlets: ['The oasis', 'The forest\'s edge'], hunters: 'Crestwood', takes: 1, roams: 600, prowls: true},
-	{hamlets: ['The crossroads', 'The diggings'], hunters: 'Riverside', takes: 1, roams: 600, prowls: true}
+	{hamlets: ['The pasture', 'The oasis', 'The crossroads'], hunters: 'Red Rock', takes: 2, roams: 200},
+	{hamlets: ['The forest\'s edge'], hunters: 'Crestwood', takes: 1, roams: 600, prowls: true},
+	{hamlets: ['The diggings'], takes: 1, roams: 600, prowls: true}
 ];
 const RUNS_FOR = 50;       // ticks after they last saw someone stronger, until those who prowl go on
 // A place it has robbed it leaves alone for a year, and lies in wait on the way the nobles take home from there instead. And in fall for the hunters, where each town hunts
