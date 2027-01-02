@@ -269,7 +269,9 @@ console.log('Hamlets');
 	}
 	expect('nobles collect at their own town\'s, each on a trip of its own', out.size > 4 && right && alone && [...out.keys()].every(party => party.faction != 'Riverside') );
 	expect('they bring home all there was, to sell', home > 5 && full);
-	const noble = villages[2].nobles[0], [good] = Object.keys(noble.collected);
+	const selling = ()=> villages.flatMap(village => village.nobles).find(noble => Object.keys(noble.collected).length);
+	for(let i=0; i<300 && !selling(); i++) step(); // by now they may have sold it all
+	const noble = selling(), [good] = Object.keys(noble.collected);
 	expect('a little each market day', good && noble.forSale(good) <= noble.collected[good].aDay && noble.forSale(good) <= noble.inventory[good]);
 	const told = world(true), {placeOn} = {placeOn: told.run('placeOn')}, crossing = hamlets.find(hamlet => hamlet.place.name == 'The crossroads').place, at = ()=> placeOn(told.player, crossing.hexagon);
 	expect('a player doesn\'t know of one they haven\'t been near', at().wild);
