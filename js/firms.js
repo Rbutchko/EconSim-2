@@ -63,7 +63,7 @@ class Pop extends Firm {
 			this.chores = 0;
 			return;
 		}
-		let food = this.produceCost.food, spare = this.stock('food') - this.reserve('food');
+		let food = this.produceCost.food, spare = this.stock('food') - this.keptToEat();
 		let all = TRADE_INTERVAL * expectedOutput(this, 'labor');
 		this.busy = Math.min(this.chores, all); // milling and baking come first
 		this.chores -= this.busy;
@@ -73,6 +73,13 @@ class Pop extends Firm {
 		this.forShop = workForShop(this);
 		// the rest at the going wage: it isn't out for hire often enough to find its own. Not less than its food costs, or it wouldn't buy any to work on
 		if(inGuild(this.workshop) ) this.sell.labor = Math.max(this.village.priceOf('labor'), costPrice(this, 'labor') );
+	}
+	// The food it won't work on: its next two meals. One that can't pay for those keeps only a meal that comes before the next market, and works on the rest to earn the others.
+	// It used to keep what it had, and starve without work
+	keptToEat() {
+		if(this.inventory.money >= this.upkeepCost.food * UPKEEP_PAYMENTS_HELD * this.village.priceOf('food') ) return this.reserve('food');
+		let due = this.upkeepInterval - this.ticks % UPKEEP_PERIOD;
+		return (due > 0 ? due : due + UPKEEP_PERIOD) <= TRADE_INTERVAL ? this.upkeepCost.food : 0;
 	}
 	// it eats for the work it was hired for, or did in its own shop, and the time nobody hired goes into its strip
 	fromMarket() {
@@ -94,9 +101,10 @@ class Pop extends Firm {
 		if(resource == 'food' && flour + wheat > 0)
 			this.chores += (flour - this.inventory.flour) * NEEDS.food.flour * HOME_WORK.flour + (wheat - this.inventory.wheat) * NEEDS.food.wheat * HOME_WORK.wheat;
 	}
-	// the grain from its strip, unless that's the cheapest food there is: then it eats it itself
+	// the grain from its strip, unless that's the cheapest food there is: then it eats it itself. Never all of it on one day (the author, 2027-01-01: "Maybe a limit on how many
+	// you can sell at once"), or it has none left when the bread it meant to buy is sold out
 	forSale(resource) {
-		if(resource == 'wheat') return this.village.eatsWheat ? 0 : this.inventory.wheat;
+		if(resource == 'wheat') return this.village.eatsWheat ? 0 : Math.ceil(this.inventory.wheat * GRAIN_SOLD_A_DAY);
 		return super.forSale(resource) - (resource == 'labor' ? this.forShop : 0);
 	}
 	adjust() {
@@ -203,6 +211,7 @@ const GARDEN = 2 / 3;
 function growsOnStrip(pop) {
 	return GARDEN * pop.upkeepCost.food * TRADE_INTERVAL / UPKEEP_PERIOD * seasonal(pop, 'wheat') * luckOf(pop.village, 'wheat');
 }
+const GRAIN_SOLD_A_DAY = 0.5; // the most of its grain a household sells on a market day. At a quarter, Red Rock had a quarter fewer men at arms, see notes/famine.md
 const BOOK_SAVINGS = 20;  // a household buys a book once it has the money for this many
 const BOOK_LASTS = 14;    // upkeep periods (about a year) before it needs a new one
 const BOOK_BONUS = 0.1;  // extra work a household gets done when it can keep accounts and read up on its trade
