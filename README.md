@@ -277,6 +277,9 @@ to the page's address.
   (`line: true`: a note at the bottom of the page, and the cart rolls on). Then three with a choice, at most one a season:
   wolves after the meat in your cart, in the dark forest and only once you've been warned; a merchant who offers a sure price for half your load; and a cart in the ditch,
   whose family remembers if you helped. Everything that has happened is kept as a plain record (`player.happened`), and chance has dice of its own, so it never changes the economy. `npm run happenings` checks it.
+- **Players meeting** (`js/meetings.js`) is only the rules so far: the page doesn't load it, since there's nobody else there yet. Two players meet in a town, in the same hexagon on the road, or as they pass.
+  If one carries what the other still needs for a letter's quest or a call for help, both get an offer, at a bit under the usual price. Both have to say yes, and the goods change hands only while they're together.
+  On the road the carts stop for it, for 15 ticks at most. `npm run meetings` tries all of it with two simulated players.
 - **The Character tab** (`js/character-ui.js`, with the rules under `SLOTS` in `js/player.js`), opened by letter 6, just before the trouble on the Red Rock road. It shows
   what you have on you, what's in each cart, your trip reports, your accolades, and your reputation in each town you've been to (nothing earns it yet).
   You have a bag, a backpack and a hand, each with one kind of thing up to 10 weight (5 in the hand), and up to five pieces of armor on. You start with nothing.

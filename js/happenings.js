@@ -213,11 +213,15 @@ function offerAhead(player) {
 // The goods get to the village when the merchant does
 function sellToMerchant(player, {village, good, amount, price}) {
 	amount = Math.min(amount, player.inventory[good]);
-	let to = villages.find(({name})=> name == village), cargo = player.cargo[good], money = roundMoney(amount * price);
-	player.trades.push({good, from: cargo ? cargo.from : player.from, village: to, tick: ticks, amount, cost: cargo ? cargo.cost * amount / cargo.amount : 0, revenue: money, hall: amount + ' ' + good + ' to a merchant', onRoad: true});
+	let to = villages.find(({name})=> name == village);
+	handOver(player, good, amount, roundMoney(amount * price), to, 'to a merchant');
+	player.deliveries.push({village, good, amount, at: ticks + roadLength(to, wildPlace(player.hexagon) )});
+}
+function handOver(player, good, amount, money, village, words) {
+	let cargo = player.cargo[good];
+	player.trades.push({good, from: cargo ? cargo.from : player.from, village, tick: ticks, amount, cost: cargo ? cargo.cost * amount / cargo.amount : 0, revenue: money, hall: amount + ' ' + good + ' ' + words, onRoad: true});
 	useCargo(player, good, amount);
 	player.inventory.money = roundMoney(player.inventory.money + money);
-	player.deliveries.push({village, good, amount, at: ticks + roadLength(to, wildPlace(player.hexagon) )});
 }
 // Sold there at the market price, to the firms that use it, or if none do to the households: a little to each, for at most half of
 // what they have. The merchant keeps the money, so what the player got isn't all new money
@@ -315,7 +319,7 @@ function comeNext(player, options=[]) {
 
 // every tick on the road. Returns whether the cart stood still
 function waitOnRoad(player) {
-	let stoodStill = player.stuck;
+	let stoodStill = player.stuck || ticks < player.standsUntil;
 	if(player.nextMoment && !player.happening && ticks >= player.nextMoment.at) {
 		let {name} = player.nextMoment;
 		player.nextMoment = null;

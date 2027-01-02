@@ -10,6 +10,7 @@
     "holdings": "node tools/holdings.js",
     "travel": "node tools/travel.js",
     "mark": "node tools/mark.js",
-    "happenings": "node tools/happenings.js"
+    "happenings": "node tools/happenings.js",
+    "meetings": "node tools/meetings.js"
   }
 }
