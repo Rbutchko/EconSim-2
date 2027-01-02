@@ -93,3 +93,4 @@ Tested, and not in the game. Every upkeep period a household buys more sets of i
 - **Politics doesn't need it.** Every class has a say without it, and with it, at 2%, artisans' tolls win more than half the years in Crestwood and Red Rock.
 - **It does empty the piles of money**, by a third to over two thirds even at 2%. But the towns are 6 to 14% smaller, and Crestwood loses over a third of its army: clothes and shoes get dearer, and savings are what pay for children and arms.
 - So leave it out for now. If the piles of money are still a problem once policies cost money, try 2% again then.
+- Later that day the piles were a problem, and another version went in: only families with a shop, 1%, and only of what they have no better use for. The towns hardly get smaller with that, and artisans do gain power. See [family-luxuries.md](family-luxuries.md).

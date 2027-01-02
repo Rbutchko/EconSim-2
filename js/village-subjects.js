@@ -288,13 +288,14 @@ function classSubject(kind) {
 	let {icon, name} = CLASS_LOOKS[kind];
 	return {group: 'classes', icon, name, look() {
 		let steps = today().steps[kind], count = sumOf(steps), then = aYearAgo(), before = then && then.kinds[kind], middle = STEP_LOOKS[middleStep(steps)], most = steps.indexOf(Math.max(...steps) );
-		let {earns, books, couldntFind} = records.classes[kind], shod = today().shod[kind];
+		let {earns, books, inStyle} = records.classes[kind], shod = today().shod[kind];
 		if(!count) return {value: '0', tag: 'none here', tone: '', title: 'none here', since: '', words: 'Nobody here lives by that now.', graph: null};
 		return {
 			value: whole(count), way: wayOf(count, before), tag: middle.tag, tone: middle.tone, spark: overTime(({kinds})=> kinds[kind]), since: inAYear(count, before),
 			title: (steps[most] > count / 2 ? 'most ' : 'many ') + STEP_LOOKS[most].most,
 			words: (earns === null ? '' : 'They earn ' + (earns < 1.05 ? inPercent(earns) + ' of' : earns.toFixed(1) + ' times') + ' what a decent living costs. ') +
-				capitalizeFirst(countOf(shod, 'family has', 'families have') ) + ' shoes' + (then ? ', against ' + then.shod[kind] + ' a year ago' : '') + '.' + (books ? ' ' + books + (books == 1 ? ' owns' : ' own') + ' a book.' : ''),
+				capitalizeFirst(countOf(shod, 'family has', 'families have') ) + ' shoes' + (then ? ', against ' + then.shod[kind] + ' a year ago' : '') + '.' + (books ? ' ' + books + (books == 1 ? ' owns' : ' own') + ' a book.' : '') +
+				(inStyle ? ' ' + inStyle + (inStyle == 1 ? ' is' : ' are') + ' rich enough to live in style, and' + (inStyle == 1 ? ' buys' : ' buy') + ' more fine things than they need.' : ''),
 			lines: [readyWords(kind), couldntFindWords(kind)],
 			graph: {numbers: PLAIN, parts: STEP_LOOKS.map( ({name, about, color}, i)=> ({name, about, color, number: ({steps})=> steps[kind][i]}) )}
 		};

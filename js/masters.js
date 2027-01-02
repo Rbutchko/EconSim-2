@@ -195,6 +195,31 @@ function modeOf(pop) {
 	return hasRoomForAnother(workshop) ? 'expanding' : 'arming';
 }
 
+// What it has beyond all of that it lives in style on, like a noble (the author, 2027-01-01: "increase luxury consumption for craftsmen and artisans as they make more and dont
+// have anything to spend on"). Every upkeep period it spends LUXURY_SHARE of its money beyond what it keeps for hard times, a child, the child's shop and a set of arms on
+// finery: clothes, shoes, ale and books in the ratio nobles like (MIXES in needs.js), used up right away. Before, that money piled up, and artisans came to hold a third or more
+// of all a town had. See notes/family-luxuries.md
+const LUXURY_SHARE = 0.01; // about a fifth in a year
+const putBy = (pop)=> pop.rainyDay() + expansionCost(pop) + expansionCost(pop.workshop) + pop.village.costOf(SOLDIER_KIT);
+function buyFinery(pop, purchaseCosts) {
+	let keep = putBy(pop), spend = LUXURY_SHARE * (pop.inventory.money - keep) * TRADE_INTERVAL / UPKEEP_PERIOD;
+	if(!(spend > 0) ) return;
+	let {likes} = pop.village, mix = MIXES.finery, offers = Object.keys(mix).map(good => ({good, part: mix[good] * (likes[good] || 1), offer: bestOffer(purchaseCosts, good)}) ).filter(({offer})=> offer);
+	let parts = offers.reduce( (sum, {part})=> sum + part, 0);
+	pop.moneyToSave = keep;
+	for(let {good, part, offer} of offers) {
+		// a day's money is seldom enough for a whole book, so what it's due is carried over. Not without end, when there's none to buy
+		let due = Math.min(FINERY_DUE, (pop.fineryDue[good] || 0) + spend * part / parts / offer.seller[PRICE]), had = pop.inventory[good];
+		if(due >= 1) buyFromSellers(pop, purchaseCosts, good, Math.floor(due) );
+		let bought = pop.inventory[good] - had;
+		pop.inventory[good] = had;
+		pop.fineryDue[good] = due - bought;
+		pop.fineryBought += bought * NEEDS.finery[good];
+	}
+	pop.moneyToSave = 0;
+}
+const FINERY_DUE = 50; // of each good
+
 // can the family of a shop's owner grow? Only once it's wealthy: with the price of a new household and a workshop over, and an artisan's with arms too.
 // When the child can't have a workshop but a noble has a place, a new set of arms is enough: the child takes the family's
 function isWealthyMaster(pop) {

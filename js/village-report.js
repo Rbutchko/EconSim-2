@@ -146,9 +146,9 @@ function nobleWealth(village) {
 	return {money, share: all > 0 ? money / all : 0};
 }
 
-// How each class is doing today, besides what livesOf counts: {kind: {count, earns, books, lived, money, ready, couldntFind}}
+// How each class is doing today, besides what livesOf counts: {kind: {count, earns, books, inStyle, lived, money, ready, couldntFind}}
 // earns: what the middle family earns after the food its work takes, as a share of a decent living (livingCost). null for the men at arms, who are paid by the nobles
-// books: families with a book. lived: how many have lived well for long enough to grow (FAMILY_POINTS), money: have the money for a child, and ready: both
+// books: families with a book. inStyle: rich enough to buy finery (buyFinery in masters.js). lived: how many have lived well for long enough to grow (FAMILY_POINTS), money: have the money for a child, and ready: both
 // couldntFind: {good or need: how many had the money for more on the last market day, and found none left}
 function classReport(village) {
 	let living = livingCost(village), pops = village.firms().filter(firm => firm.type() == 'pop' && !firm.bankrupt);
@@ -162,6 +162,7 @@ function classReport(village) {
 			count: them.length, couldntFind,
 			earns: earnings.length && living > 0 ? middleOf(earnings) / living : null,
 			books: them.filter(pop => pop.has('books', 1) ).length,
+			inStyle: them.filter(pop => pop.fineryUsed > 0).length,
 			lived: them.filter(pop => pop.familyPoints >= FAMILY_POINTS).length,
 			money: them.filter(hasMoney).length,
 			ready: them.filter(pop => hasMoney(pop) && pop.mayGrow() ).length

@@ -157,6 +157,8 @@ worth, and less of whichever is dear (the author, 2026-12-26). See `notes/fine-g
 richer it is. They come in steps: first more finery, up to a point, and after that show,
 with armor. Only fine goods, so the money goes to the craftsmen, never to bread. This keeps the rents moving. When nobles lived the same however rich they were,
 the one in the best farming village ended up with three quarters of its money, and prices there collapsed.
+Families with a shop do the same with what they have beyond hard times, a child, its shop and a set of arms (`buyFinery` in `js/masters.js`), or the money piles up with
+the artisans. See `notes/family-luxuries.md`.
 
 **Who can serve.** Armor takes a lot of metal and is expensive. A pop buys a full set (5 armor and 20 arrows) once it has the
 money for two. At home it loses one piece a year, so a family that owns a set stays armed for a long time.

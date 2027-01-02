@@ -14,7 +14,7 @@ const CLASSES = ['worker', 'craftsman', 'artisan', 'noble'];
 const classOf = (kind)=> kind == 'soldier' ? 'noble' : kind;
 
 // ---- power ----
-// Luxuries are everything a household uses but food: clothes, shoes, treats and books, and the nobles' finery. Each counts for what it's worth next to the
+// Luxuries are everything a household uses but food: clothes, shoes, treats and books, and the finery of nobles and of rich families with a shop. Each counts for what it's worth next to the
 // others (NEEDS.finery in needs.js) and not for what it cost, or dear clothes would give more power than cheap ones. Arms don't count
 const TREAT_WORTH = NEEDS.finery.ale;
 // what a household or a noble used in its last upkeep period, in luxuries worth a set of clothes each
@@ -23,7 +23,7 @@ function luxuriesOf(firm) {
 	let sum = firm.has('books', 1) ? NEEDS.finery.books / BOOK_LASTS : 0;
 	for(let good in COMFORTS)
 		if(!firm.lacking.includes(good) ) sum += COMFORTS[good] * (good == 'treat' ? TREAT_WORTH : NEEDS.finery[good]);
-	return sum;
+	return sum + firm.fineryUsed;
 }
 
 // how much food it's short of, to get by for a season on what it has and what its money buys. 0: it isn't hungry
